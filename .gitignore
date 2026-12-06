@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build and test output
+dist/
+coverage/
+.vitest/
+playwright-report/
+test-results/
+
+# Logs and local environment
+*.log
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Design docs stay on the dev machine only (story spoilers)
+docs/handover.md
+docs/design.md
