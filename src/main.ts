@@ -1,9 +1,12 @@
 import Phaser from 'phaser';
 import { tuning } from './config/tuning';
-import { BootScene } from './game/BootScene';
+import { loadBuiltInContent } from './data/content';
+import { GameScene } from './game/GameScene';
 import { seedFromUrl } from './game/seedFromUrl';
 
 const seed = seedFromUrl();
+// Throws if a content file is invalid: the game should not start on bad data.
+const content = loadBuiltInContent();
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -15,8 +18,9 @@ new Phaser.Game({
     width: tuning.view.width,
     height: tuning.view.height,
   },
-  // No sound until Phase 1, which uses the Web Audio API directly. This also
-  // stops Phaser opening an audio context the browser would warn about.
+  // No sound until the placeholder-sound task, which uses the Web Audio API
+  // directly. This also stops Phaser opening an audio context the browser
+  // would warn about.
   audio: { noAudio: true },
-  scene: [new BootScene(seed)],
+  scene: [new GameScene(seed, content)],
 });

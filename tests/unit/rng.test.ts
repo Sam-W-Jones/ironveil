@@ -33,6 +33,18 @@ describe('createRng', () => {
     }
   });
 
+  it('compares equal as an object to a twin, and unequal once one draws', () => {
+    // The determinism tests compare whole worlds with toEqual, which only works
+    // if the generator's state is visible rather than hidden in a closure.
+    const a = createRng(42);
+    const b = createRng(42);
+    expect(a).toEqual(b);
+    a.next();
+    expect(a).not.toEqual(b);
+    b.next();
+    expect(a).toEqual(b);
+  });
+
   it('keeps int() within both bounds and reaches each end', () => {
     const rng = createRng(7);
     const seen = new Set<number>();

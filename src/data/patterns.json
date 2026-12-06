@@ -1,0 +1,32 @@
+[
+  {
+    "id": "autocannon",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 700,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 3
+  },
+  {
+    "id": "husk-burst",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 220,
+    "volleys": 3,
+    "volleyIntervalMs": 100,
+    "aim": "player",
+    "bulletRadius": 5
+  },
+  {
+    "id": "husk-ring",
+    "bulletsPerVolley": 12,
+    "spreadDeg": 360,
+    "speed": 120,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 5
+  }
+]

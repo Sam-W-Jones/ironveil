@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import { ContentError, loadBuiltInContent, parseContent } from '../../src/data/content';
+import enemies from '../../src/data/enemies.json';
+import patterns from '../../src/data/patterns.json';
+import room from '../../src/data/room.json';
+
+// Fresh copies, so a test can break one file without touching the others.
+const files = () => structuredClone({ patterns, enemies, room });
+const t = room.wallThickness;
+const block = room.cover[0]!;
+
+describe('built-in content', () => {
+  it('loads and passes every check', () => {
+    const content = loadBuiltInContent();
+    expect([...content.patterns.keys()]).toEqual(['autocannon', 'husk-burst', 'husk-ring']);
+    expect([...content.enemies.keys()]).toEqual(['husk']);
+    expect(content.room.width).toBe(1280);
+  });
+
+  it('fills in defaults', () => {
+    const ring = loadBuiltInContent().patterns.get('husk-ring')!;
+    expect(ring.damage).toBe(1);
+    expect(ring.kind).toBe('normal');
+    expect(ring.spinDegPerSec).toBe(0);
+  });
+});
+
+describe('parseContent rejects', () => {
+  it('an unknown key, such as a typo', () => {
+    const bad = files();
+    Object.assign(bad.patterns[0]!, { sped: 700 });
+    expect(() => parseContent(bad)).toThrow(/patterns\.json/);
+  });
+
+  it('a missing field', () => {
+    const bad = files();
+    delete (bad.enemies[0] as Partial<(typeof bad.enemies)[0]>).health;
+    expect(() => parseContent(bad)).toThrow(/enemies\.json/);
+  });
+
+  it('phantom bullets, which wait for Phase 5', () => {
+    const bad = files();
+    Object.assign(bad.patterns[2]!, { kind: 'phantom' });
+    expect(() => parseContent(bad)).toThrow(ContentError);
+  });
+
+  it('several bullets per volley with no spread', () => {
+    const bad = files();
+    bad.patterns[2]!.spreadDeg = 0;
+    expect(() => parseContent(bad)).toThrow(/spread/);
+  });
+
+  it('several volleys with no interval', () => {
+    const bad = files();
+    bad.patterns[1]!.volleyIntervalMs = 0;
+    expect(() => parseContent(bad)).toThrow(/interval/);
+  });
+
+  it('a duplicate id', () => {
+    const bad = files();
+    bad.patterns[1]!.id = 'autocannon';
+    expect(() => parseContent(bad)).toThrow(/used twice/);
+  });
+
+  it('an enemy that uses an unknown pattern', () => {
+    const bad = files();
+    bad.enemies[0]!.patterns[0]!.patternId = 'nope';
+    expect(() => parseContent(bad)).toThrow(/unknown pattern "nope"/);
+  });
+
+  it.each([
+    ['left', { x: t - 1 }],
+    ['top', { y: t - 1 }],
+    ['right', { x: room.width - t - block.w + 1 }],
+    ['bottom', { y: room.height - t - block.h + 1 }],
+  ])('cover that pokes into the %s wall', (_, patch) => {
+    const bad = files();
+    Object.assign(bad.room.cover[0]!, patch);
+    expect(() => parseContent(bad)).toThrow(/inside the walls/);
+  });
+
+  it.each([
+    ['height', { h: 8 }],
+    ['width', { w: 8 }],
+  ])('cover whose %s is thinner than a fast bullet moves in one step', (_, patch) => {
+    const bad = files();
+    Object.assign(bad.room.cover[0]!, patch);
+    expect(() => parseContent(bad)).toThrow(/at least 16 px/);
+  });
+
+  it('walls thinner than 16 px', () => {
+    const bad = files();
+    bad.room.wallThickness = 8;
+    expect(() => parseContent(bad)).toThrow(/wallThickness/);
+  });
+
+  it('walls that leave no floor', () => {
+    const bad = files();
+    Object.assign(bad.room, { width: 40, cover: [] });
+    expect(() => parseContent(bad)).toThrow(/no floor/);
+  });
+});
+
+describe('parseContent accepts', () => {
+  it.each([
+    ['left', { x: t }],
+    ['top', { y: t }],
+    ['right', { x: room.width - t - block.w }],
+    ['bottom', { y: room.height - t - block.h }],
+  ])('cover touching the %s wall', (_, patch) => {
+    const ok = files();
+    Object.assign(ok.room.cover[0]!, patch);
+    expect(() => parseContent(ok)).not.toThrow();
+  });
+});

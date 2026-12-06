@@ -1,0 +1,15 @@
+[
+  {
+    "id": "husk",
+    "name": "Husk",
+    "health": 10,
+    "radius": 14,
+    "moveSpeed": 90,
+    "behaviour": "chase",
+    "preferredRange": 240,
+    "patterns": [
+      { "patternId": "husk-burst", "cooldownMs": 1200 },
+      { "patternId": "husk-ring", "cooldownMs": 1600 }
+    ]
+  }
+]

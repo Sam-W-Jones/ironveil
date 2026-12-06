@@ -10,27 +10,34 @@
 /** Largest valid seed: seeds are whole numbers from 0 to 2^32 - 1. */
 export const MAX_SEED = 0xffff_ffff;
 
-export interface Rng {
+/**
+ * A class rather than a closure, so its whole state is one visible field.
+ * Tests can then compare two worlds, generator included, with toEqual.
+ */
+export class Rng {
+  /** The generator's entire state. Only next() should change it. */
+  state: number;
+
+  constructor(seed: number) {
+    this.state = seed >>> 0;
+  }
+
   /** A float in [0, 1). */
-  next(): number;
+  next(): number {
+    this.state = (this.state + 0x6d2b79f5) | 0;
+    let t = Math.imul(this.state ^ (this.state >>> 15), 1 | this.state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 0x1_0000_0000;
+  }
+
   /** A whole number from min to max, both included. Both must be integers. */
-  int(min: number, max: number): number;
+  int(min: number, max: number): number {
+    return min + Math.floor(this.next() * (max - min + 1));
+  }
 }
 
 export function createRng(seed: number): Rng {
-  let state = seed >>> 0;
-
-  const next = (): number => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 0x1_0000_0000;
-  };
-
-  return {
-    next,
-    int: (min, max) => min + Math.floor(next() * (max - min + 1)),
-  };
+  return new Rng(seed);
 }
 
 /**

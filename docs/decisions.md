@@ -63,3 +63,21 @@ Defaults from the plan, all adjustable in the debug panel where they are about f
 - Enemy bullets hot pink, player bullets cyan, the hitbox a white dot; nothing else uses those colours.
 - Aim keeps tracking when the cursor leaves the canvas. Sound starts on the first key press or click. The game pauses while its window is in the background.
 - Zod 4.6.7 is pinned exactly. The debug panel is an HTML column toggled with `` ` ``, opened at load by `?debug=1`, and ships in the public build. Pushing after each task continues as in Phase 0.
+
+Smaller technical choices:
+
+- **Content files are JSON** (`src/data/*.json`), checked at load by strict Zod schemas in `src/data/schemas.ts`, so unknown keys count as errors.
+  - `PatternDef` gains `damage` (default 1), and `EnemyDef` gains `preferredRange`.
+  - `kind` accepts only `'normal'` until phantom bullets arrive in Phase 5, and `behaviour` accepts only `'chase'` until other enemies arrive.
+  - Cover blocks must sit inside the walls and be at least 16 px on each side, so a fast bullet cannot skip over one between steps.
+- **The RNG is a class with a public `state`.** It produces the same numbers as before, and two worlds can be compared with `toEqual`.
+- **`src/sim` gets tuning and content only through `createWorld`.** Lint allows only type imports from `src/config` and `src/data` there, and also bans the `Date`, `performance` and `crypto` globals.
+- **The fixed-step clock lives in `src/game/fixedStep.ts`.** It reads Phaser's `rawDelta`, because Phaser's own `delta` is averaged and clamped.
+  - A frame gap within 1 ms of a step counts as exactly one step, so timer jitter never gives a 60 Hz frame zero or two steps.
+  - At most 4 steps run per frame, and any further backlog is dropped, so after a stall the game slows down rather than lurching forward.
+  - These numbers are in `tuning.loop`.
+  - Blending between steps moves from task 1 to task 3. The clock already reports how far it is between steps (`alpha`), but nothing moves until the player and camera do.
+- **The game pauses while the window is in the background** (Phaser's `blur` and `focus` events), and forgets the time the tab spent hidden. A page that loads in a window without focus starts paused.
+- **The floor has faint lines every 64 px,** so movement shows against it. The room colours are placeholders until the readability pass.
+- **Unit tests for code outside `src/sim`** (content loading, the fixed-step clock) sit in `tests/unit`, like the lint-rule test. The handover's tree says unit tests cover `src/sim` only.
+- **The seed, frame-rate and renderer readout stays on screen** until the debug panel takes it over.
