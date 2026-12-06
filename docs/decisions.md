@@ -32,4 +32,8 @@ Smaller technical choices:
 - **Zod is installed when first used** (Phase 1 data files), so Phase 0 carries no unused packages.
 - **Type-checking covers `src` and `tests/unit` only.** Vite, Vitest and Playwright load their own config files, so `@types/node` is not needed.
 - **Prettier style:** single quotes and 100-character lines. Everything else uses Prettier's defaults.
+- **Phaser's audio is off (`audio: { noAudio: true }`) until Phase 1,** which plays sound through the Web Audio API directly. Phaser's boot banner still says "Web Audio", because it reports what the browser supports rather than what the game uses.
+- **Vite's chunk-size warning starts at 1500 kB,** because Phaser alone is about 1.4 MB minified.
+- **The play area has a dark floor colour (`#0b0d12`) on a black page,** so the scaled 960 × 540 area is visible. Phase 1's readability pass sets the real palette.
+- **`.claude/launch.json` starts the dev server** for the Claude desktop app's preview pane.
 - **`index.html` declares an empty favicon,** so the browser never requests `/favicon.ico`. That request's 404 would log a console error and fail the smoke test.
