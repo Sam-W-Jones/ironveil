@@ -1,10 +1,15 @@
 import Phaser from 'phaser';
 import { tuning } from '../config/tuning';
 import type { Content } from '../data/content';
+import type { PlayerInput } from '../sim/player';
 import { STEP_MS } from '../sim/time';
 import { createWorld, rebuildArena, step, type World } from '../sim/world';
+import { easeToward, leanTarget } from './cameraLean';
+import { Controls, type Vec } from './controls';
 import { FixedStepClock } from './fixedStep';
+import { drawMech } from './mechView';
 import { drawRoom } from './roomView';
+import type { TestState } from './testHook';
 
 /**
  * The one scene of Phase 1. It owns the simulation world, steps it at a
@@ -15,7 +20,13 @@ export class GameScene extends Phaser.Scene {
   private readonly content: Content;
   private readonly clock = new FixedStepClock(STEP_MS);
   private world?: World;
+  private controls?: Controls;
   private roomGraphics?: Phaser.GameObjects.Graphics;
+  private mech?: Phaser.GameObjects.Graphics;
+  /** The camera's current lean away from the mech, eased toward the pointer. */
+  private lean: Vec = { x: 0, y: 0 };
+  /** Reused for the aim point, so aiming makes no garbage each frame. */
+  private readonly aimPoint = new Phaser.Math.Vector2();
   /** True while the window is in the background: the game waits for you. */
   private paused = false;
 
@@ -27,30 +38,87 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     this.world = createWorld({ seed: this.seed, tuning, content: this.content });
+    this.controls = new Controls();
     this.roomGraphics = this.add.graphics();
-    this.redrawRoom();
+    this.mech = this.add.graphics();
+    this.applyTuning();
+    this.draw(0, null);
     this.pauseInBackground();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.controls?.destroy());
   }
 
   update(): void {
-    if (!this.world || this.paused) return;
+    if (!this.world || !this.controls || this.paused) return;
     // rawDelta is the real time since the last frame. Phaser's own delta is
     // averaged and clamped, which would blur the fixed step's timing.
-    const steps = this.clock.advance(this.game.loop.rawDelta, tuning.loop);
-    for (let i = 0; i < steps; i++) step(this.world);
+    const frameMs = this.game.loop.rawDelta;
+    const pointer = this.controls.pointerInView(this.scale);
+    const move = this.controls.move();
+    const input: PlayerInput = {
+      moveX: move.x,
+      moveY: move.y,
+      // The camera as it was last drawn, so the aim is the point you see
+      // under the pointer.
+      aimAt: pointer && this.cameras.main.getWorldPoint(pointer.x, pointer.y, this.aimPoint),
+    };
+    const steps = this.clock.advance(frameMs, tuning.loop);
+    for (let i = 0; i < steps; i++) step(this.world, input);
+    this.draw(frameMs, pointer);
   }
 
-  /** Rebuilds and redraws the room from the live tuning and content. */
-  redrawRoom(): void {
-    if (!this.world || !this.roomGraphics) return;
+  /** Rebuilds the room and redraws everything from the live tuning and content. */
+  applyTuning(): void {
+    if (!this.world || !this.roomGraphics || !this.mech) return;
     rebuildArena(this.world);
     const { arena } = this.world;
     drawRoom(this.roomGraphics, arena, tuning.room);
+    drawMech(this.mech, tuning.mech);
 
     const camera = this.cameras.main;
     camera.setBackgroundColor(tuning.view.background);
     camera.setBounds(0, 0, arena.width, arena.height);
-    camera.centerOn(arena.width / 2, arena.height / 2);
+  }
+
+  /** What the browser tests read through window.ironveil (see testHook.ts). */
+  testState(): TestState | null {
+    if (!this.world) return null;
+    const { tick, player, arena } = this.world;
+    const camera = this.cameras.main;
+    return {
+      tick,
+      player: {
+        x: player.x,
+        y: player.y,
+        prevX: player.prevX,
+        prevY: player.prevY,
+        aim: player.aim,
+      },
+      cover: arena.cover.map((block) => ({ ...block })),
+      camera: {
+        scrollX: camera.scrollX,
+        scrollY: camera.scrollY,
+        width: camera.width,
+        height: camera.height,
+      },
+    };
+  }
+
+  /**
+   * Places the mech between its last two steps, by how far the present is
+   * between them, and points the camera at it with its lean.
+   */
+  private draw(frameMs: number, pointer: Vec | null): void {
+    if (!this.world || !this.mech) return;
+    const { player } = this.world;
+    const alpha = this.clock.alpha;
+    const x = player.prevX + (player.x - player.prevX) * alpha;
+    const y = player.prevY + (player.y - player.prevY) * alpha;
+    this.mech.setPosition(x, y).setRotation(player.aim);
+
+    const look = tuning.camera;
+    const target = leanTarget(pointer, tuning.view, look);
+    this.lean = easeToward(this.lean, target, frameMs, look.leanSmoothMs);
+    this.cameras.main.centerOn(x + this.lean.x, y + this.lean.y);
   }
 
   private pauseInBackground(): void {

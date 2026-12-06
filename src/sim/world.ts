@@ -1,6 +1,7 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import { buildArena, type Arena } from './arena';
+import { createPlayer, stepPlayer, type Player, type PlayerInput } from './player';
 import { Rng } from './rng';
 
 /**
@@ -16,6 +17,7 @@ export interface World {
   readonly tuning: Tuning;
   readonly content: Content;
   arena: Arena;
+  readonly player: Player;
 }
 
 export interface WorldOptions {
@@ -31,6 +33,7 @@ export function createWorld({ seed, tuning, content }: WorldOptions): World {
     tuning,
     content,
     arena: buildArena(content.room),
+    player: createPlayer(content.room.playerStart),
   };
 }
 
@@ -40,9 +43,11 @@ export function rebuildArena(world: World): void {
 }
 
 /**
- * Advances the world by one fixed step (see time.ts). Movement, bullets and
- * enemies are added here task by task during Phase 1.
+ * Advances the world by one fixed step (see time.ts), given what the player
+ * asks for during it. Bullets and enemies are added here task by task during
+ * Phase 1.
  */
-export function step(world: World): void {
+export function step(world: World, input: PlayerInput): void {
+  stepPlayer(world.player, input, world.arena, world.tuning.player);
   world.tick += 1;
 }

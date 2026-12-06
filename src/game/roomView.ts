@@ -1,8 +1,7 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import type { Tuning } from '../config/tuning';
 import type { Arena } from '../sim/arena';
-
-const toColor = (css: string): number => Phaser.Display.Color.HexStringToColor(css).color;
+import { toColor } from './color';
 
 /** Draws the room in code: the floor, faint floor lines, the walls and the cover. */
 export function drawRoom(g: Phaser.GameObjects.Graphics, arena: Arena, look: Tuning['room']): void {

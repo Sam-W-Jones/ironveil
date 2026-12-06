@@ -1,0 +1,112 @@
+import type Phaser from 'phaser';
+
+/**
+ * Movement keys by their position on the keyboard (KeyboardEvent.code), not
+ * the letter they type, so the same four keys work on every layout: WASD on
+ * QWERTY is ZQSD on AZERTY.
+ */
+const MOVE_KEYS = {
+  left: ['KeyA', 'ArrowLeft'],
+  right: ['KeyD', 'ArrowRight'],
+  up: ['KeyW', 'ArrowUp'],
+  down: ['KeyS', 'ArrowDown'],
+} as const;
+
+export interface Vec {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Movement from the keys held: -1, 0 or 1 on each axis. Opposite keys cancel out. */
+export function moveFromKeys(held: ReadonlySet<string>): Vec {
+  const any = (codes: readonly string[]): number => Number(codes.some((code) => held.has(code)));
+  return {
+    x: any(MOVE_KEYS.right) - any(MOVE_KEYS.left),
+    y: any(MOVE_KEYS.down) - any(MOVE_KEYS.up),
+  };
+}
+
+/**
+ * The keyboard and pointer, read from the page rather than through Phaser.
+ * Phaser reads keys by the letter they type, which moves WASD around on other
+ * layouts, and follows the pointer only while it is over the canvas. Aim
+ * should keep tracking when the pointer leaves the game area.
+ *
+ * The listeners sit on the window, as Phaser's do, so the debug panel's
+ * guards (src/ui/panelInput.ts) keep its keys from these as well.
+ */
+export class Controls {
+  private readonly held = new Set<string>();
+  /** The pointer's last position on the page, or null before it first moves. */
+  private pointer: { pageX: number; pageY: number } | null = null;
+  private readonly abort = new AbortController();
+
+  constructor() {
+    const options = { signal: this.abort.signal };
+    window.addEventListener('keydown', (event) => this.press(event), options);
+    window.addEventListener('keyup', (event) => this.release(event), options);
+    // A key let go while the window is in the background never reports it.
+    window.addEventListener('blur', () => this.held.clear(), options);
+    // A press can arrive without a move before it, for example from a touch.
+    const track = (event: PointerEvent): void => {
+      this.pointer = { pageX: event.pageX, pageY: event.pageY };
+    };
+    window.addEventListener('pointermove', track, options);
+    window.addEventListener('pointerdown', track, options);
+  }
+
+  move(): Vec {
+    return moveFromKeys(this.held);
+  }
+
+  /**
+   * The pointer in the game's own pixels, where the view runs from 0 to its
+   * width and height. It can lie outside the view. Null before it first moves.
+   */
+  pointerInView(scale: Phaser.Scale.ScaleManager): Vec | null {
+    if (!this.pointer) return null;
+    const x = scale.transformX(this.pointer.pageX);
+    const y = scale.transformY(this.pointer.pageY);
+    // A canvas squeezed to nothing, such as by the debug panel in a very
+    // narrow window, turns the pointer into infinity. There is no view to
+    // point into then.
+    return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+  }
+
+  destroy(): void {
+    this.abort.abort();
+  }
+
+  private press(event: KeyboardEvent): void {
+    // Keys typed into a box are meant for the box.
+    if (takesTyping(event.target)) return;
+    this.held.add(event.code);
+    // The arrow keys would also scroll the page, or the debug panel.
+    if (event.code.startsWith('Arrow')) event.preventDefault();
+  }
+
+  private release(event: KeyboardEvent): void {
+    // On a Mac, a key let go while Cmd is held never reports it, so letting
+    // go of Cmd counts as letting go of everything.
+    if (event.key === 'Meta') this.held.clear();
+    else this.held.delete(event.code);
+  }
+}
+
+/** Input types that take no typed text. */
+const UNTYPED_INPUTS = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+]);
+
+/** Whether an element takes typed text, so keys pressed in it are meant for it. */
+function takesTyping(target: EventTarget | null): boolean {
+  if (target instanceof HTMLInputElement) return !UNTYPED_INPUTS.has(target.type);
+  if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return true;
+  return target instanceof HTMLElement && target.isContentEditable;
+}

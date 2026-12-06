@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { MIN_BLOCK_SIZE } from '../sim/limits';
 
 /**
  * Shapes of the game's content files (architecture rule 4). Every file in
@@ -18,6 +19,10 @@ export const RectSchema = z.strictObject({
   h: z.number().positive(),
 });
 export type Rect = z.infer<typeof RectSchema>;
+
+/** A point in room coordinates, in pixels. */
+export const PointSchema = z.strictObject({ x: z.number(), y: z.number() });
+export type Point = z.infer<typeof PointSchema>;
 
 /** A bullet pattern: one emitter firing volleys (the handover's PatternDef). */
 export const PatternDefSchema = z
@@ -66,15 +71,12 @@ export const EnemyDefSchema = z.strictObject({
 });
 export type EnemyDef = z.infer<typeof EnemyDefSchema>;
 
-/**
- * The smallest blocks allowed, in pixels. A fast bullet moves about 12 px per
- * step, so a thinner block could be skipped over between two steps.
- */
-export const MIN_BLOCK_SIZE = 16;
+// The smallest blocks allowed: see src/sim/limits.ts for why.
+export { MIN_BLOCK_SIZE };
 
 /**
- * One room: its size, the thickness of the walls around its edge and the
- * cover blocks inside. The handover leaves room data to Phase 3, so this is a
+ * One room: its size, the thickness of the walls around its edge, the cover
+ * blocks inside and where the player starts. The handover leaves room data to Phase 3, so this is a
  * small shape of our own that Phase 3's room templates may replace.
  */
 export const RoomDefSchema = z
@@ -84,6 +86,8 @@ export const RoomDefSchema = z
     height: z.number().positive(),
     wallThickness: z.number().min(MIN_BLOCK_SIZE),
     cover: z.array(RectSchema),
+    /** Added in Phase 1: the centre of the player's mech at the start. */
+    playerStart: PointSchema,
   })
   .superRefine((room, ctx) => {
     const inner = room.wallThickness;
@@ -110,6 +114,22 @@ export const RoomDefSchema = z
     });
     if (room.width <= 2 * inner || room.height <= 2 * inner) {
       ctx.addIssue({ code: 'custom', message: 'the walls leave no floor' });
+    }
+    const start = room.playerStart;
+    const onFloor =
+      start.x > inner &&
+      start.y > inner &&
+      start.x < room.width - inner &&
+      start.y < room.height - inner;
+    const inCover = room.cover.some(
+      (b) => start.x >= b.x && start.x <= b.x + b.w && start.y >= b.y && start.y <= b.y + b.h,
+    );
+    if (!onFloor || inCover) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['playerStart'],
+        message: 'the player must start on the floor, outside the cover',
+      });
     }
   });
 export type RoomDef = z.infer<typeof RoomDefSchema>;

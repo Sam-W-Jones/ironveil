@@ -1,4 +1,6 @@
-import { expect, test, type Page } from 'playwright/test';
+import { expect, test, type Locator, type Page } from 'playwright/test';
+
+type Screenshot = Awaited<ReturnType<Locator['screenshot']>>;
 
 const SEED = 7;
 
@@ -25,6 +27,32 @@ async function nextFrames(page: Page): Promise<void> {
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   );
 }
+
+/**
+ * A screenshot of the canvas once it has stopped changing, for example after
+ * the panel resized it. The wait is long because software drawing on a busy
+ * test machine can take a second per screenshot.
+ */
+async function settledShot(page: Page): Promise<Screenshot> {
+  const canvas = page.locator('#game canvas');
+  let last = await canvas.screenshot();
+  await expect
+    .poll(
+      async () => {
+        const next = await canvas.screenshot();
+        const same = next.equals(last);
+        last = next;
+        return same;
+      },
+      { timeout: 20_000 },
+    )
+    .toBe(true);
+  return last;
+}
+
+/** Where the game has cover block `index` now, from the test hook. */
+const liveCoverX = (page: Page, index: number) =>
+  page.evaluate((i) => window.ironveil?.state()?.cover[i]?.x, index);
 
 async function canvasWidth(page: Page): Promise<number> {
   const box = await page.locator('#game canvas').boundingBox();
@@ -58,18 +86,22 @@ test('the debug panel shows status, edits values and copies the changes', async 
   await expect.poll(() => canvasWidth(page)).toBe(openWidth);
 
   // A tuning slider: the readout follows, the row is marked as changed, and
-  // the game draws the room again.
+  // the game draws the room again. Nothing else moves the picture here: no
+  // key is held and the pointer has not moved.
   const canvas = page.locator('#game canvas');
-  const before = await canvas.screenshot();
+  const before = await settledShot(page);
   const grid = panel.getByLabel('room.gridSpacing');
   const gridRow = panel.locator('.row', { has: page.getByLabel('room.gridSpacing') });
   await grid.fill('32');
   await expect(gridRow).toHaveClass(/\bchanged\b/);
   await expect(gridRow).toContainText('32 px');
-  await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);
+  await expect
+    .poll(async () => (await canvas.screenshot()).equals(before), { timeout: 20_000 })
+    .toBe(false);
 
-  // A content number: the schema refuses cover inside the wall, and the
-  // refused value is never used, then it accepts a move that stays inside.
+  // A content number: the schema refuses cover inside the wall, and the game
+  // never uses the refused value. Then it accepts a move that stays inside,
+  // and the game rebuilds the room with it.
   await panel.getByText('room.json', { exact: true }).click();
   const coverX = panel.getByLabel('test-room.cover.2.x');
   const coverRow = panel.locator('.row', { has: page.getByLabel('test-room.cover.2.x') });
@@ -79,16 +111,14 @@ test('the debug panel shows status, edits values and copies the changes', async 
     await copy.click();
     return JSON.parse(await output.inputValue()) as Copied;
   };
-  const room = await canvas.screenshot();
   await coverX.fill('5');
   await expect(coverRow).toHaveClass(/\binvalid\b/);
   expect((await copied()).content).toEqual({});
-  await nextFrames(page);
-  expect((await canvas.screenshot()).equals(room)).toBe(true);
+  expect(await liveCoverX(page, 2)).toBe(608);
   await coverX.fill('560');
   await expect(coverRow).not.toHaveClass(/\binvalid\b/);
   await expect(coverRow).toHaveClass(/\bchanged\b/);
-  await expect.poll(async () => (await canvas.screenshot()).equals(room)).toBe(false);
+  expect(await liveCoverX(page, 2)).toBe(560);
 
   // Copy puts every change in the box, as JSON to paste back.
   const changes = await copied();

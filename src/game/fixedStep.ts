@@ -6,12 +6,15 @@ export interface ClockSettings {
 
 /**
  * Turns the time between drawn frames into whole simulation steps
- * (architecture rule 3). Leftover time carries over to the next frame, and
- * alpha says how far the game is between the last step and the next, so
- * drawing can blend positions on screens faster than 60 Hz.
+ * (architecture rule 3). The simulation runs up to one step ahead of the
+ * present, and alpha says where the present falls between the last two
+ * steps, so drawing can blend them. At 60 Hz every frame runs one step and
+ * draws it as it is; faster screens draw blends in between, which adds no
+ * delay because the newest step is never behind the present.
  */
 export class FixedStepClock {
-  private carried = 0;
+  /** How far the simulation is ahead of the present, from 0 up to one step. */
+  private ahead = 0;
 
   constructor(private readonly stepMs: number) {}
 
@@ -20,23 +23,30 @@ export class FixedStepClock {
     let ms = Math.max(frameMs, 0);
     if (Math.abs(ms - this.stepMs) <= settings.snapMs) ms = this.stepMs;
 
-    this.carried += ms;
+    const behind = ms - this.ahead;
     // The tiny allowance stops rounding error turning exactly one step's
-    // worth of time into zero steps.
-    const due = Math.floor(this.carried / this.stepMs + 1e-9);
-    this.carried = Math.max(0, this.carried - due * this.stepMs);
-    // Steps beyond the cap are dropped, not saved for later: the game slows
-    // down for a moment instead of lurching forward.
-    return Math.min(due, settings.maxStepsPerFrame);
+    // worth of time into two steps.
+    const due = Math.max(0, Math.ceil(behind / this.stepMs - 1e-9));
+    if (due > settings.maxStepsPerFrame) {
+      // Steps beyond the cap are dropped, not saved for later: the game slows
+      // down for a moment instead of lurching forward.
+      this.ahead = 0;
+      return settings.maxStepsPerFrame;
+    }
+    this.ahead = Math.max(0, due * this.stepMs - behind);
+    return due;
   }
 
-  /** How far from the last step to the next one, from 0 up to (not including) 1. */
+  /**
+   * Where the present falls between the step before last (0) and the last
+   * step (1). Drawing blends the two by this much.
+   */
   get alpha(): number {
-    return Math.min(this.carried / this.stepMs, 1);
+    return 1 - this.ahead / this.stepMs;
   }
 
-  /** Forgets carried time, for example after the game was paused. */
+  /** Forgets any time carried between frames, for example after a pause. */
   reset(): void {
-    this.carried = 0;
+    this.ahead = 0;
   }
 }

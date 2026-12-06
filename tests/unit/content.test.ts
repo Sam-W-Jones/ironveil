@@ -94,6 +94,16 @@ describe('parseContent rejects', () => {
     expect(() => parseContent(bad)).toThrow(/wallThickness/);
   });
 
+  it.each([
+    ['inside a wall', { x: t / 2, y: 300 }],
+    ['outside the room', { x: 640, y: room.height + 50 }],
+    ['inside cover', { x: block.x + 10, y: block.y + 10 }],
+  ])('a player start %s', (_, start) => {
+    const bad = files();
+    bad.room.playerStart = start;
+    expect(() => parseContent(bad)).toThrow(/player must start on the floor/);
+  });
+
   it('walls that leave no floor', () => {
     const bad = files();
     Object.assign(bad.room, { width: 40, cover: [] });

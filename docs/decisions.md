@@ -94,3 +94,26 @@ Task 2, the debug panel:
 - **"Copy changes"** puts JSON in a box in the panel and also tries the clipboard. The JSON holds the tuning values that moved and every changed content file in full, ready to paste back. **"Reset all"** puts everything back in place, so the game keeps the same objects.
 - **The status lines give two times per frame.** "Work" is the game's own updating and drawing, which the stress test's CI check uses. "Gap" is the time between frames, which is what you see as frame rate. Both show a mean and a 95th percentile over the last 120 frames. The time a hidden tab spends away does not count as a frame gap.
 - **The seed, frame-rate and renderer readout moved into the panel.** Nothing shows on the game screen by default now; `?debug=1` or `` ` `` opens the panel.
+
+Task 3, movement and camera:
+
+- **The room data gains `playerStart`,** the mech's centre at the start. The schema requires it on the floor and outside cover. Changing it in the panel takes effect when the room resets, which arrives with armour in task 7.
+- **The mech's body is a circle, separate from its drawn size.** `player.bodyRadius` (14 px) is what touches walls and cover; the drawn mech is 32 px wide. Bullets will use the much smaller hitbox from task 4.
+  - Cover pushes the body out by the shortest way, so it slides along a face and slips round a corner it only clips. Walls simply keep it on the floor.
+  - Holding a diagonal into a wall slides along it at the diagonal's share of speed, about 71%, not full speed.
+  - Moves go in passes of at most 8 px, half the thinnest block allowed, and at most half the body's radius. The body's centre therefore never gets into a block, even one that touches a wall or another block. The 8 px limit moved to `src/sim/limits.ts`, and the content schemas import it from there.
+  - Cover pushes the body out one block at a time, deepest first, so a flat face made of two touching blocks pushes like a single face.
+  - If pushing cannot make the body fit, it stays where the pass started. It therefore stops at the mouth of any gap narrower than itself, up to one pass short of touching (about 4 px at the default speed). One case still slips through: two block corners set diagonally, less than a pixel narrower than the body, crossed at speed.
+  - A debug-panel edit that leaves the body's centre inside a block, such as moving a block onto it, sends it out of the nearest side where it fits. If the body grows too big for where it stands, it may come out through a thin block.
+- **Movement is instant and a diagonal is no faster than a straight line.** Opposite keys cancel out.
+- **Keys and the pointer are read from the page, not through Phaser.** Phaser reads keys by the letter they type, so WASD would move on AZERTY and other layouts. Keys are read by their position instead, so the same four keys work everywhere. Phaser also stops following the pointer once it leaves the canvas, which would break aiming from over the panel. Keys count as released when the window loses focus, because their release is never reported.
+  - Letting go of Cmd (the Windows key elsewhere) counts as letting go of every key. On a Mac, keys let go while Cmd is held are never reported.
+  - Keys pressed in a text or number box are left to the box. The arrow keys no longer scroll the page or the panel as well.
+  - A canvas squeezed to nothing, such as by the panel in a very narrow window, counts as no pointer at all, and the simulation ignores an aim point that is not a number.
+- **The aim point is the spot under the pointer as you see it,** converted with the camera as it was last drawn.
+- **The camera follows the mech with no lag, and leans toward the pointer.** The lean is a share (`camera.lean`, 0.25) of the pointer's distance from the middle of the view, capped at `camera.leanMax` (80 px), and eases in over `camera.leanSmoothMs` (80 ms). Measuring from the middle of the view, rather than from the aim point in the room, stops the lean feeding on itself. The camera stays inside the room.
+- **The simulation now runs up to one step ahead of the present, and drawing blends back to it.** At 60 Hz each frame draws the newest step as it is, so blending adds no delay; faster screens draw blends in between. Previously the newest step was always a frame behind.
+- **The system cursor is a crosshair over the game.** It is the aim point and never lags the mouse.
+- **The mech is a placeholder:** a square with a gun, drawn once and turned each frame, in greys that avoid the reserved colours.
+- **A read-only test hook, `window.ironveil.state()`,** gives browser tests a copy of the step count, the player, the cover and the camera. It ships in the public build.
+- **Browser tests allow for slow software drawing.** CI draws without a graphics card, so waits allow 15 s and screenshot checks 20 s. Keys that must go down together are sent in one instant. The tests read the move speed and the lean from `tuning.ts`, so changing those defaults does not break them.

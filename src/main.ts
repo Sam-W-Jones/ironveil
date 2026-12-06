@@ -5,6 +5,7 @@ import { FrameStats } from './game/frameStats';
 import { GameScene } from './game/GameScene';
 import { rendererName } from './game/rendererName';
 import { seedFromUrl } from './game/seedFromUrl';
+import { exposeTestHook } from './game/testHook';
 import { createDebugPanel } from './ui/debugPanel';
 
 const seed = seedFromUrl();
@@ -47,7 +48,7 @@ createDebugPanel(
       renderer: rendererName(game),
       frames: frames.summary(),
     }),
-    onChange: () => scene.redrawRoom(),
+    onChange: () => scene.applyTuning(),
     onLayout: () => {
       if (!game.isBooted) return;
       // refresh() sizes the canvas from the parent size it measured last time,
@@ -58,3 +59,5 @@ createDebugPanel(
   },
   new URLSearchParams(location.search).get('debug') === '1',
 );
+
+exposeTestHook(() => scene.testState());

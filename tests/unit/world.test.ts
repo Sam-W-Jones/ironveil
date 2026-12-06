@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
+import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { createWorld, rebuildArena, step, type World } from '../../src/sim/world';
 
 const content = loadBuiltInContent();
@@ -39,28 +40,81 @@ describe('rebuildArena', () => {
   });
 });
 
+/**
+ * A scripted player for 600 steps: it walks each of the eight directions in
+ * turn, starting up into the middle block, while its aim circles the room.
+ */
+function scriptedInput(i: number): PlayerInput {
+  const heading = (6 + Math.floor(i / 50)) % 8;
+  const turn = i / 100;
+  return {
+    moveX: Math.round(Math.cos((heading * Math.PI) / 4)),
+    moveY: Math.round(Math.sin((heading * Math.PI) / 4)),
+    aimAt: { x: 640 + 500 * Math.cos(turn), y: 360 + 300 * Math.sin(turn) },
+  };
+}
+
+function run(world: World, input: (i: number) => PlayerInput, steps = 600): World {
+  for (let i = 0; i < steps; i++) step(world, input(i));
+  return world;
+}
+
 describe('determinism', () => {
   // Grows with every system Phase 1 adds: the same seed and the same inputs
   // must give the same world after 600 steps (handover, required tests).
-  it('gives the same world after 600 steps for the same seed', () => {
+  it('gives the same world after 600 steps for the same seed and inputs', () => {
     const a = makeWorld(42);
     const b = makeWorld(42);
     // Stepping the two worlds in turn would expose any state shared between them.
     for (let i = 0; i < 600; i++) {
-      step(a);
-      step(b);
+      step(a, scriptedInput(i));
+      step(b, scriptedInput(i));
     }
     expect(a.tick).toBe(600);
+    expect(a.player).not.toEqual(makeWorld(42).player);
     expect(a).toEqual(b);
   });
 
   it('gives a different world for a different seed', () => {
-    const a = makeWorld(1);
-    const b = makeWorld(2);
+    expect(run(makeWorld(1), scriptedInput)).not.toEqual(run(makeWorld(2), scriptedInput));
+  });
+
+  it('gives a different world for different inputs', () => {
+    expect(run(makeWorld(1), scriptedInput)).not.toEqual(run(makeWorld(1), () => NO_INPUT));
+  });
+});
+
+describe('the player', () => {
+  it('starts at the start point in the room data', () => {
+    const { player } = makeWorld(1);
+    expect([player.x, player.y]).toEqual([content.room.playerStart.x, content.room.playerStart.y]);
+  });
+
+  it('never leaves the floor or enters cover while walking the script', () => {
+    const world = makeWorld(7);
+    const r = world.tuning.player.bodyRadius;
+    let touchedCover = false;
+    let touchedWall = false;
     for (let i = 0; i < 600; i++) {
-      step(a);
-      step(b);
+      step(world, scriptedInput(i));
+      const { x, y } = world.player;
+      const { floor, cover } = world.arena;
+      expect(x).toBeGreaterThanOrEqual(floor.x + r);
+      expect(x).toBeLessThanOrEqual(floor.x + floor.w - r);
+      expect(y).toBeGreaterThanOrEqual(floor.y + r);
+      expect(y).toBeLessThanOrEqual(floor.y + floor.h - r);
+      touchedWall ||= [x - floor.x, floor.x + floor.w - x, y - floor.y, floor.y + floor.h - y].some(
+        (gap) => gap < r + 1e-6,
+      );
+      for (const b of cover) {
+        const dx = x - Math.min(Math.max(x, b.x), b.x + b.w);
+        const dy = y - Math.min(Math.max(y, b.y), b.y + b.h);
+        expect(Math.hypot(dx, dy)).toBeGreaterThan(r - 1e-6);
+        touchedCover ||= Math.hypot(dx, dy) < r + 1e-6;
+      }
     }
-    expect(a).not.toEqual(b);
+    // The script must really push into both, or this test proves nothing.
+    expect(touchedCover).toBe(true);
+    expect(touchedWall).toBe(true);
   });
 });

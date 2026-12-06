@@ -43,6 +43,40 @@ export const tuningSpec = {
     /** Outline around cover blocks. */
     coverEdgeWidth: num(2, 0, 8, 0.5, 'px'),
   },
+  player: {
+    /** Movement starts and stops at once: there is no speeding up or slowing down. */
+    moveSpeed: num(220, 0, 600, 5, 'px/s'),
+    /**
+     * The size of the mech's body against walls and cover. Bullets will use
+     * the much smaller hitbox at the cockpit instead.
+     */
+    bodyRadius: num(14, 4, 32, 1, 'px'),
+  },
+  mech: {
+    /** The drawn width of the mech's body. */
+    size: num(32, 8, 64, 1, 'px'),
+    bodyColor: color('#5b6678'),
+    edgeColor: color('#8794a8'),
+    edgeWidth: num(2, 0, 6, 0.5, 'px'),
+    /** The gun, drawn from the mech's centre toward the aim. */
+    barrelLength: num(24, 0, 48, 1, 'px'),
+    barrelWidth: num(6, 1, 16, 1, 'px'),
+    barrelColor: color('#a9b4c4'),
+  },
+  camera: {
+    /**
+     * How far the view leans toward the cursor, as a share of the cursor's
+     * distance from the middle of the screen. 0 keeps the mech centred.
+     */
+    lean: num(0.25, 0, 1, 0.05, ''),
+    /** The furthest the view leans, however far the cursor goes. */
+    leanMax: num(80, 0, 240, 5, 'px'),
+    /**
+     * How quickly the lean follows the cursor: the time to cover about two
+     * thirds of the way. 0 follows at once.
+     */
+    leanSmoothMs: num(80, 0, 500, 10, 'ms'),
+  },
   debug: {
     /** How many recent frames the panel's frame times average over. */
     frameSamples: fixed(120),
