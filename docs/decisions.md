@@ -30,7 +30,8 @@ Smaller technical choices:
 - **LF line endings, set in `.gitattributes`,** because this machine's Git sets `core.autocrlf=true`.
 - **The branch was renamed with `git symbolic-ref HEAD refs/heads/main`,** because Git 2.29 cannot rename a branch before its first commit.
 - **Zod is installed when first used** (Phase 1 data files), so Phase 0 carries no unused packages.
-- **Type-checking covers `src` and `tests/unit` only.** Vite, Vitest and Playwright load their own config files, so `@types/node` is not needed.
+- **Type-checking covers `src` and `tests` only.** Vite, Vitest and Playwright load their own config files, so `@types/node` is not needed.
+- **The smoke test runs against the production build** (`vite preview` on 127.0.0.1:4173), so it checks what gets deployed. It saves its screenshot under `test-results/` and attaches it to the HTML report in `playwright-report/`.
 - **Prettier style:** single quotes and 100-character lines. Everything else uses Prettier's defaults.
 - **Phaser's audio is off (`audio: { noAudio: true }`) until Phase 1,** which plays sound through the Web Audio API directly. Phaser's boot banner still says "Web Audio", because it reports what the browser supports rather than what the game uses.
 - **Vite's chunk-size warning starts at 1500 kB,** because Phaser alone is about 1.4 MB minified.

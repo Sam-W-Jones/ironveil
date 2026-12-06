@@ -1,0 +1,19 @@
+import { defineConfig, devices } from 'playwright/test';
+
+// The smoke test runs against the production build, served by `vite preview`
+// on the port fixed in package.json's preview script. 127.0.0.1 rather than
+// localhost avoids IPv6 lookups that can stall on Windows.
+const BASE_URL = 'http://127.0.0.1:4173/';
+
+export default defineConfig({
+  testDir: './tests/e2e',
+  reporter: [['list'], ['html', { open: 'never' }]],
+  use: { baseURL: BASE_URL },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: {
+    command: 'npm run build && npm run preview -- --host 127.0.0.1',
+    url: BASE_URL,
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});
