@@ -39,3 +39,27 @@ Smaller technical choices:
 - **`.claude/launch.json` starts the dev server** for the Claude desktop app's preview pane.
 - **`index.html` declares an empty favicon,** so the browser never requests `/favicon.ico`. That request's 404 would log a console error and fail the smoke test.
 - **Pages deploys the build that was tested.** The test job uploads its `dist/` as the Pages artifact, and the deploy job only publishes it, so nothing is rebuilt after the checks. Only pushes to `main` deploy. A deployment that has started is never cancelled by a newer push; the newer one waits its turn.
+
+## Phase 1 (6 Dec 2026)
+
+Approved with the Phase 1 plan (`docs/plans/phase-1.md`):
+
+- **The stress test is two checks, both with 2,000 bullets kept alive and both requiring WebGL.** The handover's wording (fail if the average frame time exceeds 16.7 ms) cannot pass: the test browser's frames are 16.67 ms apart at best, and CI draws in software.
+  - The CI check times the game's own work per frame (Phaser's `PRE_STEP` to `POST_RENDER`): mean under 8 ms, 95th percentile under 16.7 ms.
+  - The frame-rate check runs on this PC with the graphics card switched on: at least 59 frames a second on average, and no more than 1% of frames over 25 ms apart. It skips itself on GitHub and fails, rather than skips, if it is drawing in software anywhere else. This PC counts for the Phase 1 gate.
+- **Pattern, enemy and room numbers live in `src/data`, not `tuning.ts`.** The debug panel edits them live in a second section and copies changes back out. This is an exception to working rule 7. The room file is a small shape of our own, because the handover leaves room data for later phases.
+- **The debug panel is built second, not 11th,** so every later task can be tuned with sliders.
+- **`prngs.md`,** a stray file left by a review agent, was moved out of the repo.
+
+Defaults from the plan, all adjustable in the debug panel where they are about feel:
+
+- The room is 1280 × 720, larger than the 960 × 540 view, so the camera follows the player and leans toward the aim.
+- Walls and cover stop bullets from both sides.
+- Dashing while standing still goes toward the aim. Walls stop a dash, firing continues during it, and its cooldown counts from its start. Dash presses are latched until a simulation step uses them.
+- 8 shots a second at 60 steps a second: the gaps between shots alternate between 117 and 133 ms.
+- Heat drains to zero during the overheat lockout.
+- Bullets pass through an invulnerable player. Touching a Husk counts as a hit. At zero armour the room resets after a short pause, with no text, keeping slider changes.
+- Three Husks at a time. The design's "one Husk" is read as one enemy type.
+- Enemy bullets hot pink, player bullets cyan, the hitbox a white dot; nothing else uses those colours.
+- Aim keeps tracking when the cursor leaves the canvas. Sound starts on the first key press or click. The game pauses while its window is in the background.
+- Zod 4.6.7 is pinned exactly. The debug panel is an HTML column toggled with `` ` ``, opened at load by `?debug=1`, and ships in the public build. Pushing after each task continues as in Phase 0.
