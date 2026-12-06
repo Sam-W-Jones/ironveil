@@ -81,3 +81,16 @@ Smaller technical choices:
 - **The floor has faint lines every 64 px,** so movement shows against it. The room colours are placeholders until the readability pass.
 - **Unit tests for code outside `src/sim`** (content loading, the fixed-step clock) sit in `tests/unit`, like the lint-rule test. The handover's tree says unit tests cover `src/sim` only.
 - **The seed, frame-rate and renderer readout stays on screen** until the debug panel takes it over.
+
+Task 2, the debug panel:
+
+- **`tuning.ts` now holds a spec, not plain numbers.** Each value is `num(value, min, max, step, unit)`, `color(...)` or `fixed(...)`, and the game reads a plain copy built from the spec. The slider ranges therefore sit next to the values, and a unit test checks that each value starts inside its range and on a step. The view size and the frame-sample count are `fixed`, shown but not editable, because changing them needs a restart.
+- **The panel is plain HTML beside the canvas, not Phaser UI.** It is a 320 px column, and the canvas shrinks to make room for it.
+  - Phaser listens for keys and clicks on the whole window, so the panel stops the keys that move a slider and the clicks inside it from reaching the game. It also lets go of focus when you click back on the game.
+  - The wheel over a focused number box would change its value, so the panel lets go of the box first and the wheel scrolls the panel instead.
+  - On keyboard layouts where the `` ` `` key types a digit, that digit goes into a focused number box instead of closing the panel.
+  - Phaser's `scale.refresh()` lays the canvas out using the size it measured the time before. Opening or closing the panel therefore measures first (`getParentBounds`) and then refreshes. Otherwise the canvas keeps its old width until the window is next resized.
+- **Content numbers get number boxes, not sliders,** because they have no natural range. Each edit is checked against the file's Zod schema before it applies. A value the schema refuses turns the box red, shows the reason on hover, and is not used. Some rules compare two numbers, such as cover against the room's width, so every refused box in the same pattern, enemy or room is checked again whenever another of its numbers changes.
+- **"Copy changes"** puts JSON in a box in the panel and also tries the clipboard. The JSON holds the tuning values that moved and every changed content file in full, ready to paste back. **"Reset all"** puts everything back in place, so the game keeps the same objects.
+- **The status lines give two times per frame.** "Work" is the game's own updating and drawing, which the stress test's CI check uses. "Gap" is the time between frames, which is what you see as frame rate. Both show a mean and a 95th percentile over the last 120 frames. The time a hidden tab spends away does not count as a frame gap.
+- **The seed, frame-rate and renderer readout moved into the panel.** Nothing shows on the game screen by default now; `?debug=1` or `` ` `` opens the panel.

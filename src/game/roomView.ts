@@ -27,6 +27,8 @@ export function drawRoom(g: Phaser.GameObjects.Graphics, arena: Arena, look: Tun
   g.lineStyle(look.coverEdgeWidth, toColor(look.coverEdgeColor));
   for (const block of arena.cover) {
     g.fillRect(block.x, block.y, block.w, block.h);
-    g.strokeRect(block.x, block.y, block.w, block.h);
+    // The Canvas renderer ignores a line width of 0 and keeps the last one,
+    // so a width of 0 has to mean no outline at all.
+    if (look.coverEdgeWidth > 0) g.strokeRect(block.x, block.y, block.w, block.h);
   }
 }

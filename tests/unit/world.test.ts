@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
-import { createWorld, step, type World } from '../../src/sim/world';
+import { createWorld, rebuildArena, step, type World } from '../../src/sim/world';
 
 const content = loadBuiltInContent();
 const makeWorld = (seed: number): World =>
@@ -19,6 +19,23 @@ describe('createWorld', () => {
     ]);
     expect(arena.cover).toEqual(content.room.cover);
     expect(arena.cover[0]).not.toBe(content.room.cover[0]);
+  });
+});
+
+describe('rebuildArena', () => {
+  it('picks up room edits made after the world was built', () => {
+    const world = createWorld({
+      seed: 1,
+      tuning: structuredClone(tuning),
+      content: loadBuiltInContent(),
+    });
+    const before = world.arena;
+    world.content.room.cover[2]!.x = 560;
+    expect(world.arena.cover[2]!.x).toBe(608);
+
+    rebuildArena(world);
+    expect(world.arena).not.toBe(before);
+    expect(world.arena.cover[2]!.x).toBe(560);
   });
 });
 

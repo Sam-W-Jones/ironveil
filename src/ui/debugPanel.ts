@@ -1,0 +1,131 @@
+import './debugPanel.css';
+import { defaultTuning, tuningSpec, type Tuning } from '../config/tuning';
+import { loadBuiltInContent, type Content } from '../data/content';
+import type { FrameSummary } from '../game/frameStats';
+import { describeChanges, resetContent, resetTuning } from './changes';
+import { contentControls } from './contentControls';
+import { el } from './dom';
+import { guardPanelInput, isNumberBox } from './panelInput';
+import { tuningControls, type LiveValues } from './tuningControls';
+
+export interface PanelStatus {
+  readonly fps: number;
+  readonly renderer: string;
+  readonly frames: FrameSummary;
+}
+
+/** What the panel needs from the game. */
+export interface DebugPanelHost {
+  readonly seed: number;
+  /** The live tuning values, which the panel edits in place. */
+  readonly tuning: Tuning;
+  /** The live content, which the panel edits in place. */
+  readonly content: Content;
+  status(): PanelStatus;
+  /** Called after any value changes, so the game can redraw what depends on it. */
+  onChange(): void;
+  /** Called after the panel opens or closes, so the game can refit its canvas. */
+  onLayout(): void;
+}
+
+/** The key left of 1, wherever it sits on the keyboard's layout. */
+const TOGGLE_KEY = 'Backquote';
+
+/**
+ * The debug panel (architecture rule 6): status lines, a control for every
+ * tuning value and content number, and buttons to copy or undo changes. It
+ * sits in a column to the right of the game and opens with the ` key.
+ */
+export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void {
+  const defaults = defaultTuning();
+  const original = loadBuiltInContent();
+
+  const status = el('pre', {
+    className: 'status',
+    title:
+      'work: time the game spends updating and drawing each frame\n' +
+      'gap: time from one frame to the next (16.7 ms is 60 fps)',
+  });
+  const copy = el('button', { type: 'button', textContent: 'Copy changes' });
+  const reset = el('button', { type: 'button', textContent: 'Reset all' });
+  const output = el('textarea', { readOnly: true, hidden: true, rows: 10 });
+  output.setAttribute('aria-label', 'Changes');
+  const controls = el('div');
+  const panel = el(
+    'aside',
+    { id: 'debug-panel', hidden: true },
+    status,
+    el('div', { className: 'actions' }, copy, reset),
+    output,
+    controls,
+  );
+  panel.setAttribute('aria-label', 'Debug panel');
+  document.body.append(panel);
+  guardPanelInput(panel);
+
+  const render = (): void => {
+    controls.replaceChildren(
+      el('h2', { textContent: 'Tuning' }),
+      ...tuningControls(
+        tuningSpec,
+        host.tuning as unknown as LiveValues,
+        defaults as unknown as LiveValues,
+        host.onChange,
+      ),
+      el('h2', { textContent: 'Content' }),
+      ...contentControls(host.content, original, host.onChange),
+    );
+  };
+  render();
+
+  copy.addEventListener('click', () => {
+    output.value = describeChanges(host.tuning, defaults, host.content, original);
+    output.hidden = false;
+    output.select();
+    // The text also stays in the box, in case the browser refuses the clipboard.
+    navigator.clipboard?.writeText(output.value).catch(() => undefined);
+  });
+
+  reset.addEventListener('click', () => {
+    resetTuning(host.tuning, defaults);
+    resetContent(host.content, original);
+    output.hidden = true;
+    render();
+    host.onChange();
+  });
+
+  let timer: number | undefined;
+  let isOpen = false;
+  const refresh = (): void => {
+    status.textContent = statusText(host);
+    timer = window.setTimeout(refresh, host.tuning.debug.refreshMs);
+  };
+  const setOpen = (open: boolean): void => {
+    isOpen = open;
+    panel.hidden = !open;
+    window.clearTimeout(timer);
+    if (open) refresh();
+    host.onLayout();
+  };
+
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== TOGGLE_KEY || event.repeat) return;
+    // On some keyboard layouts this key types a digit, which a number box
+    // needs more than the toggle does.
+    if (isNumberBox(event.target) && /^[0-9]$/.test(event.key)) return;
+    event.preventDefault();
+    setOpen(!isOpen);
+  });
+  setOpen(startOpen);
+}
+
+function statusText(host: DebugPanelHost): string {
+  const { fps, renderer, frames } = host.status();
+  const ms = (value: number): string => value.toFixed(2).padStart(6);
+  return [
+    `seed ${host.seed}`,
+    `${Math.round(fps)} fps · ${renderer}`,
+    `work ${ms(frames.workMean)} ms  p95 ${ms(frames.workP95)}`,
+    `gap  ${ms(frames.gapMean)} ms  p95 ${ms(frames.gapP95)}`,
+  ].join('\n');
+}

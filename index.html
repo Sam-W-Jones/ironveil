@@ -14,8 +14,13 @@
         background: #000;
         overflow: hidden;
       }
+      /* The game fills the window, minus the debug panel's column when it is open. */
+      body {
+        display: flex;
+      }
       #game {
-        width: 100%;
+        flex: 1;
+        min-width: 0;
         height: 100%;
       }
     </style>

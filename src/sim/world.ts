@@ -15,7 +15,7 @@ export interface World {
   readonly rng: Rng;
   readonly tuning: Tuning;
   readonly content: Content;
-  readonly arena: Arena;
+  arena: Arena;
 }
 
 export interface WorldOptions {
@@ -32,6 +32,11 @@ export function createWorld({ seed, tuning, content }: WorldOptions): World {
     content,
     arena: buildArena(content.room),
   };
+}
+
+/** Rebuilds the arena from the room's data, after the debug panel changed it. */
+export function rebuildArena(world: World): void {
+  world.arena = buildArena(world.content.room);
 }
 
 /**

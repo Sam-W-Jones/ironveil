@@ -1,14 +1,18 @@
 import Phaser from 'phaser';
 import { tuning } from './config/tuning';
 import { loadBuiltInContent } from './data/content';
+import { FrameStats } from './game/frameStats';
 import { GameScene } from './game/GameScene';
+import { rendererName } from './game/rendererName';
 import { seedFromUrl } from './game/seedFromUrl';
+import { createDebugPanel } from './ui/debugPanel';
 
 const seed = seedFromUrl();
 // Throws if a content file is invalid: the game should not start on bad data.
 const content = loadBuiltInContent();
+const scene = new GameScene(seed, content);
 
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   backgroundColor: tuning.view.background,
@@ -22,5 +26,35 @@ new Phaser.Game({
   // directly. This also stops Phaser opening an audio context the browser
   // would warn about.
   audio: { noAudio: true },
-  scene: [new GameScene(seed, content)],
+  scene: [scene],
 });
+
+// Times each frame from the start of Phaser's update to the end of its drawing.
+const frames = new FrameStats(tuning.debug.frameSamples);
+game.events.on(Phaser.Core.Events.PRE_STEP, (time: number) =>
+  frames.begin(time, performance.now()),
+);
+game.events.on(Phaser.Core.Events.POST_RENDER, () => frames.end(performance.now()));
+game.events.on(Phaser.Core.Events.VISIBLE, () => frames.forgetLastFrame());
+
+createDebugPanel(
+  {
+    seed,
+    tuning,
+    content,
+    status: () => ({
+      fps: game.loop.actualFps,
+      renderer: rendererName(game),
+      frames: frames.summary(),
+    }),
+    onChange: () => scene.redrawRoom(),
+    onLayout: () => {
+      if (!game.isBooted) return;
+      // refresh() sizes the canvas from the parent size it measured last time,
+      // so measure the parent first, or the canvas keeps the old width.
+      game.scale.getParentBounds();
+      game.scale.refresh();
+    },
+  },
+  new URLSearchParams(location.search).get('debug') === '1',
+);
