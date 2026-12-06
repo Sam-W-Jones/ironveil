@@ -29,3 +29,7 @@ Smaller technical choices:
 - **Prettier leaves `CLAUDE.md`, `docs/handover.md` and `docs/design.md` alone,** so they keep the handover's exact text and layout.
 - **LF line endings, set in `.gitattributes`,** because this machine's Git sets `core.autocrlf=true`.
 - **The branch was renamed with `git symbolic-ref HEAD refs/heads/main`,** because Git 2.29 cannot rename a branch before its first commit.
+- **Zod is installed when first used** (Phase 1 data files), so Phase 0 carries no unused packages.
+- **Type-checking covers `src` and `tests/unit` only.** Vite, Vitest and Playwright load their own config files, so `@types/node` is not needed.
+- **Prettier style:** single quotes and 100-character lines. Everything else uses Prettier's defaults.
+- **`index.html` declares an empty favicon,** so the browser never requests `/favicon.ico`. That request's 404 would log a console error and fail the smoke test.
