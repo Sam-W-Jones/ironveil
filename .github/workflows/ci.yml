@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint, unit tests, build and smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+      # Headless runs only need Chromium's headless shell, plus its Linux libraries.
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e
+
+      - name: Keep the smoke-test screenshot and report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-test
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
