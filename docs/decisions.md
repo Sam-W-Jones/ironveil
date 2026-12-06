@@ -38,3 +38,4 @@ Smaller technical choices:
 - **The play area has a dark floor colour (`#0b0d12`) on a black page,** so the scaled 960 × 540 area is visible. Phase 1's readability pass sets the real palette.
 - **`.claude/launch.json` starts the dev server** for the Claude desktop app's preview pane.
 - **`index.html` declares an empty favicon,** so the browser never requests `/favicon.ico`. That request's 404 would log a console error and fail the smoke test.
+- **Pages deploys the build that was tested.** The test job uploads its `dist/` as the Pages artifact, and the deploy job only publishes it, so nothing is rebuilt after the checks. Only pushes to `main` deploy. A deployment that has started is never cancelled by a newer push; the newer one waits its turn.
