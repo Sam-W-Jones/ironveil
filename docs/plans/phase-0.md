@@ -2,6 +2,8 @@
 
 Approved 6 Dec 2026. Decisions 1, 2 and 4: yes. Decision 3: host on GitHub Pages, but keep `docs/handover.md` and `docs/design.md` off GitHub.
 
+Done 6 Dec 2026: approved by the human after the first deploy.
+
 **Done when** a push to `main` passes lint, unit tests and the smoke test on GitHub, then publishes the game to https://sam-w-jones.github.io/ironveil/. You open that link and see a 960 × 540 screen showing the seed, the frame rate and the renderer. Adding `?seed=42` to the link shows 42. When you confirm, I mark Phase 0 done in `CLAUDE.md`.
 
 ## Decisions for you
