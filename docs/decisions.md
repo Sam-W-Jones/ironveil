@@ -172,3 +172,4 @@ Task 7, armour:
 - **The armour pips are 10 px squares in a row above the heat bar,** in a placeholder blue-grey (`#9fb4cc`). Lost pips show as the empty track, going from the right.
 - **The test hook adds the pips left, whether the mech is down, and the toggle.** `invulnerable` now covers every reason the mech cannot be hit.
 - **Touching a Husk counts as a hit when the Husk arrives** in task 8.
+- **On GitHub, Playwright also reports failures as annotations on the run,** because a run's log needs a GitHub sign-in to read and its annotations do not. Locally the reporters are unchanged.

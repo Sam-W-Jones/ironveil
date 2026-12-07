@@ -7,7 +7,11 @@ const BASE_URL = 'http://127.0.0.1:4173/';
 
 export default defineConfig({
   testDir: './tests/e2e',
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // On GitHub, failures also show as annotations on the run, which anyone
+  // can read without signing in, unlike the run's log.
+  reporter: process.env.CI
+    ? [['list'], ['github'], ['html', { open: 'never' }]]
+    : [['list'], ['html', { open: 'never' }]],
   use: { baseURL: BASE_URL },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
