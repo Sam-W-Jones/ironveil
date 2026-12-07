@@ -1,56 +1,16 @@
 import { expect, test, type Page } from 'playwright/test';
-import { defaultTuning } from '../../src/config/tuning';
 import type { TestState } from '../../src/game/testHook';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
+import { sendKeys, start, state, toPage, tuning, waitSteps } from './game';
 
-/** The values in tuning.ts, which the game starts with. */
-const tuning = defaultTuning();
 /** The move speed in pixels per step. */
 const PER_STEP = tuning.player.moveSpeed / STEPS_PER_SECOND;
-
-const state = (page: Page): Promise<TestState> =>
-  page.evaluate(() => {
-    const now = window.ironveil?.state();
-    if (!now) throw new Error('the game has not started');
-    return now;
-  });
-
-/** Waits until the simulation has run this many more steps. */
-async function waitSteps(page: Page, steps: number): Promise<TestState> {
-  const target = (await state(page)).tick + steps;
-  // Long, because a busy test machine drawing in software can run slowly.
-  await expect
-    .poll(async () => (await state(page)).tick, { timeout: 15_000 })
-    .toBeGreaterThanOrEqual(target);
-  return state(page);
-}
-
-/** Sends key events for several keys in the same instant, between two frames. */
-async function sendKeys(page: Page, type: 'keydown' | 'keyup', codes: string[]): Promise<void> {
-  await page.evaluate(
-    ({ type, codes }) => {
-      for (const code of codes) window.dispatchEvent(new KeyboardEvent(type, { code }));
-    },
-    { type, codes },
-  );
-}
 
 /** How far the mech moved in the last step. */
 const lastStep = ({ player }: TestState) => ({
   x: player.x - player.prevX,
   y: player.y - player.prevY,
 });
-
-/** The page position of a point in the room, as the camera now shows it. */
-async function toPage(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
-  const { camera } = await state(page);
-  const box = await page.locator('#game canvas').boundingBox();
-  if (!box) throw new Error('no canvas');
-  return {
-    x: box.x + ((x - camera.scrollX) * box.width) / camera.width,
-    y: box.y + ((y - camera.scrollY) * box.height) / camera.height,
-  };
-}
 
 /**
  * How far, in radians, the mech's aim is from the point under the pointer as
@@ -64,19 +24,6 @@ async function aimMiss(page: Page, pointer: { x: number; y: number }): Promise<n
   const y = camera.scrollY + ((pointer.y - box.y) * camera.height) / box.height;
   const miss = player.aim - Math.atan2(y - player.y, x - player.x);
   return Math.abs(Math.atan2(Math.sin(miss), Math.cos(miss)));
-}
-
-async function start(page: Page, query = ''): Promise<string[]> {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
-  });
-  page.on('pageerror', (error) => errors.push(`uncaught: ${error.message}`));
-  await page.goto(`./?seed=1${query}`);
-  await expect
-    .poll(() => page.evaluate(() => window.ironveil?.state()?.tick ?? 0))
-    .toBeGreaterThan(0);
-  return errors;
 }
 
 test('the mech moves at full speed, stops at once, and is no faster on a diagonal', async ({

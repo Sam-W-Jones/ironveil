@@ -12,6 +12,11 @@ const MOVE_KEYS = {
   down: ['KeyS', 'ArrowDown'],
 } as const;
 
+/** The dash key, by position like the movement keys. */
+const DASH_KEY = 'Space';
+/** MouseEvent.button for the right button, which also dashes. */
+const RIGHT_BUTTON = 2;
+
 export interface Vec {
   readonly x: number;
   readonly y: number;
@@ -33,30 +38,59 @@ export function moveFromKeys(held: ReadonlySet<string>): Vec {
  * should keep tracking when the pointer leaves the game area.
  *
  * The listeners sit on the window, as Phaser's do, so the debug panel's
- * guards (src/ui/panelInput.ts) keep its keys from these as well.
+ * guards (src/ui/panelInput.ts) keep its keys from these as well. Mouse
+ * buttons count only over the game area, never over the panel.
  */
 export class Controls {
   private readonly held = new Set<string>();
   /** The pointer's last position on the page, or null before it first moves. */
   private pointer: { pageX: number; pageY: number } | null = null;
+  /** Whether the dash was pressed since the game last asked. */
+  private dashPressed = false;
   private readonly abort = new AbortController();
 
-  constructor() {
+  /** `gameArea` is the element holding the canvas. */
+  constructor(gameArea: HTMLElement) {
     const options = { signal: this.abort.signal };
     window.addEventListener('keydown', (event) => this.press(event), options);
     window.addEventListener('keyup', (event) => this.release(event), options);
     // A key let go while the window is in the background never reports it.
-    window.addEventListener('blur', () => this.held.clear(), options);
+    window.addEventListener(
+      'blur',
+      () => {
+        this.held.clear();
+        this.dashPressed = false;
+      },
+      options,
+    );
     // A press can arrive without a move before it, for example from a touch.
     const track = (event: PointerEvent): void => {
       this.pointer = { pageX: event.pageX, pageY: event.pageY };
     };
     window.addEventListener('pointermove', track, options);
     window.addEventListener('pointerdown', track, options);
+    // mousedown, not pointerdown, which skips a button pressed while another
+    // is held.
+    const button = (event: MouseEvent): void => {
+      if (event.button === RIGHT_BUTTON) this.dashPressed = true;
+    };
+    gameArea.addEventListener('mousedown', button, options);
+    // The right button dashes, so it must not open the browser's menu.
+    gameArea.addEventListener('contextmenu', (event) => event.preventDefault(), options);
   }
 
   move(): Vec {
     return moveFromKeys(this.held);
+  }
+
+  /**
+   * Whether the dash was pressed since this was last asked, and forgets the
+   * press. A press and release between two frames still counts.
+   */
+  takeDash(): boolean {
+    const pressed = this.dashPressed;
+    this.dashPressed = false;
+    return pressed;
   }
 
   /**
@@ -81,8 +115,11 @@ export class Controls {
     // Keys typed into a box are meant for the box.
     if (takesTyping(event.target)) return;
     this.held.add(event.code);
-    // The arrow keys would also scroll the page, or the debug panel.
-    if (event.code.startsWith('Arrow')) event.preventDefault();
+    // Holding the dash key dashes once, not again with every key repeat.
+    if (event.code === DASH_KEY && !event.repeat) this.dashPressed = true;
+    // These keys would also scroll the page or the debug panel, and Space
+    // would press a focused control.
+    if (event.code === DASH_KEY || event.code.startsWith('Arrow')) event.preventDefault();
   }
 
   private release(event: KeyboardEvent): void {

@@ -51,6 +51,26 @@ export const tuningSpec = {
      * the much smaller hitbox at the cockpit instead.
      */
     bodyRadius: num(14, 4, 32, 1, 'px'),
+    /**
+     * The cockpit, the only part of the mech that bullets can hit. It is
+     * drawn at this size as a bright dot above everything else.
+     */
+    hitboxRadius: num(4, 1, 16, 0.5, 'px'),
+  },
+  dash: {
+    /** How far a dash goes, unless a wall or cover is in the way. */
+    distance: num(140, 0, 400, 5, 'px'),
+    /** How long a dash takes. The movement keys do nothing until it ends. */
+    durationMs: num(180, 0, 600, 10, 'ms'),
+    /** How long the mech cannot be hit, counted from the start of the dash. */
+    invulnMs: num(200, 0, 1000, 10, 'ms'),
+    /** The time from the start of one dash to the earliest start of the next. */
+    cooldownMs: num(900, 0, 3000, 50, 'ms'),
+    /**
+     * A press up to this long before the dash is ready is kept, and dashes
+     * the moment it is. 0 drops any press made too early.
+     */
+    bufferMs: num(100, 0, 500, 10, 'ms'),
   },
   mech: {
     /** The drawn width of the mech's body. */
@@ -62,6 +82,26 @@ export const tuningSpec = {
     barrelLength: num(24, 0, 48, 1, 'px'),
     barrelWidth: num(6, 1, 16, 1, 'px'),
     barrelColor: color('#a9b4c4'),
+    /** How see-through the mech is while it cannot be hit. 1 shows no change. */
+    invulnerableAlpha: num(0.5, 0, 1, 0.05, ''),
+  },
+  hitbox: {
+    /** The cockpit dot. White is reserved for it: nothing else may use it. */
+    color: color('#ffffff'),
+    /** A dark ring round the dot, so it stays visible over bright things. */
+    outlineColor: color('#0b0d12'),
+    outlineWidth: num(1.5, 0, 4, 0.5, 'px'),
+  },
+  hud: {
+    /** Distance from the HUD to the edges of the screen. */
+    margin: num(16, 0, 64, 1, 'px'),
+    /** The dash bar, bottom left: it fills as the dash recharges. */
+    dashWidth: num(48, 8, 200, 2, 'px'),
+    dashHeight: num(6, 2, 24, 1, 'px'),
+    dashReadyColor: color('#e0a43c'),
+    dashChargingColor: color('#566174'),
+    /** The empty part of a bar. */
+    trackColor: color('#1a202b'),
   },
   camera: {
     /**

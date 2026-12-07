@@ -1,13 +1,15 @@
 import Phaser from 'phaser';
 import { tuning } from '../config/tuning';
 import type { Content } from '../data/content';
-import type { PlayerInput } from '../sim/player';
+import { dashCharge, dashShare } from '../sim/dash';
+import { isInvulnerable, type PlayerInput } from '../sim/player';
 import { STEP_MS } from '../sim/time';
 import { createWorld, rebuildArena, step, type World } from '../sim/world';
 import { easeToward, leanTarget } from './cameraLean';
 import { Controls, type Vec } from './controls';
 import { FixedStepClock } from './fixedStep';
-import { drawMech } from './mechView';
+import { LAYER } from './layers';
+import { drawHitbox, drawMech } from './mechView';
 import { drawRoom } from './roomView';
 import type { TestState } from './testHook';
 
@@ -23,6 +25,7 @@ export class GameScene extends Phaser.Scene {
   private controls?: Controls;
   private roomGraphics?: Phaser.GameObjects.Graphics;
   private mech?: Phaser.GameObjects.Graphics;
+  private hitbox?: Phaser.GameObjects.Graphics;
   /** The camera's current lean away from the mech, eased toward the pointer. */
   private lean: Vec = { x: 0, y: 0 };
   /** Reused for the aim point, so aiming makes no garbage each frame. */
@@ -38,9 +41,10 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     this.world = createWorld({ seed: this.seed, tuning, content: this.content });
-    this.controls = new Controls();
-    this.roomGraphics = this.add.graphics();
-    this.mech = this.add.graphics();
+    this.controls = new Controls(this.game.canvas.parentElement ?? this.game.canvas);
+    this.roomGraphics = this.add.graphics().setDepth(LAYER.room);
+    this.mech = this.add.graphics().setDepth(LAYER.mechs);
+    this.hitbox = this.add.graphics().setDepth(LAYER.hitbox);
     this.applyTuning();
     this.draw(0, null);
     this.pauseInBackground();
@@ -60,19 +64,32 @@ export class GameScene extends Phaser.Scene {
       // The camera as it was last drawn, so the aim is the point you see
       // under the pointer.
       aimAt: pointer && this.cameras.main.getWorldPoint(pointer.x, pointer.y, this.aimPoint),
+      dash: false,
     };
     const steps = this.clock.advance(frameMs, tuning.loop);
-    for (let i = 0; i < steps; i++) step(this.world, input);
+    if (steps > 0) {
+      // A dash press goes to the first step only. In a frame with no step, it
+      // waits in the controls for the next one.
+      const dash = this.controls.takeDash();
+      step(this.world, dash ? { ...input, dash } : input);
+      for (let i = 1; i < steps; i++) step(this.world, input);
+    }
     this.draw(frameMs, pointer);
+  }
+
+  /** The world, for the HUD. Undefined until the scene has started. */
+  currentWorld(): World | undefined {
+    return this.world;
   }
 
   /** Rebuilds the room and redraws everything from the live tuning and content. */
   applyTuning(): void {
-    if (!this.world || !this.roomGraphics || !this.mech) return;
+    if (!this.world || !this.roomGraphics || !this.mech || !this.hitbox) return;
     rebuildArena(this.world);
     const { arena } = this.world;
     drawRoom(this.roomGraphics, arena, tuning.room);
     drawMech(this.mech, tuning.mech);
+    drawHitbox(this.hitbox, tuning.player.hitboxRadius, tuning.hitbox);
 
     const camera = this.cameras.main;
     camera.setBackgroundColor(tuning.view.background);
@@ -92,6 +109,9 @@ export class GameScene extends Phaser.Scene {
         prevX: player.prevX,
         prevY: player.prevY,
         aim: player.aim,
+        dashing: dashShare(player.dash, tuning.dash) > 0,
+        invulnerable: isInvulnerable(player, tuning),
+        dashCharge: dashCharge(player.dash, tuning.dash),
       },
       cover: arena.cover.map((block) => ({ ...block })),
       camera: {
@@ -108,12 +128,15 @@ export class GameScene extends Phaser.Scene {
    * between them, and points the camera at it with its lean.
    */
   private draw(frameMs: number, pointer: Vec | null): void {
-    if (!this.world || !this.mech) return;
+    if (!this.world || !this.mech || !this.hitbox) return;
     const { player } = this.world;
     const alpha = this.clock.alpha;
     const x = player.prevX + (player.x - player.prevX) * alpha;
     const y = player.prevY + (player.y - player.prevY) * alpha;
-    this.mech.setPosition(x, y).setRotation(player.aim);
+    const faded = isInvulnerable(player, tuning) ? tuning.mech.invulnerableAlpha : 1;
+    this.mech.setPosition(x, y).setRotation(player.aim).setAlpha(faded);
+    // The cockpit is the mech's centre.
+    this.hitbox.setPosition(x, y);
 
     const look = tuning.camera;
     const target = leanTarget(pointer, tuning.view, look);

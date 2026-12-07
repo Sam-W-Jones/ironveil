@@ -10,6 +10,14 @@ import {
   TOUCH_TOLERANCE,
   type Position,
 } from './collision';
+import {
+  createDash,
+  dashShare,
+  dashStepDistance,
+  isDashInvulnerable,
+  startDashStep,
+  type Dash,
+} from './dash';
 import { MAX_MOVE_PER_PASS } from './limits';
 import { STEPS_PER_SECOND } from './time';
 
@@ -23,6 +31,7 @@ export interface Player {
   prevY: number;
   /** The direction the gun points, in radians: 0 is right and positive turns clockwise. */
   aim: number;
+  readonly dash: Dash;
 }
 
 /** What the player asks for in one step. */
@@ -35,9 +44,14 @@ export interface PlayerInput {
   readonly moveY: number;
   /** The point to aim at, in room coordinates, or null if there is none yet. */
   readonly aimAt: Point | null;
+  /** Whether the dash was pressed since the last step. */
+  readonly dash: boolean;
 }
 
-export const NO_INPUT: PlayerInput = { moveX: 0, moveY: 0, aimAt: null };
+export const NO_INPUT: PlayerInput = { moveX: 0, moveY: 0, aimAt: null, dash: false };
+
+/** The tuning groups the player reads. */
+export type PlayerTuning = Pick<Tuning, 'player' | 'dash'>;
 
 /** Aims up the screen until the pointer first moves. */
 const START_AIM = -Math.PI / 2;
@@ -50,15 +64,22 @@ const START_AIM = -Math.PI / 2;
 const MAX_PUSHES = 16;
 
 export function createPlayer(start: Point): Player {
-  return { x: start.x, y: start.y, prevX: start.x, prevY: start.y, aim: START_AIM };
+  return {
+    x: start.x,
+    y: start.y,
+    prevX: start.x,
+    prevY: start.y,
+    aim: START_AIM,
+    dash: createDash(),
+  };
 }
 
-/** Moves and aims the player for one step. */
+/** Moves, dashes and aims the player for one step. */
 export function stepPlayer(
   player: Player,
   input: PlayerInput,
   arena: Arena,
-  settings: Tuning['player'],
+  tuning: PlayerTuning,
 ): void {
   player.prevX = player.x;
   player.prevY = player.y;
@@ -69,17 +90,50 @@ export function stepPlayer(
     moveX /= length;
     moveY /= length;
   }
-  const distance = settings.moveSpeed / STEPS_PER_SECOND;
-  moveBody(player, moveX * distance, moveY * distance, settings.bodyRadius, arena);
 
-  if (input.aimAt) {
-    const dx = input.aimAt.x - player.x;
-    const dy = input.aimAt.y - player.y;
-    const aim = Math.atan2(dy, dx);
-    // An aim point at the mech itself has no direction, and one that is not a
-    // number must never reach the simulation's state.
-    if ((dx !== 0 || dy !== 0) && !Number.isNaN(aim)) player.aim = aim;
+  const { dash } = player;
+  if (startDashStep(dash, input.dash, tuning.dash)) {
+    // In the direction of movement, or toward the aim when standing still.
+    // The direction holds for the whole dash.
+    const aim = length > 0 ? Math.atan2(moveY, moveX) : aimFor(player, input);
+    dash.dirX = Math.cos(aim);
+    dash.dirY = Math.sin(aim);
   }
+  // A dash replaces walking. Its last step may be only partly dash, and the
+  // rest of that step walks.
+  const share = dashShare(dash, tuning.dash);
+  const burst = share > 0 ? dashStepDistance(tuning.dash) * share : 0;
+  const walk = (tuning.player.moveSpeed / STEPS_PER_SECOND) * (1 - share);
+  moveBody(
+    player,
+    moveX * walk + dash.dirX * burst,
+    moveY * walk + dash.dirY * burst,
+    tuning.player.bodyRadius,
+    arena,
+  );
+
+  player.aim = aimFor(player, input);
+}
+
+/**
+ * Whether bullets pass through the mech in the current step. For now only a
+ * dash makes it so; armour adds a window after each hit in a later task.
+ */
+export function isInvulnerable(player: Player, tuning: PlayerTuning): boolean {
+  return isDashInvulnerable(player.dash, tuning.dash);
+}
+
+/**
+ * The aim the input asks for: toward its aim point, or unchanged if it has
+ * none. An aim point at the mech itself has no direction, and one that is not
+ * a number must never reach the simulation's state.
+ */
+function aimFor(player: Player, input: PlayerInput): number {
+  if (!input.aimAt) return player.aim;
+  const dx = input.aimAt.x - player.x;
+  const dy = input.aimAt.y - player.y;
+  const aim = Math.atan2(dy, dx);
+  return (dx !== 0 || dy !== 0) && !Number.isNaN(aim) ? aim : player.aim;
 }
 
 /**

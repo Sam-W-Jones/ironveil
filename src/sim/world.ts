@@ -48,6 +48,6 @@ export function rebuildArena(world: World): void {
  * Phase 1.
  */
 export function step(world: World, input: PlayerInput): void {
-  stepPlayer(world.player, input, world.arena, world.tuning.player);
+  stepPlayer(world.player, input, world.arena, world.tuning);
   world.tick += 1;
 }

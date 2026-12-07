@@ -32,7 +32,7 @@ describe('movement', () => {
 describe('walls', () => {
   it('stop the body at its radius from the wall', () => {
     const player = run(createPlayer({ x: 100, y: 100 }), move(1, 0), 200);
-    expect(player.x).toBe(400 - 20 - settings.bodyRadius);
+    expect(player.x).toBe(400 - 20 - settings.player.bodyRadius);
   });
 
   it('let a diagonal slide along them', () => {
@@ -46,7 +46,7 @@ describe('walls', () => {
     const smaller = arena();
     smaller.floor.w = 200;
     run(player, NO_INPUT, 1, smaller);
-    expect(player.x).toBe(20 + 200 - settings.bodyRadius);
+    expect(player.x).toBe(20 + 200 - settings.player.bodyRadius);
   });
 });
 

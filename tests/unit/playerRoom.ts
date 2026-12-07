@@ -1,14 +1,23 @@
-import { defaultTuning } from '../../src/config/tuning';
+import { defaultTuning, type Tuning } from '../../src/config/tuning';
 import type { Rect } from '../../src/data/schemas';
 import type { Arena } from '../../src/sim/arena';
-import { stepPlayer, type Player, type PlayerInput } from '../../src/sim/player';
+import { stepPlayer, type Player, type PlayerInput, type PlayerTuning } from '../../src/sim/player';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
 
 /** Shared by the player tests: a small room and ways to drive the mech in it. */
 
-export const settings = { ...defaultTuning().player, moveSpeed: 240, bodyRadius: 10 };
+/** The starting tuning, with some player and dash values changed. */
+export function tuned(
+  player: Partial<Tuning['player']> = {},
+  dash: Partial<Tuning['dash']> = {},
+): PlayerTuning {
+  const start = defaultTuning();
+  return { player: { ...start.player, ...player }, dash: { ...start.dash, ...dash } };
+}
+
+export const settings = tuned({ moveSpeed: 240, bodyRadius: 10 });
 /** Pixels per step at the test speed. */
-export const perStep = settings.moveSpeed / STEPS_PER_SECOND;
+export const perStep = settings.player.moveSpeed / STEPS_PER_SECOND;
 
 /** The floor of the test room: 400 × 300 with 20 px walls. */
 export const FLOOR: Rect = { x: 20, y: 20, w: 360, h: 260 };
@@ -18,10 +27,11 @@ export function arena(cover: Rect[] = []): Arena {
   return { width: 400, height: 300, floor: { ...FLOOR }, walls: [], cover };
 }
 
-export const move = (moveX: number, moveY: number): PlayerInput => ({
+export const move = (moveX: number, moveY: number, dash = false): PlayerInput => ({
   moveX,
   moveY,
   aimAt: null,
+  dash,
 });
 
 export function run(
@@ -29,7 +39,7 @@ export function run(
   input: PlayerInput,
   steps: number,
   room = arena(),
-  s: { moveSpeed: number; bodyRadius: number } = settings,
+  s: PlayerTuning = settings,
   afterEach?: () => void,
 ): Player {
   for (let i = 0; i < steps; i++) {

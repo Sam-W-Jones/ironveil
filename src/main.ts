@@ -3,6 +3,7 @@ import { tuning } from './config/tuning';
 import { loadBuiltInContent } from './data/content';
 import { FrameStats } from './game/frameStats';
 import { GameScene } from './game/GameScene';
+import { HudScene } from './game/HudScene';
 import { rendererName } from './game/rendererName';
 import { seedFromUrl } from './game/seedFromUrl';
 import { exposeTestHook } from './game/testHook';
@@ -12,6 +13,7 @@ const seed = seedFromUrl();
 // Throws if a content file is invalid: the game should not start on bad data.
 const content = loadBuiltInContent();
 const scene = new GameScene(seed, content);
+const hud = new HudScene(() => scene.currentWorld());
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -27,7 +29,8 @@ const game = new Phaser.Game({
   // directly. This also stops Phaser opening an audio context the browser
   // would warn about.
   audio: { noAudio: true },
-  scene: [scene],
+  // Later scenes draw on top.
+  scene: [scene, hud],
 });
 
 // Times each frame from the start of Phaser's update to the end of its drawing.

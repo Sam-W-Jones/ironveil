@@ -43,6 +43,7 @@ describe('rebuildArena', () => {
 /**
  * A scripted player for 600 steps: it walks each of the eight directions in
  * turn, starting up into the middle block, while its aim circles the room.
+ * It presses dash every 40 steps, so some presses land during the cooldown.
  */
 function scriptedInput(i: number): PlayerInput {
   const heading = (6 + Math.floor(i / 50)) % 8;
@@ -51,6 +52,7 @@ function scriptedInput(i: number): PlayerInput {
     moveX: Math.round(Math.cos((heading * Math.PI) / 4)),
     moveY: Math.round(Math.sin((heading * Math.PI) / 4)),
     aimAt: { x: 640 + 500 * Math.cos(turn), y: 360 + 300 * Math.sin(turn) },
+    dash: i % 40 === 20,
   };
 }
 

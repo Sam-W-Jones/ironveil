@@ -13,6 +13,12 @@ export interface TestState {
     readonly prevX: number;
     readonly prevY: number;
     readonly aim: number;
+    /** Whether the last step was part of a dash. */
+    readonly dashing: boolean;
+    /** Whether bullets pass through the mech in the last step. */
+    readonly invulnerable: boolean;
+    /** How far the dash has recharged, 0 to 1. At 1 a press dashes in the next step. */
+    readonly dashCharge: number;
   };
   /** The cover blocks the simulation is using now. */
   readonly cover: readonly Rect[];

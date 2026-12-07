@@ -117,3 +117,15 @@ Task 3, movement and camera:
 - **The mech is a placeholder:** a square with a gun, drawn once and turned each frame, in greys that avoid the reserved colours.
 - **A read-only test hook, `window.ironveil.state()`,** gives browser tests a copy of the step count, the player, the cover and the camera. It ships in the public build.
 - **Browser tests allow for slow software drawing.** CI draws without a graphics card, so waits allow 15 s and screenshot checks 20 s. Keys that must go down together are sent in one instant. The tests read the move speed and the lean from `tuning.ts`, so changing those defaults does not break them.
+
+Task 4, dash and hitbox:
+
+- **The dash's times count in whole steps.** 200 ms of invulnerability is exactly 12 steps, and the 900 ms cooldown is 54, with no drift from adding up fractions. A step counts as invulnerable if it begins less than 200 ms after the dash began. The 180 ms dash is 10.8 steps: ten whole steps, then a last step that is 0.8 dash and 0.2 walking. The full 140 px comes out exactly.
+- **The dash goes in the movement direction, or toward the aim when standing still,** and holds that direction until it ends. The movement keys do nothing during it.
+- **Walls and cover stop the dash the way they stop walking.** It slides along a face it meets at an angle. It does not end early.
+- **A quick tap is never lost.** A press and release between two frames still dashes. A press up to `dash.bufferMs` (100 ms) before the dash is ready waits and dashes the moment it is; an earlier one is dropped. This buffer is not in the handover. It is a common action-game courtesy and a slider, so 0 turns it off. Holding the key dashes once, not again with each key repeat.
+- **The right mouse button dashes only over the game area, not over the debug panel,** and the browser's right-click menu is turned off over the game. The game counts mouse buttons from `mousedown`, because `pointerdown` skips a second button pressed while one is held, as the right will be while the left fires.
+- **While the mech cannot be hit, it is drawn at half opacity** (`mech.invulnerableAlpha`), so you can see the window. The readability pass may change how this looks.
+- **The hitbox is a white dot with the same radius as the part bullets can hit, `player.hitboxRadius` (4 px),** with a dark ring outside it so it shows over bright things. It is drawn above everything in the room. A fixed draw order now lives in `src/game/layers.ts`: room, mechs, your bullets, enemy bullets, hitbox.
+- **The HUD is its own scene, drawn over the game in screen space.** So far it holds only the dash bar in the bottom-left corner: empty when a dash begins, filling in grey, then amber when a dash is ready. It shows no text.
+- **The test hook adds whether the mech is dashing and invulnerable, and the dash's charge.**

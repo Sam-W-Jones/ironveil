@@ -23,3 +23,21 @@ export function drawMech(g: Phaser.GameObjects.Graphics, look: Tuning['mech']): 
     g.fillRect(0, -look.barrelWidth / 2, look.barrelLength, look.barrelWidth);
   }
 }
+
+/**
+ * Draws the hitbox around the Graphics object's origin: a dot exactly the
+ * size of the part bullets can hit, with its ring outside that size.
+ */
+export function drawHitbox(
+  g: Phaser.GameObjects.Graphics,
+  radius: number,
+  look: Tuning['hitbox'],
+): void {
+  g.clear();
+  g.fillStyle(toColor(look.color));
+  g.fillCircle(0, 0, radius);
+  if (look.outlineWidth > 0) {
+    g.lineStyle(look.outlineWidth, toColor(look.outlineColor));
+    g.strokeCircle(0, 0, radius + look.outlineWidth / 2);
+  }
+}
