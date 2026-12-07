@@ -157,3 +157,18 @@ Task 6, patterns, autocannon and heat:
 - **The heat bar sits just above the dash bar,** 96 × 6 px. It fills in orange (`#d0782f`) and turns dull red (`#8f3324`) while an overheat locks the gun and the heat drains away. Both colours keep clear of the reserved ones and are placeholders until the readability pass.
 - **`stepsIn` moved from `dash.ts` to `time.ts`,** since the heat and the trigger use it too.
 - **The test hook adds the gun's heat, whether it is overheated, the steps since its last shot, and up to 32 of your bullets.**
+
+Task 7, armour:
+
+- **Hits are checked at the end of each step, after everything has moved, against the hitbox at the cockpit** (`player.hitboxRadius`, 4 px), never the mech's body. Touching is not hitting.
+- **Hits are swept.** A bullet hits if its path came closer to the hitbox's path than their two radii at any moment of the step, taking both to move in straight lines. A bullet too fast to land on the hitbox at the end of any step therefore still hits. The grid now also records the farthest any bullet moved in its last step, so the search reaches back along paths. A test checks the search against every bullet, as the grid's own test does. The search is in `src/sim/hits.ts`.
+- **One hit lands per step.** It takes the bullet's `damage` in pips and uses the bullet up. Other bullets on the hitbox at that moment pass through, because the hit makes the mech unhittable. The grid is rebuilt after the bullet goes, so it never points at the wrong bullet.
+- **After a hit the mech cannot be hit for 1 s** (`armour.hitInvulnMs`), counted in whole steps: the hit's step and the 59 after it. The mech fades as it does in a dash. The readability pass may add a flicker or a flash.
+- **The armour counts pips lost, not pips left,** so the `armour.pips` slider takes effect at once, even part way through a room.
+- **Losing the last pip puts the mech down.** It vanishes, hitbox and all, stays where it is, holds its fire and cannot be hit. Its gun keeps cooling. There is no text.
+- **The room resets 1 s later** (`armour.resetDelayMs`), at the start of a step. The room is rebuilt from its data, so a moved `playerStart` applies. A fresh mech starts there with full armour and a cold gun, and all bullets are gone. The fresh mech can move in that same step. Tuning, content, the debug toggle, the step count and the random generator carry on, so a whole session still replays from its seed and inputs.
+- **The fresh mech gets no protection after a reset.** In stress mode a bullet can hit it at once. In normal play the reset clears every bullet, so this only matters in stress mode.
+- **The panel's invulnerability toggle is a checkbox under its buttons.** It is a flag on the world, `world.invulnerable`, and it replaces stress mode's built-in protection. It starts on in stress mode and off otherwise, so `?stress=30` with the toggle switched off tests hits, as the plan says. It survives the room reset but not a reload. "Copy changes" leaves it out and "Reset all" leaves it alone, because it is a switch, not a value. While it is on, the status says "you cannot be hit", and the stress line now shows only the count.
+- **The armour pips are 10 px squares in a row above the heat bar,** in a placeholder blue-grey (`#9fb4cc`). Lost pips show as the empty track, going from the right.
+- **The test hook adds the pips left, whether the mech is down, and the toggle.** `invulnerable` now covers every reason the mech cannot be hit.
+- **Touching a Husk counts as a hit when the Husk arrives** in task 8.

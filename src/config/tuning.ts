@@ -91,6 +91,14 @@ export const tuningSpec = {
     /** How long an overheat locks the gun. The heat drains to zero over this time. */
     lockoutMs: num(1500, 0, 5000, 100, 'ms'),
   },
+  armour: {
+    /** Hits the mech can take. Losing the last one resets the room. */
+    pips: num(3, 1, 10, 1, ''),
+    /** How long the mech cannot be hit after a hit, counted from the hit. */
+    hitInvulnMs: num(1000, 0, 3000, 50, 'ms'),
+    /** How long the room waits after the last pip goes before it resets. */
+    resetDelayMs: num(1000, 0, 5000, 100, 'ms'),
+  },
   mech: {
     /** The drawn width of the mech's body. */
     size: num(32, 8, 64, 1, 'px'),
@@ -101,7 +109,7 @@ export const tuningSpec = {
     barrelLength: num(24, 0, 48, 1, 'px'),
     barrelWidth: num(6, 1, 16, 1, 'px'),
     barrelColor: color('#a9b4c4'),
-    /** How see-through the mech is while it cannot be hit. 1 shows no change. */
+    /** How see-through the mech is during a dash or after a hit. 1 shows no change. */
     invulnerableAlpha: num(0.5, 0, 1, 0.05, ''),
   },
   hitbox: {
@@ -144,7 +152,11 @@ export const tuningSpec = {
     heatColor: color('#d0782f'),
     /** The heat bar's colour while an overheat locks the gun. */
     overheatColor: color('#8f3324'),
-    /** The space between the heat bar and the dash bar. */
+    /** The armour pips, a row of squares just above the heat bar. */
+    pipSize: num(10, 4, 32, 1, 'px'),
+    pipGap: num(4, 0, 16, 1, 'px'),
+    pipColor: color('#9fb4cc'),
+    /** The space between the rows of the HUD: pips, heat bar and dash bar. */
     barGap: num(4, 0, 32, 1, 'px'),
     /** The empty part of a bar. */
     trackColor: color('#1a202b'),

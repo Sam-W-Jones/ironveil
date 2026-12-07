@@ -108,3 +108,12 @@
 #debug-panel textarea {
   margin-top: 6px;
 }
+
+/* The invulnerability toggle, under the buttons. */
+#debug-panel .toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  cursor: pointer;
+}

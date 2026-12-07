@@ -3,6 +3,7 @@ import { tuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { queryBulletGrid } from '../../src/sim/grid';
+import { isDown } from '../../src/sim/armour';
 import { isOverheated } from '../../src/sim/heat';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
 import {
@@ -241,6 +242,29 @@ describe('stress mode', () => {
     expect(run(stressed(42), scriptedInput, 300)).not.toEqual(
       run(stressed(43), scriptedInput, 300),
     );
+  });
+
+  it('replays hits and room resets exactly when the player can be hit', () => {
+    // 1000 bullets land hits often enough for the mech to go down and come back.
+    const open = () =>
+      createWorld({
+        seed: 42,
+        tuning: structuredClone(tuning),
+        content,
+        stress: 1000,
+        invulnerable: false,
+      });
+    const a = open();
+    const b = open();
+    let resets = 0;
+    for (let i = 0; i < 600; i++) {
+      const wasDown = isDown(a.player.armour);
+      step(a, scriptedInput(i));
+      step(b, scriptedInput(i));
+      if (wasDown && !isDown(a.player.armour)) resets += 1;
+    }
+    expect(resets).toBeGreaterThan(0);
+    expect(a).toEqual(b);
   });
 
   it('leaves the grid holding every enemy bullet after each step', () => {

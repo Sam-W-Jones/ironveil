@@ -25,8 +25,15 @@ export interface TestState {
     readonly aim: number;
     /** Whether the last step was part of a dash. */
     readonly dashing: boolean;
-    /** Whether enemy bullets pass through the mech: in a dash, or in stress mode. */
+    /**
+     * Whether enemy bullets pass through the mech: early in a dash, after a
+     * hit, while down, or by the debug toggle.
+     */
     readonly invulnerable: boolean;
+    /** Armour pips left. */
+    readonly pips: number;
+    /** Whether the mech lost its last pip and the room is about to reset. */
+    readonly down: boolean;
     /** How far the dash has recharged, 0 to 1. At 1 a press dashes in the next step. */
     readonly dashCharge: number;
   };
@@ -38,6 +45,8 @@ export interface TestState {
     /** Steps since the last shot, or null before the first. */
     readonly sinceShot: number | null;
   };
+  /** Whether the debug panel's invulnerability toggle is on. */
+  readonly invulnerableToggle: boolean;
   /** The cover blocks the simulation is using now. */
   readonly cover: readonly Rect[];
   readonly bullets: {

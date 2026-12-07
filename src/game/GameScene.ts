@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { BulletStore } from '../sim/bullets';
+import { isDown, pipsLeft } from '../sim/armour';
 import { dashCharge, dashShare } from '../sim/dash';
 import { isOverheated } from '../sim/heat';
 import { isInvulnerable, type PlayerInput } from '../sim/player';
@@ -94,7 +95,7 @@ export class GameScene extends Phaser.Scene {
     this.draw(frameMs, pointer);
   }
 
-  /** The world, for the HUD. Undefined until the scene has started. */
+  /** The world, for the HUD and the debug panel. Undefined until the scene has started. */
   currentWorld(): World | undefined {
     return this.world;
   }
@@ -131,6 +132,8 @@ export class GameScene extends Phaser.Scene {
         aim: player.aim,
         dashing: dashShare(player.dash, tuning.dash) > 0,
         invulnerable: isPlayerInvulnerable(this.world),
+        pips: pipsLeft(player.armour, tuning.armour),
+        down: isDown(player.armour),
         dashCharge: dashCharge(player.dash, tuning.dash),
       },
       weapon: {
@@ -138,6 +141,7 @@ export class GameScene extends Phaser.Scene {
         overheated: isOverheated(player.weapon.heat),
         sinceShot: player.weapon.heat.sinceShot,
       },
+      invulnerableToggle: this.world.invulnerable,
       cover: arena.cover.map((block) => ({ ...block })),
       bullets: {
         enemy: enemyBullets.count,
@@ -166,12 +170,14 @@ export class GameScene extends Phaser.Scene {
     const alpha = this.clock.alpha;
     const x = player.prevX + (player.x - player.prevX) * alpha;
     const y = player.prevY + (player.y - player.prevY) * alpha;
-    // Only a dash fades the mech. Stress mode protects it too, but fading it
-    // for a whole stress run would hide how it really looks.
+    // A dash or a hit fades the mech. The debug toggle protects it too, but
+    // fading it all the while would hide how it really looks.
     const faded = isInvulnerable(player, tuning) ? tuning.mech.invulnerableAlpha : 1;
-    this.mech.setPosition(x, y).setRotation(player.aim).setAlpha(faded);
+    // A mech that is down vanishes until the room resets.
+    const shown = !isDown(player.armour);
+    this.mech.setPosition(x, y).setRotation(player.aim).setAlpha(faded).setVisible(shown);
     // The cockpit is the mech's centre.
-    this.hitbox.setPosition(x, y);
+    this.hitbox.setPosition(x, y).setVisible(shown);
     this.playerShots?.draw(this.world.playerBullets, alpha);
     this.enemyShots?.draw(this.world.enemyBullets, alpha);
 

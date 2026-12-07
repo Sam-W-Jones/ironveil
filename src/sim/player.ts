@@ -1,6 +1,7 @@
 import type { Tuning } from '../config/tuning';
 import type { Point, Rect } from '../data/schemas';
 import type { Arena } from './arena';
+import { createArmour, isArmourInvulnerable, type Armour } from './armour';
 import {
   isCircleInRect,
   keepCircleInRect,
@@ -34,6 +35,7 @@ export interface Player {
   aim: number;
   readonly dash: Dash;
   readonly weapon: Weapon;
+  readonly armour: Armour;
 }
 
 /** What the player asks for in one step. */
@@ -61,7 +63,7 @@ export const NO_INPUT: PlayerInput = {
 };
 
 /** The tuning groups the player reads. */
-export type PlayerTuning = Pick<Tuning, 'player' | 'dash'>;
+export type PlayerTuning = Pick<Tuning, 'player' | 'dash' | 'armour'>;
 
 /** Aims up the screen until the pointer first moves. */
 const START_AIM = -Math.PI / 2;
@@ -82,6 +84,7 @@ export function createPlayer(start: Point): Player {
     aim: START_AIM,
     dash: createDash(),
     weapon: createWeapon(),
+    armour: createArmour(),
   };
 }
 
@@ -127,11 +130,14 @@ export function stepPlayer(
 }
 
 /**
- * Whether bullets pass through the mech in the current step. For now only a
- * dash makes it so; armour adds a window after each hit in a later task.
+ * Whether bullets pass through the mech in the current step: early in a
+ * dash, for a while after a hit, and while it is down.
  */
 export function isInvulnerable(player: Player, tuning: PlayerTuning): boolean {
-  return isDashInvulnerable(player.dash, tuning.dash);
+  return (
+    isDashInvulnerable(player.dash, tuning.dash) ||
+    isArmourInvulnerable(player.armour, tuning.armour)
+  );
 }
 
 /**

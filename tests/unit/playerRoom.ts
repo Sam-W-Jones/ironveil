@@ -12,7 +12,11 @@ export function tuned(
   dash: Partial<Tuning['dash']> = {},
 ): PlayerTuning {
   const start = defaultTuning();
-  return { player: { ...start.player, ...player }, dash: { ...start.dash, ...dash } };
+  return {
+    player: { ...start.player, ...player },
+    dash: { ...start.dash, ...dash },
+    armour: start.armour,
+  };
 }
 
 export const settings = tuned({ moveSpeed: 240, bodyRadius: 10 });

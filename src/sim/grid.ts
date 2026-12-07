@@ -27,6 +27,11 @@ export interface BulletGrid {
    * further, since a bullet in one cell can reach into the next.
    */
   maxRadius: number;
+  /**
+   * The farthest any bullet moved in its last step, as of the last build, so
+   * a search for paths that crossed a point knows how far back to look.
+   */
+  maxStep: number;
 }
 
 /** A grid over a room of the given size, for a store of the given capacity. */
@@ -46,6 +51,7 @@ export function createBulletGrid(
     items: new Int32Array(capacity),
     cellOf: new Int32Array(capacity),
     maxRadius: 0,
+    maxStep: 0,
   };
 }
 
@@ -55,12 +61,16 @@ export function buildBulletGrid(grid: BulletGrid, bullets: BulletStore): void {
   const cells = grid.cols * grid.rows;
   cellStart.fill(0);
   let maxRadius = 0;
+  let maxStepSquared = 0;
   // Count the bullets in each cell...
   for (let i = 0; i < bullets.count; i++) {
     const cell = cellRow(grid, bullets.y[i]) * grid.cols + cellCol(grid, bullets.x[i]);
     cellOf[i] = cell;
     cellStart[cell] += 1;
     maxRadius = Math.max(maxRadius, bullets.radius[i]);
+    const dx = bullets.x[i] - bullets.prevX[i];
+    const dy = bullets.y[i] - bullets.prevY[i];
+    maxStepSquared = Math.max(maxStepSquared, dx * dx + dy * dy);
   }
   // ...turn the counts into where each cell ends...
   for (let cell = 1; cell < cells; cell++) cellStart[cell] += cellStart[cell - 1];
@@ -72,6 +82,7 @@ export function buildBulletGrid(grid: BulletGrid, bullets: BulletStore): void {
     items[cellStart[cellOf[i]]] = i;
   }
   grid.maxRadius = maxRadius;
+  grid.maxStep = Math.sqrt(maxStepSquared);
 }
 
 /**

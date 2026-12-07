@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { tuning, type Tuning } from '../config/tuning';
+import { pipsLeft } from '../sim/armour';
 import { dashCharge } from '../sim/dash';
 import { heatShare, isOverheated } from '../sim/heat';
 import type { World } from '../sim/world';
@@ -7,8 +8,9 @@ import { toColor } from './color';
 
 /**
  * The HUD, drawn over the game in screen space. It is a scene of its own, so
- * its camera never follows or leans. It shows the dash bar and, above it,
- * the heat bar; armour pips arrive in a later task. It never shows text.
+ * its camera never follows or leans. In the bottom-left corner it shows,
+ * from the bottom up, the dash bar, the heat bar and the armour pips. It
+ * never shows text.
  */
 export class HudScene extends Phaser.Scene {
   private readonly world: () => World | undefined;
@@ -27,7 +29,7 @@ export class HudScene extends Phaser.Scene {
   update(): void {
     const world = this.world();
     if (!world || !this.graphics) return;
-    const { dash, weapon } = world.player;
+    const { dash, weapon, armour } = world.player;
     const look = tuning.hud;
     const g = this.graphics;
     g.clear();
@@ -44,6 +46,14 @@ export class HudScene extends Phaser.Scene {
     const heat = heatShare(weapon.heat, world.tuning.heat);
     const heatColor = isOverheated(weapon.heat) ? look.overheatColor : look.heatColor;
     drawBar(g, heatY, look.heatWidth, look.heatHeight, heat, heatColor, look);
+    // One square for each pip; those lost show only their track, from the right.
+    const pipY = heatY - look.barGap - look.pipSize;
+    const left = pipsLeft(armour, world.tuning.armour);
+    for (let i = 0; i < world.tuning.armour.pips; i++) {
+      const x = look.margin + i * (look.pipSize + look.pipGap);
+      g.fillStyle(toColor(i < left ? look.pipColor : look.trackColor));
+      g.fillRect(x, pipY, look.pipSize, look.pipSize);
+    }
   }
 }
 

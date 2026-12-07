@@ -14,7 +14,9 @@ test('?stress=N keeps N enemy bullets flying, and the panel counts them', async 
 
   const status = page.locator('#debug-panel .status');
   await expect(status).toContainText('bullets 200 · enemy 200 · yours 0');
-  await expect(status).toContainText('stress 200 · you cannot be hit');
+  await expect(status).toContainText('stress 200');
+  await expect(status).toContainText('you cannot be hit');
+  await expect(page.getByRole('checkbox', { name: 'invulnerable' })).toBeChecked();
   expect(errors).toEqual([]);
 });
 

@@ -26,6 +26,9 @@ export interface DebugPanelHost {
   /** The live content, which the panel edits in place. */
   readonly content: Content;
   status(): PanelStatus;
+  /** The invulnerability toggle: whether enemy bullets pass through the player. */
+  invulnerable(): boolean;
+  setInvulnerable(on: boolean): void;
   /** Called after any value changes, so the game can redraw what depends on it. */
   onChange(): void;
   /** Called after the panel opens or closes, so the game can refit its canvas. */
@@ -53,6 +56,9 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
   const copy = el('button', { type: 'button', textContent: 'Copy changes' });
   const reset = el('button', { type: 'button', textContent: 'Reset all' });
   const output = el('textarea', { readOnly: true, hidden: true, rows: 10 });
+  const invulnerable = el('input', { type: 'checkbox', checked: host.invulnerable() });
+  invulnerable.setAttribute('aria-label', 'invulnerable');
+  invulnerable.addEventListener('change', () => host.setInvulnerable(invulnerable.checked));
   output.setAttribute('aria-label', 'Changes');
   const controls = el('div');
   const panel = el(
@@ -61,6 +67,12 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
     status,
     el('div', { className: 'actions' }, copy, reset),
     output,
+    el(
+      'label',
+      { className: 'toggle', title: 'Enemy bullets pass through you. Not saved or copied.' },
+      invulnerable,
+      'invulnerable',
+    ),
     controls,
   );
   panel.setAttribute('aria-label', 'Debug panel');
@@ -102,6 +114,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
   let isOpen = false;
   const refresh = (): void => {
     status.textContent = statusText(host);
+    invulnerable.checked = host.invulnerable();
     timer = window.setTimeout(refresh, host.tuning.debug.refreshMs);
   };
   const setOpen = (open: boolean): void => {
@@ -132,6 +145,7 @@ function statusText(host: DebugPanelHost): string {
     `work ${ms(frames.workMean)} ms  p95 ${ms(frames.workP95)}`,
     `gap  ${ms(frames.gapMean)} ms  p95 ${ms(frames.gapP95)}`,
     `bullets ${bullets.enemy + bullets.player} · enemy ${bullets.enemy} · yours ${bullets.player}`,
-    ...(stress > 0 ? [`stress ${stress} · you cannot be hit`] : []),
+    ...(stress > 0 ? [`stress ${stress}`] : []),
+    ...(host.invulnerable() ? ['you cannot be hit'] : []),
   ].join('\n');
 }

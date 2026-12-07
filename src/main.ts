@@ -60,6 +60,12 @@ createDebugPanel(
       },
       stress,
     }),
+    // Stress mode starts with it on, until the world exists to say.
+    invulnerable: () => scene.currentWorld()?.invulnerable ?? stress > 0,
+    setInvulnerable: (on) => {
+      const world = scene.currentWorld();
+      if (world) world.invulnerable = on;
+    },
     onChange: () => scene.applyTuning(),
     onLayout: () => {
       if (!game.isBooted) return;

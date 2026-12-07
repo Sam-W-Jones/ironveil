@@ -1,0 +1,53 @@
+import type { BulletStore } from './bullets';
+import { queryBulletGrid, type BulletGrid } from './grid';
+
+/** A circle's centre now and at the start of the last step. */
+export interface Mover {
+  readonly x: number;
+  readonly y: number;
+  readonly prevX: number;
+  readonly prevY: number;
+}
+
+/**
+ * Finds a bullet that touched a moving circle at any moment of the last
+ * step, not only at its end, so a fast bullet can never slip through the
+ * hitbox between two steps. Both are taken to move in straight lines over
+ * the step. Returns the bullet's index, or -1 if none did. Touching edges do
+ * not count. `found` is scratch space for the grid search, as long as the
+ * store, so it can never fill up.
+ */
+export function findHit(
+  grid: BulletGrid,
+  bullets: BulletStore,
+  circle: Mover,
+  radius: number,
+  found: Int32Array,
+): number {
+  // A bullet whose path met the circle's can now be no further away than
+  // touching, plus how far the two moved apart since.
+  const moved = Math.hypot(circle.x - circle.prevX, circle.y - circle.prevY);
+  const reach = radius + moved + grid.maxStep;
+  const count = queryBulletGrid(grid, bullets, circle.x, circle.y, reach, found);
+  for (let k = 0; k < count; k++) {
+    const i = found[k];
+    const touch = radius + bullets.radius[i];
+    // Where the bullet was against the circle at the start of the step, and
+    // how that changed over it.
+    const startX = bullets.prevX[i] - circle.prevX;
+    const startY = bullets.prevY[i] - circle.prevY;
+    const driftX = bullets.x[i] - bullets.prevX[i] - (circle.x - circle.prevX);
+    const driftY = bullets.y[i] - bullets.prevY[i] - (circle.y - circle.prevY);
+    if (closestSquared(startX, startY, driftX, driftY) < touch * touch) return i;
+  }
+  return -1;
+}
+
+/** The smallest squared length of (x, y) + t × (dx, dy) for t from 0 to 1. */
+function closestSquared(x: number, y: number, dx: number, dy: number): number {
+  const length = dx * dx + dy * dy;
+  const t = length > 0 ? Math.min(1, Math.max(0, -(x * dx + y * dy) / length)) : 0;
+  const cx = x + dx * t;
+  const cy = y + dy * t;
+  return cx * cx + cy * cy;
+}
