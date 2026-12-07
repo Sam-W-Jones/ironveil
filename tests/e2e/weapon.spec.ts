@@ -2,6 +2,7 @@ import { expect, test, type Page } from 'playwright/test';
 import type { TestState } from '../../src/game/testHook';
 import {
   colourAt,
+  freeze,
   near,
   rgb,
   sendKeys,
@@ -9,6 +10,7 @@ import {
   state,
   toPage,
   tuning,
+  unfreeze,
   viewToPage,
   waitSteps,
 } from './game';
@@ -23,10 +25,6 @@ async function holdFireRight(page: Page): Promise<void> {
   await poll(async () => Math.abs((await state(page)).player.aim)).toBeLessThan(0.01);
   await page.mouse.down();
 }
-
-/** In the background the game stops stepping, so what is on screen holds still. */
-const freeze = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('blur')));
-const unfreeze = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
 /** The colour at a point on the heat bar, `along` px from its left end. */
 async function heatBarAt(page: Page, along: number): Promise<number[]> {
@@ -77,7 +75,9 @@ test('holding the left button fires cyan bullets toward the aim, and fills the h
 });
 
 test('overheating locks the gun for a while, but never the legs', async ({ page }) => {
-  const errors = await start(page);
+  const errors = await start(page, '&debug=1');
+  // A long lockout, so it is still on after the checks below on a slow machine.
+  await page.getByLabel('heat.lockoutMs').fill('3000');
   await holdFireRight(page);
   await poll(async () => (await state(page)).weapon.overheated).toBe(true);
   await freeze(page);

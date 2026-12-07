@@ -54,6 +54,16 @@ export async function toPage(page: Page, x: number, y: number): Promise<{ x: num
   return viewToPage(page, x - camera.scrollX, y - camera.scrollY);
 }
 
+/**
+ * Holds the game still, as when its window goes into the background: it stops
+ * stepping, so the state and what is on screen stay put until unfreeze.
+ * Checks that look at the screen at a given moment use it, because a
+ * screenshot can take longer than the moment lasts on a slow machine.
+ */
+export const freeze = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('blur')));
+export const unfreeze = (page: Page) =>
+  page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
 /** Opens the game with seed 1, waits for it to run, and collects any errors. */
 export async function start(page: Page, query = ''): Promise<string[]> {
   const errors: string[] = [];

@@ -1,5 +1,17 @@
 import { expect, test, type Page } from 'playwright/test';
-import { colourAt, near, rgb, start, state, toPage, tuning, viewToPage, waitSteps } from './game';
+import {
+  colourAt,
+  freeze,
+  near,
+  rgb,
+  start,
+  state,
+  toPage,
+  tuning,
+  unfreeze,
+  viewToPage,
+  waitSteps,
+} from './game';
 
 const { distance } = tuning.dash;
 
@@ -64,8 +76,8 @@ test('the hitbox is a white dot on top of the mech, and the HUD shows the dash',
   page,
 }) => {
   const errors = await start(page, '&debug=1');
-  // A long cooldown and invulnerability, so the screen holds still long
-  // enough to look at.
+  // A long cooldown, so the bar can be seen recharging, and a long
+  // invulnerability, so the window is still open when the dash has ended.
   await page.getByLabel('dash.cooldownMs').fill('3000');
   await page.getByLabel('dash.invulnMs').fill('1000');
 
@@ -89,11 +101,11 @@ test('the hitbox is a white dot on top of the mech, and the HUD shows the dash',
   await tapSpace(page);
   await poll(async () => (await state(page)).player.dashCharge).toBeLessThan(1);
   await poll(async () => (await state(page)).player.dashing).toBe(false);
+  await freeze(page);
   const dashed = (await state(page)).player;
   expect(dashed.invulnerable).toBe(true);
-  const faded = await colourAt(page, await toPage(page, dashed.x - 9, dashed.y));
-  expect((await state(page)).player.invulnerable, 'still invulnerable when looked at').toBe(true);
-  expect(near(faded, body)).toBe(false);
+  expect(near(await colourAt(page, await toPage(page, dashed.x - 9, dashed.y)), body)).toBe(false);
+  await unfreeze(page);
 
   await poll(async () => (await state(page)).player.dashCharge).toBeGreaterThan(0.3);
   expect(near(await bar(0.1), rgb(hud.dashChargingColor))).toBe(true);

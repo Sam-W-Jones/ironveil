@@ -173,3 +173,4 @@ Task 7, armour:
 - **The test hook adds the pips left, whether the mech is down, and the toggle.** `invulnerable` now covers every reason the mech cannot be hit.
 - **Touching a Husk counts as a hit when the Husk arrives** in task 8.
 - **On GitHub, Playwright also reports failures as annotations on the run,** because a run's log needs a GitHub sign-in to read and its annotations do not. Locally the reporters are unchanged.
+- **Browser tests freeze the game before looking at a moment that soon passes.** The dash test checked the mech's fade with a screenshot inside a 1 s window, and on GitHub the screenshot began to take longer than that. Such checks now hold the game still first, as when the window goes into the background, through `freeze` and `unfreeze` in `tests/e2e/game.ts`. The overheat test also sets a 3 s lockout, so its checks finish well inside it on a slow machine.

@@ -1,6 +1,6 @@
 import { expect, test } from 'playwright/test';
 import type { BulletState } from '../../src/game/testHook';
-import { colourAt, near, rgb, start, state, toPage, tuning, waitSteps } from './game';
+import { colourAt, freeze, near, rgb, start, state, toPage, tuning, waitSteps } from './game';
 
 test('?stress=N keeps N enemy bullets flying, and the panel counts them', async ({ page }) => {
   const errors = await start(page, '&stress=200&debug=1');
@@ -25,7 +25,7 @@ test('enemy bullets are hot pink, with a glow that fades into the floor', async 
   await waitSteps(page, 2);
   // In the background the game stops stepping, so the bullets hold still on
   // screen, exactly where the state below says they were drawn last.
-  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await freeze(page);
   const { bullets, player, camera } = await state(page);
 
   // Drawing puts a bullet somewhere between its last two positions; the

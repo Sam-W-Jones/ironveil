@@ -1,12 +1,19 @@
 import { expect, test, type Page } from 'playwright/test';
 import room from '../../src/data/room.json' with { type: 'json' };
-import { colourAt, near, rgb, start, state, toPage, tuning, viewToPage } from './game';
+import {
+  colourAt,
+  freeze,
+  near,
+  rgb,
+  start,
+  state,
+  toPage,
+  tuning,
+  unfreeze,
+  viewToPage,
+} from './game';
 
 const poll = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 15_000, intervals: [50] });
-
-/** In the background the game stops stepping, so what is on screen holds still. */
-const freeze = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('blur')));
-const unfreeze = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
 /** The colour at the middle of armour pip i, counted from the left. */
 async function pipAt(page: Page, i: number): Promise<number[]> {
