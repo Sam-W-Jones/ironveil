@@ -99,6 +99,19 @@ export const tuningSpec = {
     /** How long the room waits after the last pip goes before it resets. */
     resetDelayMs: num(1000, 0, 5000, 100, 'ms'),
   },
+  enemies: {
+    /**
+     * How many enemies the room keeps alive. Stress mode keeps none. Lowering
+     * it removes none: the extra ones are simply not replaced.
+     */
+    count: num(3, 0, 10, 1, ''),
+    /** How long after one dies, or the room starts, its replacement appears. */
+    respawnMs: num(1500, 0, 10000, 100, 'ms'),
+    /** How long a new enemy flashes before it moves, fires, hurts or can be hurt. */
+    warmupMs: num(600, 0, 3000, 50, 'ms'),
+    /** New enemies appear at least this far from you, when the room has space. */
+    spawnDistance: num(400, 0, 1000, 10, 'px'),
+  },
   mech: {
     /** The drawn width of the mech's body. */
     size: num(32, 8, 64, 1, 'px'),
@@ -118,6 +131,19 @@ export const tuningSpec = {
     /** A dark ring round the dot, so it stays visible over bright things. */
     outlineColor: color('#0b0d12'),
     outlineWidth: num(1.5, 0, 4, 0.5, 'px'),
+  },
+  husk: {
+    /** Rust browns: a salvage frame, set apart from your grey mech. */
+    bodyColor: color('#5e4434'),
+    edgeColor: color('#a8744c'),
+    edgeWidth: num(2, 0, 6, 0.5, 'px'),
+    /** Its gun, drawn from its centre to its edge toward you. Its bullets start at the tip. */
+    barrelWidth: num(6, 1, 16, 1, 'px'),
+    barrelColor: color('#c69a6d'),
+    /** How see-through a new Husk is in the off half of its flash. 1 shows no flash. */
+    warmupAlpha: num(0.2, 0, 1, 0.05, ''),
+    /** How long each half of that flash lasts. */
+    blinkMs: num(100, 20, 500, 10, 'ms'),
   },
   bullets: {
     /** Enemy bullets. Hot pink is reserved for them: nothing else may use it. */

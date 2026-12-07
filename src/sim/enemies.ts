@@ -1,0 +1,194 @@
+import type { Tuning } from '../config/tuning';
+import type { Content } from '../data/content';
+import type { EnemyDef, Point } from '../data/schemas';
+import type { Arena } from './arena';
+import { moveBody } from './body';
+import { removeBullet, type BulletStore } from './bullets';
+import { bulletMeets } from './hits';
+import { createEmitter, isFiring, startPattern, stepEmitter, type Emitter } from './patterns';
+import type { Rng } from './rng';
+import { STEPS_PER_SECOND, stepsIn } from './time';
+
+/**
+ * Enemies, for now only the Husk's 'chase' behaviour. An enemy walks straight
+ * at you until it is its preferred range away, always facing you, and fires
+ * its patterns in turn, each followed by its cooldown. It does not wait to
+ * reach range before firing. There is no pathfinding, so it can snag on cover
+ * (plan, risks).
+ *
+ * A new enemy warms up first: for warmupMs it does nothing, and it can
+ * neither hurt nor be hurt. The game draws it flashing.
+ */
+
+export interface Enemy {
+  /** Its type. The debug panel edits defs in place, so edits reach live enemies. */
+  readonly def: EnemyDef;
+  x: number;
+  y: number;
+  /** Where it was at the start of the last step. */
+  prevX: number;
+  prevY: number;
+  /** In radians, like the player's aim. Toward you once it is active. */
+  facing: number;
+  /** Steps since it appeared: 0 in the step it does. */
+  age: number;
+  /** Damage taken. It dies once this reaches its health. */
+  harm: number;
+  /** The entry of def.patterns it fires next. */
+  next: number;
+  /** Steps since its last pattern ended: 0 in the step that pattern's last volley fires. */
+  idle: number;
+  readonly emitter: Emitter;
+}
+
+/** What enemies read from the world in a step. */
+export interface EnemyContext {
+  readonly arena: Arena;
+  readonly content: Content;
+  readonly rng: Rng;
+  readonly settings: Tuning['enemies'];
+  /** Where you are: what enemies chase and aim at. */
+  readonly target: Point;
+}
+
+/** Makes an enemy at `at`, facing `facing`, at the start of its warmup. */
+export function createEnemy(def: EnemyDef, at: Point, facing: number, rng: Rng): Enemy {
+  // Its first pattern comes a random part of a cooldown after it warms up,
+  // so enemies that appear together do not fire together.
+  const last = def.patterns[def.patterns.length - 1];
+  return {
+    def,
+    x: at.x,
+    y: at.y,
+    prevX: at.x,
+    prevY: at.y,
+    facing,
+    age: 0,
+    harm: 0,
+    next: 0,
+    idle: rng.int(0, Math.floor(stepsIn(last.cooldownMs))),
+    emitter: createEmitter(),
+  };
+}
+
+/** Whether the enemy has warmed up, so it moves, fires, hurts and can be hurt. */
+export function isActive(enemy: Enemy, settings: Tuning['enemies']): boolean {
+  return enemy.age >= stepsIn(settings.warmupMs);
+}
+
+export function isDead(enemy: Enemy): boolean {
+  return enemy.harm >= enemy.def.health;
+}
+
+/** Ages, moves, turns and fires every enemy for one step. Its bullets go in `bullets`. */
+export function stepEnemies(enemies: Enemy[], bullets: BulletStore, context: EnemyContext): void {
+  for (const enemy of enemies) {
+    enemy.prevX = enemy.x;
+    enemy.prevY = enemy.y;
+    enemy.age += 1;
+  }
+  for (const enemy of enemies) {
+    if (!isActive(enemy, context.settings)) continue;
+    chase(enemy, context);
+    fire(enemy, bullets, context);
+  }
+  separate(enemies, context.arena);
+}
+
+/**
+ * Lets your bullets hit active enemies anywhere along their paths this step.
+ * A bullet hits one enemy at most, takes off its damage and is used up.
+ * Dead enemies are then removed.
+ */
+export function takePlayerFire(
+  enemies: Enemy[],
+  bullets: BulletStore,
+  settings: Tuning['enemies'],
+): void {
+  // From the end, so the bullet a removal moves into slot i has been checked.
+  for (let i = bullets.count - 1; i >= 0; i--) {
+    const hit = enemies.find(
+      (enemy) =>
+        isActive(enemy, settings) &&
+        !isDead(enemy) &&
+        bulletMeets(bullets, i, enemy, enemy.def.radius),
+    );
+    if (!hit) continue;
+    hit.harm += bullets.damage[i];
+    removeBullet(bullets, i);
+  }
+  for (let k = enemies.length - 1; k >= 0; k--) {
+    if (isDead(enemies[k])) enemies.splice(k, 1);
+  }
+}
+
+/** Walks toward the target until within range, then turns to face it. */
+function chase(enemy: Enemy, { target, arena }: EnemyContext): void {
+  const { def } = enemy;
+  const dx = target.x - enemy.x;
+  const dy = target.y - enemy.y;
+  const distance = Math.hypot(dx, dy);
+  const gap = distance - def.preferredRange;
+  if (gap > 0) {
+    // Never past its range in one step.
+    const length = Math.min(gap, def.moveSpeed / STEPS_PER_SECOND) / distance;
+    moveBody(enemy, dx * length, dy * length, def.radius, arena);
+  }
+  const ax = target.x - enemy.x;
+  const ay = target.y - enemy.y;
+  if (ax !== 0 || ay !== 0) enemy.facing = Math.atan2(ay, ax);
+}
+
+/**
+ * Starts the next pattern once the last one's cooldown has passed, and fires
+ * the volleys due. Its bullets start at the enemy's edge.
+ */
+function fire(enemy: Enemy, bullets: BulletStore, context: EnemyContext): void {
+  const { def, emitter } = enemy;
+  const entries = def.patterns;
+  if (!isFiring(emitter)) {
+    enemy.idle += 1;
+    const previous = entries[(enemy.next + entries.length - 1) % entries.length];
+    if (enemy.idle >= stepsIn(previous.cooldownMs)) {
+      const { patternId } = entries[enemy.next];
+      const pattern = context.content.patterns.get(patternId);
+      // parseContent refuses enemies that use a missing pattern.
+      if (!pattern) throw new Error(`no "${patternId}" pattern`);
+      startPattern(emitter, pattern);
+      enemy.next = (enemy.next + 1) % entries.length;
+    }
+  }
+  if (!isFiring(emitter)) return;
+  const muzzle = {
+    x: enemy.x,
+    y: enemy.y,
+    facing: enemy.facing,
+    reach: def.radius,
+    target: context.target,
+  };
+  stepEmitter(emitter, muzzle, bullets, context.arena, context.rng);
+  if (!isFiring(emitter)) enemy.idle = 0;
+}
+
+/**
+ * Pushes overlapping enemies apart, half each, so two never stack into what
+ * looks like one. Two exactly on top of each other part along x.
+ */
+function separate(enemies: Enemy[], arena: Arena): void {
+  for (let a = 0; a < enemies.length; a++) {
+    for (let b = a + 1; b < enemies.length; b++) {
+      const one = enemies[a];
+      const two = enemies[b];
+      const dx = two.x - one.x;
+      const dy = two.y - one.y;
+      const distance = Math.hypot(dx, dy);
+      const overlap = one.def.radius + two.def.radius - distance;
+      if (overlap <= 0) continue;
+      const ux = distance > 0 ? dx / distance : 1;
+      const uy = distance > 0 ? dy / distance : 0;
+      const half = overlap / 2;
+      moveBody(one, -ux * half, -uy * half, one.def.radius, arena);
+      moveBody(two, ux * half, uy * half, two.def.radius, arena);
+    }
+  }
+}

@@ -16,6 +16,8 @@ export interface PanelStatus {
   readonly bullets: { readonly enemy: number; readonly player: number };
   /** Stress mode's bullet count, or 0 when it is off. */
   readonly stress: number;
+  /** Enemies alive or warming up. */
+  readonly enemies: number;
 }
 
 /** What the panel needs from the game. */
@@ -29,6 +31,8 @@ export interface DebugPanelHost {
   /** The invulnerability toggle: whether enemy bullets pass through the player. */
   invulnerable(): boolean;
   setInvulnerable(on: boolean): void;
+  /** Adds an enemy at once, above the room's count. */
+  spawnEnemy(): void;
   /** Called after any value changes, so the game can redraw what depends on it. */
   onChange(): void;
   /** Called after the panel opens or closes, so the game can refit its canvas. */
@@ -55,6 +59,12 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
   });
   const copy = el('button', { type: 'button', textContent: 'Copy changes' });
   const reset = el('button', { type: 'button', textContent: 'Reset all' });
+  const spawn = el('button', {
+    type: 'button',
+    textContent: 'Spawn enemy',
+    title: 'Adds one now, away from you. It is not replaced when it dies.',
+  });
+  spawn.addEventListener('click', () => host.spawnEnemy());
   const output = el('textarea', { readOnly: true, hidden: true, rows: 10 });
   const invulnerable = el('input', { type: 'checkbox', checked: host.invulnerable() });
   invulnerable.setAttribute('aria-label', 'invulnerable');
@@ -65,11 +75,14 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
     'aside',
     { id: 'debug-panel', hidden: true },
     status,
-    el('div', { className: 'actions' }, copy, reset),
+    el('div', { className: 'actions' }, copy, reset, spawn),
     output,
     el(
       'label',
-      { className: 'toggle', title: 'Enemy bullets pass through you. Not saved or copied.' },
+      {
+        className: 'toggle',
+        title: 'Enemy bullets and bodies pass through you. Not saved or copied.',
+      },
       invulnerable,
       'invulnerable',
     ),
@@ -137,7 +150,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
 }
 
 function statusText(host: DebugPanelHost): string {
-  const { fps, renderer, frames, bullets, stress } = host.status();
+  const { fps, renderer, frames, bullets, stress, enemies } = host.status();
   const ms = (value: number): string => value.toFixed(2).padStart(6);
   return [
     `seed ${host.seed}`,
@@ -145,6 +158,7 @@ function statusText(host: DebugPanelHost): string {
     `work ${ms(frames.workMean)} ms  p95 ${ms(frames.workP95)}`,
     `gap  ${ms(frames.gapMean)} ms  p95 ${ms(frames.gapP95)}`,
     `bullets ${bullets.enemy + bullets.player} · enemy ${bullets.enemy} · yours ${bullets.player}`,
+    `enemies ${enemies}`,
     ...(stress > 0 ? [`stress ${stress}`] : []),
     ...(host.invulnerable() ? ['you cannot be hit'] : []),
   ].join('\n');

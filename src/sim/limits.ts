@@ -8,7 +8,7 @@ export const MIN_BLOCK_SIZE = 16;
  * The farthest anything moves before collision is checked again: half the
  * thinnest block, so a point that lands inside one is still nearer the side
  * it came in by. Round bodies also keep each pass under their radius (see
- * moveBody in player.ts).
+ * moveBody in body.ts).
  */
 export const MAX_MOVE_PER_PASS = MIN_BLOCK_SIZE / 2;
 
@@ -25,3 +25,9 @@ export const MAX_PLAYER_BULLETS = 1024;
  * fast the grid answers, never what it finds (see grid.test.ts).
  */
 export const GRID_CELL_SIZE = 64;
+
+/**
+ * The most enemies alive at once. The count slider stays far below it; only
+ * the debug panel's spawn button can reach it, and spawns past it are dropped.
+ */
+export const MAX_ENEMIES = 32;

@@ -7,6 +7,7 @@
     "moveSpeed": 90,
     "behaviour": "chase",
     "preferredRange": 240,
+    "contactDamage": 1,
     "patterns": [
       { "patternId": "husk-burst", "cooldownMs": 1200 },
       { "patternId": "husk-ring", "cooldownMs": 1600 }

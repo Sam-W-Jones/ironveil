@@ -4,6 +4,7 @@ import {
   colourAt,
   freeze,
   near,
+  quietRoom,
   rgb,
   sendKeys,
   start,
@@ -76,6 +77,8 @@ test('holding the left button fires cyan bullets toward the aim, and fills the h
 
 test('overheating locks the gun for a while, but never the legs', async ({ page }) => {
   const errors = await start(page, '&debug=1');
+  // This test runs for several seconds: long enough for a Husk to put you down.
+  await quietRoom(page);
   // A long lockout, so it is still on after the checks below on a slow machine.
   await page.getByLabel('heat.lockoutMs').fill('3000');
   await holdFireRight(page);

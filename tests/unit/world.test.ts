@@ -4,8 +4,6 @@ import { loadBuiltInContent } from '../../src/data/content';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { queryBulletGrid } from '../../src/sim/grid';
 import { isDown } from '../../src/sim/armour';
-import { isOverheated } from '../../src/sim/heat';
-import { STEPS_PER_SECOND } from '../../src/sim/time';
 import {
   createWorld,
   isPlayerInvulnerable,
@@ -14,10 +12,9 @@ import {
   type World,
 } from '../../src/sim/world';
 import { fitsIn } from './playerRoom';
+import { makeWorld } from './worlds';
 
 const content = loadBuiltInContent();
-const makeWorld = (seed: number): World =>
-  createWorld({ seed, tuning: structuredClone(tuning), content });
 
 describe('createWorld', () => {
   it('builds four walls around the room and copies its cover', () => {
@@ -82,12 +79,16 @@ describe('determinism', () => {
     const a = makeWorld(42);
     const b = makeWorld(42);
     // Stepping the two worlds in turn would expose any state shared between them.
+    let enemyShots = 0;
     for (let i = 0; i < 600; i++) {
       step(a, scriptedInput(i));
       step(b, scriptedInput(i));
+      enemyShots = Math.max(enemyShots, a.enemyBullets.count);
     }
     expect(a.tick).toBe(600);
     expect(a.player).not.toEqual(makeWorld(42).player);
+    // The room's enemies came and fired, so the replay covers them too.
+    expect(enemyShots).toBeGreaterThan(0);
     expect(a).toEqual(b);
   });
 
@@ -102,12 +103,12 @@ describe('determinism', () => {
 
 describe('the player', () => {
   it('starts at the start point in the room data', () => {
-    const { player } = makeWorld(1);
+    const { player } = makeWorld(1, 0);
     expect([player.x, player.y]).toEqual([content.room.playerStart.x, content.room.playerStart.y]);
   });
 
   it('never leaves the floor or enters cover while walking the script', () => {
-    const world = makeWorld(7);
+    const world = makeWorld(7, 0);
     const r = world.tuning.player.bodyRadius;
     let touchedCover = false;
     let touchedWall = false;
@@ -132,81 +133,6 @@ describe('the player', () => {
     // The script must really push into both, or this test proves nothing.
     expect(touchedCover).toBe(true);
     expect(touchedWall).toBe(true);
-  });
-});
-
-describe('the gun', () => {
-  const cannon = content.patterns.get('autocannon')!;
-  /** Holds the trigger with the aim straight right, along open floor. */
-  const fireRight = (world: World): PlayerInput => ({
-    ...NO_INPUT,
-    aimAt: { x: world.player.x + 300, y: world.player.y },
-    fire: true,
-  });
-
-  it("fires the autocannon from the barrel's tip along the aim, at the pattern's speed", () => {
-    const world = makeWorld(1);
-    step(world, fireRight(world));
-    const { player, playerBullets: shots } = world;
-    const tip = player.x + world.tuning.mech.barrelLength;
-    expect(shots.count).toBe(1);
-    // It is drawn first at the tip, and moves from the next step.
-    expect([shots.x[0], shots.y[0], shots.prevX[0], shots.prevY[0]]).toEqual([
-      tip,
-      player.y,
-      tip,
-      player.y,
-    ]);
-    expect([shots.radius[0], shots.damage[0]]).toEqual([cannon.bulletRadius, cannon.damage]);
-    step(world, NO_INPUT);
-    expect(shots.x[0]).toBeCloseTo(tip + cannon.speed / STEPS_PER_SECOND, 9);
-    expect(shots.y[0]).toBe(player.y);
-    expect(world.enemyBullets.count).toBe(0);
-  });
-
-  it('fires 8 shots a second while the trigger is held, and none once it is let go', () => {
-    const world = makeWorld(1);
-    const { heat } = world.player.weapon;
-    // Bullets that reach the far wall are gone, so count the shots instead.
-    const shots: number[] = [];
-    for (let i = 0; i < STEPS_PER_SECOND; i++) {
-      step(world, fireRight(world));
-      if (heat.sinceShot === 0) shots.push(i);
-    }
-    expect(shots).toEqual([0, 8, 15, 23, 30, 38, 45, 53]);
-    for (let i = 0; i < 30; i++) step(world, NO_INPUT);
-    expect(heat.sinceShot).toBe(STEPS_PER_SECOND - 1 - 53 + 30);
-  });
-
-  it('follows pattern edits made in the debug panel from the next shot', () => {
-    const world = createWorld({
-      seed: 1,
-      tuning: structuredClone(tuning),
-      content: loadBuiltInContent(),
-    });
-    world.content.patterns.get('autocannon')!.bulletsPerVolley = 3;
-    world.content.patterns.get('autocannon')!.spreadDeg = 20;
-    step(world, fireRight(world));
-    expect(world.playerBullets.count).toBe(3);
-  });
-
-  it('locks when it overheats, and never stops the mech moving or dashing', () => {
-    const world = makeWorld(1);
-    const hold = { ...NO_INPUT, fire: true };
-    // The 25th shot in a row overheats the gun, in step 180.
-    for (let i = 0; i < 181; i++) step(world, hold);
-    const { weapon } = world.player;
-    expect(isOverheated(weapon.heat)).toBe(true);
-
-    const start = world.player.x;
-    step(world, { ...hold, moveX: 1, dash: true });
-    for (let i = 0; i < 20; i++) step(world, { ...hold, moveX: 1 });
-    const walked =
-      ((21 - world.tuning.dash.durationMs * 0.06) * world.tuning.player.moveSpeed) / 60;
-    expect(world.player.x).toBeCloseTo(start + world.tuning.dash.distance + walked, 6);
-    // Still locked, and not one shot since.
-    expect(isOverheated(weapon.heat)).toBe(true);
-    expect(weapon.heat.sinceShot).toBe(21);
   });
 });
 
@@ -281,7 +207,7 @@ describe('stress mode', () => {
   });
 
   it('stays off when no count is given', () => {
-    const world = run(makeWorld(5), scriptedInput, 120);
+    const world = run(makeWorld(5, 0), scriptedInput, 120);
     expect(world.enemyBullets.count).toBe(0);
   });
 });

@@ -10,6 +10,21 @@ export interface BulletState {
   readonly radius: number;
 }
 
+/** One enemy, as the test hook reports it. */
+export interface EnemyState {
+  /** Its type's id in enemies.json. */
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+  /** In radians, like the player's aim. */
+  readonly facing: number;
+  /** False while it warms up: it cannot act, hurt or be hurt. */
+  readonly active: boolean;
+  /** Health left. */
+  readonly health: number;
+}
+
 /**
  * What the browser tests can read from a running game, through
  * window.ironveil.state(). It is a copy, so a test cannot change the game.
@@ -59,6 +74,8 @@ export interface TestState {
     readonly firstEnemy: readonly BulletState[];
     readonly firstPlayer: readonly BulletState[];
   };
+  /** Every enemy, alive or warming up, oldest first. */
+  readonly enemies: readonly EnemyState[];
   /** The camera's top-left corner in the room, and the view's size, in game pixels. */
   readonly camera: {
     readonly scrollX: number;

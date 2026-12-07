@@ -64,6 +64,8 @@ export const EnemyDefSchema = z.strictObject({
   behaviour: z.enum(['chase']),
   /** Added in Phase 1: the distance, in pixels, a chasing enemy stops at. */
   preferredRange: z.number().min(0),
+  /** Added in Phase 1: armour pips lost when its body touches your cockpit. */
+  contactDamage: z.int().min(0).default(1),
   /** Fired in order, each followed by its cooldown. */
   patterns: z
     .array(z.strictObject({ patternId: z.string().min(1), cooldownMs: z.number().min(0) }))

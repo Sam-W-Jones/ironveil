@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createBulletStore, spawnBullet, type BulletStore } from '../../src/sim/bullets';
 import { buildBulletGrid, createBulletGrid } from '../../src/sim/grid';
-import { findHit, type Mover } from '../../src/sim/hits';
+import { findHit, moversMeet, type Mover } from '../../src/sim/hits';
 import { Rng } from '../../src/sim/rng';
 
 /**
@@ -105,6 +105,30 @@ describe('findHit', () => {
     // Both outcomes must come up often, or the comparison proves little.
     expect(hits).toBeGreaterThan(50);
     expect(misses).toBeGreaterThan(50);
+  });
+});
+
+describe('moversMeet', () => {
+  const going = (fromX: number, fromY: number, x: number, y: number): Mover => ({
+    x,
+    y,
+    prevX: fromX,
+    prevY: fromY,
+  });
+
+  it('finds two circles that passed through each other during the step', () => {
+    // They swap places: far apart at both ends, on top of each other half way.
+    expect(moversMeet(going(0, 0, 100, 0), going(100, 0, 0, 0), 18)).toBe(true);
+  });
+
+  it('misses circles whose closest moment is not closer than touching', () => {
+    expect(moversMeet(going(0, 0, 100, 0), going(100, 18, 0, 18), 18)).toBe(false);
+    expect(moversMeet(going(0, 0, 100, 0), going(100, 17.9, 0, 17.9), 18)).toBe(true);
+  });
+
+  it('finds circles already touching that stood still', () => {
+    expect(moversMeet(still(0, 0), still(10, 0), 18)).toBe(true);
+    expect(moversMeet(still(0, 0), still(30, 0), 18)).toBe(false);
   });
 });
 

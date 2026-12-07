@@ -12,10 +12,9 @@ export interface Mover {
 /**
  * Finds a bullet that touched a moving circle at any moment of the last
  * step, not only at its end, so a fast bullet can never slip through the
- * hitbox between two steps. Both are taken to move in straight lines over
- * the step. Returns the bullet's index, or -1 if none did. Touching edges do
- * not count. `found` is scratch space for the grid search, as long as the
- * store, so it can never fill up.
+ * hitbox between two steps. Returns the bullet's index, or -1 if none did.
+ * `found` is scratch space for the grid search, as long as the store, so it
+ * can never fill up.
  */
 export function findHit(
   grid: BulletGrid,
@@ -30,17 +29,42 @@ export function findHit(
   const reach = radius + moved + grid.maxStep;
   const count = queryBulletGrid(grid, bullets, circle.x, circle.y, reach, found);
   for (let k = 0; k < count; k++) {
-    const i = found[k];
-    const touch = radius + bullets.radius[i];
-    // Where the bullet was against the circle at the start of the step, and
-    // how that changed over it.
-    const startX = bullets.prevX[i] - circle.prevX;
-    const startY = bullets.prevY[i] - circle.prevY;
-    const driftX = bullets.x[i] - bullets.prevX[i] - (circle.x - circle.prevX);
-    const driftY = bullets.y[i] - bullets.prevY[i] - (circle.y - circle.prevY);
-    if (closestSquared(startX, startY, driftX, driftY) < touch * touch) return i;
+    if (bulletMeets(bullets, found[k], circle, radius)) return found[k];
   }
   return -1;
+}
+
+/**
+ * Whether bullet i touched a moving circle at any moment of the last step.
+ * Both are taken to move in straight lines over the step. Touching edges do
+ * not count.
+ */
+export function bulletMeets(
+  bullets: BulletStore,
+  i: number,
+  circle: Mover,
+  radius: number,
+): boolean {
+  const touch = radius + bullets.radius[i];
+  // Where the bullet was against the circle at the start of the step, and
+  // how that changed over it.
+  const startX = bullets.prevX[i] - circle.prevX;
+  const startY = bullets.prevY[i] - circle.prevY;
+  const driftX = bullets.x[i] - bullets.prevX[i] - (circle.x - circle.prevX);
+  const driftY = bullets.y[i] - bullets.prevY[i] - (circle.y - circle.prevY);
+  return closestSquared(startX, startY, driftX, driftY) < touch * touch;
+}
+
+/**
+ * Whether two moving circles came closer than `touch`, the sum of their
+ * radii, at any moment of the last step, in the same way as bulletMeets.
+ */
+export function moversMeet(a: Mover, b: Mover, touch: number): boolean {
+  const startX = b.prevX - a.prevX;
+  const startY = b.prevY - a.prevY;
+  const driftX = b.x - b.prevX - (a.x - a.prevX);
+  const driftY = b.y - b.prevY - (a.y - a.prevY);
+  return closestSquared(startX, startY, driftX, driftY) < touch * touch;
 }
 
 /** The smallest squared length of (x, y) + t × (dx, dy) for t from 0 to 1. */

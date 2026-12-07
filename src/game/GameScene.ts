@@ -4,6 +4,7 @@ import type { Content } from '../data/content';
 import type { BulletStore } from '../sim/bullets';
 import { isDown, pipsLeft } from '../sim/armour';
 import { dashCharge, dashShare } from '../sim/dash';
+import { isActive } from '../sim/enemies';
 import { isOverheated } from '../sim/heat';
 import { isInvulnerable, type PlayerInput } from '../sim/player';
 import { STEP_MS } from '../sim/time';
@@ -11,6 +12,7 @@ import { createWorld, isPlayerInvulnerable, rebuildArena, step, type World } fro
 import { BulletView } from './bulletView';
 import { easeToward, leanTarget } from './cameraLean';
 import { Controls, type Vec } from './controls';
+import { EnemyView } from './enemyView';
 import { FixedStepClock } from './fixedStep';
 import { LAYER } from './layers';
 import { drawHitbox, drawMech } from './mechView';
@@ -34,6 +36,7 @@ export class GameScene extends Phaser.Scene {
   private hitbox?: Phaser.GameObjects.Graphics;
   private playerShots?: BulletView;
   private enemyShots?: BulletView;
+  private enemyBodies?: EnemyView;
   /** The camera's current lean away from the mech, eased toward the pointer. */
   private lean: Vec = { x: 0, y: 0 };
   /** Reused for the aim point, so aiming makes no garbage each frame. */
@@ -57,6 +60,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.controls = new Controls(this.game.canvas.parentElement ?? this.game.canvas);
     this.roomGraphics = this.add.graphics().setDepth(LAYER.room);
+    this.enemyBodies = new EnemyView(this, LAYER.mechs);
     this.mech = this.add.graphics().setDepth(LAYER.mechs);
     this.hitbox = this.add.graphics().setDepth(LAYER.hitbox);
     this.playerShots = new BulletView(this, 'player-bullet', LAYER.playerBullets);
@@ -120,7 +124,7 @@ export class GameScene extends Phaser.Scene {
   /** What the browser tests read through window.ironveil (see testHook.ts). */
   testState(): TestState | null {
     if (!this.world) return null;
-    const { tick, player, arena, enemyBullets, playerBullets } = this.world;
+    const { tick, player, arena, enemyBullets, playerBullets, enemies } = this.world;
     const camera = this.cameras.main;
     return {
       tick,
@@ -150,6 +154,15 @@ export class GameScene extends Phaser.Scene {
         firstEnemy: firstBullets(enemyBullets),
         firstPlayer: firstBullets(playerBullets),
       },
+      enemies: enemies.map((enemy) => ({
+        id: enemy.def.id,
+        x: enemy.x,
+        y: enemy.y,
+        radius: enemy.def.radius,
+        facing: enemy.facing,
+        active: isActive(enemy, tuning.enemies),
+        health: enemy.def.health - enemy.harm,
+      })),
       camera: {
         scrollX: camera.scrollX,
         scrollY: camera.scrollY,
@@ -160,7 +173,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * Places the mech and the bullets between their last two steps, by how far
+   * Places the mechs and the bullets between their last two steps, by how far
    * the present is between them, and points the camera at the mech with its
    * lean.
    */
@@ -178,6 +191,7 @@ export class GameScene extends Phaser.Scene {
     this.mech.setPosition(x, y).setRotation(player.aim).setAlpha(faded).setVisible(shown);
     // The cockpit is the mech's centre.
     this.hitbox.setPosition(x, y).setVisible(shown);
+    this.enemyBodies?.draw(this.world.enemies, alpha, tuning.husk, tuning.enemies);
     this.playerShots?.draw(this.world.playerBullets, alpha);
     this.enemyShots?.draw(this.world.enemyBullets, alpha);
 

@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../../src/config/tuning';
 import type { Rect } from '../../src/data/schemas';
+import { moveBody } from '../../src/sim/body';
 import { MIN_BLOCK_SIZE } from '../../src/sim/limits';
-import {
-  createPlayer,
-  moveBody,
-  NO_INPUT,
-  type Player,
-  type PlayerTuning,
-} from '../../src/sim/player';
+import { createPlayer, NO_INPUT, type Player, type PlayerTuning } from '../../src/sim/player';
 import { createRng, type Rng } from '../../src/sim/rng';
 import { arena, FLOOR, fitsIn, move, run, settings, tuned } from './playerRoom';
 

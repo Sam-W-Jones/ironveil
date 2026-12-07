@@ -59,12 +59,17 @@ createDebugPanel(
         player: scene.currentWorld()?.playerBullets.count ?? 0,
       },
       stress,
+      enemies: scene.currentWorld()?.enemies.length ?? 0,
     }),
     // Stress mode starts with it on, until the world exists to say.
     invulnerable: () => scene.currentWorld()?.invulnerable ?? stress > 0,
     setInvulnerable: (on) => {
       const world = scene.currentWorld();
       if (world) world.invulnerable = on;
+    },
+    spawnEnemy: () => {
+      const world = scene.currentWorld();
+      if (world) world.spawner.requests += 1;
     },
     onChange: () => scene.applyTuning(),
     onLayout: () => {

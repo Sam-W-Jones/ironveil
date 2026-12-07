@@ -3,12 +3,14 @@ import type { Content } from '../data/content';
 import { buildArena, type Arena } from './arena';
 import { isDown, isResetDue, stepArmour, takeHit } from './armour';
 import { createBulletStore, removeBullet, stepBullets, type BulletStore } from './bullets';
+import { isActive, stepEnemies, takePlayerFire, type Enemy, type EnemyContext } from './enemies';
 import { buildBulletGrid, createBulletGrid, type BulletGrid } from './grid';
-import { findHit } from './hits';
+import { findHit, moversMeet } from './hits';
 import { MAX_ENEMY_BULLETS, MAX_PLAYER_BULLETS } from './limits';
 import { startPattern, stepEmitter } from './patterns';
 import { createPlayer, isInvulnerable, stepPlayer, type Player, type PlayerInput } from './player';
 import { Rng } from './rng';
+import { clearSpawner, createSpawner, stepSpawner, type Spawner } from './spawning';
 import { topUpStress } from './stress';
 import { PLAYER_PATTERN_ID, pullTrigger } from './weapon';
 
@@ -30,11 +32,14 @@ export interface World {
   player: Player;
   readonly enemyBullets: BulletStore;
   readonly playerBullets: BulletStore;
+  /** Alive or warming up, oldest first. */
+  readonly enemies: Enemy[];
+  readonly spawner: Spawner;
   /** The enemy bullets sorted by place, as of the end of the last step. */
   enemyGrid: BulletGrid;
-  /** How many enemy bullets stress mode keeps flying; 0 when it is off. */
+  /** How many enemy bullets stress mode keeps flying; 0 when it is off. Enemies only come from the panel's button then. */
   readonly stress: number;
-  /** The debug panel's toggle: while on, enemy bullets pass through the player. */
+  /** The debug panel's toggle: while on, enemy bullets and bodies pass through the player. */
   invulnerable: boolean;
   /** Scratch space for searching the grid, as long as the enemy store. */
   readonly found: Int32Array;
@@ -67,6 +72,8 @@ export function createWorld({
     player: createPlayer(content.room.playerStart),
     enemyBullets: createBulletStore(MAX_ENEMY_BULLETS),
     playerBullets: createBulletStore(MAX_PLAYER_BULLETS),
+    enemies: [],
+    spawner: createSpawner(),
     enemyGrid: createBulletGrid(arena.width, arena.height, MAX_ENEMY_BULLETS),
     stress,
     invulnerable,
@@ -87,7 +94,7 @@ export function rebuildArena(world: World): void {
 
 /**
  * Starts the room again: the room rebuilt from its data, a fresh mech at its
- * start and no bullets. The tuning, the content, the debug toggle, the step
+ * start, no bullets and no enemies, which arrive again respawnMs later. The tuning, the content, the debug toggle, the step
  * count and the random generator carry on, so a whole session still replays
  * from its seed and inputs.
  */
@@ -96,6 +103,8 @@ export function resetRoom(world: World): void {
   world.player = createPlayer(world.content.room.playerStart);
   world.enemyBullets.count = 0;
   world.playerBullets.count = 0;
+  world.enemies.length = 0;
+  clearSpawner(world.spawner);
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
 }
 
@@ -106,7 +115,7 @@ export function isPlayerInvulnerable(world: World): boolean {
 
 /**
  * Advances the world by one fixed step (see time.ts), given what the player
- * asks for during it. Enemies are added here task by task during Phase 1.
+ * asks for during it.
  */
 export function step(world: World, input: PlayerInput): void {
   stepArmour(world.player.armour);
@@ -124,11 +133,15 @@ export function step(world: World, input: PlayerInput): void {
   stepBullets(world.enemyBullets, world.arena);
   // After the bullets move, so new ones are drawn first at the gun's tip.
   fireGun(world, input.fire && !down);
+  const context = enemyContext(world);
+  stepEnemies(world.enemies, world.enemyBullets, context);
+  takePlayerFire(world.enemies, world.playerBullets, world.tuning.enemies);
+  stepSpawner(world.spawner, world.enemies, context, world.stress === 0);
   if (world.stress > 0) {
     topUpStress(world.enemyBullets, world.stress, world.arena, world.rng, world.tuning.stress);
   }
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
-  takeEnemyFire(world);
+  takeHits(world);
   world.tick += 1;
 }
 
@@ -155,20 +168,41 @@ function fireGun(world: World, trigger: boolean): void {
   stepEmitter(weapon.emitter, muzzle, world.playerBullets, world.arena, world.rng);
 }
 
+/** What the enemies read from the world this step. */
+function enemyContext(world: World): EnemyContext {
+  return {
+    arena: world.arena,
+    content: world.content,
+    rng: world.rng,
+    settings: world.tuning.enemies,
+    target: world.player,
+  };
+}
+
 /**
- * Lets one enemy bullet hit the hitbox, at the cockpit, if the player can be
- * hit: anywhere along its path this step. It takes the bullet's damage off
- * the armour and is used up. Others passing at the same moment go through,
- * since the hit makes the mech unhittable for a while.
+ * Lets one thing hit the player, if the player can be hit: an enemy bullet
+ * that met the hitbox, at the cockpit, anywhere along its path this step, or
+ * failing that an active enemy whose body met it. The hit takes its damage
+ * off the armour, and a bullet is used up. Others at the same moment do
+ * nothing, since the hit makes the mech unhittable for a while.
  */
-function takeEnemyFire(world: World): void {
+function takeHits(world: World): void {
   if (isPlayerInvulnerable(world)) return;
   const { player, enemyBullets, tuning } = world;
   const radius = tuning.player.hitboxRadius;
   const hit = findHit(world.enemyGrid, enemyBullets, player, radius, world.found);
-  if (hit < 0) return;
-  takeHit(player.armour, enemyBullets.damage[hit], tuning.armour);
-  removeBullet(enemyBullets, hit);
-  // The removal moved a bullet, so the grid no longer matches the store.
-  buildBulletGrid(world.enemyGrid, enemyBullets);
+  if (hit >= 0) {
+    takeHit(player.armour, enemyBullets.damage[hit], tuning.armour);
+    removeBullet(enemyBullets, hit);
+    // The removal moved a bullet, so the grid no longer matches the store.
+    buildBulletGrid(world.enemyGrid, enemyBullets);
+    return;
+  }
+  const body = world.enemies.find(
+    (enemy) =>
+      enemy.def.contactDamage > 0 &&
+      isActive(enemy, tuning.enemies) &&
+      moversMeet(player, enemy, radius + enemy.def.radius),
+  );
+  if (body) takeHit(player.armour, body.def.contactDamage, tuning.armour);
 }

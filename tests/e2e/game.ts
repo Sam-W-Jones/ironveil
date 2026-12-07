@@ -64,6 +64,18 @@ export const freeze = (page: Page) => page.evaluate(() => window.dispatchEvent(n
 export const unfreeze = (page: Page) =>
   page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
+/**
+ * Keeps enemies out of the room, for tests that need it to themselves. It
+ * needs the debug panel (&debug=1), and freezes the game while it sets the
+ * count, so none can arrive first.
+ */
+export async function quietRoom(page: Page): Promise<void> {
+  await freeze(page);
+  await page.getByLabel('enemies.count').fill('0');
+  expect((await state(page)).enemies).toEqual([]);
+  await unfreeze(page);
+}
+
 /** Opens the game with seed 1, waits for it to run, and collects any errors. */
 export async function start(page: Page, query = ''): Promise<string[]> {
   const errors: string[] = [];

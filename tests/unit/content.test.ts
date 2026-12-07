@@ -23,6 +23,12 @@ describe('built-in content', () => {
     expect(ring.kind).toBe('normal');
     expect(ring.spinDegPerSec).toBe(0);
   });
+
+  it('gives an enemy with no contact damage 1', () => {
+    const plain = files();
+    delete (plain.enemies[0] as { contactDamage?: number }).contactDamage;
+    expect(parseContent(plain).enemies.get('husk')!.contactDamage).toBe(1);
+  });
 });
 
 describe('parseContent rejects', () => {
