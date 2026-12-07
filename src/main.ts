@@ -7,12 +7,16 @@ import { HudScene } from './game/HudScene';
 import { rendererName } from './game/rendererName';
 import { seedFromUrl } from './game/seedFromUrl';
 import { exposeTestHook } from './game/testHook';
+import { parseStress } from './sim/stress';
 import { createDebugPanel } from './ui/debugPanel';
 
 const seed = seedFromUrl();
+const query = new URLSearchParams(location.search);
 // Throws if a content file is invalid: the game should not start on bad data.
 const content = loadBuiltInContent();
-const scene = new GameScene(seed, content);
+// ?stress=N keeps N enemy bullets flying (see src/sim/stress.ts).
+const stress = parseStress(query.get('stress'));
+const scene = new GameScene(seed, content, stress);
 const hud = new HudScene(() => scene.currentWorld());
 
 const game = new Phaser.Game({
@@ -50,6 +54,11 @@ createDebugPanel(
       fps: game.loop.actualFps,
       renderer: rendererName(game),
       frames: frames.summary(),
+      bullets: {
+        enemy: scene.currentWorld()?.enemyBullets.count ?? 0,
+        player: scene.currentWorld()?.playerBullets.count ?? 0,
+      },
+      stress,
     }),
     onChange: () => scene.applyTuning(),
     onLayout: () => {
@@ -60,7 +69,7 @@ createDebugPanel(
       game.scale.refresh();
     },
   },
-  new URLSearchParams(location.search).get('debug') === '1',
+  query.get('debug') === '1',
 );
 
 exposeTestHook(() => scene.testState());

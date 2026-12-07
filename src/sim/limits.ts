@@ -11,3 +11,17 @@ export const MIN_BLOCK_SIZE = 16;
  * moveBody in player.ts).
  */
 export const MAX_MOVE_PER_PASS = MIN_BLOCK_SIZE / 2;
+
+/**
+ * How many bullets of each side can be alive at once. Their typed arrays are
+ * this long, made once when the world is made. A bullet fired when the store
+ * is full is not fired.
+ */
+export const MAX_ENEMY_BULLETS = 4096;
+export const MAX_PLAYER_BULLETS = 1024;
+
+/**
+ * The side of the bullet grid's square cells, in pixels. It changes only how
+ * fast the grid answers, never what it finds (see grid.test.ts).
+ */
+export const GRID_CELL_SIZE = 64;

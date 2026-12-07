@@ -79,6 +79,18 @@ export function keepCircleInRect(pos: Position, radius: number, rect: Rect): boo
   return moved;
 }
 
+/**
+ * Whether a circle reaches into a rectangle at all, for bullets. Unlike
+ * overlaps(), it takes plain numbers, so thousands of calls a step make no
+ * garbage, and a centre on or inside the rectangle always counts.
+ */
+export function circleTouchesRect(x: number, y: number, radius: number, rect: Rect): boolean {
+  const dx = x - clamp(x, rect.x, rect.x + rect.w);
+  const dy = y - clamp(y, rect.y, rect.y + rect.h);
+  if (dx === 0 && dy === 0) return true;
+  return dx * dx + dy * dy < radius * radius;
+}
+
 /** Whether keepCircleInRect would leave the circle where it is. */
 export function isCircleInRect(pos: Position, radius: number, rect: Rect): boolean {
   return (

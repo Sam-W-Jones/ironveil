@@ -4,7 +4,8 @@ import type { Content } from '../data/content';
 import { dashCharge, dashShare } from '../sim/dash';
 import { isInvulnerable, type PlayerInput } from '../sim/player';
 import { STEP_MS } from '../sim/time';
-import { createWorld, rebuildArena, step, type World } from '../sim/world';
+import { createWorld, isPlayerInvulnerable, rebuildArena, step, type World } from '../sim/world';
+import { BulletView } from './bulletView';
 import { easeToward, leanTarget } from './cameraLean';
 import { Controls, type Vec } from './controls';
 import { FixedStepClock } from './fixedStep';
@@ -20,12 +21,16 @@ import type { TestState } from './testHook';
 export class GameScene extends Phaser.Scene {
   private readonly seed: number;
   private readonly content: Content;
+  /** Stress mode's bullet count, from the URL; 0 is off. */
+  private readonly stress: number;
   private readonly clock = new FixedStepClock(STEP_MS);
   private world?: World;
   private controls?: Controls;
   private roomGraphics?: Phaser.GameObjects.Graphics;
   private mech?: Phaser.GameObjects.Graphics;
   private hitbox?: Phaser.GameObjects.Graphics;
+  private playerShots?: BulletView;
+  private enemyShots?: BulletView;
   /** The camera's current lean away from the mech, eased toward the pointer. */
   private lean: Vec = { x: 0, y: 0 };
   /** Reused for the aim point, so aiming makes no garbage each frame. */
@@ -33,18 +38,26 @@ export class GameScene extends Phaser.Scene {
   /** True while the window is in the background: the game waits for you. */
   private paused = false;
 
-  constructor(seed: number, content: Content) {
+  constructor(seed: number, content: Content, stress = 0) {
     super('Game');
     this.seed = seed;
     this.content = content;
+    this.stress = stress;
   }
 
   create(): void {
-    this.world = createWorld({ seed: this.seed, tuning, content: this.content });
+    this.world = createWorld({
+      seed: this.seed,
+      tuning,
+      content: this.content,
+      stress: this.stress,
+    });
     this.controls = new Controls(this.game.canvas.parentElement ?? this.game.canvas);
     this.roomGraphics = this.add.graphics().setDepth(LAYER.room);
     this.mech = this.add.graphics().setDepth(LAYER.mechs);
     this.hitbox = this.add.graphics().setDepth(LAYER.hitbox);
+    this.playerShots = new BulletView(this, 'player-bullet', LAYER.playerBullets);
+    this.enemyShots = new BulletView(this, 'enemy-bullet', LAYER.enemyBullets);
     this.applyTuning();
     this.draw(0, null);
     this.pauseInBackground();
@@ -90,6 +103,9 @@ export class GameScene extends Phaser.Scene {
     drawRoom(this.roomGraphics, arena, tuning.room);
     drawMech(this.mech, tuning.mech);
     drawHitbox(this.hitbox, tuning.player.hitboxRadius, tuning.hitbox);
+    const { enemyColor, playerColor, glowSize, glowAlpha } = tuning.bullets;
+    this.playerShots?.bake({ color: playerColor, glowSize, glowAlpha });
+    this.enemyShots?.bake({ color: enemyColor, glowSize, glowAlpha });
 
     const camera = this.cameras.main;
     camera.setBackgroundColor(tuning.view.background);
@@ -99,7 +115,7 @@ export class GameScene extends Phaser.Scene {
   /** What the browser tests read through window.ironveil (see testHook.ts). */
   testState(): TestState | null {
     if (!this.world) return null;
-    const { tick, player, arena } = this.world;
+    const { tick, player, arena, enemyBullets, playerBullets } = this.world;
     const camera = this.cameras.main;
     return {
       tick,
@@ -110,10 +126,22 @@ export class GameScene extends Phaser.Scene {
         prevY: player.prevY,
         aim: player.aim,
         dashing: dashShare(player.dash, tuning.dash) > 0,
-        invulnerable: isInvulnerable(player, tuning),
+        invulnerable: isPlayerInvulnerable(this.world),
         dashCharge: dashCharge(player.dash, tuning.dash),
       },
       cover: arena.cover.map((block) => ({ ...block })),
+      bullets: {
+        enemy: enemyBullets.count,
+        player: playerBullets.count,
+        stress: this.world.stress,
+        firstEnemy: Array.from({ length: Math.min(enemyBullets.count, 32) }, (_, i) => ({
+          x: enemyBullets.x[i],
+          y: enemyBullets.y[i],
+          prevX: enemyBullets.prevX[i],
+          prevY: enemyBullets.prevY[i],
+          radius: enemyBullets.radius[i],
+        })),
+      },
       camera: {
         scrollX: camera.scrollX,
         scrollY: camera.scrollY,
@@ -124,8 +152,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * Places the mech between its last two steps, by how far the present is
-   * between them, and points the camera at it with its lean.
+   * Places the mech and the bullets between their last two steps, by how far
+   * the present is between them, and points the camera at the mech with its
+   * lean.
    */
   private draw(frameMs: number, pointer: Vec | null): void {
     if (!this.world || !this.mech || !this.hitbox) return;
@@ -133,10 +162,14 @@ export class GameScene extends Phaser.Scene {
     const alpha = this.clock.alpha;
     const x = player.prevX + (player.x - player.prevX) * alpha;
     const y = player.prevY + (player.y - player.prevY) * alpha;
+    // Only a dash fades the mech. Stress mode protects it too, but fading it
+    // for a whole stress run would hide how it really looks.
     const faded = isInvulnerable(player, tuning) ? tuning.mech.invulnerableAlpha : 1;
     this.mech.setPosition(x, y).setRotation(player.aim).setAlpha(faded);
     // The cockpit is the mech's centre.
     this.hitbox.setPosition(x, y);
+    this.playerShots?.draw(this.world.playerBullets, alpha);
+    this.enemyShots?.draw(this.world.enemyBullets, alpha);
 
     const look = tuning.camera;
     const target = leanTarget(pointer, tuning.view, look);

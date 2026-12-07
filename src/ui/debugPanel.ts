@@ -12,6 +12,10 @@ export interface PanelStatus {
   readonly fps: number;
   readonly renderer: string;
   readonly frames: FrameSummary;
+  /** Live bullets: enemy and yours. */
+  readonly bullets: { readonly enemy: number; readonly player: number };
+  /** Stress mode's bullet count, or 0 when it is off. */
+  readonly stress: number;
 }
 
 /** What the panel needs from the game. */
@@ -120,12 +124,14 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
 }
 
 function statusText(host: DebugPanelHost): string {
-  const { fps, renderer, frames } = host.status();
+  const { fps, renderer, frames, bullets, stress } = host.status();
   const ms = (value: number): string => value.toFixed(2).padStart(6);
   return [
     `seed ${host.seed}`,
     `${Math.round(fps)} fps · ${renderer}`,
     `work ${ms(frames.workMean)} ms  p95 ${ms(frames.workP95)}`,
     `gap  ${ms(frames.gapMean)} ms  p95 ${ms(frames.gapP95)}`,
+    `bullets ${bullets.enemy + bullets.player} · enemy ${bullets.enemy} · yours ${bullets.player}`,
+    ...(stress > 0 ? [`stress ${stress} · you cannot be hit`] : []),
   ].join('\n');
 }

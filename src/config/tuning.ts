@@ -92,6 +92,25 @@ export const tuningSpec = {
     outlineColor: color('#0b0d12'),
     outlineWidth: num(1.5, 0, 4, 0.5, 'px'),
   },
+  bullets: {
+    /** Enemy bullets. Hot pink is reserved for them: nothing else may use it. */
+    enemyColor: color('#ff2d8a'),
+    /** Your bullets. Cyan is reserved for them. */
+    playerColor: color('#2de2ff'),
+    /** How far each bullet's glow reaches, as a multiple of its radius. 1 is no glow. */
+    glowSize: num(2.5, 1, 4, 0.25, '×'),
+    /** How strong the glow is next to the bullet. It fades to nothing at its edge. */
+    glowAlpha: num(0.4, 0, 1, 0.05, ''),
+  },
+  stress: {
+    /**
+     * Stress mode (?stress=N in the URL) keeps N enemy bullets flying, each
+     * at a speed picked evenly between these two.
+     */
+    speedMin: num(120, 0, 600, 10, 'px/s'),
+    speedMax: num(220, 0, 600, 10, 'px/s'),
+    radius: num(5, 1, 16, 0.5, 'px'),
+  },
   hud: {
     /** Distance from the HUD to the edges of the screen. */
     margin: num(16, 0, 64, 1, 'px'),

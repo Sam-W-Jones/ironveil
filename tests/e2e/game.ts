@@ -67,3 +67,29 @@ export async function start(page: Page, query = ''): Promise<string[]> {
     .toBeGreaterThan(0);
   return errors;
 }
+
+/** The colour of one pixel on the page, as [r, g, b]. */
+export async function colourAt(page: Page, point: { x: number; y: number }): Promise<number[]> {
+  const clip = { x: Math.round(point.x), y: Math.round(point.y), width: 1, height: 1 };
+  const png = (await page.screenshot({ clip })).toString('base64');
+  return page.evaluate(async (png) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('no 2D canvas');
+    context.drawImage(image, 0, 0);
+    return Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
+  }, png);
+}
+
+/** '#rrggbb' as [r, g, b]. */
+export const rgb = (hex: string): number[] =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** Whether two colours match, give or take a few levels for rounding. */
+export const near = (a: number[], b: number[]): boolean =>
+  a.every((value, i) => Math.abs(value - (b[i] ?? -99)) <= 3);

@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { tuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
-import { createWorld, rebuildArena, step, type World } from '../../src/sim/world';
+import { queryBulletGrid } from '../../src/sim/grid';
+import {
+  createWorld,
+  isPlayerInvulnerable,
+  rebuildArena,
+  step,
+  type World,
+} from '../../src/sim/world';
+import { fitsIn } from './playerRoom';
 
 const content = loadBuiltInContent();
 const makeWorld = (seed: number): World =>
@@ -118,5 +126,72 @@ describe('the player', () => {
     // The script must really push into both, or this test proves nothing.
     expect(touchedCover).toBe(true);
     expect(touchedWall).toBe(true);
+  });
+});
+
+describe('stress mode', () => {
+  const stressed = (seed: number, stress = 300): World =>
+    createWorld({ seed, tuning: structuredClone(tuning), content, stress });
+
+  it('keeps N enemy bullets flying, clear of walls and cover, replacing those that hit', () => {
+    const world = stressed(3);
+    const radius = world.tuning.stress.radius;
+    let replaced = false;
+    for (let i = 0; i < 300; i++) {
+      step(world, scriptedInput(i));
+      const bullets = world.enemyBullets;
+      expect(bullets.count).toBe(300);
+      for (let b = 0; b < bullets.count; b++) {
+        expect(fitsIn(world.arena, { x: bullets.x[b], y: bullets.y[b] }, radius)).toBe(true);
+        // Only a bullet added this step has not moved yet.
+        replaced ||=
+          i > 0 && bullets.x[b] === bullets.prevX[b] && bullets.y[b] === bullets.prevY[b];
+      }
+    }
+    expect(replaced).toBe(true);
+  });
+
+  it('protects the player, which is open to hits without it', () => {
+    expect(isPlayerInvulnerable(stressed(1))).toBe(true);
+    expect(isPlayerInvulnerable(makeWorld(1))).toBe(false);
+  });
+
+  it('runs the same for the same seed and inputs', () => {
+    expect(run(stressed(42), scriptedInput, 300)).toEqual(run(stressed(42), scriptedInput, 300));
+    expect(run(stressed(42), scriptedInput, 300)).not.toEqual(
+      run(stressed(43), scriptedInput, 300),
+    );
+  });
+
+  it('leaves the grid holding every enemy bullet after each step', () => {
+    const world = stressed(4);
+    const out = new Int32Array(world.enemyBullets.capacity);
+    for (let i = 0; i < 60; i++) {
+      step(world, NO_INPUT);
+      const { width, height } = world.arena;
+      const everywhere = Math.hypot(width, height);
+      expect(queryBulletGrid(world.enemyGrid, world.enemyBullets, 0, 0, everywhere, out)).toBe(
+        world.enemyBullets.count,
+      );
+    }
+  });
+
+  it('stays off when no count is given', () => {
+    const world = run(makeWorld(5), scriptedInput, 120);
+    expect(world.enemyBullets.count).toBe(0);
+  });
+});
+
+describe('rebuildArena and the grid', () => {
+  it('gives a room made bigger a grid that covers it', () => {
+    const world = createWorld({
+      seed: 1,
+      tuning: structuredClone(tuning),
+      content: loadBuiltInContent(),
+    });
+    world.content.room.width = 3000;
+    rebuildArena(world);
+    const grid = world.enemyGrid;
+    expect(grid.cols * grid.cellSize).toBeGreaterThanOrEqual(3000);
   });
 });
