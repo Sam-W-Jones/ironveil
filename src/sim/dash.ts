@@ -1,5 +1,5 @@
 import type { Tuning } from '../config/tuning';
-import { STEPS_PER_SECOND } from './time';
+import { stepsIn } from './time';
 
 /**
  * The dash's timing. Times are counted in whole steps, so its windows never
@@ -20,11 +20,6 @@ export interface Dash {
 
 export function createDash(): Dash {
   return { age: null, dirX: 0, dirY: 0, waiting: null };
-}
-
-/** A time in ms as a number of steps. It need not be whole: 180 ms is 10.8 steps. */
-export function stepsIn(ms: number): number {
-  return (ms * STEPS_PER_SECOND) / 1000;
 }
 
 /**

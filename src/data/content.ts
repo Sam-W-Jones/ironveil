@@ -10,6 +10,7 @@ import {
   type PatternDef,
   type RoomDef,
 } from './schemas';
+import { PLAYER_PATTERN_ID } from '../sim/weapon';
 
 /** Everything the simulation reads from src/data, checked and indexed by id. */
 export interface Content {
@@ -42,6 +43,11 @@ export function parseContent(files: ContentFiles): Content {
         throw new ContentError(`enemies.json: ${enemy.id} uses unknown pattern "${patternId}"`);
       }
     }
+  }
+  if (!patterns.has(PLAYER_PATTERN_ID)) {
+    throw new ContentError(
+      `patterns.json: the player's gun needs a "${PLAYER_PATTERN_ID}" pattern`,
+    );
   }
   return { patterns, enemies, room };
 }

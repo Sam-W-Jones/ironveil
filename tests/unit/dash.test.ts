@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dashCharge, stepsIn } from '../../src/sim/dash';
+import { dashCharge } from '../../src/sim/dash';
+import { stepsIn } from '../../src/sim/time';
 import {
   createPlayer,
   isInvulnerable,

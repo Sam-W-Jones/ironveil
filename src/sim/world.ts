@@ -4,9 +4,11 @@ import { buildArena, type Arena } from './arena';
 import { createBulletStore, stepBullets, type BulletStore } from './bullets';
 import { buildBulletGrid, createBulletGrid, type BulletGrid } from './grid';
 import { MAX_ENEMY_BULLETS, MAX_PLAYER_BULLETS } from './limits';
+import { startPattern, stepEmitter } from './patterns';
 import { createPlayer, isInvulnerable, stepPlayer, type Player, type PlayerInput } from './player';
 import { Rng } from './rng';
 import { topUpStress } from './stress';
+import { PLAYER_PATTERN_ID, pullTrigger } from './weapon';
 
 /**
  * The whole state of one run. Everything the game draws is read from here,
@@ -78,9 +80,34 @@ export function step(world: World, input: PlayerInput): void {
   stepPlayer(world.player, input, world.arena, world.tuning);
   stepBullets(world.playerBullets, world.arena);
   stepBullets(world.enemyBullets, world.arena);
+  // After the bullets move, so new ones are drawn first at the gun's tip.
+  fireGun(world, input.fire);
   if (world.stress > 0) {
     topUpStress(world.enemyBullets, world.stress, world.arena, world.rng, world.tuning.stress);
   }
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
   world.tick += 1;
+}
+
+/**
+ * Runs the player's gun for one step: fires a shot if the trigger allows,
+ * and any of its pattern's volleys that are due, from the barrel's tip.
+ */
+function fireGun(world: World, trigger: boolean): void {
+  const { player, tuning } = world;
+  const { weapon } = player;
+  if (pullTrigger(weapon, trigger, tuning)) {
+    const pattern = world.content.patterns.get(PLAYER_PATTERN_ID);
+    // parseContent refuses content without it.
+    if (!pattern) throw new Error(`no "${PLAYER_PATTERN_ID}" pattern`);
+    startPattern(weapon.emitter, pattern);
+  }
+  const muzzle = {
+    x: player.x,
+    y: player.y,
+    facing: player.aim,
+    reach: tuning.mech.barrelLength,
+    target: null,
+  };
+  stepEmitter(weapon.emitter, muzzle, world.playerBullets, world.arena, world.rng);
 }

@@ -62,6 +62,12 @@ describe('parseContent rejects', () => {
     expect(() => parseContent(bad)).toThrow(/used twice/);
   });
 
+  it("patterns without the player's autocannon", () => {
+    const bad = files();
+    bad.patterns[0]!.id = 'cannon';
+    expect(() => parseContent(bad)).toThrow(/player's gun needs a "autocannon" pattern/);
+  });
+
   it('an enemy that uses an unknown pattern', () => {
     const bad = files();
     bad.enemies[0]!.patterns[0]!.patternId = 'nope';

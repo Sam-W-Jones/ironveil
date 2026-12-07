@@ -30,6 +30,14 @@ export interface TestState {
     /** How far the dash has recharged, 0 to 1. At 1 a press dashes in the next step. */
     readonly dashCharge: number;
   };
+  readonly weapon: {
+    /** From 0 to the heat capacity. */
+    readonly heat: number;
+    /** Whether an overheat has locked the gun. */
+    readonly overheated: boolean;
+    /** Steps since the last shot, or null before the first. */
+    readonly sinceShot: number | null;
+  };
   /** The cover blocks the simulation is using now. */
   readonly cover: readonly Rect[];
   readonly bullets: {
@@ -38,8 +46,9 @@ export interface TestState {
     readonly player: number;
     /** How many enemy bullets stress mode keeps flying; 0 when it is off. */
     readonly stress: number;
-    /** Up to 32 enemy bullets, for tests that look at one. */
+    /** Up to 32 bullets of each side, for tests that look at one. */
     readonly firstEnemy: readonly BulletState[];
+    readonly firstPlayer: readonly BulletState[];
   };
   /** The camera's top-left corner in the room, and the view's size, in game pixels. */
   readonly camera: {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Arena } from '../../src/sim/arena';
 import {
+  carryBullet,
   createBulletStore,
   removeBullet,
   spawnBullet,
@@ -53,6 +54,13 @@ describe('spawnBullet', () => {
     expect(bullets.vx[0]).toBeCloseTo(0, 12);
     expect(bullets.vy[0]).toBe(2);
     expect(bullets.radius[0]).toBe(5);
+    expect(bullets.damage[0]).toBe(1);
+  });
+
+  it('keeps the damage it is given', () => {
+    const bullets = createBulletStore(4);
+    spawnBullet(bullets, 100, 150, DOWN, 0, 5, 3);
+    expect(bullets.damage[0]).toBe(3);
   });
 
   it('adds nothing once the store is full', () => {
@@ -153,7 +161,9 @@ describe('stepBullets', () => {
 describe('removeBullet', () => {
   it('moves the last bullet, with every property, into the gap', () => {
     const bullets = createBulletStore(8);
-    for (let i = 0; i < 3; i++) spawnBullet(bullets, 100 + 10 * i, 100 + 20 * i, i, 30 * i, i + 1);
+    for (let i = 0; i < 3; i++) {
+      spawnBullet(bullets, 100 + 10 * i, 100 + 20 * i, i, 30 * i, i + 1, i + 2);
+    }
     stepBullets(bullets, arena([]));
     const last = Object.fromEntries(columns(bullets).map(([name, values]) => [name, values[2]]));
     const second = Object.fromEntries(columns(bullets).map(([name, values]) => [name, values[1]]));
@@ -170,5 +180,33 @@ describe('removeBullet', () => {
     const bullets = store([100, 100, RIGHT, 0], [200, 200, RIGHT, 0]);
     removeBullet(bullets, 1);
     expect(centres(bullets)).toEqual([{ x: 100, y: 100 }]);
+  });
+});
+
+describe('carryBullet', () => {
+  it('moves a bullet at once, and draws it from where it lands', () => {
+    const bullets = store([100, 100, RIGHT, perStep(2)]);
+    expect(carryBullet(bullets, 0, 24, -10, arena([]))).toBe(true);
+    expect([bullets.x[0], bullets.y[0], bullets.prevX[0], bullets.prevY[0]]).toEqual([
+      124, 90, 124, 90,
+    ]);
+    // Its own movement starts from there.
+    stepBullets(bullets, arena([]));
+    expect(centres(bullets)).toEqual([{ x: 126, y: 90 }]);
+  });
+
+  it('removes a bullet that would pass a block on the way, however thin', () => {
+    // A 16 px block from 120 to 136, wholly crossed by the 60 px carry.
+    const thin = { x: 120, y: 60, w: MIN_BLOCK_SIZE, h: 80 };
+    const bullets = store([100, 100, RIGHT, 0], [300, 200, RIGHT, 0]);
+    expect(carryBullet(bullets, 0, 60, 0, arena([thin]))).toBe(false);
+    // The other bullet took its place, untouched.
+    expect(centres(bullets)).toEqual([{ x: 300, y: 200 }]);
+  });
+
+  it('removes a bullet carried into a wall', () => {
+    const bullets = store([360, 100, RIGHT, 0]);
+    expect(carryBullet(bullets, 0, 30, 0, arena([]))).toBe(false);
+    expect(bullets.count).toBe(0);
   });
 });

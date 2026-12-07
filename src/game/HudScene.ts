@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
 import { tuning, type Tuning } from '../config/tuning';
 import { dashCharge } from '../sim/dash';
+import { heatShare, isOverheated } from '../sim/heat';
 import type { World } from '../sim/world';
 import { toColor } from './color';
 
 /**
  * The HUD, drawn over the game in screen space. It is a scene of its own, so
- * its camera never follows or leans. For now it shows only the dash bar;
- * armour pips and heat arrive in later tasks. It never shows text.
+ * its camera never follows or leans. It shows the dash bar and, above it,
+ * the heat bar; armour pips arrive in a later task. It never shows text.
  */
 export class HudScene extends Phaser.Scene {
   private readonly world: () => World | undefined;
@@ -26,27 +27,38 @@ export class HudScene extends Phaser.Scene {
   update(): void {
     const world = this.world();
     if (!world || !this.graphics) return;
-    const charge = dashCharge(world.player.dash, world.tuning.dash);
-    drawDashBar(this.graphics, charge, tuning.hud, tuning.view.height);
+    const { dash, weapon } = world.player;
+    const look = tuning.hud;
+    const g = this.graphics;
+    g.clear();
+    // The dash bar, bottom left, empties when a dash begins, fills as the
+    // dash recharges, and changes colour once a dash is ready.
+    const dashY = tuning.view.height - look.margin - look.dashHeight;
+    const charge = dashCharge(dash, world.tuning.dash);
+    const ready = charge >= 1;
+    const dashColor = ready ? look.dashReadyColor : look.dashChargingColor;
+    drawBar(g, dashY, look.dashWidth, look.dashHeight, charge, dashColor, look);
+    // The heat bar fills as the gun heats up, and changes colour while an
+    // overheat locks the gun and the heat drains away.
+    const heatY = dashY - look.barGap - look.heatHeight;
+    const heat = heatShare(weapon.heat, world.tuning.heat);
+    const heatColor = isOverheated(weapon.heat) ? look.overheatColor : look.heatColor;
+    drawBar(g, heatY, look.heatWidth, look.heatHeight, heat, heatColor, look);
   }
 }
 
-/**
- * The dash bar in the bottom-left corner. It empties when a dash begins,
- * fills as the dash recharges, and changes colour once a dash is ready.
- */
-function drawDashBar(
+/** A bar at the left margin, `y` from the top: its track, then `share` of it filled, from 0 to 1. */
+function drawBar(
   g: Phaser.GameObjects.Graphics,
-  charge: number,
+  y: number,
+  width: number,
+  height: number,
+  share: number,
+  color: string,
   look: Tuning['hud'],
-  viewHeight: number,
 ): void {
-  const x = look.margin;
-  const y = viewHeight - look.margin - look.dashHeight;
-  const ready = charge >= 1;
-  g.clear();
   g.fillStyle(toColor(look.trackColor));
-  g.fillRect(x, y, look.dashWidth, look.dashHeight);
-  g.fillStyle(toColor(ready ? look.dashReadyColor : look.dashChargingColor));
-  g.fillRect(x, y, look.dashWidth * charge, look.dashHeight);
+  g.fillRect(look.margin, y, width, height);
+  g.fillStyle(toColor(color));
+  g.fillRect(look.margin, y, width * share, height);
 }

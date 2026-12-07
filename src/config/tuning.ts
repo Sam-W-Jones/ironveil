@@ -72,13 +72,32 @@ export const tuningSpec = {
      */
     bufferMs: num(100, 0, 500, 10, 'ms'),
   },
+  weapon: {
+    /**
+     * Shots a second while the left button is held. At 60 steps a second, 8
+     * shots a second come 8 and 7 steps apart in turn.
+     */
+    fireRate: num(8, 1, 30, 0.5, '/s'),
+  },
+  heat: {
+    /** The heat at which the gun overheats and locks. */
+    capacity: num(100, 10, 400, 10, ''),
+    /** Heat added by each shot. */
+    perShot: num(4, 0, 50, 0.5, ''),
+    /** How fast heat falls once it starts cooling. */
+    coolRate: num(30, 0, 200, 5, '/s'),
+    /** The pause after the last shot before heat starts cooling. */
+    coolDelayMs: num(400, 0, 2000, 50, 'ms'),
+    /** How long an overheat locks the gun. The heat drains to zero over this time. */
+    lockoutMs: num(1500, 0, 5000, 100, 'ms'),
+  },
   mech: {
     /** The drawn width of the mech's body. */
     size: num(32, 8, 64, 1, 'px'),
     bodyColor: color('#5b6678'),
     edgeColor: color('#8794a8'),
     edgeWidth: num(2, 0, 6, 0.5, 'px'),
-    /** The gun, drawn from the mech's centre toward the aim. */
+    /** The gun, drawn from the mech's centre toward the aim. Your bullets start at its tip. */
     barrelLength: num(24, 0, 48, 1, 'px'),
     barrelWidth: num(6, 1, 16, 1, 'px'),
     barrelColor: color('#a9b4c4'),
@@ -119,6 +138,14 @@ export const tuningSpec = {
     dashHeight: num(6, 2, 24, 1, 'px'),
     dashReadyColor: color('#e0a43c'),
     dashChargingColor: color('#566174'),
+    /** The heat bar, just above the dash bar: it fills as the gun heats up. */
+    heatWidth: num(96, 8, 300, 2, 'px'),
+    heatHeight: num(6, 2, 24, 1, 'px'),
+    heatColor: color('#d0782f'),
+    /** The heat bar's colour while an overheat locks the gun. */
+    overheatColor: color('#8f3324'),
+    /** The space between the heat bar and the dash bar. */
+    barGap: num(4, 0, 32, 1, 'px'),
     /** The empty part of a bar. */
     trackColor: color('#1a202b'),
   },

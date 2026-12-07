@@ -3,6 +3,8 @@ import { tuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { queryBulletGrid } from '../../src/sim/grid';
+import { isOverheated } from '../../src/sim/heat';
+import { STEPS_PER_SECOND } from '../../src/sim/time';
 import {
   createWorld,
   isPlayerInvulnerable,
@@ -52,6 +54,8 @@ describe('rebuildArena', () => {
  * A scripted player for 600 steps: it walks each of the eight directions in
  * turn, starting up into the middle block, while its aim circles the room.
  * It presses dash every 40 steps, so some presses land during the cooldown.
+ * It holds the trigger for 220 steps out of every 300, long enough to
+ * overheat the gun once (at step 180) and let go during the lockout.
  */
 function scriptedInput(i: number): PlayerInput {
   const heading = (6 + Math.floor(i / 50)) % 8;
@@ -61,6 +65,7 @@ function scriptedInput(i: number): PlayerInput {
     moveY: Math.round(Math.sin((heading * Math.PI) / 4)),
     aimAt: { x: 640 + 500 * Math.cos(turn), y: 360 + 300 * Math.sin(turn) },
     dash: i % 40 === 20,
+    fire: i % 300 < 220,
   };
 }
 
@@ -126,6 +131,81 @@ describe('the player', () => {
     // The script must really push into both, or this test proves nothing.
     expect(touchedCover).toBe(true);
     expect(touchedWall).toBe(true);
+  });
+});
+
+describe('the gun', () => {
+  const cannon = content.patterns.get('autocannon')!;
+  /** Holds the trigger with the aim straight right, along open floor. */
+  const fireRight = (world: World): PlayerInput => ({
+    ...NO_INPUT,
+    aimAt: { x: world.player.x + 300, y: world.player.y },
+    fire: true,
+  });
+
+  it("fires the autocannon from the barrel's tip along the aim, at the pattern's speed", () => {
+    const world = makeWorld(1);
+    step(world, fireRight(world));
+    const { player, playerBullets: shots } = world;
+    const tip = player.x + world.tuning.mech.barrelLength;
+    expect(shots.count).toBe(1);
+    // It is drawn first at the tip, and moves from the next step.
+    expect([shots.x[0], shots.y[0], shots.prevX[0], shots.prevY[0]]).toEqual([
+      tip,
+      player.y,
+      tip,
+      player.y,
+    ]);
+    expect([shots.radius[0], shots.damage[0]]).toEqual([cannon.bulletRadius, cannon.damage]);
+    step(world, NO_INPUT);
+    expect(shots.x[0]).toBeCloseTo(tip + cannon.speed / STEPS_PER_SECOND, 9);
+    expect(shots.y[0]).toBe(player.y);
+    expect(world.enemyBullets.count).toBe(0);
+  });
+
+  it('fires 8 shots a second while the trigger is held, and none once it is let go', () => {
+    const world = makeWorld(1);
+    const { heat } = world.player.weapon;
+    // Bullets that reach the far wall are gone, so count the shots instead.
+    const shots: number[] = [];
+    for (let i = 0; i < STEPS_PER_SECOND; i++) {
+      step(world, fireRight(world));
+      if (heat.sinceShot === 0) shots.push(i);
+    }
+    expect(shots).toEqual([0, 8, 15, 23, 30, 38, 45, 53]);
+    for (let i = 0; i < 30; i++) step(world, NO_INPUT);
+    expect(heat.sinceShot).toBe(STEPS_PER_SECOND - 1 - 53 + 30);
+  });
+
+  it('follows pattern edits made in the debug panel from the next shot', () => {
+    const world = createWorld({
+      seed: 1,
+      tuning: structuredClone(tuning),
+      content: loadBuiltInContent(),
+    });
+    world.content.patterns.get('autocannon')!.bulletsPerVolley = 3;
+    world.content.patterns.get('autocannon')!.spreadDeg = 20;
+    step(world, fireRight(world));
+    expect(world.playerBullets.count).toBe(3);
+  });
+
+  it('locks when it overheats, and never stops the mech moving or dashing', () => {
+    const world = makeWorld(1);
+    const hold = { ...NO_INPUT, fire: true };
+    // The 25th shot in a row overheats the gun, in step 180.
+    for (let i = 0; i < 181; i++) step(world, hold);
+    const { weapon } = world.player;
+    expect(isOverheated(weapon.heat)).toBe(true);
+
+    const start = world.player.x;
+    step(world, { ...hold, moveX: 1, dash: true });
+    for (let i = 0; i < 20; i++) step(world, { ...hold, moveX: 1 });
+    const walked =
+      ((21 - world.tuning.dash.durationMs * 0.06) * world.tuning.player.moveSpeed) / 60;
+    expect(world.player.x).toBeCloseTo(start + world.tuning.dash.distance + walked, 6);
+    // Still locked, and not one shot since.
+    expect(isOverheated(weapon.heat)).toBe(true);
+    expect(weapon.heat.sinceShot).toBe(21);
   });
 });
 

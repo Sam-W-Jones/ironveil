@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { tuning } from '../config/tuning';
 import type { Content } from '../data/content';
+import type { BulletStore } from '../sim/bullets';
 import { dashCharge, dashShare } from '../sim/dash';
+import { isOverheated } from '../sim/heat';
 import { isInvulnerable, type PlayerInput } from '../sim/player';
 import { STEP_MS } from '../sim/time';
 import { createWorld, isPlayerInvulnerable, rebuildArena, step, type World } from '../sim/world';
@@ -12,7 +14,7 @@ import { FixedStepClock } from './fixedStep';
 import { LAYER } from './layers';
 import { drawHitbox, drawMech } from './mechView';
 import { drawRoom } from './roomView';
-import type { TestState } from './testHook';
+import type { BulletState, TestState } from './testHook';
 
 /**
  * The one scene of Phase 1. It owns the simulation world, steps it at a
@@ -78,13 +80,15 @@ export class GameScene extends Phaser.Scene {
       // under the pointer.
       aimAt: pointer && this.cameras.main.getWorldPoint(pointer.x, pointer.y, this.aimPoint),
       dash: false,
+      fire: this.controls.holdingFire(),
     };
     const steps = this.clock.advance(frameMs, tuning.loop);
     if (steps > 0) {
-      // A dash press goes to the first step only. In a frame with no step, it
-      // waits in the controls for the next one.
+      // A dash press or a click goes to the first step only. In a frame with
+      // no step, it waits in the controls for the next one.
       const dash = this.controls.takeDash();
-      step(this.world, dash ? { ...input, dash } : input);
+      const fire = this.controls.takeFire();
+      step(this.world, { ...input, dash, fire });
       for (let i = 1; i < steps; i++) step(this.world, input);
     }
     this.draw(frameMs, pointer);
@@ -129,18 +133,18 @@ export class GameScene extends Phaser.Scene {
         invulnerable: isPlayerInvulnerable(this.world),
         dashCharge: dashCharge(player.dash, tuning.dash),
       },
+      weapon: {
+        heat: player.weapon.heat.value,
+        overheated: isOverheated(player.weapon.heat),
+        sinceShot: player.weapon.heat.sinceShot,
+      },
       cover: arena.cover.map((block) => ({ ...block })),
       bullets: {
         enemy: enemyBullets.count,
         player: playerBullets.count,
         stress: this.world.stress,
-        firstEnemy: Array.from({ length: Math.min(enemyBullets.count, 32) }, (_, i) => ({
-          x: enemyBullets.x[i],
-          y: enemyBullets.y[i],
-          prevX: enemyBullets.prevX[i],
-          prevY: enemyBullets.prevY[i],
-          radius: enemyBullets.radius[i],
-        })),
+        firstEnemy: firstBullets(enemyBullets),
+        firstPlayer: firstBullets(playerBullets),
       },
       camera: {
         scrollX: camera.scrollX,
@@ -200,4 +204,15 @@ export class GameScene extends Phaser.Scene {
       events.off(Phaser.Core.Events.VISIBLE, forgetHiddenTime);
     });
   }
+}
+
+/** Up to 32 of a store's bullets, for the test hook. */
+function firstBullets(bullets: BulletStore): BulletState[] {
+  return Array.from({ length: Math.min(bullets.count, 32) }, (_, i) => ({
+    x: bullets.x[i],
+    y: bullets.y[i],
+    prevX: bullets.prevX[i],
+    prevY: bullets.prevY[i],
+    radius: bullets.radius[i],
+  }));
 }

@@ -20,6 +20,7 @@ import {
 } from './dash';
 import { MAX_MOVE_PER_PASS } from './limits';
 import { STEPS_PER_SECOND } from './time';
+import { createWeapon, type Weapon } from './weapon';
 
 /** The player's mech. */
 export interface Player {
@@ -32,6 +33,7 @@ export interface Player {
   /** The direction the gun points, in radians: 0 is right and positive turns clockwise. */
   aim: number;
   readonly dash: Dash;
+  readonly weapon: Weapon;
 }
 
 /** What the player asks for in one step. */
@@ -46,9 +48,17 @@ export interface PlayerInput {
   readonly aimAt: Point | null;
   /** Whether the dash was pressed since the last step. */
   readonly dash: boolean;
+  /** Whether the trigger is held, or was pressed since the last step. */
+  readonly fire: boolean;
 }
 
-export const NO_INPUT: PlayerInput = { moveX: 0, moveY: 0, aimAt: null, dash: false };
+export const NO_INPUT: PlayerInput = {
+  moveX: 0,
+  moveY: 0,
+  aimAt: null,
+  dash: false,
+  fire: false,
+};
 
 /** The tuning groups the player reads. */
 export type PlayerTuning = Pick<Tuning, 'player' | 'dash'>;
@@ -71,10 +81,11 @@ export function createPlayer(start: Point): Player {
     prevY: start.y,
     aim: START_AIM,
     dash: createDash(),
+    weapon: createWeapon(),
   };
 }
 
-/** Moves, dashes and aims the player for one step. */
+/** Moves, dashes and aims the player for one step. The world fires the gun (see world.ts). */
 export function stepPlayer(
   player: Player,
   input: PlayerInput,

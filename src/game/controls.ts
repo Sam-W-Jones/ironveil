@@ -14,6 +14,8 @@ const MOVE_KEYS = {
 
 /** The dash key, by position like the movement keys. */
 const DASH_KEY = 'Space';
+/** MouseEvent.button for the left button, which fires. */
+const LEFT_BUTTON = 0;
 /** MouseEvent.button for the right button, which also dashes. */
 const RIGHT_BUTTON = 2;
 
@@ -47,6 +49,10 @@ export class Controls {
   private pointer: { pageX: number; pageY: number } | null = null;
   /** Whether the dash was pressed since the game last asked. */
   private dashPressed = false;
+  /** Whether the left button is down, after being pressed over the game area. */
+  private fireHeld = false;
+  /** Whether the left button was pressed over the game area since the game last asked. */
+  private firePressed = false;
   private readonly abort = new AbortController();
 
   /** `gameArea` is the element holding the canvas. */
@@ -60,12 +66,16 @@ export class Controls {
       () => {
         this.held.clear();
         this.dashPressed = false;
+        this.fireHeld = false;
+        this.firePressed = false;
       },
       options,
     );
     // A press can arrive without a move before it, for example from a touch.
     const track = (event: PointerEvent): void => {
       this.pointer = { pageX: event.pageX, pageY: event.pageY };
+      // In case the left button was let go where the page could not see it.
+      if ((event.buttons & 1) === 0) this.fireHeld = false;
     };
     window.addEventListener('pointermove', track, options);
     window.addEventListener('pointerdown', track, options);
@@ -73,8 +83,20 @@ export class Controls {
     // is held.
     const button = (event: MouseEvent): void => {
       if (event.button === RIGHT_BUTTON) this.dashPressed = true;
+      if (event.button === LEFT_BUTTON) {
+        this.fireHeld = true;
+        this.firePressed = true;
+      }
     };
     gameArea.addEventListener('mousedown', button, options);
+    // Letting go anywhere stops firing, even over the debug panel.
+    window.addEventListener(
+      'mouseup',
+      (event) => {
+        if (event.button === LEFT_BUTTON) this.fireHeld = false;
+      },
+      options,
+    );
     // The right button dashes, so it must not open the browser's menu.
     gameArea.addEventListener('contextmenu', (event) => event.preventDefault(), options);
   }
@@ -91,6 +113,22 @@ export class Controls {
     const pressed = this.dashPressed;
     this.dashPressed = false;
     return pressed;
+  }
+
+  /**
+   * Whether the gun should fire: the left button is held, or was clicked
+   * since this was last asked. Forgets the click, so a click too quick for
+   * any frame to see still fires once.
+   */
+  takeFire(): boolean {
+    const fire = this.fireHeld || this.firePressed;
+    this.firePressed = false;
+    return fire;
+  }
+
+  /** Whether the left button is held, without taking a click. */
+  holdingFire(): boolean {
+    return this.fireHeld;
   }
 
   /**
