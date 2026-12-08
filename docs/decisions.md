@@ -287,10 +287,12 @@ Task 11, browser tests:
 - **The pass marks are named constants in the spec files, not in `tuning.ts`.** They are the plan's test thresholds, not values for tuning the game.
 - **Both checks print their numbers and save them with the report,** as an annotation and a JSON attachment. The numbers are the renderer, the graphics driver, the frame count and the times.
   - GitHub's run log needs a sign-in to read, but a run's annotations do not. So on GitHub each check also prints its numbers as a `::notice`, which GitHub shows as an annotation, and every failure message carries them.
-- **The longer smoke test plays for three seconds with real key presses and mouse input:**
-  - it walks a square (W, D, S, A, a quarter second each);
-  - it dashes about once a second;
-  - it holds fire while the aim circles the middle of the view.
+- **The longer smoke test plays twelve beats of a quarter second, three seconds in all, with real key presses and mouse input:**
+  - it walks a square (W, D, S, A, a beat each);
+  - it dashes every fourth beat, about once a second;
+  - it holds fire while the aim circles the middle of the view, a fifth of the way round each beat.
+
+  It counts beats rather than stopping at a deadline. On GitHub, a deadline left time for too few beats, and the aim reached only two quarters of the circle.
 
   It checks that:
   - the renderer is WebGL, before and after;
@@ -302,6 +304,10 @@ Task 11, browser tests:
 
   It saves a screenshot at the end. The Phase 0 boot test stays as it was.
 
+- **The browser tests now run one at a time (`workers: 1` in `playwright.config.ts`), here and on GitHub,** where Playwright ran two at once.
+  - The stress checks time the game, so nothing else may share the machine with them.
+  - A test drawing 2,000 bullets in software also starved the tests beside it on GitHub: a screenshot in the armour test timed out after 30 s.
+  - It costs GitHub's run about a minute.
 - **Each new check was shown to fail on a fault:**
   - A game that wastes 20 ms a frame fails both stress checks: 21.4 ms of work, and 47 fps with 26% of frames late.
   - Phaser forced onto Canvas fails the smoke test and the CI check.

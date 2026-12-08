@@ -32,13 +32,21 @@ test('the game boots without console errors', async ({ page }, testInfo) => {
 const PLAY_MS = 3000;
 /** How often it turns, moves the aim and reads the game. */
 const BEAT_MS = 250;
+/**
+ * It plays a set number of beats, not until a deadline, so a slow machine
+ * plays them all, taking longer.
+ */
+const BEATS = PLAY_MS / BEAT_MS;
 const WALK_KEYS = ['KeyW', 'KeyD', 'KeyS', 'KeyA'];
 /** It dashes on every fourth beat, as the dash recharges in 0.9 s. */
 const DASH_EVERY = 4;
 /** How far from the middle of the view the aim point circles, in game pixels. */
 const AIM_RADIUS = 160;
-/** How far the aim point moves round each beat, in radians. */
-const AIM_TURN = 0.9;
+/**
+ * How far the aim point moves round each beat: a fifth of the circle, so it
+ * points into every quarter within five beats.
+ */
+const AIM_TURN = (2 * Math.PI) / 5;
 
 /** Which quarter of the circle an angle points into: 0 to 3. */
 const quarter = (angle: number): number =>
@@ -63,8 +71,7 @@ test('the game plays for three seconds, drawing with WebGL', async ({ page }, te
   let mostBullets = 0;
   let dashed = false;
   const quarters = new Set<number>();
-  const end = Date.now() + PLAY_MS;
-  for (let beat = 0; Date.now() < end; beat++) {
+  for (let beat = 0; beat < BEATS; beat++) {
     const key = WALK_KEYS[beat % WALK_KEYS.length]!;
     await page.keyboard.down(key);
     if (beat % DASH_EVERY === 1) await page.keyboard.press('Space');

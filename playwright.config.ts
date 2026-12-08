@@ -7,6 +7,10 @@ const BASE_URL = 'http://127.0.0.1:4173/';
 
 export default defineConfig({
   testDir: './tests/e2e',
+  // One test at a time, here and on GitHub. The stress checks time the game,
+  // so nothing else may share the machine with them, and a test drawing
+  // 2,000 bullets in software slows any test beside it.
+  workers: 1,
   // On GitHub, failures also show as annotations on the run, which anyone
   // can read without signing in, unlike the run's log.
   reporter: process.env.CI
