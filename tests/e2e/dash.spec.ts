@@ -108,7 +108,11 @@ test('the hitbox is a white dot on top of the mech, and the HUD shows the dash',
   await unfreeze(page);
 
   await poll(async () => (await state(page)).player.dashCharge).toBeGreaterThan(0.3);
+  // Held still, as the bar would otherwise fill past 0.9 during slow screenshots.
+  await freeze(page);
+  expect((await state(page)).player.dashCharge).toBeLessThan(0.9);
   expect(near(await bar(0.1), rgb(hud.dashChargingColor))).toBe(true);
   expect(near(await bar(0.9), rgb(hud.trackColor))).toBe(true);
+  await unfreeze(page);
   expect(errors).toEqual([]);
 });

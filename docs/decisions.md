@@ -230,3 +230,4 @@ Task 9, readability pass:
 - **Every effect counts simulation steps, not real time,** so effects hold still while the game is paused and slow down with it. They change in whole steps, 60 times a second, even on faster screens.
 - **The test hook adds each enemy's age and the bursts now showing.**
 - **Browser tests check the ring, both flashes and the burst by pixel.** Through the panel, they make each effect longer or wider first, so the checks land inside them on a slow machine. Freezing the game lets go of the trigger, as losing focus does, so the Husk test presses it again after each freeze.
+- **The dash test now freezes the game before checking the dash bar part way through its refill.** On GitHub the bar filled past the point it checks while the screenshots were taken. It is the same kind of fix as in task 7.
