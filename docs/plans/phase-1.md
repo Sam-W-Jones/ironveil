@@ -2,6 +2,8 @@
 
 Approved 6 Dec 2026, all yes: decisions 1, 2 and 3 as proposed, with this PC counting for the frame-rate check. `prngs.md` was moved out of the repo.
 
+Done 8 Dec 2026: all tests passed on GitHub (a58c1a5), the frame-rate check passed on the RTX 3060 at 60 frames a second with no late frames, and the human played five minutes on the live site and said go.
+
 **Done when** all tests pass on GitHub, the frame-rate check passes on a real graphics card (decision 1; it skips itself on GitHub, and a skip does not count), and you play five minutes at https://sam-w-jones.github.io/ironveil/ and say that moving, dashing, dodging and shooting are fun. This is a go or no-go gate, and only you can pass it. On a no-go we stay in Phase 1 and tune or rework from your notes. On a go I mark Phase 1 done in `CLAUDE.md`.
 
 ## Decisions for you

@@ -32,4 +32,4 @@ Read docs/handover.md and docs/design.md before large changes.
   but must never state either. (The handover and design docs are local only.)
 
 ## Current phase
-- Phase 1: feel prototype. Update this line when a phase is approved as done.
+- Phase 2: parts. Update this line when a phase is approved as done.
