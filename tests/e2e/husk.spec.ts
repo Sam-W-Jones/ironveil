@@ -1,9 +1,11 @@
 import { expect, test, type Page } from 'playwright/test';
+import { warningRadius } from '../../src/game/effects';
 import type { EnemyState, TestState } from '../../src/game/testHook';
 import {
   colourAt,
   freeze,
   near,
+  nearer,
   quietRoom,
   rgb,
   start,
@@ -35,7 +37,7 @@ function inView(enemy: EnemyState, { camera }: TestState): boolean {
   );
 }
 
-test('Husks arrive together away from you, flash while they warm up, then close in', async ({
+test('Husks arrive together away from you, warn and flash while they warm up, then close in', async ({
   page,
 }) => {
   const errors = await start(page, '&debug=1');
@@ -44,6 +46,8 @@ test('Husks arrive together away from you, flash while they warm up, then close 
   await page.getByLabel('camera.lean', { exact: true }).fill('0');
   // A long warmup, so the checks below finish inside it on a slow machine.
   await page.getByLabel('enemies.warmupMs').fill('3000');
+  // A wide warning ring, so a pixel check cannot miss it.
+  await page.getByLabel('husk.warningWidth').fill('6');
   await poll(async () => (await state(page)).enemies.length).toBe(tuning.enemies.count);
   const arrived = await state(page);
   for (const enemy of arrived.enemies) {
@@ -55,6 +59,24 @@ test('Husks arrive together away from you, flash while they warm up, then close 
   // One the view shows. Seed 1 always puts them in the same places.
   const husk = arrived.enemies.find((enemy) => inView(enemy, arrived));
   if (!husk) throw new Error('no Husk in view');
+  const index = arrived.enemies.indexOf(husk);
+
+  // The spawn warning: a ring that closes onto it as it warms up. Looked at
+  // on the side toward you, where the view has room.
+  await freeze(page);
+  const warming = (await state(page)).enemies[index]!;
+  expect(warming.active).toBe(false);
+  const { warningScale, warningColor } = tuning.husk;
+  const ring = warningRadius(warming.age, 3000, warming.radius, warningScale);
+  expect(ring).toBeGreaterThan(warming.radius + 6);
+  const onRing = await toPage(
+    page,
+    warming.x + Math.cos(warming.facing) * ring,
+    warming.y + Math.sin(warming.facing) * ring,
+  );
+  expect(near(await colourAt(page, onRing), rgb(warningColor))).toBe(true);
+  await unfreeze(page);
+
   const body = rgb(tuning.husk.bodyColor);
   const seen: number[][] = [];
   for (let k = 0; k < 8; k++) {
@@ -68,7 +90,6 @@ test('Husks arrive together away from you, flash while they warm up, then close 
   expect(seen.some((colour) => colour.every((value, i) => value < body[i]! - 20))).toBe(true);
 
   // Once warm, it walks toward you.
-  const index = arrived.enemies.indexOf(husk);
   const distance = (s: TestState) => {
     const enemy = s.enemies[index]!;
     return Math.hypot(enemy.x - s.player.x, enemy.y - s.player.y);
@@ -77,7 +98,7 @@ test('Husks arrive together away from you, flash while they warm up, then close 
   expect(errors).toEqual([]);
 });
 
-test('the spawn button adds one at once, and your bullets wear it down until it is gone', async ({
+test('the spawn button adds one at once, and your bullets flash it and wear it down until it bursts', async ({
   page,
 }) => {
   const errors = await start(page, '&debug=1');
@@ -86,30 +107,64 @@ test('the spawn button adds one at once, and your bullets wear it down until it 
   // Close, so no cover comes between you.
   await page.getByText('enemies.json', { exact: true }).click();
   await page.getByLabel('husk.preferredRange').fill('120');
+  // A long hit flash, and a burst that stays at the Husk's edge, wide and
+  // slow, so pixel checks land inside them on a slow machine.
+  await page.getByLabel('husk.hitFlashMs').fill('500');
+  await page.getByLabel('husk.deathMs').fill('2000');
+  await page.getByLabel('husk.deathScale').fill('1');
+  await page.getByLabel('husk.deathWidth').fill('6');
   await page.getByRole('button', { name: 'Spawn enemy' }).click();
   await poll(async () => (await state(page)).enemies.length).toBe(1);
   await expect(page.locator('#debug-panel .status')).toContainText('enemies 1');
   await poll(async () => (await state(page)).enemies[0]?.active).toBe(true);
 
-  // Once it is in view, hold the trigger, keeping the aim on it as it comes.
+  // Once it is in view, hold the trigger, keeping the aim on it as it comes,
+  // until `done` says its health is low enough; then let go. Freezing the
+  // game lets go of the trigger too, as losing focus does.
   const full = (await state(page)).enemies[0]!.health;
-  let pressed = false;
-  let lowest = full;
-  await poll(async () => {
-    const now = await state(page);
-    const [husk] = now.enemies;
-    if (!husk) return 0;
-    lowest = Math.min(lowest, husk.health);
-    if (inView(husk, now)) {
-      const aim = await toPage(page, husk.x, husk.y);
-      await page.mouse.move(aim.x, aim.y);
-      if (!pressed) await page.mouse.down();
-      pressed = true;
-    }
-    return husk.health;
-  }).toBe(0);
-  await page.mouse.up();
-  expect(lowest).toBeLessThan(full);
+  const fireUntil = async (done: (health: number) => boolean) => {
+    let pressed = false;
+    await poll(async () => {
+      const now = await state(page);
+      const [husk] = now.enemies;
+      const health = husk?.health ?? 0;
+      if (husk && !done(health) && inView(husk, now)) {
+        const aim = await toPage(page, husk.x, husk.y);
+        await page.mouse.move(aim.x, aim.y);
+        if (!pressed) await page.mouse.down();
+        pressed = true;
+      }
+      return done(health);
+    }).toBe(true);
+    await page.mouse.up();
+  };
+
+  // Hit and still alive, it flashes: its body turns toward the hit colour.
+  await fireUntil((health) => health < full - 1);
+  await freeze(page);
+  const hurt = (await state(page)).enemies[0];
+  if (!hurt) throw new Error('the Husk died too soon');
+  const { hitColor, bodyColor } = tuning.husk;
+  expect(nearer(await backOf(page, hurt), rgb(hitColor), rgb(bodyColor))).toBe(true);
+  await unfreeze(page);
+
+  // Killed, it is gone, and a ring bursts where it was.
+  await fireUntil((health) => health <= 0);
+  await freeze(page);
+  const after = await state(page);
+  expect(after.enemies).toEqual([]);
+  const burst = after.bursts.at(-1);
+  if (!burst) throw new Error('no burst');
+  // Beside it, off the line your bullets flew along.
+  const across = Math.atan2(after.player.y - burst.y, after.player.x - burst.x) + Math.PI / 2;
+  const onBurst = await toPage(
+    page,
+    burst.x + Math.cos(across) * burst.radius,
+    burst.y + Math.sin(across) * burst.radius,
+  );
+  const floor = rgb(tuning.room.floorColor);
+  expect(nearer(await colourAt(page, onBurst), rgb(hitColor), floor)).toBe(true);
+  await unfreeze(page);
   await expect(page.locator('#debug-panel .status')).toContainText('enemies 0');
   expect(errors).toEqual([]);
 });

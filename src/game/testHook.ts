@@ -19,6 +19,8 @@ export interface EnemyState {
   readonly radius: number;
   /** In radians, like the player's aim. */
   readonly facing: number;
+  /** Steps since it appeared: 0 in the step it did. */
+  readonly age: number;
   /** False while it warms up: it cannot act, hurt or be hurt. */
   readonly active: boolean;
   /** Health left. */
@@ -76,6 +78,8 @@ export interface TestState {
   };
   /** Every enemy, alive or warming up, oldest first. */
   readonly enemies: readonly EnemyState[];
+  /** The bursts now showing where enemies died: each one's centre, and the dead enemy's radius. */
+  readonly bursts: readonly { readonly x: number; readonly y: number; readonly radius: number }[];
   /** The camera's top-left corner in the room, and the view's size, in game pixels. */
   readonly camera: {
     readonly scrollX: number;

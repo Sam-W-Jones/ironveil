@@ -5,8 +5,8 @@ import { toColor } from './color';
 /**
  * Draws the player's mech around the Graphics object's origin, with the gun
  * pointing right (rotation 0). The scene then only moves and turns it each
- * frame, and redraws it when the look changes in the debug panel. This is a
- * placeholder shape until the readability pass.
+ * frame, and redraws it when the look changes in the debug panel. The shape
+ * is placeholder art.
  */
 export function drawMech(g: Phaser.GameObjects.Graphics, look: Tuning['mech']): void {
   g.clear();
@@ -20,6 +20,20 @@ export function drawMech(g: Phaser.GameObjects.Graphics, look: Tuning['mech']): 
   }
   if (look.barrelLength > 0) {
     g.fillStyle(toColor(look.barrelColor));
+    g.fillRect(0, -look.barrelWidth / 2, look.barrelLength, look.barrelWidth);
+  }
+}
+
+/**
+ * Draws the mech's outline filled with its hit colour, the same way round as
+ * drawMech. The scene lays it over the mech after a hit, fading it out.
+ */
+export function drawMechFlash(g: Phaser.GameObjects.Graphics, look: Tuning['mech']): void {
+  g.clear();
+  const half = look.size / 2;
+  g.fillStyle(toColor(look.hitColor));
+  g.fillRect(-half, -half, look.size, look.size);
+  if (look.barrelLength > 0) {
     g.fillRect(0, -look.barrelWidth / 2, look.barrelLength, look.barrelWidth);
   }
 }

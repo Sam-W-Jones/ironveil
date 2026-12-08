@@ -15,7 +15,8 @@ import { Controls, type Vec } from './controls';
 import { EnemyView } from './enemyView';
 import { FixedStepClock } from './fixedStep';
 import { LAYER } from './layers';
-import { drawHitbox, drawMech } from './mechView';
+import { flashStrength } from './effects';
+import { drawHitbox, drawMech, drawMechFlash } from './mechView';
 import { drawRoom } from './roomView';
 import type { BulletState, TestState } from './testHook';
 
@@ -33,10 +34,12 @@ export class GameScene extends Phaser.Scene {
   private controls?: Controls;
   private roomGraphics?: Phaser.GameObjects.Graphics;
   private mech?: Phaser.GameObjects.Graphics;
+  /** Laid over the mech after a hit, fading out. */
+  private mechFlash?: Phaser.GameObjects.Graphics;
   private hitbox?: Phaser.GameObjects.Graphics;
   private playerShots?: BulletView;
   private enemyShots?: BulletView;
-  private enemyBodies?: EnemyView;
+  private enemyView?: EnemyView;
   /** The camera's current lean away from the mech, eased toward the pointer. */
   private lean: Vec = { x: 0, y: 0 };
   /** Reused for the aim point, so aiming makes no garbage each frame. */
@@ -60,8 +63,9 @@ export class GameScene extends Phaser.Scene {
     });
     this.controls = new Controls(this.game.canvas.parentElement ?? this.game.canvas);
     this.roomGraphics = this.add.graphics().setDepth(LAYER.room);
-    this.enemyBodies = new EnemyView(this, LAYER.mechs);
+    this.enemyView = new EnemyView(this);
     this.mech = this.add.graphics().setDepth(LAYER.mechs);
+    this.mechFlash = this.add.graphics().setDepth(LAYER.mechs);
     this.hitbox = this.add.graphics().setDepth(LAYER.hitbox);
     this.playerShots = new BulletView(this, 'player-bullet', LAYER.playerBullets);
     this.enemyShots = new BulletView(this, 'enemy-bullet', LAYER.enemyBullets);
@@ -111,10 +115,19 @@ export class GameScene extends Phaser.Scene {
     const { arena } = this.world;
     drawRoom(this.roomGraphics, arena, tuning.room);
     drawMech(this.mech, tuning.mech);
+    if (this.mechFlash) drawMechFlash(this.mechFlash, tuning.mech);
     drawHitbox(this.hitbox, tuning.player.hitboxRadius, tuning.hitbox);
-    const { enemyColor, playerColor, glowSize, glowAlpha } = tuning.bullets;
-    this.playerShots?.bake({ color: playerColor, glowSize, glowAlpha });
-    this.enemyShots?.bake({ color: enemyColor, glowSize, glowAlpha });
+    const shots = tuning.bullets;
+    this.playerShots?.bake({
+      color: shots.playerColor,
+      glowSize: shots.playerGlowSize,
+      glowAlpha: shots.playerGlowAlpha,
+    });
+    this.enemyShots?.bake({
+      color: shots.enemyColor,
+      glowSize: shots.enemyGlowSize,
+      glowAlpha: shots.enemyGlowAlpha,
+    });
 
     const camera = this.cameras.main;
     camera.setBackgroundColor(tuning.view.background);
@@ -160,9 +173,11 @@ export class GameScene extends Phaser.Scene {
         y: enemy.y,
         radius: enemy.def.radius,
         facing: enemy.facing,
+        age: enemy.age,
         active: isActive(enemy, tuning.enemies),
         health: enemy.def.health - enemy.harm,
       })),
+      bursts: (this.enemyView?.showing() ?? []).map(({ x, y, radius }) => ({ x, y, radius })),
       camera: {
         scrollX: camera.scrollX,
         scrollY: camera.scrollY,
@@ -189,9 +204,16 @@ export class GameScene extends Phaser.Scene {
     // A mech that is down vanishes until the room resets.
     const shown = !isDown(player.armour);
     this.mech.setPosition(x, y).setRotation(player.aim).setAlpha(faded).setVisible(shown);
+    const flash = flashStrength(player.armour.sinceHit, tuning.mech.hitFlashMs);
+    this.mechFlash
+      ?.setPosition(x, y)
+      .setRotation(player.aim)
+      .setAlpha(flash)
+      .setVisible(shown && flash > 0);
     // The cockpit is the mech's centre.
     this.hitbox.setPosition(x, y).setVisible(shown);
-    this.enemyBodies?.draw(this.world.enemies, alpha, tuning.husk, tuning.enemies);
+    const { enemies, tick } = this.world;
+    this.enemyView?.draw(enemies, alpha, tick, tuning.husk, tuning.enemies);
     this.playerShots?.draw(this.world.playerBullets, alpha);
     this.enemyShots?.draw(this.world.enemyBullets, alpha);
 

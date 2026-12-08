@@ -115,3 +115,10 @@ export const rgb = (hex: string): number[] =>
 /** Whether two colours match, give or take a few levels for rounding. */
 export const near = (a: number[], b: number[]): boolean =>
   a.every((value, i) => Math.abs(value - (b[i] ?? -99)) <= 3);
+
+const gap = (a: number[], b: number[]): number =>
+  Math.hypot(...a.map((value, i) => value - (b[i] ?? 0)));
+
+/** Whether `colour` is closer to `a` than to `b`, for colours that blend or fade. */
+export const nearer = (colour: number[], a: number[], b: number[]): boolean =>
+  gap(colour, a) < gap(colour, b);

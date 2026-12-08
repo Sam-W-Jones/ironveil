@@ -31,7 +31,7 @@ test('enemy bullets are hot pink, with a glow that fades into the floor', async 
   // Drawing puts a bullet somewhere between its last two positions; the
   // middle is never further from it than half a step, well inside the core.
   const middle = (b: BulletState) => ({ x: (b.prevX + b.x) / 2, y: (b.prevY + b.y) / 2 });
-  const glow = tuning.stress.radius * tuning.bullets.glowSize;
+  const glow = tuning.stress.radius * tuning.bullets.enemyGlowSize;
   const margin = 2 * glow + 8;
   const lone = bullets.firstEnemy.find((bullet) => {
     const at = middle(bullet);

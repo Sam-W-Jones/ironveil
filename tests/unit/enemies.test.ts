@@ -144,6 +144,21 @@ describe('your bullets against a Husk', () => {
     expect(Array.from(b.x.subarray(0, b.count)).some((x) => x < 400 - 14)).toBe(true);
   });
 
+  it('mark the step of each hit, for its flash', () => {
+    const { world, husk } = withHusk(400, 580);
+    expect(husk.sinceHit).toBeNull();
+    let i = 0;
+    for (; i < 60 && husk.harm === 0; i++) step(world, fireAt(400, 580));
+    expect(husk.harm).toBe(1);
+    expect(husk.sinceHit).toBe(0);
+    // Shots come 7 and 8 steps apart, so the next hit is at least 7 steps later.
+    run(world, 6);
+    expect(husk.sinceHit).toBe(6);
+    for (i = 0; i < 60 && husk.harm === 1; i++) step(world, fireAt(400, 580));
+    expect(husk.harm).toBe(2);
+    expect(husk.sinceHit).toBe(0);
+  });
+
   it('pass through it while it warms up', () => {
     const { world, husk } = withHusk(400, 580, 3000);
     run(world, 60, fireAt(400, 580));

@@ -192,3 +192,38 @@ Task 8, the Husk:
 - **Moving round bodies through the room moved from `player.ts` to `src/sim/body.ts`,** because Husks use it too.
 - **Tests that need a quiet room set `enemies.count` to 0:** the gun, player and overheat tests. In the browser, `quietRoom` in `tests/e2e/game.ts` does this through the panel with the game frozen. The 600-step replay test keeps the Husks and checks that they fired. The gun's unit tests moved to `world-gun.test.ts` to keep `world.test.ts` under 300 lines.
 - **The test hook adds every enemy:** its type, place, facing, whether it is active, and its health left.
+
+Task 9, readability pass:
+
+- **The readability rules are now a unit test, `tests/unit/readability.test.ts`,** run against the starting values in `tuning.ts`:
+  - every other colour is at least 25 apart from each reserved colour (CIE76 colour difference, where about 2 is just noticeable);
+  - the reserved colours are more than 40 apart from each other;
+  - both sides' bullets have at least 3:1 contrast (WCAG) against the floor, the floor lines, the walls, the cover and the background. The cover's edge is left out, because a bullet ends where it meets cover;
+  - the hitbox has more than 7:1 contrast against its ring.
+
+  Colours picked in the panel are not checked. The starting palette already met every rule, so the room, mech, Husk and HUD colours are unchanged. The closest to a reserved colour is your mech's gun, 29 from the hitbox's white.
+- **The draw order gains two layers:**
+  - floor marks (the spawn warnings), between the room and the mechs;
+  - effects (the death bursts), between the mechs and your bullets.
+
+  Nothing but the hitbox is drawn over an enemy bullet, so no warning, flash or burst can hide one. The same test checks the order.
+- **Each side's bullets have their own glow.**
+  - Enemy bullets keep 2.5 × their radius at 0.4.
+  - Yours drop to 2 × and 0.3, so the bullets you dodge stand out most.
+
+  `bullets.glowSize` and `glowAlpha` became `enemyGlowSize` and `enemyGlowAlpha`, and `playerGlowSize` and `playerGlowAlpha` are new. Changes copied from the panel before this task that name the old keys no longer apply.
+- **A hit flashes your mech.**
+  - An orange-red copy of its outline (`mech.hitColor`, `#ff6a2a`) is laid over it, full in the hit's step and gone 150 ms later (`mech.hitFlashMs`). For the rest of the second the mech is faded as before.
+  - White would be the usual flash colour, but it is reserved for the hitbox, which stays on top throughout.
+  - The hit that takes the last pip shows no flash, because the mech vanishes in that step, as before.
+- **Your hit flashes a Husk.** Its body turns toward `husk.hitColor` (`#e8b98a`), fully in the hit's step, fading back over 80 ms (`husk.hitFlashMs`). Its edge and gun stay as they are. To time this, enemies now count the steps since your last hit (`sinceHit` in `enemies.ts`), as the armour does.
+- **The spawn warning is a ring round each new Husk** (`husk.warningColor`, `#c98a52`, 2 px).
+  - It starts at 3 × the Husk's radius (`husk.warningScale`) and closes evenly onto its edge at the moment the Husk warms up, so you can see when it will act. The flash from task 8 stays.
+  - The rings lie on the floor, under every mech and bullet.
+  - A Husk that appears outside the view shows no warning. With 400 px of spawn distance and a view only 540 px tall, that is common. A marker at the screen's edge would be a new feature, so it is left for you to judge in play.
+- **A Husk that dies leaves a burst:** a ring in `husk.hitColor`, 3 px wide.
+  - It grows from its edge to 2.5 × its radius (`husk.deathScale`) and fades out over 300 ms (`husk.deathMs`).
+  - The view notices deaths itself: an enemy gone from the list, with damage at or past its health. The simulation therefore needs no list of events. A room reset makes no bursts, since the Husks it removes are alive.
+- **Every effect counts simulation steps, not real time,** so effects hold still while the game is paused and slow down with it. They change in whole steps, 60 times a second, even on faster screens.
+- **The test hook adds each enemy's age and the bursts now showing.**
+- **Browser tests check the ring, both flashes and the burst by pixel.** Through the panel, they make each effect longer or wider first, so the checks land inside them on a slow machine. Freezing the game lets go of the trigger, as losing focus does, so the Husk test presses it again after each freeze.

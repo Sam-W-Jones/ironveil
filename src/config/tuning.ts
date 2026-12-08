@@ -124,6 +124,10 @@ export const tuningSpec = {
     barrelColor: color('#a9b4c4'),
     /** How see-through the mech is during a dash or after a hit. 1 shows no change. */
     invulnerableAlpha: num(0.5, 0, 1, 0.05, ''),
+    /** A hit covers the mech in this colour, which fades out over hitFlashMs. */
+    hitColor: color('#ff6a2a'),
+    /** How long that flash takes to fade. 0 shows none. */
+    hitFlashMs: num(150, 0, 1000, 10, 'ms'),
   },
   hitbox: {
     /** The cockpit dot. White is reserved for it: nothing else may use it. */
@@ -144,16 +148,35 @@ export const tuningSpec = {
     warmupAlpha: num(0.2, 0, 1, 0.05, ''),
     /** How long each half of that flash lasts. */
     blinkMs: num(100, 20, 500, 10, 'ms'),
+    /**
+     * The spawn warning: a ring round a new Husk that closes onto its edge as
+     * it warms up, so it is fully closed when the Husk starts to act.
+     */
+    warningColor: color('#c98a52'),
+    /** How big the ring starts, as a multiple of the Husk's radius. 1 shows a ring that never closes. */
+    warningScale: num(3, 1, 6, 0.25, '×'),
+    /** 0 shows no ring. */
+    warningWidth: num(2, 0, 8, 0.5, 'px'),
+    /** Your hit turns its body this colour, fading back over hitFlashMs. Its death burst uses it too. */
+    hitColor: color('#e8b98a'),
+    hitFlashMs: num(80, 0, 500, 10, 'ms'),
+    /** Where a Husk dies, a ring grows from its edge to deathScale times its radius and fades out over deathMs. 0 shows none. */
+    deathMs: num(300, 0, 2000, 10, 'ms'),
+    deathScale: num(2.5, 1, 6, 0.25, '×'),
+    deathWidth: num(3, 0, 8, 0.5, 'px'),
   },
   bullets: {
     /** Enemy bullets. Hot pink is reserved for them: nothing else may use it. */
     enemyColor: color('#ff2d8a'),
     /** Your bullets. Cyan is reserved for them. */
     playerColor: color('#2de2ff'),
-    /** How far each bullet's glow reaches, as a multiple of its radius. 1 is no glow. */
-    glowSize: num(2.5, 1, 4, 0.25, '×'),
-    /** How strong the glow is next to the bullet. It fades to nothing at its edge. */
-    glowAlpha: num(0.4, 0, 1, 0.05, ''),
+    /** How far an enemy bullet's glow reaches, as a multiple of its radius. 1 is no glow. */
+    enemyGlowSize: num(2.5, 1, 4, 0.25, '×'),
+    /** How strong that glow is next to the bullet. It fades to nothing at its edge. */
+    enemyGlowAlpha: num(0.4, 0, 1, 0.05, ''),
+    /** Your bullets glow less, so the bullets you must dodge stand out most. */
+    playerGlowSize: num(2, 1, 4, 0.25, '×'),
+    playerGlowAlpha: num(0.3, 0, 1, 0.05, ''),
   },
   stress: {
     /**

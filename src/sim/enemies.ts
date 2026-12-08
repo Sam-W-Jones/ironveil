@@ -34,6 +34,8 @@ export interface Enemy {
   age: number;
   /** Damage taken. It dies once this reaches its health. */
   harm: number;
+  /** Steps since your bullet last hit it: 0 in the step it does. Null before the first. */
+  sinceHit: number | null;
   /** The entry of def.patterns it fires next. */
   next: number;
   /** Steps since its last pattern ended: 0 in the step that pattern's last volley fires. */
@@ -65,6 +67,7 @@ export function createEnemy(def: EnemyDef, at: Point, facing: number, rng: Rng):
     facing,
     age: 0,
     harm: 0,
+    sinceHit: null,
     next: 0,
     idle: rng.int(0, Math.floor(stepsIn(last.cooldownMs))),
     emitter: createEmitter(),
@@ -86,6 +89,7 @@ export function stepEnemies(enemies: Enemy[], bullets: BulletStore, context: Ene
     enemy.prevX = enemy.x;
     enemy.prevY = enemy.y;
     enemy.age += 1;
+    if (enemy.sinceHit !== null) enemy.sinceHit += 1;
   }
   for (const enemy of enemies) {
     if (!isActive(enemy, context.settings)) continue;
@@ -115,6 +119,7 @@ export function takePlayerFire(
     );
     if (!hit) continue;
     hit.harm += bullets.damage[i];
+    hit.sinceHit = 0;
     removeBullet(bullets, i);
   }
   for (let k = enemies.length - 1; k >= 0; k--) {
