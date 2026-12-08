@@ -279,11 +279,14 @@ Task 11, browser tests:
   - The test state gains the renderer's name.
 - **How each check measures:**
   - It waits until 2,000 bullets are flying and lets the game settle: 1 s for the CI check, 2 s for the frame-rate check.
-  - It then times 5 s (CI) or 10 s (frame rate) without touching the page.
+  - The frame-rate check then times 10 s without touching the page. The CI check times at least 5 s, then on until it has 60 frames, up to 30 s in all. It looks in on the game twice a second after the first 5 s, which never adds to the game's work.
   - Frame rate is 1000 divided by the mean gap between frames. A frame is late if it arrives more than 25 ms after the one before.
-- **The CI check also needs at least 30 frames in its 5 s,** so it can never pass on too few to judge. Software drawing on this PC gives 114 to 128.
+- **The CI check needs at least 20 frames,** so it can never pass on too few to judge.
+  - It first asked for 30 in a fixed 5 s, and failed on GitHub with 23: GitHub's software drawing manages under 5 frames a second with 2,000 bullets. Software drawing on this PC gives about 25.
+  - Hence it now times on until 60 frames. Slow drawing must not fail this check, by decision 1, and a machine would have to draw under one frame a second to miss 20.
 - **The pass marks are named constants in the spec files, not in `tuning.ts`.** They are the plan's test thresholds, not values for tuning the game.
-- **Both checks print their numbers, so they show in GitHub's run log, and save them with the report** as an annotation and a JSON attachment. The numbers are the renderer, the graphics driver, the frame count and the times.
+- **Both checks print their numbers and save them with the report,** as an annotation and a JSON attachment. The numbers are the renderer, the graphics driver, the frame count and the times.
+  - GitHub's run log needs a sign-in to read, but a run's annotations do not. So on GitHub each check also prints its numbers as a `::notice`, which GitHub shows as an annotation, and every failure message carries them.
 - **The longer smoke test plays for three seconds with real key presses and mouse input:**
   - it walks a square (W, D, S, A, a quarter second each);
   - it dashes about once a second;

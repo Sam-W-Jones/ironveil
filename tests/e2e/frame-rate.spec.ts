@@ -22,7 +22,8 @@ const LATE_MS = 25;
 const MAX_LATE_SHARE = 0.01;
 /** For the room to fill and the first frames, which set things up, to pass. */
 const SETTLE_MS = 2000;
-const MEASURE_MS = 10_000;
+/** Timed without looking in on the game, which could delay a frame. */
+const TIMING = { ms: 10_000 };
 
 test('holds 60 frames a second with 2,000 bullets on a graphics card', async ({
   page,
@@ -34,12 +35,12 @@ test('holds 60 frames a second with 2,000 bullets on a graphics card', async ({
   await expect.poll(async () => (await state(page)).bullets.enemy).toBe(STRESS_BULLETS);
   await page.waitForTimeout(SETTLE_MS);
 
-  const run = await timeFrames(page, MEASURE_MS);
+  const run = await timeFrames(page, TIMING);
   const frames = summarise(run);
   const fps = frames.gapMean > 0 ? 1000 / frames.gapMean : 0;
   const late = run.gap.filter((gap) => gap > LATE_MS).length;
   const after = await state(page);
-  await report(testInfo, 'frame rate with 2,000 bullets', {
+  const numbers = await report(testInfo, 'frame rate with 2,000 bullets', {
     renderer: after.renderer,
     graphics,
     frames: frames.samples,
@@ -51,9 +52,9 @@ test('holds 60 frames a second with 2,000 bullets on a graphics card', async ({
     workMeanMs: frames.workMean,
   });
 
-  expect(after.renderer).toBe('WebGL');
-  expect(after.bullets.enemy).toBe(STRESS_BULLETS);
-  expect(fps).toBeGreaterThanOrEqual(MIN_FPS);
-  expect(late).toBeLessThanOrEqual(MAX_LATE_SHARE * frames.samples);
+  expect(after.renderer, numbers).toBe('WebGL');
+  expect(after.bullets.enemy, numbers).toBe(STRESS_BULLETS);
+  expect(fps, numbers).toBeGreaterThanOrEqual(MIN_FPS);
+  expect(late, numbers).toBeLessThanOrEqual(MAX_LATE_SHARE * frames.samples);
   expect(errors).toEqual([]);
 });

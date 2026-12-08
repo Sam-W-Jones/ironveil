@@ -15,19 +15,23 @@ const WORK_MEAN_MS = 8;
 const WORK_P95_MS = 16.7;
 /** For the room to fill and the first frames, which set things up, to pass. */
 const SETTLE_MS = 1000;
-const MEASURE_MS = 5000;
-/** Too few frames to judge by; software drawing on a slow machine can be this slow. */
-const MIN_FRAMES = 30;
+/**
+ * It times at least 5 s, and on until 60 frames, up to 30 s in all, as
+ * GitHub's software drawing gives under 5 frames a second.
+ */
+const TIMING = { ms: 5000, minFrames: 60, maxMs: 30_000 };
+/** Fewer than this is too few to judge by, even for a machine that slow. */
+const MIN_FRAMES = 20;
 
 test("the game's own work stays within budget with 2,000 bullets", async ({ page }, testInfo) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const errors = await start(page, `&stress=${STRESS_BULLETS}`);
   await expect.poll(async () => (await state(page)).bullets.enemy).toBe(STRESS_BULLETS);
   await page.waitForTimeout(SETTLE_MS);
 
-  const frames = summarise(await timeFrames(page, MEASURE_MS));
+  const frames = summarise(await timeFrames(page, TIMING));
   const after = await state(page);
-  await report(testInfo, 'work with 2,000 bullets', {
+  const numbers = await report(testInfo, 'work with 2,000 bullets', {
     renderer: after.renderer,
     graphics: await graphicsName(page),
     frames: frames.samples,
@@ -36,10 +40,10 @@ test("the game's own work stays within budget with 2,000 bullets", async ({ page
     fps: frames.gapMean > 0 ? 1000 / frames.gapMean : 0,
   });
 
-  expect(after.renderer).toBe('WebGL');
-  expect(after.bullets.enemy).toBe(STRESS_BULLETS);
-  expect(frames.samples).toBeGreaterThanOrEqual(MIN_FRAMES);
-  expect(frames.workMean).toBeLessThan(WORK_MEAN_MS);
-  expect(frames.workP95).toBeLessThan(WORK_P95_MS);
+  expect(after.renderer, numbers).toBe('WebGL');
+  expect(after.bullets.enemy, numbers).toBe(STRESS_BULLETS);
+  expect(frames.samples, numbers).toBeGreaterThanOrEqual(MIN_FRAMES);
+  expect(frames.workMean, numbers).toBeLessThan(WORK_MEAN_MS);
+  expect(frames.workP95, numbers).toBeLessThan(WORK_P95_MS);
   expect(errors).toEqual([]);
 });

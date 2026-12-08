@@ -17,16 +17,39 @@ export const onGitHub =
 /** How many enemy bullets both checks keep flying. */
 export const STRESS_BULLETS = 2000;
 
-/**
- * Lets the game run for `ms` without disturbing it, then returns the times
- * of the frames it drew meanwhile, oldest first.
- */
-export async function timeFrames(page: Page, ms: number): Promise<Pick<FrameLog, 'work' | 'gap'>> {
-  const before = await page.evaluate(() => {
+/** How long to time frames for. */
+export interface Timing {
+  /** At least this long. */
+  readonly ms: number;
+  /** Then on, a little at a time, until this many frames are timed... */
+  readonly minFrames?: number;
+  /** ...or this long has passed in all. */
+  readonly maxMs?: number;
+}
+
+/** Frames timed since `before` frames had been. */
+const framesSince = (page: Page, before: number): Promise<number> =>
+  page.evaluate((before) => {
     if (!window.ironveil) throw new Error('no test hook');
-    return window.ironveil.frames(0).total;
-  });
+    return window.ironveil.frames(0).total - before;
+  }, before);
+
+/**
+ * Lets the game run, as `timing` says, then returns the times of the frames
+ * it drew meanwhile, oldest first. Past `ms`, it looks in on the game twice a
+ * second. That happens between frames, so it never adds to the game's work,
+ * though it may delay a frame a little.
+ */
+export async function timeFrames(
+  page: Page,
+  { ms, minFrames = 0, maxMs = ms }: Timing,
+): Promise<Pick<FrameLog, 'work' | 'gap'>> {
+  const before = await framesSince(page, 0);
+  const started = Date.now();
   await page.waitForTimeout(ms);
+  while ((await framesSince(page, before)) < minFrames && Date.now() - started < maxMs) {
+    await page.waitForTimeout(500);
+  }
   const { total, work, gap } = await page.evaluate((before) => {
     if (!window.ironveil) throw new Error('no test hook');
     return window.ironveil.frames(window.ironveil.frames(0).total - before);
@@ -57,15 +80,27 @@ export function graphicsName(page: Page): Promise<string> {
 export const isSoftware = (name: string): boolean =>
   /swiftshader|llvmpipe|softpipe|basic render|software/i.test(name);
 
+/** Text made safe for a GitHub workflow command; `inTitle` for one of its properties. */
+const forGitHub = (text: string, inTitle = false): string => {
+  const safe = text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  return inTitle ? safe.replace(/:/g, '%3A').replace(/,/g, '%2C') : safe;
+};
+
 /**
- * Saves a check's numbers with the test report, and prints them, so they
- * show in the run's log on GitHub too. Times are rounded to 0.01 ms.
+ * Saves a check's numbers with the test report, and prints them. Times are
+ * rounded to 0.01 ms. Returns them as one line, for the checks' failure
+ * messages.
+ *
+ * On GitHub, the run's log needs a sign-in to read, but its annotations do
+ * not. So there it prints them as a notice too, which GitHub turns into an
+ * annotation, and failures show them in their messages. The notice goes out
+ * with the line, in one piece, so it starts a line of the log, as GitHub needs.
  */
 export async function report(
   testInfo: TestInfo,
   name: string,
   numbers: Record<string, string | number>,
-): Promise<void> {
+): Promise<string> {
   const rounded = Object.fromEntries(
     Object.entries(numbers).map(([key, value]) => [
       key,
@@ -75,10 +110,13 @@ export async function report(
   const line = Object.entries(rounded)
     .map(([key, value]) => `${key} ${value}`)
     .join(', ');
-  console.log(`${name}: ${line}`);
+  const text = `${name}: ${line}`;
+  const notice = `::notice title=${forGitHub(name, true)}::${forGitHub(text)}`;
+  console.log(onGitHub ? `${text}\n${notice}` : text);
   testInfo.annotations.push({ type: name, description: line });
   await testInfo.attach(name, {
     body: JSON.stringify(rounded, null, 2),
     contentType: 'application/json',
   });
+  return text;
 }
