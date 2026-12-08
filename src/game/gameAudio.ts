@@ -1,0 +1,126 @@
+import type { Tuning } from '../config/tuning';
+import type { Tally } from '../sim/tally';
+import { CUE_NAMES, CUES, CueReader, type Cue } from './soundCues';
+import { Drone, ease, makeNoise, playSound } from './synth';
+import { VoiceLimit } from './voiceLimit';
+
+/** The sound as the test hook and the debug panel see it. */
+export interface SoundState {
+  /** 'none' until the first key press or click makes the audio context. */
+  readonly context: AudioContextState | 'none';
+  readonly muted: boolean;
+  /** The volume everything is heard at now: 0 while muted. */
+  readonly volume: number;
+  /** Sounds played so far, of each kind. */
+  readonly played: Readonly<Record<Cue, number>>;
+  /** Sounds the limit skipped so far. */
+  readonly dropped: number;
+}
+
+/**
+ * The game's sound (plan, task 10), straight through the Web Audio API, as
+ * Phaser's own audio is off. Browsers only let a page start sound from a key
+ * press or click, so the audio context is made in the first one. After that,
+ * each frame plays the sounds for what happened since the last one, within
+ * the voice limit, and keeps the drone going. It falls silent while the game
+ * is paused in the background.
+ */
+export class GameAudio {
+  private readonly tuning: Tuning;
+  private context: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private drone: Drone | null = null;
+  private noise: AudioBuffer | null = null;
+  private readonly cues = new CueReader();
+  private readonly limit = new VoiceLimit();
+  private readonly played = Object.fromEntries(CUE_NAMES.map((cue) => [cue, 0])) as Record<
+    Cue,
+    number
+  >;
+  private muted = false;
+  private paused = false;
+
+  constructor(tuning: Tuning) {
+    this.tuning = tuning;
+    // On the window, before anything else sees them, so the debug panel's
+    // own handling cannot hide them. They stay, in case the first one was a
+    // key the browser does not count, such as Escape.
+    const wake = (): void => this.wake();
+    window.addEventListener('keydown', wake, { capture: true });
+    window.addEventListener('pointerdown', wake, { capture: true });
+  }
+
+  /** Each frame: plays the sounds due for what `tally` counted since the last frame. */
+  update(tally: Tally | undefined): void {
+    // Read even while silent, so nothing waits to be heard late.
+    const due = tally ? this.cues.read(tally) : [];
+    const { context, master, drone, noise } = this;
+    if (!context || !master || !drone || !noise || context.state !== 'running') return;
+    const { sound } = this.tuning;
+    const now = context.currentTime;
+    const smooth = sound.attackMs / 1000;
+    ease(master.gain, this.muted ? 0 : sound.volume, now, smooth);
+    drone.update(this.tuning.drone, now, smooth);
+    for (const cue of due) {
+      const { group, wave } = CUES[cue];
+      const look = this.tuning[group];
+      if (!this.limit.allow(cue, now * 1000, look.ms, sound)) continue;
+      playSound(context, master, noise, look, wave, smooth, sound.noiseCutoff);
+      this.played[cue] += 1;
+    }
+  }
+
+  isMuted(): boolean {
+    return this.muted;
+  }
+
+  /** The debug panel's switch. Not saved. */
+  setMuted(on: boolean): void {
+    this.muted = on;
+  }
+
+  /** While the game waits in the background. */
+  pause(): void {
+    this.paused = true;
+    void this.context?.suspend();
+  }
+
+  resume(): void {
+    this.paused = false;
+    void this.context?.resume();
+  }
+
+  state(): SoundState {
+    return {
+      context: this.context?.state ?? 'none',
+      muted: this.muted,
+      volume: this.master?.gain.value ?? 0,
+      played: { ...this.played },
+      dropped: this.limit.dropped,
+    };
+  }
+
+  /** One line for the debug panel. */
+  describe(): string {
+    if (!this.context) return 'sound starts on a key press or click';
+    if (this.context.state !== 'running') return 'sound paused';
+    return this.muted ? 'sound muted' : 'sound on';
+  }
+
+  /** Makes the audio context in the first key press or click, or wakes it if a later one can. */
+  private wake(): void {
+    if (this.context) {
+      if (this.context.state === 'suspended' && !this.paused) void this.context.resume();
+      return;
+    }
+    if (typeof AudioContext === 'undefined') return;
+    const context = new AudioContext();
+    this.master = context.createGain();
+    this.master.gain.value = 0;
+    this.master.connect(context.destination);
+    this.drone = new Drone(context, this.master);
+    this.noise = makeNoise(context);
+    this.context = context;
+    if (this.paused) void context.suspend();
+  }
+}

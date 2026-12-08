@@ -134,8 +134,8 @@ export class GameScene extends Phaser.Scene {
     camera.setBounds(0, 0, arena.width, arena.height);
   }
 
-  /** What the browser tests read through window.ironveil (see testHook.ts). */
-  testState(): TestState | null {
+  /** What the browser tests read through window.ironveil (see testHook.ts), but the sound. */
+  testState(): Omit<TestState, 'sound'> | null {
     if (!this.world) return null;
     const { tick, player, arena, enemyBullets, playerBullets, enemies } = this.world;
     const camera = this.cameras.main;

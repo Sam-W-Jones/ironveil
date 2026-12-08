@@ -94,6 +94,8 @@ test('a hit covers the mech in its hit colour, fading out', async ({ page }) => 
   }
   // A passing bullet may cover one or two of them.
   expect(flashed).toBeGreaterThanOrEqual(3);
+  // The click on the toggle started the sound, so the hit was heard.
+  expect((await state(page)).sound.played.hurt).toBeGreaterThan(0);
   await unfreeze(page);
   expect(errors).toEqual([]);
 });

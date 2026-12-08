@@ -1,0 +1,76 @@
+import { expect, test, type Page } from 'playwright/test';
+import { freeze, quietRoom, start, state, tuning, unfreeze } from './game';
+
+const poll = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 15_000, intervals: [50] });
+const sound = async (page: Page) => (await state(page)).sound;
+const volumeIs = (page: Page, want: number) =>
+  poll(async () => Math.abs((await sound(page)).volume - want) < 0.01).toBe(true);
+
+/** Holds the left button over the game for `ms`, aiming up and to the right of the mech. */
+async function holdFire(page: Page, ms: number): Promise<void> {
+  const box = await page.locator('#game canvas').boundingBox();
+  if (!box) throw new Error('no canvas');
+  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.2);
+  await page.mouse.down();
+  await page.waitForTimeout(ms);
+  await page.mouse.up();
+}
+
+test('sound starts on the first key press, follows the volume and mute, and waits in the background', async ({
+  page,
+}) => {
+  const errors = await start(page, '&debug=1');
+  const status = page.locator('#debug-panel .status');
+  expect((await sound(page)).context).toBe('none');
+  await expect(status).toContainText('sound starts on a key press or click');
+
+  // A key the game does not use.
+  await page.keyboard.press('KeyQ');
+  await poll(async () => (await sound(page)).context).toBe('running');
+  await volumeIs(page, tuning.sound.volume);
+  await expect(status).toContainText('sound on');
+
+  const mute = page.getByRole('checkbox', { name: 'muted' });
+  await mute.check();
+  await volumeIs(page, 0);
+  await expect(status).toContainText('sound muted');
+  await mute.uncheck();
+  await page.getByLabel('sound.volume', { exact: true }).fill('0.2');
+  await volumeIs(page, 0.2);
+
+  await freeze(page);
+  await poll(async () => (await sound(page)).context).toBe('suspended');
+  await expect(status).toContainText('sound paused');
+  await unfreeze(page);
+  await poll(async () => (await sound(page)).context).toBe('running');
+
+  // The Husks arrive and fire.
+  await poll(async () => (await sound(page)).played.enemyShot).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('each of your shots makes a sound, and fire faster than the limit is held to it', async ({
+  page,
+}) => {
+  const errors = await start(page, '&debug=1');
+  await quietRoom(page);
+  await page.keyboard.press('KeyQ');
+  await poll(async () => (await sound(page)).context).toBe('running');
+
+  // At 8 shots a second, every one is heard.
+  await holdFire(page, 1000);
+  const steady = await sound(page);
+  expect(steady.played.shot).toBeGreaterThanOrEqual(5);
+  expect(steady.dropped).toBe(0);
+
+  // A shot every two steps, against a 200 ms gap: most are skipped.
+  await page.getByLabel('weapon.fireRate').fill('30');
+  await page.getByLabel('sound.minGapMs').fill('200');
+  const started = Date.now();
+  await holdFire(page, 1000);
+  const elapsed = Date.now() - started;
+  const fast = await sound(page);
+  expect(fast.dropped).toBeGreaterThan(0);
+  expect(fast.played.shot - steady.played.shot).toBeLessThanOrEqual(elapsed / 200 + 2);
+  expect(errors).toEqual([]);
+});

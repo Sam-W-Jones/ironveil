@@ -164,6 +164,9 @@ test('the spawn button adds one at once, and your bullets flash it and wear it d
   );
   const floor = rgb(tuning.room.floorColor);
   expect(nearer(await colourAt(page, onBurst), rgb(hitColor), floor)).toBe(true);
+  // The clicks above started the sound, so each hit and the kill were heard.
+  expect(after.sound.played.hit).toBeGreaterThan(0);
+  expect(after.sound.played.kill).toBe(1);
   await unfreeze(page);
   await expect(page.locator('#debug-panel .status')).toContainText('enemies 0');
   expect(errors).toEqual([]);

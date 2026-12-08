@@ -38,6 +38,16 @@ describe('volleys', () => {
     expect(volleySteps(counts).at(-1)).toBe(111);
   });
 
+  it('says how many volleys each step fired, counting those due together', () => {
+    const { bullets, emitter } = createRun();
+    const step = () => stepEmitter(emitter, muzzle(), bullets, room(), new Rng(1));
+    // 5 ms apart: the first fires at once, and the other two in the next step.
+    startPattern(emitter, pattern({ volleys: 3, volleyIntervalMs: 5 }));
+    expect(Array.from({ length: 3 }, step)).toEqual([1, 2, 0]);
+    startPattern(emitter, pattern({ volleys: 2, volleyIntervalMs: 100 }));
+    expect(Array.from({ length: 8 }, step)).toEqual([1, 0, 0, 0, 0, 0, 1, 0]);
+  });
+
   it('keeps firing until its last volley, then idles', () => {
     const { bullets, emitter } = createRun();
     startPattern(emitter, pattern({ volleys: 3, volleyIntervalMs: 100 }));

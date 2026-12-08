@@ -83,32 +83,40 @@ export function isDead(enemy: Enemy): boolean {
   return enemy.harm >= enemy.def.health;
 }
 
-/** Ages, moves, turns and fires every enemy for one step. Its bullets go in `bullets`. */
-export function stepEnemies(enemies: Enemy[], bullets: BulletStore, context: EnemyContext): void {
+/**
+ * Ages, moves, turns and fires every enemy for one step. Their bullets go in
+ * `bullets`. Returns how many volleys they fired.
+ */
+export function stepEnemies(enemies: Enemy[], bullets: BulletStore, context: EnemyContext): number {
   for (const enemy of enemies) {
     enemy.prevX = enemy.x;
     enemy.prevY = enemy.y;
     enemy.age += 1;
     if (enemy.sinceHit !== null) enemy.sinceHit += 1;
   }
+  let volleys = 0;
   for (const enemy of enemies) {
     if (!isActive(enemy, context.settings)) continue;
     chase(enemy, context);
-    fire(enemy, bullets, context);
+    volleys += fire(enemy, bullets, context);
   }
   separate(enemies, context.arena);
+  return volleys;
 }
 
 /**
  * Lets your bullets hit active enemies anywhere along their paths this step.
  * A bullet hits one enemy at most, takes off its damage and is used up.
- * Dead enemies are then removed.
+ * Dead enemies are then removed. Returns how many bullets hit, and how many
+ * enemies died.
  */
 export function takePlayerFire(
   enemies: Enemy[],
   bullets: BulletStore,
   settings: Tuning['enemies'],
-): void {
+): { hits: number; kills: number } {
+  let hits = 0;
+  let kills = 0;
   // From the end, so the bullet a removal moves into slot i has been checked.
   for (let i = bullets.count - 1; i >= 0; i--) {
     const hit = enemies.find(
@@ -121,10 +129,14 @@ export function takePlayerFire(
     hit.harm += bullets.damage[i];
     hit.sinceHit = 0;
     removeBullet(bullets, i);
+    hits += 1;
   }
   for (let k = enemies.length - 1; k >= 0; k--) {
-    if (isDead(enemies[k])) enemies.splice(k, 1);
+    if (!isDead(enemies[k])) continue;
+    enemies.splice(k, 1);
+    kills += 1;
   }
+  return { hits, kills };
 }
 
 /** Walks toward the target until within range, then turns to face it. */
@@ -146,9 +158,10 @@ function chase(enemy: Enemy, { target, arena }: EnemyContext): void {
 
 /**
  * Starts the next pattern once the last one's cooldown has passed, and fires
- * the volleys due. Its bullets start at the enemy's edge.
+ * the volleys due. Its bullets start at the enemy's edge. Returns how many
+ * volleys fired.
  */
-function fire(enemy: Enemy, bullets: BulletStore, context: EnemyContext): void {
+function fire(enemy: Enemy, bullets: BulletStore, context: EnemyContext): number {
   const { def, emitter } = enemy;
   const entries = def.patterns;
   if (!isFiring(emitter)) {
@@ -163,7 +176,7 @@ function fire(enemy: Enemy, bullets: BulletStore, context: EnemyContext): void {
       enemy.next = (enemy.next + 1) % entries.length;
     }
   }
-  if (!isFiring(emitter)) return;
+  if (!isFiring(emitter)) return 0;
   const muzzle = {
     x: enemy.x,
     y: enemy.y,
@@ -171,8 +184,9 @@ function fire(enemy: Enemy, bullets: BulletStore, context: EnemyContext): void {
     reach: def.radius,
     target: context.target,
   };
-  stepEmitter(emitter, muzzle, bullets, context.arena, context.rng);
+  const volleys = stepEmitter(emitter, muzzle, bullets, context.arena, context.rng);
   if (!isFiring(emitter)) enemy.idle = 0;
+  return volleys;
 }
 
 /**

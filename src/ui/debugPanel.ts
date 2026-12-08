@@ -18,6 +18,8 @@ export interface PanelStatus {
   readonly stress: number;
   /** Enemies alive or warming up. */
   readonly enemies: number;
+  /** One line on the sound: waiting, on, muted or paused. */
+  readonly sound: string;
 }
 
 /** What the panel needs from the game. */
@@ -31,6 +33,9 @@ export interface DebugPanelHost {
   /** The invulnerability toggle: whether enemy bullets pass through the player. */
   invulnerable(): boolean;
   setInvulnerable(on: boolean): void;
+  /** The mute switch. */
+  muted(): boolean;
+  setMuted(on: boolean): void;
   /** Adds an enemy at once, above the room's count. */
   spawnEnemy(): void;
   /** Called after any value changes, so the game can redraw what depends on it. */
@@ -69,6 +74,9 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
   const invulnerable = el('input', { type: 'checkbox', checked: host.invulnerable() });
   invulnerable.setAttribute('aria-label', 'invulnerable');
   invulnerable.addEventListener('change', () => host.setInvulnerable(invulnerable.checked));
+  const muted = el('input', { type: 'checkbox', checked: host.muted() });
+  muted.setAttribute('aria-label', 'muted');
+  muted.addEventListener('change', () => host.setMuted(muted.checked));
   output.setAttribute('aria-label', 'Changes');
   const controls = el('div');
   const panel = el(
@@ -85,6 +93,15 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
       },
       invulnerable,
       'invulnerable',
+    ),
+    el(
+      'label',
+      {
+        className: 'toggle',
+        title: 'Silences every sound. Volume is under sound below. Not saved or copied.',
+      },
+      muted,
+      'muted',
     ),
     controls,
   );
@@ -128,6 +145,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
   const refresh = (): void => {
     status.textContent = statusText(host);
     invulnerable.checked = host.invulnerable();
+    muted.checked = host.muted();
     timer = window.setTimeout(refresh, host.tuning.debug.refreshMs);
   };
   const setOpen = (open: boolean): void => {
@@ -150,7 +168,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
 }
 
 function statusText(host: DebugPanelHost): string {
-  const { fps, renderer, frames, bullets, stress, enemies } = host.status();
+  const { fps, renderer, frames, bullets, stress, enemies, sound } = host.status();
   const ms = (value: number): string => value.toFixed(2).padStart(6);
   return [
     `seed ${host.seed}`,
@@ -159,6 +177,7 @@ function statusText(host: DebugPanelHost): string {
     `gap  ${ms(frames.gapMean)} ms  p95 ${ms(frames.gapP95)}`,
     `bullets ${bullets.enemy + bullets.player} · enemy ${bullets.enemy} · yours ${bullets.player}`,
     `enemies ${enemies}`,
+    sound,
     ...(stress > 0 ? [`stress ${stress}`] : []),
     ...(host.invulnerable() ? ['you cannot be hit'] : []),
   ].join('\n');

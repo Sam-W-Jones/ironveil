@@ -52,7 +52,7 @@ export function isFiring(emitter: Emitter): boolean {
  * Fires the volleys due in this step. Volley k is due k × volleyIntervalMs
  * after the pattern starts and fires in the first step at or after that, so
  * the first fires in the step the pattern starts. The emitter is idle again
- * once the last volley has fired.
+ * once the last volley has fired. Returns how many volleys fired.
  */
 export function stepEmitter(
   emitter: Emitter,
@@ -60,19 +60,22 @@ export function stepEmitter(
   bullets: BulletStore,
   arena: Arena,
   rng: Rng,
-): void {
+): number {
   const { pattern } = emitter;
-  if (!pattern) return;
+  if (!pattern) return 0;
   // In whole numbers, so a volley due exactly on a step is never put a step
   // late by rounding: the 51st of a 37 ms pattern is due in step 111.
   const due = (volley: number) =>
     emitter.age * 1000 >= volley * pattern.volleyIntervalMs * STEPS_PER_SECOND;
+  const before = emitter.fired;
   while (emitter.fired < pattern.volleys && due(emitter.fired)) {
     fireVolley(pattern, emitter.fired, muzzle, bullets, arena, rng);
     emitter.fired += 1;
   }
+  const fired = emitter.fired - before;
   if (emitter.fired >= pattern.volleys) emitter.pattern = null;
   else emitter.age += 1;
+  return fired;
 }
 
 /**

@@ -12,6 +12,7 @@ import { createPlayer, isInvulnerable, stepPlayer, type Player, type PlayerInput
 import { Rng } from './rng';
 import { clearSpawner, createSpawner, stepSpawner, type Spawner } from './spawning';
 import { topUpStress } from './stress';
+import { createTally, type Tally } from './tally';
 import { PLAYER_PATTERN_ID, pullTrigger } from './weapon';
 
 /**
@@ -43,6 +44,8 @@ export interface World {
   invulnerable: boolean;
   /** Scratch space for searching the grid, as long as the enemy store. */
   readonly found: Int32Array;
+  /** Counts of shots, hits and kills so far, for the sound. */
+  readonly tally: Tally;
 }
 
 export interface WorldOptions {
@@ -78,6 +81,7 @@ export function createWorld({
     stress,
     invulnerable,
     found: new Int32Array(MAX_ENEMY_BULLETS),
+    tally: createTally(),
   };
 }
 
@@ -134,8 +138,11 @@ export function step(world: World, input: PlayerInput): void {
   // After the bullets move, so new ones are drawn first at the gun's tip.
   fireGun(world, input.fire && !down);
   const context = enemyContext(world);
-  stepEnemies(world.enemies, world.enemyBullets, context);
-  takePlayerFire(world.enemies, world.playerBullets, world.tuning.enemies);
+  const { tally } = world;
+  tally.enemyVolleys += stepEnemies(world.enemies, world.enemyBullets, context);
+  const { hits, kills } = takePlayerFire(world.enemies, world.playerBullets, world.tuning.enemies);
+  tally.enemyHits += hits;
+  tally.kills += kills;
   stepSpawner(world.spawner, world.enemies, context, world.stress === 0);
   if (world.stress > 0) {
     topUpStress(world.enemyBullets, world.stress, world.arena, world.rng, world.tuning.stress);
@@ -165,7 +172,13 @@ function fireGun(world: World, trigger: boolean): void {
     reach: tuning.mech.barrelLength,
     target: null,
   };
-  stepEmitter(weapon.emitter, muzzle, world.playerBullets, world.arena, world.rng);
+  world.tally.shots += stepEmitter(
+    weapon.emitter,
+    muzzle,
+    world.playerBullets,
+    world.arena,
+    world.rng,
+  );
 }
 
 /** What the enemies read from the world this step. */
@@ -193,6 +206,7 @@ function takeHits(world: World): void {
   const hit = findHit(world.enemyGrid, enemyBullets, player, radius, world.found);
   if (hit >= 0) {
     takeHit(player.armour, enemyBullets.damage[hit], tuning.armour);
+    world.tally.playerHits += 1;
     removeBullet(enemyBullets, hit);
     // The removal moved a bullet, so the grid no longer matches the store.
     buildBulletGrid(world.enemyGrid, enemyBullets);
@@ -204,5 +218,7 @@ function takeHits(world: World): void {
       isActive(enemy, tuning.enemies) &&
       moversMeet(player, enemy, radius + enemy.def.radius),
   );
-  if (body) takeHit(player.armour, body.def.contactDamage, tuning.armour);
+  if (!body) return;
+  takeHit(player.armour, body.def.contactDamage, tuning.armour);
+  world.tally.playerHits += 1;
 }

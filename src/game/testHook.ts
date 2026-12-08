@@ -1,4 +1,5 @@
 import type { Rect } from '../data/schemas';
+import type { SoundState } from './gameAudio';
 
 /** One bullet, as the test hook reports it. */
 export interface BulletState {
@@ -80,6 +81,8 @@ export interface TestState {
   readonly enemies: readonly EnemyState[];
   /** The bursts now showing where enemies died: each one's centre, and the dead enemy's radius. */
   readonly bursts: readonly { readonly x: number; readonly y: number; readonly radius: number }[];
+  /** Whether sound has started, the mute and volume, and how many sounds played or were skipped. */
+  readonly sound: SoundState;
   /** The camera's top-left corner in the room, and the view's size, in game pixels. */
   readonly camera: {
     readonly scrollX: number;

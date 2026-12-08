@@ -231,3 +231,36 @@ Task 9, readability pass:
 - **The test hook adds each enemy's age and the bursts now showing.**
 - **Browser tests check the ring, both flashes and the burst by pixel.** Through the panel, they make each effect longer or wider first, so the checks land inside them on a slow machine. Freezing the game lets go of the trigger, as losing focus does, so the Husk test presses it again after each freeze.
 - **The dash test now freezes the game before checking the dash bar part way through its refill.** On GitHub the bar filled past the point it checks while the screenshots were taken. It is the same kind of fix as in task 7.
+
+Task 10, placeholder sound:
+
+- **Sound goes through the Web Audio API directly, and Phaser's audio stays off,** as Phase 0 decided.
+  - The game makes its own audio context in the first key press or click, so the browser never warns about a blocked one, as it would about Phaser's, which opens at boot.
+  - It listens on the window before anything else does, so a click in the debug panel counts too. A later key press or click wakes the context if the first one could not, as with Escape, which browsers do not count.
+- **The simulation counts what happens in `world.tally`** (`src/sim/tally.ts`): your gun's volleys, enemy volleys, your hits on enemies, kills, and hits on you.
+  - The counts only go up and survive a room reset, so the sound can tell what happened between two frames however many steps ran. Nothing in the simulation reads them.
+  - To feed them, the pattern runner now returns how many volleys it fired in the step, `stepEnemies` returns the enemies' volleys, and `takePlayerFire` returns the hits and kills.
+- **Each kind of sound plays at most once a frame,** however much its count rose. Nothing counted before sound started is ever heard late.
+- **There are five sounds.** Each is a tone sliding in pitch plus muffled hiss, fading out over its length:
+  - your shot: square, 900 Hz falling to 315 Hz over 60 ms;
+  - an enemy volley: triangle, lower and quieter, so a burst is three soft taps and a ring is one;
+  - your hit on a Husk: sine with hiss, 80 ms;
+  - a hit on you: sawtooth, louder and 300 ms long;
+  - a kill: a low sine with more hiss, 450 ms.
+
+  A killing shot plays both the hit and the kill. Each sound's volume, pitch, length, pitch drop and hiss are sliders in their own panel group. The waveform is set in `soundCues.ts`, as it is not a number.
+
+- **The drone is two sawtooth voices at 55 Hz, 8 cents apart, so they beat slowly.** They pass through a low-pass filter at 180 Hz whose cutoff a 0.12 Hz wave swings 60 Hz either way. It fades in when sound starts.
+- **The limit:** a sound is skipped if one of its kind started less than 40 ms ago (`sound.minGapMs`), or if 3 of its kind are still sounding (`sound.maxVoices`). At the default fire rate every shot is heard.
+- **Volume and mute:**
+  - `sound.volume` (0.5) scales everything.
+  - The panel's "muted" switch sits under the invulnerability toggle. Like that toggle, it is not saved, copied or reset.
+  - Volume changes ease in over `sound.attackMs` (2 ms), as each sound does, so nothing clicks.
+  - The status says whether sound is waiting for a key press or click, on, muted or paused.
+- **Sound pauses with the game.** The audio context is suspended when the window goes into the background and resumed when it comes back.
+- **One number stays in code:** fades end at -80 dB, which is silence, because an exponential fade cannot reach zero.
+- **The sounds were measured, not heard.**
+  - Rendered offline, each one is audible. Its `ms` setting is the time to fade to silence, and it is clearly heard for about half of that.
+  - The worst case peaks at 0.73 of full scale, so nothing clips. That case is every sound at once, three of each, over the drone.
+  - The drone measures louder than the effects, but it sits low, where hearing is weakest. Its level is the first thing to judge in play.
+- **The test hook adds the sound's state:** whether the audio context exists and is running, the mute, the volume now, and how many sounds of each kind played or were skipped. The browser tests check what was played, not what reached the speakers.

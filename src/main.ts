@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { tuning } from './config/tuning';
 import { loadBuiltInContent } from './data/content';
 import { FrameStats } from './game/frameStats';
+import { GameAudio } from './game/gameAudio';
 import { GameScene } from './game/GameScene';
 import { HudScene } from './game/HudScene';
 import { rendererName } from './game/rendererName';
@@ -18,6 +19,7 @@ const content = loadBuiltInContent();
 const stress = parseStress(query.get('stress'));
 const scene = new GameScene(seed, content, stress);
 const hud = new HudScene(() => scene.currentWorld());
+const audio = new GameAudio(tuning);
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -29,9 +31,9 @@ const game = new Phaser.Game({
     width: tuning.view.width,
     height: tuning.view.height,
   },
-  // No sound until the placeholder-sound task, which uses the Web Audio API
-  // directly. This also stops Phaser opening an audio context the browser
-  // would warn about.
+  // The game's sound uses the Web Audio API directly (gameAudio.ts), and opens
+  // its audio context only in the first key press or click. Phaser's own
+  // would open one at once, which the browser warns about.
   audio: { noAudio: true },
   // Later scenes draw on top.
   scene: [scene, hud],
@@ -44,6 +46,11 @@ game.events.on(Phaser.Core.Events.PRE_STEP, (time: number) =>
 );
 game.events.on(Phaser.Core.Events.POST_RENDER, () => frames.end(performance.now()));
 game.events.on(Phaser.Core.Events.VISIBLE, () => frames.forgetLastFrame());
+
+// Sound for what each frame's steps did, silent while the game waits in the background.
+game.events.on(Phaser.Core.Events.POST_STEP, () => audio.update(scene.currentWorld()?.tally));
+game.events.on(Phaser.Core.Events.BLUR, () => audio.pause());
+game.events.on(Phaser.Core.Events.FOCUS, () => audio.resume());
 
 createDebugPanel(
   {
@@ -60,6 +67,7 @@ createDebugPanel(
       },
       stress,
       enemies: scene.currentWorld()?.enemies.length ?? 0,
+      sound: audio.describe(),
     }),
     // Stress mode starts with it on, until the world exists to say.
     invulnerable: () => scene.currentWorld()?.invulnerable ?? stress > 0,
@@ -67,6 +75,8 @@ createDebugPanel(
       const world = scene.currentWorld();
       if (world) world.invulnerable = on;
     },
+    muted: () => audio.isMuted(),
+    setMuted: (on) => audio.setMuted(on),
     spawnEnemy: () => {
       const world = scene.currentWorld();
       if (world) world.spawner.requests += 1;
@@ -83,4 +93,7 @@ createDebugPanel(
   query.get('debug') === '1',
 );
 
-exposeTestHook(() => scene.testState());
+exposeTestHook(() => {
+  const state = scene.testState();
+  return state && { ...state, sound: audio.state() };
+});
