@@ -18,11 +18,17 @@ const CONTROL_KEYS = new Set([
 export function guardPanelInput(panel: HTMLElement): void {
   panel.addEventListener('keydown', (event) => {
     const target = event.target;
+    const isPicker = target instanceof HTMLSelectElement;
     const isControl =
-      target instanceof HTMLInputElement && (target.type === 'range' || target.type === 'number');
+      isPicker ||
+      (target instanceof HTMLInputElement && (target.type === 'range' || target.type === 'number'));
     // Only keydown is stopped, never keyup: a stopped keyup would leave the
     // game thinking a key is still held.
     if (isControl && CONTROL_KEYS.has(event.code)) event.stopPropagation();
+    // A focused picker jumps to the part whose name starts with a typed
+    // letter, so moving with A would fit the autocannon. Keep the letters for
+    // the game.
+    if (isPicker && event.key.length === 1) event.preventDefault();
   });
 
   // The wheel over a focused number box changes its value. Let go of the box

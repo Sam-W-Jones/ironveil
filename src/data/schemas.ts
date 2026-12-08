@@ -135,3 +135,88 @@ export const RoomDefSchema = z
     }
   });
 export type RoomDef = z.infer<typeof RoomDefSchema>;
+
+/**
+ * Where a part comes from (design: four tiers). Veil-touched parts arrive in
+ * Phase 5, so 'veil' is refused for now, as phantom bullets were in Phase 1.
+ */
+export const TierSchema = z.enum(['civil', 'military', 'prototype']);
+
+/** What every part has, whatever its slot (the handover's PartDef). */
+const partBase = {
+  id: z.string().min(1),
+  name: z.string().min(1),
+  tier: TierSchema,
+  /** One plain line on what the part does, for the refit screen. No lore until Phase 5. */
+  description: z.string().min(1),
+};
+
+/** A core: armour pips, heat capacity and cooling. */
+export const CorePartSchema = z.strictObject({
+  ...partBase,
+  slot: z.literal('core'),
+  /** Hits the mech takes before parts start going offline. */
+  pips: z.int().min(1),
+  /** The heat at which the arms overheat and lock. */
+  heatCapacity: z.number().positive(),
+  /** How fast heat falls once it starts cooling, per second. */
+  coolRate: z.number().min(0),
+  /** The pause after the last shot before heat starts cooling. */
+  coolDelayMs: z.number().min(0),
+});
+
+/** Legs: walking speed and the dash. */
+export const LegsPartSchema = z.strictObject({
+  ...partBase,
+  slot: z.literal('legs'),
+  /** Pixels per second. */
+  moveSpeed: z.number().min(0),
+  dash: z.strictObject({
+    /** How far a dash goes, in pixels. */
+    distance: z.number().min(0),
+    durationMs: z.number().min(0),
+    /** How long the mech cannot be hit, from the start of the dash. */
+    invulnMs: z.number().min(0),
+    /** From the start of one dash to the earliest start of the next. */
+    cooldownMs: z.number().min(0),
+  }),
+});
+
+/** An arm: a gun firing one pattern. */
+export const ArmPartSchema = z.strictObject({
+  ...partBase,
+  slot: z.literal('arm'),
+  /** The pattern each shot fires, from patterns.json. */
+  patternId: z.string().min(1),
+  /** Shots a second while the trigger is held. */
+  fireRate: z.number().positive(),
+  /** Heat each shot adds. */
+  heatPerShot: z.number().min(0),
+});
+
+/** Any part. Heads and backs arrive with their first parts. */
+export const PartDefSchema = z.discriminatedUnion('slot', [
+  CorePartSchema,
+  LegsPartSchema,
+  ArmPartSchema,
+]);
+export type PartDef = z.infer<typeof PartDefSchema>;
+
+const slotPart = z.string().min(1);
+
+/**
+ * A build: the part in each slot, by id. The core and legs are never empty.
+ * src/sim/build.ts lists the slots and the kind of part each takes.
+ */
+export const BuildDefSchema = z.strictObject({
+  id: z.string().min(1),
+  slots: z.strictObject({
+    core: slotPart,
+    legs: slotPart,
+    leftArm: slotPart.nullable(),
+    rightArm: slotPart.nullable(),
+    head: slotPart.nullable(),
+    back: slotPart.nullable(),
+  }),
+});
+export type BuildDef = z.infer<typeof BuildDefSchema>;

@@ -1,19 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import { ContentError, loadBuiltInContent, parseContent } from '../../src/data/content';
+import builds from '../../src/data/builds.json';
 import enemies from '../../src/data/enemies.json';
+import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
 import room from '../../src/data/room.json';
 
+type Files = ReturnType<typeof files>;
 // Fresh copies, so a test can break one file without touching the others.
-const files = () => structuredClone({ patterns, enemies, room });
+const files = () => structuredClone({ patterns, enemies, room, parts, builds });
+/** The def with this id in one of the files. */
+const byId = <T extends { id: string }>(defs: T[], id: string): T => defs.find((d) => d.id === id)!;
+const pattern = (f: Files, id: string) => byId(f.patterns, id);
 const t = room.wallThickness;
 const block = room.cover[0]!;
 
 describe('built-in content', () => {
   it('loads and passes every check', () => {
     const content = loadBuiltInContent();
-    expect([...content.patterns.keys()]).toEqual(['autocannon', 'husk-burst', 'husk-ring']);
+    expect([...content.patterns.keys()]).toEqual([
+      'autocannon',
+      'scattergun',
+      'husk-burst',
+      'husk-ring',
+    ]);
     expect([...content.enemies.keys()]).toEqual(['husk']);
+    expect([...content.parts.keys()]).toEqual([
+      'fission-core',
+      'biped-legs',
+      'autocannon',
+      'scattergun',
+    ]);
+    expect([...content.builds.keys()]).toEqual(['start']);
     expect(content.room.width).toBe(1280);
   });
 
@@ -46,32 +64,68 @@ describe('parseContent rejects', () => {
 
   it('phantom bullets, which wait for Phase 5', () => {
     const bad = files();
-    Object.assign(bad.patterns[2]!, { kind: 'phantom' });
+    Object.assign(pattern(bad, 'husk-ring'), { kind: 'phantom' });
     expect(() => parseContent(bad)).toThrow(ContentError);
   });
 
   it('several bullets per volley with no spread', () => {
     const bad = files();
-    bad.patterns[2]!.spreadDeg = 0;
+    pattern(bad, 'husk-ring').spreadDeg = 0;
     expect(() => parseContent(bad)).toThrow(/spread/);
   });
 
   it('several volleys with no interval', () => {
     const bad = files();
-    bad.patterns[1]!.volleyIntervalMs = 0;
+    pattern(bad, 'husk-burst').volleyIntervalMs = 0;
     expect(() => parseContent(bad)).toThrow(/interval/);
   });
 
   it('a duplicate id', () => {
     const bad = files();
-    bad.patterns[1]!.id = 'autocannon';
+    pattern(bad, 'husk-burst').id = 'autocannon';
     expect(() => parseContent(bad)).toThrow(/used twice/);
   });
 
-  it("patterns without the player's autocannon", () => {
+  it('an arm that fires an unknown pattern', () => {
     const bad = files();
-    bad.patterns[0]!.id = 'cannon';
-    expect(() => parseContent(bad)).toThrow(/player's gun needs a "autocannon" pattern/);
+    Object.assign(byId(bad.parts, 'scattergun'), { patternId: 'nope' });
+    expect(() => parseContent(bad)).toThrow(/scattergun uses unknown pattern "nope"/);
+  });
+
+  it('a veil-tier part, which waits for later phases', () => {
+    const bad = files();
+    Object.assign(byId(bad.parts, 'autocannon'), { tier: 'veil' });
+    expect(() => parseContent(bad)).toThrow(/parts.json/);
+  });
+
+  it('a core with no armour pips', () => {
+    const bad = files();
+    Object.assign(byId(bad.parts, 'fission-core'), { pips: 0 });
+    expect(() => parseContent(bad)).toThrow(/parts.json/);
+  });
+
+  it('a build with a part in the wrong slot', () => {
+    const bad = files();
+    Object.assign(bad.builds[0]!.slots, { rightArm: 'biped-legs' });
+    expect(() => parseContent(bad)).toThrow(/start.rightArm takes a part of kind "arm"/);
+  });
+
+  it('a build with an unknown part', () => {
+    const bad = files();
+    Object.assign(bad.builds[0]!.slots, { head: 'nope' });
+    expect(() => parseContent(bad)).toThrow(/not "nope"/);
+  });
+
+  it.each(['core', 'legs'])('a build with no %s', (slot) => {
+    const bad = files();
+    Object.assign(bad.builds[0]!.slots, { [slot]: null });
+    expect(() => parseContent(bad)).toThrow(/builds.json/);
+  });
+
+  it('no starting build', () => {
+    const bad = files();
+    bad.builds[0]!.id = 'other';
+    expect(() => parseContent(bad)).toThrow(/starts with a "start" build/);
   });
 
   it('an enemy that uses an unknown pattern', () => {

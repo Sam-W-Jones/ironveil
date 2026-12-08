@@ -40,7 +40,7 @@ test('with invulnerability off, stress bullets take pips until the room resets',
   await poll(async () => (await state(page)).player.pips).toBeLessThan(3);
   await freeze(page);
   const hit = (await state(page)).player;
-  for (let i = 0; i < tuning.armour.pips; i++) {
+  for (let i = 0; i < (await state(page)).mech.armour.pips; i++) {
     const want = i < hit.pips ? tuning.hud.pipColor : tuning.hud.trackColor;
     expect(near(await pipAt(page, i), rgb(want)), `pip ${i}`).toBe(true);
   }

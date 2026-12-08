@@ -1,0 +1,42 @@
+[
+  {
+    "id": "fission-core",
+    "name": "Fission core",
+    "slot": "core",
+    "tier": "civil",
+    "description": "Steady power, three armour pips and ordinary heat.",
+    "pips": 3,
+    "heatCapacity": 100,
+    "coolRate": 30,
+    "coolDelayMs": 400
+  },
+  {
+    "id": "biped-legs",
+    "name": "Biped legs",
+    "slot": "legs",
+    "tier": "civil",
+    "description": "Walks briskly and makes a short, quick dash.",
+    "moveSpeed": 220,
+    "dash": { "distance": 140, "durationMs": 180, "invulnMs": 200, "cooldownMs": 900 }
+  },
+  {
+    "id": "autocannon",
+    "name": "Autocannon",
+    "slot": "arm",
+    "tier": "military",
+    "description": "Fires a steady stream of light rounds.",
+    "patternId": "autocannon",
+    "fireRate": 8,
+    "heatPerShot": 4
+  },
+  {
+    "id": "scattergun",
+    "name": "Scattergun",
+    "slot": "arm",
+    "tier": "civil",
+    "description": "Fires a spread of pellets. Slow, and strongest up close.",
+    "patternId": "scattergun",
+    "fireRate": 2,
+    "heatPerShot": 12
+  }
+]

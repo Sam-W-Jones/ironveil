@@ -83,6 +83,7 @@
 }
 
 #debug-panel input[type='number'],
+#debug-panel select,
 #debug-panel textarea {
   box-sizing: border-box;
   width: 100%;

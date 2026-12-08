@@ -2,6 +2,7 @@ import './debugPanel.css';
 import { defaultTuning, tuningSpec, type Tuning } from '../config/tuning';
 import { loadBuiltInContent, type Content } from '../data/content';
 import type { FrameSummary } from '../game/frameStats';
+import { buildControls, type BuildControls, type BuildHost } from './buildControls';
 import { describeChanges, resetContent, resetTuning } from './changes';
 import { contentControls } from './contentControls';
 import { el } from './dom';
@@ -23,7 +24,7 @@ export interface PanelStatus {
 }
 
 /** What the panel needs from the game. */
-export interface DebugPanelHost {
+export interface DebugPanelHost extends BuildHost {
   readonly seed: number;
   /** The live tuning values, which the panel edits in place. */
   readonly tuning: Tuning;
@@ -109,8 +110,11 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
   document.body.append(panel);
   guardPanelInput(panel);
 
+  let build: BuildControls | undefined;
   const render = (): void => {
+    build = buildControls(host.content, host);
     controls.replaceChildren(
+      ...build.elements,
       el('h2', { textContent: 'Tuning' }),
       ...tuningControls(
         tuningSpec,
@@ -125,7 +129,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
   render();
 
   copy.addEventListener('click', () => {
-    output.value = describeChanges(host.tuning, defaults, host.content, original);
+    output.value = describeChanges(host.tuning, defaults, host.content, original, host.build());
     output.hidden = false;
     output.select();
     // The text also stays in the box, in case the browser refuses the clipboard.
@@ -146,6 +150,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
     status.textContent = statusText(host);
     invulnerable.checked = host.invulnerable();
     muted.checked = host.muted();
+    build?.sync();
     timer = window.setTimeout(refresh, host.tuning.debug.refreshMs);
   };
   const setOpen = (open: boolean): void => {

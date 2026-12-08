@@ -3,6 +3,7 @@ import {
   colourAt,
   freeze,
   near,
+  openContent,
   rgb,
   start,
   state,
@@ -12,8 +13,6 @@ import {
   viewToPage,
   waitSteps,
 } from './game';
-
-const { distance } = tuning.dash;
 
 /** Presses and releases Space in the same instant, between two frames. */
 const tapSpace = (page: Page) =>
@@ -26,7 +25,8 @@ const poll = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 15_000 
 
 test('Space dashes the full distance, even as a tap no frame sees held', async ({ page }) => {
   const errors = await start(page);
-  const before = (await state(page)).player;
+  const { player: before, mech } = await state(page);
+  const { distance } = mech.dash;
 
   // No movement key and no pointer yet, so the dash goes toward the starting
   // aim, straight up, where the floor is open.
@@ -45,7 +45,8 @@ test('the right button dashes toward the aim over the game only, with no menu', 
   page,
 }) => {
   const errors = await start(page, '&debug=1');
-  const before = (await state(page)).player;
+  const { player: before, mech } = await state(page);
+  const { distance } = mech.dash;
   const aim = await toPage(page, before.x + 200, before.y);
   await page.mouse.move(aim.x, aim.y);
   await poll(async () => Math.abs((await state(page)).player.aim)).toBeLessThan(0.01);
@@ -78,8 +79,9 @@ test('the hitbox is a white dot on top of the mech, and the HUD shows the dash',
   const errors = await start(page, '&debug=1');
   // A long cooldown, so the bar can be seen recharging, and a long
   // invulnerability, so the window is still open when the dash has ended.
-  await page.getByLabel('dash.cooldownMs').fill('3000');
-  await page.getByLabel('dash.invulnMs').fill('1000');
+  await openContent(page, 'parts.json');
+  await page.getByLabel('biped-legs.dash.cooldownMs').fill('3000');
+  await page.getByLabel('biped-legs.dash.invulnMs').fill('1000');
 
   // The cockpit dot, over the mech's body.
   const { player } = await state(page);

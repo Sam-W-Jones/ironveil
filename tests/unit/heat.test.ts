@@ -7,40 +7,49 @@ import {
   isOverheated,
   stepHeat,
   type Heat,
+  type HeatSettings,
 } from '../../src/sim/heat';
 import { startPattern } from '../../src/sim/patterns';
-import { createWeapon, pullTrigger, type Weapon, type WeaponTuning } from '../../src/sim/weapon';
+import { createWeapon, pullTrigger, type GunSettings, type Weapon } from '../../src/sim/weapon';
 
 /**
- * The handover's starting numbers, written out here so the tests keep
- * checking them whatever tuning.ts says: 8 shots a second, capacity 100, 4
- * heat a shot, cooling at 30 a second after a 400 ms pause, and a 1.5 s
- * overheat lockout.
+ * The starting parts' numbers, written out here so the tests keep checking
+ * them whatever parts.json and tuning.ts say: the autocannon fires 8 shots
+ * a second at 4 heat a shot, and the fission core holds 100 heat and cools
+ * at 30 a second after a 400 ms pause. An overheat locks for 1.5 s.
  */
-const settings: WeaponTuning = {
-  weapon: { fireRate: 8 },
-  heat: { capacity: 100, perShot: 4, coolRate: 30, coolDelayMs: 400, lockoutMs: 1500 },
+const gun: GunSettings = { patternId: 'autocannon', fireRate: 8, heatPerShot: 4 };
+const heatSettings: HeatSettings = {
+  capacity: 100,
+  coolRate: 30,
+  coolDelayMs: 400,
+  lockoutMs: 1500,
 };
-const { heat: heatSettings } = settings;
 
 const shots = (heat: Heat, n: number) => {
-  for (let i = 0; i < n; i++) addShotHeat(heat, heatSettings);
+  for (let i = 0; i < n; i++) addShotHeat(heat, gun.heatPerShot, heatSettings);
 };
 const steps = (heat: Heat, n: number) => {
   for (let i = 0; i < n; i++) stepHeat(heat, heatSettings);
 };
 
 /** Holds or lets go of the trigger for each step, and returns the steps that fired. */
-function trigger(weapon: Weapon, held: (step: number) => boolean, count: number, s = settings) {
+function trigger(
+  weapon: Weapon,
+  held: (step: number) => boolean,
+  count: number,
+  arm: GunSettings | null = gun,
+) {
   const fired: number[] = [];
-  for (let i = 0; i < count; i++) if (pullTrigger(weapon, held(i), s)) fired.push(i);
+  for (let i = 0; i < count; i++)
+    if (pullTrigger(weapon, held(i), arm, heatSettings)) fired.push(i);
   return fired;
 }
 
 const gaps = (fired: number[]) => fired.slice(1).map((step, i) => step - fired[i]!);
 
 describe('heat', () => {
-  it('builds by perShot with each shot', () => {
+  it("builds by the arm's heat per shot", () => {
     const heat = createHeat();
     shots(heat, 3);
     expect(heat.value).toBe(12);
@@ -91,7 +100,7 @@ describe('heat', () => {
   it('stops at the capacity when a shot would pass it', () => {
     const heat = createHeat();
     shots(heat, 24);
-    addShotHeat(heat, { ...heatSettings, perShot: 30 });
+    addShotHeat(heat, 30, heatSettings);
     expect(heat.value).toBe(100);
     expect(isOverheated(heat)).toBe(true);
   });
@@ -176,14 +185,27 @@ describe('the trigger', () => {
       bulletRadius: 4,
     });
     startPattern(weapon.emitter, burst);
-    expect(pullTrigger(weapon, true, settings)).toBe(false);
+    expect(pullTrigger(weapon, true, gun, heatSettings)).toBe(false);
     weapon.emitter.pattern = null;
-    expect(pullTrigger(weapon, true, settings)).toBe(true);
+    expect(pullTrigger(weapon, true, gun, heatSettings)).toBe(true);
+  });
+
+  it('never fires with no arm, but the heat still cools', () => {
+    const weapon = createWeapon();
+    const alone = createHeat();
+    shots(weapon.heat, 10);
+    shots(alone, 10);
+    // 1 s held, against the same heat left to cool on its own.
+    expect(trigger(weapon, () => true, 60, null)).toEqual([]);
+    steps(alone, 60);
+    expect(weapon.heat.value).toBe(alone.value);
+    expect(weapon.heat.value).toBeGreaterThan(0);
+    expect(weapon.heat.value).toBeLessThan(40);
   });
 
   it('takes a new fire rate from the next shot', () => {
     const weapon = createWeapon();
-    const faster = { ...settings, weapon: { fireRate: 20 } };
+    const faster = { ...gun, fireRate: 20 };
     expect(trigger(weapon, () => true, 9)).toEqual([0, 8]);
     // 20 a second is a shot every 3 steps.
     const fired = trigger(weapon, () => true, 13, faster).map((i) => i + 9);

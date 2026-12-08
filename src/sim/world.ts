@@ -2,6 +2,7 @@ import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import { buildArena, type Arena } from './arena';
 import { isDown, isResetDue, stepArmour, takeHit } from './armour';
+import { DEFAULT_BUILD_ID, mechStats, type Build, type MechStats } from './build';
 import { createBulletStore, removeBullet, stepBullets, type BulletStore } from './bullets';
 import { isActive, stepEnemies, takePlayerFire, type Enemy, type EnemyContext } from './enemies';
 import { buildBulletGrid, createBulletGrid, type BulletGrid } from './grid';
@@ -13,7 +14,7 @@ import { Rng } from './rng';
 import { clearSpawner, createSpawner, stepSpawner, type Spawner } from './spawning';
 import { topUpStress } from './stress';
 import { createTally, type Tally } from './tally';
-import { PLAYER_PATTERN_ID, pullTrigger } from './weapon';
+import { pullTrigger } from './weapon';
 
 /**
  * The whole state of one run. Everything the game draws is read from here,
@@ -31,6 +32,8 @@ export interface World {
   arena: Arena;
   /** Replaced with a fresh mech when the room resets. */
   player: Player;
+  /** The build the mech starts with, and gets back whenever the room resets. */
+  readonly startBuild: Build;
   readonly enemyBullets: BulletStore;
   readonly playerBullets: BulletStore;
   /** Alive or warming up, oldest first. */
@@ -56,6 +59,8 @@ export interface WorldOptions {
   readonly stress?: number;
   /** The debug toggle's starting state: on in stress mode, off otherwise. */
   readonly invulnerable?: boolean;
+  /** The build to start with. The content's default build when left out. */
+  readonly build?: Build;
 }
 
 export function createWorld({
@@ -64,15 +69,18 @@ export function createWorld({
   content,
   stress = 0,
   invulnerable = stress > 0,
+  build,
 }: WorldOptions): World {
   const arena = buildArena(content.room);
+  const startBuild = { ...(build ?? defaultBuild(content)) };
   return {
     tick: 0,
     rng: new Rng(seed),
     tuning,
     content,
     arena,
-    player: createPlayer(content.room.playerStart),
+    player: createPlayer(content.room.playerStart, startBuild),
+    startBuild,
     enemyBullets: createBulletStore(MAX_ENEMY_BULLETS),
     playerBullets: createBulletStore(MAX_PLAYER_BULLETS),
     enemies: [],
@@ -83,6 +91,18 @@ export function createWorld({
     found: new Int32Array(MAX_ENEMY_BULLETS),
     tally: createTally(),
   };
+}
+
+/** The content's default build. parseContent makes sure it exists. */
+function defaultBuild(content: Content): Build {
+  const def = content.builds.get(DEFAULT_BUILD_ID);
+  if (!def) throw new Error(`no "${DEFAULT_BUILD_ID}" build`);
+  return def.slots;
+}
+
+/** The mech's numbers now, from its parts and the tuning. */
+export function statsOf(world: World): MechStats {
+  return mechStats(world.player.build, world.content, world.tuning);
 }
 
 /** Rebuilds the arena from the room's data, after the debug panel changed it. */
@@ -98,13 +118,13 @@ export function rebuildArena(world: World): void {
 
 /**
  * Starts the room again: the room rebuilt from its data, a fresh mech at its
- * start, no bullets and no enemies, which arrive again respawnMs later. The tuning, the content, the debug toggle, the step
+ * start with the starting build, no bullets and no enemies, which arrive again respawnMs later. The tuning, the content, the debug toggle, the step
  * count and the random generator carry on, so a whole session still replays
  * from its seed and inputs.
  */
 export function resetRoom(world: World): void {
   rebuildArena(world);
-  world.player = createPlayer(world.content.room.playerStart);
+  world.player = createPlayer(world.content.room.playerStart, world.startBuild);
   world.enemyBullets.count = 0;
   world.playerBullets.count = 0;
   world.enemies.length = 0;
@@ -113,8 +133,8 @@ export function resetRoom(world: World): void {
 }
 
 /** Whether enemy bullets pass through the player: by the debug toggle, or the mech's own state. */
-export function isPlayerInvulnerable(world: World): boolean {
-  return world.invulnerable || isInvulnerable(world.player, world.tuning);
+export function isPlayerInvulnerable(world: World, stats = statsOf(world)): boolean {
+  return world.invulnerable || isInvulnerable(world.player, stats);
 }
 
 /**
@@ -123,20 +143,21 @@ export function isPlayerInvulnerable(world: World): boolean {
  */
 export function step(world: World, input: PlayerInput): void {
   stepArmour(world.player.armour);
-  if (isResetDue(world.player.armour, world.tuning.armour)) resetRoom(world);
+  if (isResetDue(world.player.armour, statsOf(world).armour)) resetRoom(world);
   const { player } = world;
+  const stats = statsOf(world);
   // A mech that is down stays where it is and holds its fire.
   const down = isDown(player.armour);
   if (down) {
     player.prevX = player.x;
     player.prevY = player.y;
   } else {
-    stepPlayer(player, input, world.arena, world.tuning);
+    stepPlayer(player, input, world.arena, stats);
   }
   stepBullets(world.playerBullets, world.arena);
   stepBullets(world.enemyBullets, world.arena);
   // After the bullets move, so new ones are drawn first at the gun's tip.
-  fireGun(world, input.fire && !down);
+  fireGun(world, input.fire && !down, stats);
   const context = enemyContext(world);
   const { tally } = world;
   tally.enemyVolleys += stepEnemies(world.enemies, world.enemyBullets, context);
@@ -148,21 +169,23 @@ export function step(world: World, input: PlayerInput): void {
     topUpStress(world.enemyBullets, world.stress, world.arena, world.rng, world.tuning.stress);
   }
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
-  takeHits(world);
+  takeHits(world, stats);
   world.tick += 1;
 }
 
 /**
  * Runs the player's gun for one step: fires a shot if the trigger allows,
  * and any of its pattern's volleys that are due, from the barrel's tip.
+ * The gun is the left arm's, if it has one.
  */
-function fireGun(world: World, trigger: boolean): void {
+function fireGun(world: World, trigger: boolean, stats: MechStats): void {
   const { player, tuning } = world;
   const { weapon } = player;
-  if (pullTrigger(weapon, trigger, tuning)) {
-    const pattern = world.content.patterns.get(PLAYER_PATTERN_ID);
-    // parseContent refuses content without it.
-    if (!pattern) throw new Error(`no "${PLAYER_PATTERN_ID}" pattern`);
+  const { gun } = stats;
+  if (pullTrigger(weapon, trigger, gun, stats.heat) && gun) {
+    const pattern = world.content.patterns.get(gun.patternId);
+    // parseContent refuses an arm whose pattern does not exist.
+    if (!pattern) throw new Error(`no "${gun.patternId}" pattern`);
     startPattern(weapon.emitter, pattern);
   }
   const muzzle = {
@@ -199,13 +222,13 @@ function enemyContext(world: World): EnemyContext {
  * off the armour, and a bullet is used up. Others at the same moment do
  * nothing, since the hit makes the mech unhittable for a while.
  */
-function takeHits(world: World): void {
-  if (isPlayerInvulnerable(world)) return;
+function takeHits(world: World, stats: MechStats): void {
+  if (isPlayerInvulnerable(world, stats)) return;
   const { player, enemyBullets, tuning } = world;
-  const radius = tuning.player.hitboxRadius;
+  const radius = stats.player.hitboxRadius;
   const hit = findHit(world.enemyGrid, enemyBullets, player, radius, world.found);
   if (hit >= 0) {
-    takeHit(player.armour, enemyBullets.damage[hit], tuning.armour);
+    takeHit(player.armour, enemyBullets.damage[hit], stats.armour);
     world.tally.playerHits += 1;
     removeBullet(enemyBullets, hit);
     // The removal moved a bullet, so the grid no longer matches the store.
@@ -219,6 +242,6 @@ function takeHits(world: World): void {
       moversMeet(player, enemy, radius + enemy.def.radius),
   );
   if (!body) return;
-  takeHit(player.armour, body.def.contactDamage, tuning.armour);
+  takeHit(player.armour, body.def.contactDamage, stats.armour);
   world.tally.playerHits += 1;
 }

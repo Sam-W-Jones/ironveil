@@ -60,9 +60,8 @@ export const tuningSpec = {
     /** Outline around cover blocks. */
     coverEdgeWidth: num(2, 0, 8, 0.5, 'px'),
   },
+  /** Walking speed comes from the legs: see parts.json. */
   player: {
-    /** Movement starts and stops at once: there is no speeding up or slowing down. */
-    moveSpeed: num(220, 0, 600, 5, 'px/s'),
     /**
      * The size of the mech's body against walls and cover. Bullets will use
      * the much smaller hitbox at the cockpit instead.
@@ -74,43 +73,24 @@ export const tuningSpec = {
      */
     hitboxRadius: num(4, 1, 16, 0.5, 'px'),
   },
+  /** The dash's distance, timing and cooldown come from the legs: see parts.json. */
   dash: {
-    /** How far a dash goes, unless a wall or cover is in the way. */
-    distance: num(140, 0, 400, 5, 'px'),
-    /** How long a dash takes. The movement keys do nothing until it ends. */
-    durationMs: num(180, 0, 600, 10, 'ms'),
-    /** How long the mech cannot be hit, counted from the start of the dash. */
-    invulnMs: num(200, 0, 1000, 10, 'ms'),
-    /** The time from the start of one dash to the earliest start of the next. */
-    cooldownMs: num(900, 0, 3000, 50, 'ms'),
     /**
      * A press up to this long before the dash is ready is kept, and dashes
      * the moment it is. 0 drops any press made too early.
      */
     bufferMs: num(100, 0, 500, 10, 'ms'),
   },
-  weapon: {
-    /**
-     * Shots a second while the left button is held. At 60 steps a second, 8
-     * shots a second come 8 and 7 steps apart in turn.
-     */
-    fireRate: num(8, 1, 30, 0.5, '/s'),
-  },
+  /**
+   * Heat capacity and cooling come from the core, and fire rate and heat per
+   * shot from each arm: see parts.json.
+   */
   heat: {
-    /** The heat at which the gun overheats and locks. */
-    capacity: num(100, 10, 400, 10, ''),
-    /** Heat added by each shot. */
-    perShot: num(4, 0, 50, 0.5, ''),
-    /** How fast heat falls once it starts cooling. */
-    coolRate: num(30, 0, 200, 5, '/s'),
-    /** The pause after the last shot before heat starts cooling. */
-    coolDelayMs: num(400, 0, 2000, 50, 'ms'),
     /** How long an overheat locks the gun. The heat drains to zero over this time. */
     lockoutMs: num(1500, 0, 5000, 100, 'ms'),
   },
+  /** Armour pips come from the core: see parts.json. */
   armour: {
-    /** Hits the mech can take. Losing the last one resets the room. */
-    pips: num(3, 1, 10, 1, ''),
     /** How long the mech cannot be hit after a hit, counted from the hit. */
     hitInvulnMs: num(1000, 0, 3000, 50, 'ms'),
     /** How long the room waits after the last pip goes before it resets. */

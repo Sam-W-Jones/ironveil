@@ -1,6 +1,6 @@
 import type { ZodType } from 'zod';
 import type { Content } from '../data/content';
-import { EnemyDefSchema, PatternDefSchema, RoomDefSchema } from '../data/schemas';
+import { EnemyDefSchema, PartDefSchema, PatternDefSchema, RoomDefSchema } from '../data/schemas';
 import { el, row } from './dom';
 import { getPath, numericPaths, setPath, type Path } from './paths';
 
@@ -27,6 +27,7 @@ export function contentControls(
     ],
     ['enemies.json', [...content.enemies.values()], [...original.enemies.values()], EnemyDefSchema],
     ['room.json', [content.room], [original.room], RoomDefSchema],
+    ['parts.json', [...content.parts.values()], [...original.parts.values()], PartDefSchema],
   ];
   return files.map(([file, defs, originals, schema]) =>
     el(

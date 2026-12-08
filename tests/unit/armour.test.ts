@@ -6,19 +6,31 @@ import { spawnBullet } from '../../src/sim/bullets';
 import { queryBulletGrid } from '../../src/sim/grid';
 import { NO_INPUT } from '../../src/sim/player';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
-import { createWorld, isPlayerInvulnerable, step, type World } from '../../src/sim/world';
+import { partOf } from '../../src/sim/build';
+import { createWorld, isPlayerInvulnerable, statsOf, step, type World } from '../../src/sim/world';
 
 /**
- * The handover's armour: three pips, a hit takes one and gives 1 s of
- * invulnerability, and at zero the room resets, here after a 1 s pause.
- * Written out so the tests keep checking them whatever tuning.ts says.
+ * The starting armour: three pips from the core, a hit takes one and gives
+ * 1 s of invulnerability, and at zero the room resets, here after a 1 s
+ * pause. Written out so the tests keep checking them whatever parts.json
+ * and tuning.ts say.
  */
 const makeWorld = (options: { stress?: number; invulnerable?: boolean } = {}): World => {
   const settings = structuredClone(tuning);
-  settings.armour = { pips: 3, hitInvulnMs: 1000, resetDelayMs: 1000 };
+  settings.armour = { hitInvulnMs: 1000, resetDelayMs: 1000 };
   settings.player.hitboxRadius = 4;
-  return createWorld({ seed: 1, tuning: settings, content: loadBuiltInContent(), ...options });
+  const world = createWorld({
+    seed: 1,
+    tuning: settings,
+    content: loadBuiltInContent(),
+    ...options,
+  });
+  partOf(world.content, world.startBuild.core, 'core').pips = 3;
+  return world;
 };
+
+/** The legs fitted now. */
+const legs = (world: World) => partOf(world.content, world.player.build.legs, 'legs');
 
 /** Bullets in these tests are 5 px, so they reach the 4 px hitbox closer than 9 px. */
 const RADIUS = 5;
@@ -27,7 +39,7 @@ const RADIUS = 5;
 const bulletAt = (world: World, dx: number, dy: number, damage = 1) =>
   spawnBullet(world.enemyBullets, world.player.x + dx, world.player.y + dy, 0, 0, RADIUS, damage);
 
-const pips = (world: World) => pipsLeft(world.player.armour, world.tuning.armour);
+const pips = (world: World) => pipsLeft(world.player.armour, statsOf(world).armour);
 const steps = (world: World, n: number, input = NO_INPUT) => {
   for (let i = 0; i < n; i++) step(world, input);
 };
@@ -160,11 +172,12 @@ describe('losing the last pip', () => {
     expect(isPlayerInvulnerable(world)).toBe(true);
   });
 
-  it('resets the room 1 s later, keeping tuning, the toggle and the step count', () => {
+  it("resets the room 1 s later, keeping the panel's changes, the toggle and the step count", () => {
     const world = downed();
     // Changes made while down: the next room uses them.
     world.content.room.playerStart = { x: 200, y: 600 };
-    world.tuning.player.moveSpeed = 300;
+    world.tuning.dash.bufferMs = 50;
+    legs(world).moveSpeed = 300;
     world.invulnerable = true;
     bulletAt(world, 200, 0);
     steps(world, 59);
@@ -180,7 +193,8 @@ describe('losing the last pip', () => {
     expect(world.player.weapon.heat.value).toBe(0);
     expect(world.enemyBullets.count).toBe(0);
     expect(world.playerBullets.count).toBe(0);
-    expect(world.tuning.player.moveSpeed).toBe(300);
+    expect(world.tuning.dash.bufferMs).toBe(50);
+    expect(statsOf(world).player.moveSpeed).toBe(300);
     expect(world.invulnerable).toBe(true);
   });
 
@@ -190,7 +204,7 @@ describe('losing the last pip', () => {
     const start = world.content.room.playerStart;
     step(world, { ...NO_INPUT, moveX: 1 });
     expect(world.player.prevX).toBe(start.x);
-    expect(world.player.x).toBeCloseTo(start.x + world.tuning.player.moveSpeed / 60, 9);
+    expect(world.player.x).toBeCloseTo(start.x + legs(world).moveSpeed / 60, 9);
   });
 
   it('keeps stress mode going after the reset, with all new bullets', () => {

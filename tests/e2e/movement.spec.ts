@@ -3,9 +3,6 @@ import type { TestState } from '../../src/game/testHook';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
 import { sendKeys, start, state, toPage, tuning, waitSteps } from './game';
 
-/** The move speed in pixels per step. */
-const PER_STEP = tuning.player.moveSpeed / STEPS_PER_SECOND;
-
 /** How far the mech moved in the last step. */
 const lastStep = ({ player }: TestState) => ({
   x: player.x - player.prevX,
@@ -30,6 +27,8 @@ test('the mech moves at full speed, stops at once, and is no faster on a diagona
   page,
 }) => {
   const errors = await start(page);
+  // The starting legs' speed, in pixels per step.
+  const PER_STEP = (await state(page)).mech.player.moveSpeed / STEPS_PER_SECOND;
   // Each check reads one step taken while keys are held. From the start
   // point the floor is open for a long way up-left and right, so a slow test
   // machine that runs extra steps cannot reach a wall or cover.

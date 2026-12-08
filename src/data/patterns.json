@@ -10,6 +10,16 @@
     "bulletRadius": 3
   },
   {
+    "id": "scattergun",
+    "bulletsPerVolley": 6,
+    "spreadDeg": 30,
+    "speed": 600,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 3
+  },
+  {
     "id": "husk-burst",
     "bulletsPerVolley": 1,
     "spreadDeg": 0,

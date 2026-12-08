@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { dashCharge } from '../../src/sim/dash';
 import { stepsIn } from '../../src/sim/time';
 import {
-  createPlayer,
   isInvulnerable,
   NO_INPUT,
   stepPlayer,
@@ -10,9 +9,9 @@ import {
   type PlayerInput,
 } from '../../src/sim/player';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
-import { arena, move, run as runWith, tuned } from './playerRoom';
+import { arena, move, run as runWith, spawn, tuned } from './playerRoom';
 
-/** The handover's starting values: 140 px in 180 ms, 200 ms invulnerable, 900 ms cooldown. */
+/** The starting legs: 140 px in 180 ms, 200 ms invulnerable, 900 ms cooldown. */
 const start = tuned();
 const { distance, durationMs, invulnMs, cooldownMs } = start.dash;
 const walkStep = start.player.moveSpeed / STEPS_PER_SECOND;
@@ -31,7 +30,7 @@ describe('stepsIn', () => {
 
 describe('the dash', () => {
   it('covers its distance in its duration, then walks again', () => {
-    const player = createPlayer({ x: 100, y: 150 });
+    const player = spawn({ x: 100, y: 150 });
     run(player, move(1, 0, true), 1);
     run(player, move(1, 0), 9);
     // 10.8 steps: ten whole steps of dash...
@@ -46,7 +45,7 @@ describe('the dash', () => {
   });
 
   it('goes toward the aim when no movement key is held', () => {
-    const player = createPlayer({ x: 200, y: 150 });
+    const player = spawn({ x: 200, y: 150 });
     stepPlayer(player, { ...press, aimAt: { x: 300, y: 50 } }, arena(), start);
     run(player, NO_INPUT, 10);
     expect(player.x).toBeCloseTo(200 + distance / Math.SQRT2);
@@ -54,7 +53,7 @@ describe('the dash', () => {
   });
 
   it('holds its direction while the movement keys change', () => {
-    const player = createPlayer({ x: 100, y: 150 });
+    const player = spawn({ x: 100, y: 150 });
     run(player, move(1, 0, true), 1);
     run(player, move(0, 1), 9);
     expect(player.y).toBe(150);
@@ -63,14 +62,14 @@ describe('the dash', () => {
   });
 
   it('is stopped by a wall', () => {
-    const player = run(createPlayer({ x: 340, y: 150 }), move(1, 0, true), 12);
+    const player = run(spawn({ x: 340, y: 150 }), move(1, 0, true), 12);
     expect(player.x).toBe(380 - start.player.bodyRadius);
   });
 
   it('does not move at all with no distance or no duration, but still protects', () => {
     for (const dash of [{ distance: 0 }, { durationMs: 0 }]) {
       const settings = tuned({}, dash);
-      const player = createPlayer({ x: 100, y: 150 });
+      const player = spawn({ x: 100, y: 150 });
       stepPlayer(player, press, arena(), settings);
       expect(player.x).toBe(100);
       expect(isInvulnerable(player, settings)).toBe(true);
@@ -81,7 +80,7 @@ describe('the dash', () => {
 describe('dash invulnerability', () => {
   /** Which of the first `steps` steps after a press were invulnerable. */
   function invulnerableSteps(settings = start, steps = 30): number[] {
-    const player = createPlayer({ x: 200, y: 150 });
+    const player = spawn({ x: 200, y: 150 });
     const found: number[] = [];
     for (let i = 0; i < steps; i++) {
       stepPlayer(player, i === 0 ? press : NO_INPUT, arena(), settings);
@@ -103,7 +102,7 @@ describe('dash invulnerability', () => {
   });
 
   it('is not there before the first dash', () => {
-    const player = run(createPlayer({ x: 200, y: 150 }), move(1, 0), 30);
+    const player = run(spawn({ x: 200, y: 150 }), move(1, 0), 30);
     expect(isInvulnerable(player, start)).toBe(false);
   });
 });
@@ -111,7 +110,7 @@ describe('dash invulnerability', () => {
 describe('the dash cooldown', () => {
   /** The steps on which a dash began, over `steps` steps of the given presses. */
   function dashStarts(pressed: (i: number) => boolean, settings = start, steps = 200): number[] {
-    const player = createPlayer({ x: 200, y: 150 });
+    const player = spawn({ x: 200, y: 150 });
     const starts: number[] = [];
     for (let i = 0; i < steps; i++) {
       stepPlayer(player, { ...NO_INPUT, dash: pressed(i) }, arena([]), settings);
@@ -141,7 +140,7 @@ describe('the dash cooldown', () => {
   });
 
   it('shows its charge: full before the first dash, empty after one, full when ready', () => {
-    const player = createPlayer({ x: 200, y: 150 });
+    const player = spawn({ x: 200, y: 150 });
     expect(dashCharge(player.dash, start.dash)).toBe(1);
     stepPlayer(player, press, arena(), start);
     expect(dashCharge(player.dash, start.dash)).toBeCloseTo(1 / 54);

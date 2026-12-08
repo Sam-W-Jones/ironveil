@@ -2,13 +2,21 @@ import Phaser from 'phaser';
 import { tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { BulletStore } from '../sim/bullets';
+import type { Build } from '../sim/build';
 import { isDown, pipsLeft } from '../sim/armour';
 import { dashCharge, dashShare } from '../sim/dash';
 import { isActive } from '../sim/enemies';
 import { isOverheated } from '../sim/heat';
 import { isInvulnerable, type PlayerInput } from '../sim/player';
 import { STEP_MS } from '../sim/time';
-import { createWorld, isPlayerInvulnerable, rebuildArena, step, type World } from '../sim/world';
+import {
+  createWorld,
+  isPlayerInvulnerable,
+  rebuildArena,
+  statsOf,
+  step,
+  type World,
+} from '../sim/world';
 import { BulletView } from './bulletView';
 import { easeToward, leanTarget } from './cameraLean';
 import { Controls, type Vec } from './controls';
@@ -47,11 +55,15 @@ export class GameScene extends Phaser.Scene {
   /** True while the window is in the background: the game waits for you. */
   private paused = false;
 
-  constructor(seed: number, content: Content, stress = 0) {
+  /** The build to start with, from ?build=; undefined starts with the default. */
+  private readonly build: Build | undefined;
+
+  constructor(seed: number, content: Content, stress = 0, build?: Build) {
     super('Game');
     this.seed = seed;
     this.content = content;
     this.stress = stress;
+    this.build = build;
   }
 
   create(): void {
@@ -60,6 +72,7 @@ export class GameScene extends Phaser.Scene {
       tuning,
       content: this.content,
       stress: this.stress,
+      build: this.build,
     });
     this.controls = new Controls(this.game.canvas.parentElement ?? this.game.canvas);
     this.roomGraphics = this.add.graphics().setDepth(LAYER.room);
@@ -142,19 +155,22 @@ export class GameScene extends Phaser.Scene {
     if (!this.world) return null;
     const { tick, player, arena, enemyBullets, playerBullets, enemies } = this.world;
     const camera = this.cameras.main;
+    const stats = statsOf(this.world);
     return {
       tick,
+      build: { ...player.build },
+      mech: structuredClone(stats),
       player: {
         x: player.x,
         y: player.y,
         prevX: player.prevX,
         prevY: player.prevY,
         aim: player.aim,
-        dashing: dashShare(player.dash, tuning.dash) > 0,
-        invulnerable: isPlayerInvulnerable(this.world),
-        pips: pipsLeft(player.armour, tuning.armour),
+        dashing: dashShare(player.dash, stats.dash) > 0,
+        invulnerable: isPlayerInvulnerable(this.world, stats),
+        pips: pipsLeft(player.armour, stats.armour),
         down: isDown(player.armour),
-        dashCharge: dashCharge(player.dash, tuning.dash),
+        dashCharge: dashCharge(player.dash, stats.dash),
       },
       weapon: {
         heat: player.weapon.heat.value,
@@ -203,7 +219,8 @@ export class GameScene extends Phaser.Scene {
     const y = player.prevY + (player.y - player.prevY) * alpha;
     // A dash or a hit fades the mech. The debug toggle protects it too, but
     // fading it all the while would hide how it really looks.
-    const faded = isInvulnerable(player, tuning) ? tuning.mech.invulnerableAlpha : 1;
+    const stats = statsOf(this.world);
+    const faded = isInvulnerable(player, stats) ? tuning.mech.invulnerableAlpha : 1;
     // A mech that is down vanishes until the room resets.
     const shown = !isDown(player.armour);
     this.mech.setPosition(x, y).setRotation(player.aim).setAlpha(faded).setVisible(shown);

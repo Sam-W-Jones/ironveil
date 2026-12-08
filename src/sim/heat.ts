@@ -1,5 +1,19 @@
-import type { Tuning } from '../config/tuning';
 import { stepsIn, STEPS_PER_SECOND } from './time';
+
+/**
+ * The heat's numbers: the core's capacity and cooling (see build.ts), and
+ * the overheat lockout from tuning.ts. Each arm adds its own heat per shot.
+ */
+export interface HeatSettings {
+  /** The heat at which the gun overheats and locks. */
+  readonly capacity: number;
+  /** How fast heat falls once it starts cooling, per second. */
+  readonly coolRate: number;
+  /** The pause after the last shot before heat starts cooling. */
+  readonly coolDelayMs: number;
+  /** How long an overheat locks the gun. The heat drains to zero over this time. */
+  readonly lockoutMs: number;
+}
 
 /**
  * The gun's heat, which takes the place of ammunition (handover). Each shot
@@ -26,7 +40,7 @@ export function createHeat(): Heat {
  * drains the heat during a lockout, ending the lockout when its time is up,
  * or cools it once the pause since the last shot reaches `coolDelayMs`.
  */
-export function stepHeat(heat: Heat, settings: Tuning['heat']): void {
+export function stepHeat(heat: Heat, settings: HeatSettings): void {
   if (heat.sinceShot !== null) heat.sinceShot += 1;
   if (heat.lockAge !== null) {
     heat.lockAge += 1;
@@ -45,9 +59,9 @@ export function stepHeat(heat: Heat, settings: Tuning['heat']): void {
 }
 
 /** Adds one shot's heat. A shot that reaches the capacity overheats the gun. */
-export function addShotHeat(heat: Heat, settings: Tuning['heat']): void {
+export function addShotHeat(heat: Heat, perShot: number, settings: HeatSettings): void {
   heat.sinceShot = 0;
-  heat.value += settings.perShot;
+  heat.value += perShot;
   if (heat.value >= settings.capacity) {
     heat.value = settings.capacity;
     heat.lockAge = 0;
@@ -60,6 +74,6 @@ export function isOverheated(heat: Heat): boolean {
 }
 
 /** How full of heat the gun is, from 0 to 1. */
-export function heatShare(heat: Heat, settings: Tuning['heat']): number {
+export function heatShare(heat: Heat, settings: HeatSettings): number {
   return Math.min(1, heat.value / settings.capacity);
 }

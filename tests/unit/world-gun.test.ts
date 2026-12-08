@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isOverheated } from '../../src/sim/heat';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
-import { step, type World } from '../../src/sim/world';
+import { statsOf, step, type World } from '../../src/sim/world';
 import { makeWorld } from './worlds';
 
 // In a quiet room, so no enemy can put the mech down mid-test.
@@ -70,9 +70,9 @@ describe('the gun', () => {
     const start = world.player.x;
     step(world, { ...hold, moveX: 1, dash: true });
     for (let i = 0; i < 20; i++) step(world, { ...hold, moveX: 1 });
-    const walked =
-      ((21 - world.tuning.dash.durationMs * 0.06) * world.tuning.player.moveSpeed) / 60;
-    expect(world.player.x).toBeCloseTo(start + world.tuning.dash.distance + walked, 6);
+    const { dash, player } = statsOf(world);
+    const walked = ((21 - dash.durationMs * 0.06) * player.moveSpeed) / 60;
+    expect(world.player.x).toBeCloseTo(start + dash.distance + walked, 6);
     // Still locked, and not one shot since.
     expect(isOverheated(weapon.heat)).toBe(true);
     expect(weapon.heat.sinceShot).toBe(21);

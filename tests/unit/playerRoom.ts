@@ -1,17 +1,34 @@
-import { defaultTuning, type Tuning } from '../../src/config/tuning';
-import type { Rect } from '../../src/data/schemas';
+import { defaultTuning } from '../../src/config/tuning';
+import { loadBuiltInContent } from '../../src/data/content';
+import type { Point, Rect } from '../../src/data/schemas';
 import type { Arena } from '../../src/sim/arena';
-import { stepPlayer, type Player, type PlayerInput, type PlayerTuning } from '../../src/sim/player';
+import { DEFAULT_BUILD_ID, mechStats, type Build } from '../../src/sim/build';
+import type { DashSettings } from '../../src/sim/dash';
+import {
+  createPlayer,
+  stepPlayer,
+  type Player,
+  type PlayerInput,
+  type PlayerSettings,
+} from '../../src/sim/player';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
 
 /** Shared by the player tests: a small room and ways to drive the mech in it. */
 
-/** The starting tuning, with some player and dash values changed. */
+const content = loadBuiltInContent();
+
+/** The build every run starts with. */
+export const START_BUILD: Build = content.builds.get(DEFAULT_BUILD_ID)!.slots;
+
+/** A mech with the starting build, standing at `start`. */
+export const spawn = (start: Point): Player => createPlayer(start, START_BUILD);
+
+/** The starting build's numbers, with some player and dash values changed. */
 export function tuned(
-  player: Partial<Tuning['player']> = {},
-  dash: Partial<Tuning['dash']> = {},
-): PlayerTuning {
-  const start = defaultTuning();
+  player: Partial<PlayerSettings['player']> = {},
+  dash: Partial<DashSettings> = {},
+): PlayerSettings {
+  const start = mechStats(START_BUILD, content, defaultTuning());
   return {
     player: { ...start.player, ...player },
     dash: { ...start.dash, ...dash },
@@ -44,7 +61,7 @@ export function run(
   input: PlayerInput,
   steps: number,
   room = arena(),
-  s: PlayerTuning = settings,
+  s: PlayerSettings = settings,
   afterEach?: () => void,
 ): Player {
   for (let i = 0; i < steps; i++) {

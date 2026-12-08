@@ -3,7 +3,7 @@ import { tuning, type Tuning } from '../config/tuning';
 import { pipsLeft } from '../sim/armour';
 import { dashCharge } from '../sim/dash';
 import { heatShare, isOverheated } from '../sim/heat';
-import type { World } from '../sim/world';
+import { statsOf, type World } from '../sim/world';
 import { toColor } from './color';
 
 /**
@@ -32,24 +32,25 @@ export class HudScene extends Phaser.Scene {
     const { dash, weapon, armour } = world.player;
     const look = tuning.hud;
     const g = this.graphics;
+    const stats = statsOf(world);
     g.clear();
     // The dash bar, bottom left, empties when a dash begins, fills as the
     // dash recharges, and changes colour once a dash is ready.
     const dashY = tuning.view.height - look.margin - look.dashHeight;
-    const charge = dashCharge(dash, world.tuning.dash);
+    const charge = dashCharge(dash, stats.dash);
     const ready = charge >= 1;
     const dashColor = ready ? look.dashReadyColor : look.dashChargingColor;
     drawBar(g, dashY, look.dashWidth, look.dashHeight, charge, dashColor, look);
     // The heat bar fills as the gun heats up, and changes colour while an
     // overheat locks the gun and the heat drains away.
     const heatY = dashY - look.barGap - look.heatHeight;
-    const heat = heatShare(weapon.heat, world.tuning.heat);
+    const heat = heatShare(weapon.heat, stats.heat);
     const heatColor = isOverheated(weapon.heat) ? look.overheatColor : look.heatColor;
     drawBar(g, heatY, look.heatWidth, look.heatHeight, heat, heatColor, look);
     // One square for each pip; those lost show only their track, from the right.
     const pipY = heatY - look.barGap - look.pipSize;
-    const left = pipsLeft(armour, world.tuning.armour);
-    for (let i = 0; i < world.tuning.armour.pips; i++) {
+    const left = pipsLeft(armour, stats.armour);
+    for (let i = 0; i < stats.armour.pips; i++) {
       const x = look.margin + i * (look.pipSize + look.pipGap);
       g.fillStyle(toColor(i < left ? look.pipColor : look.trackColor));
       g.fillRect(x, pipY, look.pipSize, look.pipSize);

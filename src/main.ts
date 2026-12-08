@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { tuning } from './config/tuning';
-import { loadBuiltInContent } from './data/content';
+import { loadBuiltInContent, type Content } from './data/content';
 import { FrameStats } from './game/frameStats';
 import { GameAudio } from './game/gameAudio';
 import { GameScene } from './game/GameScene';
@@ -8,6 +8,7 @@ import { HudScene } from './game/HudScene';
 import { rendererName } from './game/rendererName';
 import { seedFromUrl } from './game/seedFromUrl';
 import { exposeTestHook } from './game/testHook';
+import { fitPart, type Build } from './sim/build';
 import { parseStress } from './sim/stress';
 import { createDebugPanel } from './ui/debugPanel';
 
@@ -17,7 +18,7 @@ const query = new URLSearchParams(location.search);
 const content = loadBuiltInContent();
 // ?stress=N keeps N enemy bullets flying (see src/sim/stress.ts).
 const stress = parseStress(query.get('stress'));
-const scene = new GameScene(seed, content, stress);
+const scene = new GameScene(seed, content, stress, buildFromUrl(query.get('build'), content));
 const hud = new HudScene(() => scene.currentWorld());
 const audio = new GameAudio(tuning);
 
@@ -78,6 +79,14 @@ createDebugPanel(
     },
     muted: () => audio.isMuted(),
     setMuted: (on) => audio.setMuted(on),
+    build: () => scene.currentWorld()?.player.build,
+    // The room resets to the build you pick too, so a loss does not undo it.
+    setPart: (slot, id) => {
+      const world = scene.currentWorld();
+      if (!world) return;
+      fitPart(world.startBuild, slot, id, content);
+      fitPart(world.player.build, slot, id, content);
+    },
     spawnEnemy: () => {
       const world = scene.currentWorld();
       if (world) world.spawner.requests += 1;
@@ -101,3 +110,14 @@ exposeTestHook({
   },
   frames: (count) => frames.recent(count),
 });
+
+/**
+ * ?build=id starts with that build from builds.json. An id it does not hold
+ * starts with the default build, with a warning in the console.
+ */
+function buildFromUrl(id: string | null, content: Content): Build | undefined {
+  if (id === null) return undefined;
+  const def = content.builds.get(id);
+  if (!def) console.warn(`no build "${id}" in builds.json: starting with the default`);
+  return def && { ...def.slots };
+}

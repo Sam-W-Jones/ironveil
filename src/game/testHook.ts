@@ -1,4 +1,5 @@
 import type { Rect } from '../data/schemas';
+import type { Build, MechStats } from '../sim/build';
 import type { FrameLog } from './frameStats';
 import type { SoundState } from './gameAudio';
 
@@ -37,6 +38,10 @@ export interface TestState {
   readonly tick: number;
   /** The renderer Phaser chose: 'WebGL', 'Canvas', or 'starting' before it boots. */
   readonly renderer: string;
+  /** The part id in each slot, or null where a slot is empty. */
+  readonly build: Build;
+  /** The mech's numbers, from its parts and tuning.ts: its speed, dash, armour, heat and gun. */
+  readonly mech: MechStats;
   readonly player: {
     readonly x: number;
     readonly y: number;

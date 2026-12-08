@@ -312,3 +312,28 @@ Task 11, browser tests:
   - A game that wastes 20 ms a frame fails both stress checks: 21.4 ms of work, and 47 fps with 26% of frames late.
   - Phaser forced onto Canvas fails the smoke test and the CI check.
   - The frame-rate check without its launch flags fails as drawing in software.
+
+## Phase 2 (8 Dec 2026)
+
+Approved with the Phase 2 plan (`docs/plans/phase-2.md`): decisions 1 to 6 as proposed, with each hit taking a random part once the pips are gone.
+
+Task 1, parts data and the build:
+
+- **The mech's numbers moved from `tuning.ts` into `parts.json`:**
+  - the legs give the walking speed and the dash's distance, duration, invulnerability and cooldown;
+  - the core gives the armour pips, the heat capacity, the cooling rate and the pause before cooling;
+  - the arm gives the fire rate and the heat per shot.
+
+  The panel edits them under `parts.json`, labelled by part, such as `biped-legs.dash.cooldownMs`. `tuning.ts` keeps the rules no one part owns: the body and hitbox sizes, the dash buffer, the overheat lockout, and the invulnerability after a hit and the pause before the room resets. A unit test holds the starting build to Phase 1's numbers.
+
+- **The simulation's modules take settings objects instead of tuning groups,** such as `DashSettings` and `HeatSettings`. `mechStats` in `src/sim/build.ts` makes them from the build every step, so a panel edit or a new part counts from the next step.
+- **The scattergun is in `parts.json` already, with its pattern: six bullets over 30°, two shots a second, 12 heat a shot.** The plan has it in task 4, but it is data only, and it gives the picker a second arm to try. Its numbers are a first guess for task 4.
+- **Only the left arm fires until task 2.** The right arm, head and back slots take parts, which do nothing yet.
+- **The repair-all button moves to task 7,** where parts can be lost. Until then there is nothing to repair.
+- **The picker also changes the build the room resets to,** so losing the room does not undo it.
+  - "Reset all" leaves the build alone: it resets tuning and content, as before.
+  - "Copy changes" puts the build first, so the numbers come with the build they were tried on.
+- **Letters pressed while a picker is focused go to the game, not the picker.** A picker chooses an option by its first letter, so moving left with A would fit the autocannon. Arrow keys still go to the picker, as they do to a focused number box, and choosing a part lets go of the picker.
+- **`?build=id` picks a build from `builds.json`.** An unknown id warns in the console and starts with the default build. `builds.json` holds only `start` until task 11 adds the presets.
+- **The test hook gains `build` and `mech`,** the mech's numbers as they are now. Browser tests read the speeds from the game, not from `tuning.ts`.
+- **Browser tests open a section of the panel without the mouse.** With the pointer over the panel, the camera leans toward it, and a test reading the mech's position from a screenshot then misses it.

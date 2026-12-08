@@ -1,5 +1,14 @@
-import type { Tuning } from '../config/tuning';
 import { stepsIn } from './time';
+
+/** The armour's numbers: the core's pips (see build.ts), and the rest from tuning.ts. */
+export interface ArmourSettings {
+  /** Hits the mech can take. Losing the last one puts it down. */
+  readonly pips: number;
+  /** How long the mech cannot be hit after a hit, counted from the hit. */
+  readonly hitInvulnMs: number;
+  /** How long the room waits after the last pip goes before it resets. */
+  readonly resetDelayMs: number;
+}
 
 /**
  * The mech's armour (handover): a few pips. A hit takes as many as the
@@ -8,7 +17,7 @@ import { stepsIn } from './time';
  * Times count in whole steps, like the dash's.
  *
  * The armour counts pips lost rather than pips left, so changing the pip
- * count in the debug panel takes effect at once.
+ * count in the debug panel, or fitting another core, takes effect at once.
  */
 export interface Armour {
   /** Pips lost since the room last reset. */
@@ -30,14 +39,14 @@ export function stepArmour(armour: Armour): void {
 }
 
 /** Takes a hit that removes `damage` pips. Taking the last puts the mech down. */
-export function takeHit(armour: Armour, damage: number, settings: Tuning['armour']): void {
+export function takeHit(armour: Armour, damage: number, settings: ArmourSettings): void {
   armour.lost += damage;
   armour.sinceHit = 0;
   if (armour.lost >= settings.pips) armour.downFor = 0;
 }
 
 /** How many pips are left, from 0 to the full count. */
-export function pipsLeft(armour: Armour, settings: Tuning['armour']): number {
+export function pipsLeft(armour: Armour, settings: ArmourSettings): number {
   return Math.max(0, settings.pips - armour.lost);
 }
 
@@ -50,12 +59,12 @@ export function isDown(armour: Armour): boolean {
  * Whether the armour keeps bullets off the mech in the current step: for
  * `hitInvulnMs` from a hit, counted from the step it lands, and while down.
  */
-export function isArmourInvulnerable(armour: Armour, settings: Tuning['armour']): boolean {
+export function isArmourInvulnerable(armour: Armour, settings: ArmourSettings): boolean {
   if (isDown(armour)) return true;
   return armour.sinceHit !== null && armour.sinceHit < stepsIn(settings.hitInvulnMs);
 }
 
 /** Whether the mech has been down for `resetDelayMs`, so the room should reset. */
-export function isResetDue(armour: Armour, settings: Tuning['armour']): boolean {
+export function isResetDue(armour: Armour, settings: ArmourSettings): boolean {
   return armour.downFor !== null && armour.downFor >= stepsIn(settings.resetDelayMs);
 }

@@ -1,8 +1,8 @@
-import type { Tuning } from '../config/tuning';
 import type { Point } from '../data/schemas';
 import type { Arena } from './arena';
-import { createArmour, isArmourInvulnerable, type Armour } from './armour';
+import { createArmour, isArmourInvulnerable, type Armour, type ArmourSettings } from './armour';
 import { moveBody } from './body';
+import type { Build } from './build';
 import {
   createDash,
   dashShare,
@@ -10,6 +10,7 @@ import {
   isDashInvulnerable,
   startDashStep,
   type Dash,
+  type DashSettings,
 } from './dash';
 import { STEPS_PER_SECOND } from './time';
 import { createWeapon, type Weapon } from './weapon';
@@ -27,6 +28,8 @@ export interface Player {
   readonly dash: Dash;
   readonly weapon: Weapon;
   readonly armour: Armour;
+  /** The parts fitted now. The debug panel can change them. */
+  readonly build: Build;
 }
 
 /** What the player asks for in one step. */
@@ -53,13 +56,25 @@ export const NO_INPUT: PlayerInput = {
   fire: false,
 };
 
-/** The tuning groups the player reads. */
-export type PlayerTuning = Pick<Tuning, 'player' | 'dash' | 'armour'>;
+/** The numbers the player's movement, dash and armour read: see build.ts. */
+export interface PlayerSettings {
+  readonly player: {
+    /** Walking speed, in pixels per second. Movement starts and stops at once. */
+    readonly moveSpeed: number;
+    /** The size of the mech's body against walls and cover. */
+    readonly bodyRadius: number;
+    /** The cockpit, the only part of the mech that bullets can hit. */
+    readonly hitboxRadius: number;
+  };
+  readonly dash: DashSettings;
+  readonly armour: ArmourSettings;
+}
 
 /** Aims up the screen until the pointer first moves. */
 const START_AIM = -Math.PI / 2;
 
-export function createPlayer(start: Point): Player {
+/** A fresh mech at `start`, with its own copy of `build`. */
+export function createPlayer(start: Point, build: Build): Player {
   return {
     x: start.x,
     y: start.y,
@@ -69,6 +84,7 @@ export function createPlayer(start: Point): Player {
     dash: createDash(),
     weapon: createWeapon(),
     armour: createArmour(),
+    build: { ...build },
   };
 }
 
@@ -77,7 +93,7 @@ export function stepPlayer(
   player: Player,
   input: PlayerInput,
   arena: Arena,
-  tuning: PlayerTuning,
+  settings: PlayerSettings,
 ): void {
   player.prevX = player.x;
   player.prevY = player.y;
@@ -90,7 +106,7 @@ export function stepPlayer(
   }
 
   const { dash } = player;
-  if (startDashStep(dash, input.dash, tuning.dash)) {
+  if (startDashStep(dash, input.dash, settings.dash)) {
     // In the direction of movement, or toward the aim when standing still.
     // The direction holds for the whole dash.
     const aim = length > 0 ? Math.atan2(moveY, moveX) : aimFor(player, input);
@@ -99,14 +115,14 @@ export function stepPlayer(
   }
   // A dash replaces walking. Its last step may be only partly dash, and the
   // rest of that step walks.
-  const share = dashShare(dash, tuning.dash);
-  const burst = share > 0 ? dashStepDistance(tuning.dash) * share : 0;
-  const walk = (tuning.player.moveSpeed / STEPS_PER_SECOND) * (1 - share);
+  const share = dashShare(dash, settings.dash);
+  const burst = share > 0 ? dashStepDistance(settings.dash) * share : 0;
+  const walk = (settings.player.moveSpeed / STEPS_PER_SECOND) * (1 - share);
   moveBody(
     player,
     moveX * walk + dash.dirX * burst,
     moveY * walk + dash.dirY * burst,
-    tuning.player.bodyRadius,
+    settings.player.bodyRadius,
     arena,
   );
 
@@ -117,10 +133,10 @@ export function stepPlayer(
  * Whether bullets pass through the mech in the current step: early in a
  * dash, for a while after a hit, and while it is down.
  */
-export function isInvulnerable(player: Player, tuning: PlayerTuning): boolean {
+export function isInvulnerable(player: Player, settings: PlayerSettings): boolean {
   return (
-    isDashInvulnerable(player.dash, tuning.dash) ||
-    isArmourInvulnerable(player.armour, tuning.armour)
+    isDashInvulnerable(player.dash, settings.dash) ||
+    isArmourInvulnerable(player.armour, settings.armour)
   );
 }
 

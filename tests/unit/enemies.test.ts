@@ -3,7 +3,7 @@ import { pipsLeft } from '../../src/sim/armour';
 import { createEnemy, isActive, type Enemy } from '../../src/sim/enemies';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { Rng } from '../../src/sim/rng';
-import { step, type World } from '../../src/sim/world';
+import { statsOf, step, type World } from '../../src/sim/world';
 import { makeWorld } from './worlds';
 
 /**
@@ -176,14 +176,14 @@ describe('touching a Husk', () => {
     // It never fires in this test.
     husk.idle = -1e6;
     let steps = 0;
-    while (pipsLeft(world.player.armour, world.tuning.armour) === 3 && steps < 200) {
+    while (pipsLeft(world.player.armour, statsOf(world).armour) === 3 && steps < 200) {
       step(world, NO_INPUT);
       steps += 1;
     }
     // From 100 px apart at 1.5 px a step, they first come closer than
     // touching, 14 + 4 px, in step 55.
     expect(steps).toBe(55);
-    expect(pipsLeft(world.player.armour, world.tuning.armour)).toBe(3 - husk.def.contactDamage);
+    expect(pipsLeft(world.player.armour, statsOf(world).armour)).toBe(3 - husk.def.contactDamage);
   });
 
   it('does nothing while it warms up, or while you cannot be hit', () => {
@@ -192,14 +192,14 @@ describe('touching a Husk', () => {
     world.invulnerable = false;
     husk.idle = -1e6;
     run(world, 35);
-    expect(pipsLeft(world.player.armour, world.tuning.armour)).toBe(3);
+    expect(pipsLeft(world.player.armour, statsOf(world).armour)).toBe(3);
     run(world, 1);
-    expect(pipsLeft(world.player.armour, world.tuning.armour)).toBe(2);
+    expect(pipsLeft(world.player.armour, statsOf(world).armour)).toBe(2);
 
     const guarded = withHusk(630, 580);
     guarded.husk.idle = -1e6;
     run(guarded.world, 120);
-    expect(pipsLeft(guarded.world.player.armour, guarded.world.tuning.armour)).toBe(3);
+    expect(pipsLeft(guarded.world.player.armour, statsOf(guarded.world).armour)).toBe(3);
   });
 });
 

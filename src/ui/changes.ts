@@ -1,14 +1,19 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
+import type { Build } from '../sim/build';
 
 type Groups = Record<string, Record<string, unknown>>;
 
-/** The content as the three files in src/data would hold it. */
+/**
+ * The content the panel can change, as the files in src/data would hold it.
+ * builds.json has no numbers, so it never changes.
+ */
 export function contentFiles(content: Content): Record<string, unknown> {
   return {
     'patterns.json': [...content.patterns.values()],
     'enemies.json': [...content.enemies.values()],
     'room.json': content.room,
+    'parts.json': [...content.parts.values()],
   };
 }
 
@@ -38,16 +43,22 @@ export function contentChanges(current: Content, original: Content): Record<stri
 
 /**
  * Everything changed in the panel, as JSON to paste to the developer: tuning
- * values that moved, and whole content files that changed.
+ * values that moved, whole content files that changed, and the build they
+ * were tried with, when there is one.
  */
 export function describeChanges(
   tuning: Tuning,
   defaults: Tuning,
   content: Content,
   original: Content,
+  build?: Build,
 ): string {
   return JSON.stringify(
-    { tuning: tuningChanges(tuning, defaults), content: contentChanges(content, original) },
+    {
+      ...(build && { build }),
+      tuning: tuningChanges(tuning, defaults),
+      content: contentChanges(content, original),
+    },
     null,
     2,
   );
@@ -69,4 +80,7 @@ export function resetContent(current: Content, original: Content): void {
     Object.assign(def, structuredClone(original.enemies.get(id)));
   }
   Object.assign(current.room, structuredClone(original.room));
+  for (const [id, def] of current.parts) {
+    Object.assign(def, structuredClone(original.parts.get(id)));
+  }
 }

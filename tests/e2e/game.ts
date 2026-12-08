@@ -76,6 +76,17 @@ export async function quietRoom(page: Page): Promise<void> {
   await unfreeze(page);
 }
 
+/**
+ * Opens one content file's section of the debug panel, so its number boxes
+ * can be filled. It leaves the mouse where it is: over the panel, the camera
+ * would lean toward it.
+ */
+export async function openContent(page: Page, file: string): Promise<void> {
+  await page
+    .locator('#debug-panel details', { has: page.getByText(file, { exact: true }) })
+    .evaluate((details: HTMLDetailsElement) => (details.open = true));
+}
+
 /** Opens the game with seed 1, waits for it to run, and collects any errors. */
 export async function start(page: Page, query = ''): Promise<string[]> {
   const errors: string[] = [];

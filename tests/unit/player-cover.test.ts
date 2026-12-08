@@ -1,26 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { defaultTuning } from '../../src/config/tuning';
 import type { Rect } from '../../src/data/schemas';
 import { moveBody } from '../../src/sim/body';
 import { MIN_BLOCK_SIZE } from '../../src/sim/limits';
-import { createPlayer, NO_INPUT, type Player, type PlayerTuning } from '../../src/sim/player';
+import { NO_INPUT, type Player, type PlayerSettings } from '../../src/sim/player';
 import { createRng, type Rng } from '../../src/sim/rng';
-import { arena, FLOOR, fitsIn, move, run, settings, tuned } from './playerRoom';
+import { arena, FLOOR, fitsIn, move, run, settings, spawn, tuned } from './playerRoom';
 
 /** The handover's starting values: a 14 px body moving at 220 px/s. */
-const defaults = defaultTuning();
+const defaults = tuned();
 
 describe('cover', () => {
   const block = { x: 200, y: 100, w: 40, h: 40 };
 
   it('stops the body at its face', () => {
-    const player = run(createPlayer({ x: 150, y: 120 }), move(1, 0), 60, arena([block]));
+    const player = run(spawn({ x: 150, y: 120 }), move(1, 0), 60, arena([block]));
     expect(player.x).toBeCloseTo(200 - settings.player.bodyRadius);
     expect(player.y).toBe(120);
   });
 
   it('lets a diagonal slide along its face', () => {
-    const player = run(createPlayer({ x: 185, y: 110 }), move(1, 1), 5, arena([block]));
+    const player = run(spawn({ x: 185, y: 110 }), move(1, 1), 5, arena([block]));
     expect(player.x).toBeCloseTo(190);
     expect(player.y).toBeCloseTo(110 + (5 * settings.player.moveSpeed) / 60 / Math.SQRT2);
   });
@@ -28,7 +27,7 @@ describe('cover', () => {
   it('lets the body slip round a corner it only clips', () => {
     // Heading right, 2 px inside the block's top edge: the body is turned
     // up and over the corner instead of stopping dead.
-    const player = run(createPlayer({ x: 150, y: 98 }), move(1, 0), 60, arena([block]));
+    const player = run(spawn({ x: 150, y: 98 }), move(1, 0), 60, arena([block]));
     expect(player.x).toBeGreaterThan(240);
   });
 
@@ -38,7 +37,7 @@ describe('cover', () => {
       { x: 200, y: 50, w: 16, h: 100 },
       { x: 200, y: 150, w: 16, h: 100 },
     ]);
-    const player = run(createPlayer({ x: 150, y: 150.01 }), move(1, 0), 120, room, defaults);
+    const player = run(spawn({ x: 150, y: 150.01 }), move(1, 0), 120, room, defaults);
     expect(player.x).toBeCloseTo(200 - defaults.player.bodyRadius);
     expect(player.y).toBe(150.01);
   });
@@ -83,7 +82,7 @@ describe('moves too long for one check', () => {
     ],
   ])('cannot carry a small fast body through %s', (_name, cover, start, [dx, dy], end) => {
     const room = arena(cover);
-    const player = createPlayer(start);
+    const player = spawn(start);
     run(player, move(dx, dy), 120, room, small, () => {
       expect(fitsIn(room, player, small.player.bodyRadius)).toBe(true);
     });
@@ -106,7 +105,7 @@ describe('gaps', () => {
     const room = arena(pair(26));
     for (let x = 140; x <= 214; x += 0.5) {
       for (const dx of [-1, -0.3, 0, 0.3, 1]) {
-        const player = createPlayer({ x, y: 100 });
+        const player = spawn({ x, y: 100 });
         run(player, move(dx, 1), 90, room, defaults, () => {
           expect(fitsIn(room, player, defaults.player.bodyRadius)).toBe(true);
           expect(player.y).toBeLessThan(150);
@@ -116,20 +115,14 @@ describe('gaps', () => {
   });
 
   it('let a body through a gap a little wider than itself', () => {
-    const player = run(
-      createPlayer({ x: 178.5, y: 100 }),
-      move(0, 1),
-      90,
-      arena(pair(29)),
-      defaults,
-    );
+    const player = run(spawn({ x: 178.5, y: 100 }), move(0, 1), 90, arena(pair(29)), defaults);
     expect(player.y).toBeGreaterThan(150 + 64 + defaults.player.bodyRadius);
   });
 
   it('between a block and a wall stop a body wider than the gap', () => {
     const room = arena([{ x: 46, y: 150, w: 334, h: 16 }]);
     for (const dx of [-1, 0, 0.5]) {
-      const player = createPlayer({ x: 40, y: 100 });
+      const player = spawn({ x: 40, y: 100 });
       run(player, move(dx, 1), 90, room, defaults, () => {
         expect(player.y).toBeLessThan(150);
       });
@@ -140,7 +133,7 @@ describe('gaps', () => {
 describe('debug panel edits', () => {
   it('push the body clear when a block is moved onto it', () => {
     const block = { x: 200, y: 100, w: 40, h: 40 };
-    const player = run(createPlayer({ x: 205, y: 120 }), NO_INPUT, 1, arena([block]));
+    const player = run(spawn({ x: 205, y: 120 }), NO_INPUT, 1, arena([block]));
     expect(player.x).toBe(200 - settings.player.bodyRadius);
   });
 
@@ -148,7 +141,7 @@ describe('debug panel edits', () => {
     // A block moved onto the mech beside the left wall: the side toward the
     // wall has no room, so it leaves by the top, the next nearest.
     const room = arena([{ x: 20, y: 100, w: 96, h: 48 }]);
-    const player = run(createPlayer({ x: 34, y: 120 }), NO_INPUT, 1, room, defaults);
+    const player = run(spawn({ x: 34, y: 120 }), NO_INPUT, 1, room, defaults);
     expect(player).toMatchObject({ x: 34, y: 100 - defaults.player.bodyRadius });
     run(player, move(1, 0), 30, room, defaults);
     expect(player.x).toBeGreaterThan(100);
@@ -159,7 +152,7 @@ describe('debug panel edits', () => {
       { x: 100, y: 100, w: 50, h: 100 },
       { x: 150, y: 100, w: 50, h: 100 },
     ]);
-    const player = run(createPlayer({ x: 145, y: 150 }), NO_INPUT, 1, room);
+    const player = run(spawn({ x: 145, y: 150 }), NO_INPUT, 1, room);
     expect(player).toMatchObject({ x: 100 - settings.player.bodyRadius, y: 150 });
   });
 
@@ -169,7 +162,7 @@ describe('debug panel edits', () => {
       { x: 136, y: 50, w: 16, h: 200 },
     ]);
     const grown = tuned({ bodyRadius: 32 });
-    const player = run(createPlayer({ x: 126, y: 150 }), NO_INPUT, 1, room, grown);
+    const player = run(spawn({ x: 126, y: 150 }), NO_INPUT, 1, room, grown);
     expect(fitsIn(room, player, 32)).toBe(true);
     const settled = { x: player.x, y: player.y };
     run(player, NO_INPUT, 30, room, grown);
@@ -183,7 +176,7 @@ describe('in rooms of random blocks', () => {
   const DIRECTIONS = [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => [x, y] as const));
 
   /** Walks the player about at random, checking it fits after every step. */
-  function wander(rng: Rng, cover: Rect[], player: Player, body: PlayerTuning, steps: number) {
+  function wander(rng: Rng, cover: Rect[], player: Player, body: PlayerSettings, steps: number) {
     const room = arena(cover);
     let input = NO_INPUT;
     for (let step = 0; step < steps; step++) {
@@ -212,7 +205,7 @@ describe('in rooms of random blocks', () => {
         start = { x: rng.int(20, 380), y: rng.int(20, 280) };
       }
       if (!fitsIn(room, start, body.player.bodyRadius)) continue;
-      expect(wander(rng, cover, createPlayer(start), body, 300), `trial ${trial}`).toBe(true);
+      expect(wander(rng, cover, spawn(start), body, 300), `trial ${trial}`).toBe(true);
     }
   });
 
@@ -238,7 +231,7 @@ describe('in rooms of random blocks', () => {
       };
       row(FLOOR.x, cut);
       row(cut + gap, FLOOR.x + FLOOR.w);
-      const player = createPlayer({ x: rng.int(20 + radius, 380 - radius), y: 20 + radius });
+      const player = spawn({ x: rng.int(20 + radius, 380 - radius), y: 20 + radius });
       const downward = DIRECTIONS.filter(([, y]) => y >= 0);
       const room = arena(cover);
       for (let step = 0; step < 300; step++) {

@@ -1,0 +1,13 @@
+[
+  {
+    "id": "start",
+    "slots": {
+      "core": "fission-core",
+      "legs": "biped-legs",
+      "leftArm": "autocannon",
+      "rightArm": null,
+      "head": null,
+      "back": null
+    }
+  }
+]

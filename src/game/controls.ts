@@ -179,9 +179,13 @@ const UNTYPED_INPUTS = new Set([
   'submit',
 ]);
 
-/** Whether an element takes typed text, so keys pressed in it are meant for it. */
+/**
+ * Whether an element takes typed text, so keys pressed in it are meant for
+ * it. A picker does not: the debug panel keeps letters from choosing a part
+ * by name, so they move the mech instead.
+ */
 function takesTyping(target: EventTarget | null): boolean {
   if (target instanceof HTMLInputElement) return !UNTYPED_INPUTS.has(target.type);
-  if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return true;
+  if (target instanceof HTMLTextAreaElement) return true;
   return target instanceof HTMLElement && target.isContentEditable;
 }

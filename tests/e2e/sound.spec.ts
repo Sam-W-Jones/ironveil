@@ -1,5 +1,5 @@
 import { expect, test, type Page } from 'playwright/test';
-import { freeze, quietRoom, start, state, tuning, unfreeze } from './game';
+import { freeze, openContent, quietRoom, start, state, tuning, unfreeze } from './game';
 
 const poll = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 15_000, intervals: [50] });
 const sound = async (page: Page) => (await state(page)).sound;
@@ -64,7 +64,8 @@ test('each of your shots makes a sound, and fire faster than the limit is held t
   expect(steady.dropped).toBe(0);
 
   // A shot every two steps, against a 200 ms gap: most are skipped.
-  await page.getByLabel('weapon.fireRate').fill('30');
+  await openContent(page, 'parts.json');
+  await page.getByLabel('autocannon.fireRate').fill('30');
   await page.getByLabel('sound.minGapMs').fill('200');
   const started = Date.now();
   await holdFire(page, 1000);

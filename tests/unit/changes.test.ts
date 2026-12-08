@@ -57,13 +57,16 @@ describe('content changes', () => {
     const original = loadBuiltInContent();
     const ring = current.patterns.get('husk-ring')!;
     const husk = current.enemies.get('husk')!;
+    const legs = current.parts.get('biped-legs')!;
     ring.speed = 150;
     husk.health = 99;
     current.room.cover[0]!.w = 200;
+    if (legs.slot === 'legs') legs.dash.cooldownMs = 300;
 
     resetContent(current, original);
     expect(current.patterns.get('husk-ring')).toBe(ring);
     expect(current.enemies.get('husk')).toBe(husk);
+    expect(current.parts.get('biped-legs')).toBe(legs);
     expect(contentChanges(current, original)).toEqual({});
 
     current.room.cover[0]!.w = 10;
@@ -72,6 +75,14 @@ describe('content changes', () => {
 });
 
 describe('describeChanges', () => {
+  it('gives a changed part as the whole parts file', () => {
+    const current = loadBuiltInContent();
+    const core = current.parts.get('fission-core')!;
+    if (core.slot === 'core') core.coolRate = 45;
+    const changes = contentChanges(current, loadBuiltInContent());
+    expect(changes).toEqual({ 'parts.json': [...current.parts.values()] });
+  });
+
   it('writes tuning and content changes as one JSON object', () => {
     const tuning = defaultTuning();
     tuning.room.gridSpacing = 32;
@@ -82,5 +93,20 @@ describe('describeChanges', () => {
 
     expect(parsed.tuning).toEqual({ room: { gridSpacing: 32 } });
     expect(Object.keys(parsed.content)).toEqual(['room.json']);
+    expect(Object.keys(parsed)).toEqual(['tuning', 'content']);
+  });
+
+  it('puts the build first, when it is given', () => {
+    const build = { ...loadBuiltInContent().builds.get('start')!.slots, rightArm: 'scattergun' };
+    const text = describeChanges(
+      defaultTuning(),
+      defaultTuning(),
+      loadBuiltInContent(),
+      loadBuiltInContent(),
+      build,
+    );
+    const parsed = JSON.parse(text) as Record<string, unknown>;
+    expect(Object.keys(parsed)).toEqual(['build', 'tuning', 'content']);
+    expect(parsed.build).toEqual(build);
   });
 });

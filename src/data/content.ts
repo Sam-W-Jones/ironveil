@@ -1,22 +1,30 @@
 import * as z from 'zod';
+import { DEFAULT_BUILD_ID, SLOT_KIND, SLOT_NAMES } from '../sim/build';
+import buildsFile from './builds.json';
 import enemiesFile from './enemies.json';
+import partsFile from './parts.json';
 import patternsFile from './patterns.json';
 import roomFile from './room.json';
 import {
+  BuildDefSchema,
   EnemyDefSchema,
+  PartDefSchema,
   PatternDefSchema,
   RoomDefSchema,
+  type BuildDef,
   type EnemyDef,
+  type PartDef,
   type PatternDef,
   type RoomDef,
 } from './schemas';
-import { PLAYER_PATTERN_ID } from '../sim/weapon';
 
 /** Everything the simulation reads from src/data, checked and indexed by id. */
 export interface Content {
   readonly patterns: ReadonlyMap<string, PatternDef>;
   readonly enemies: ReadonlyMap<string, EnemyDef>;
   readonly room: RoomDef;
+  readonly parts: ReadonlyMap<string, PartDef>;
+  readonly builds: ReadonlyMap<string, BuildDef>;
 }
 
 /** Content files as read from disk, before any checks. */
@@ -24,6 +32,8 @@ export interface ContentFiles {
   readonly patterns: unknown;
   readonly enemies: unknown;
   readonly room: unknown;
+  readonly parts: unknown;
+  readonly builds: unknown;
 }
 
 /** Thrown when a content file breaks its schema or points at a missing id. */
@@ -36,6 +46,8 @@ export function parseContent(files: ContentFiles): Content {
   const patterns = indexById('patterns.json', z.array(PatternDefSchema), files.patterns);
   const enemies = indexById('enemies.json', z.array(EnemyDefSchema), files.enemies);
   const room = check('room.json', RoomDefSchema, files.room);
+  const parts = indexById('parts.json', z.array(PartDefSchema), files.parts);
+  const builds = indexById('builds.json', z.array(BuildDefSchema), files.builds);
 
   for (const enemy of enemies.values()) {
     for (const { patternId } of enemy.patterns) {
@@ -44,17 +56,38 @@ export function parseContent(files: ContentFiles): Content {
       }
     }
   }
-  if (!patterns.has(PLAYER_PATTERN_ID)) {
-    throw new ContentError(
-      `patterns.json: the player's gun needs a "${PLAYER_PATTERN_ID}" pattern`,
-    );
+  for (const part of parts.values()) {
+    if (part.slot === 'arm' && !patterns.has(part.patternId)) {
+      throw new ContentError(`parts.json: ${part.id} uses unknown pattern "${part.patternId}"`);
+    }
   }
-  return { patterns, enemies, room };
+  for (const build of builds.values()) {
+    for (const slot of SLOT_NAMES) {
+      const id = build.slots[slot];
+      if (id === null) continue;
+      const kind = SLOT_KIND[slot];
+      if (parts.get(id)?.slot !== kind) {
+        throw new ContentError(
+          `builds.json: ${build.id}.${slot} takes a part of kind "${kind}", not "${id}"`,
+        );
+      }
+    }
+  }
+  if (!builds.has(DEFAULT_BUILD_ID)) {
+    throw new ContentError(`builds.json: the game starts with a "${DEFAULT_BUILD_ID}" build`);
+  }
+  return { patterns, enemies, room, parts, builds };
 }
 
 /** The content shipped with the game. Throws if any file is invalid. */
 export function loadBuiltInContent(): Content {
-  return parseContent({ patterns: patternsFile, enemies: enemiesFile, room: roomFile });
+  return parseContent({
+    patterns: patternsFile,
+    enemies: enemiesFile,
+    room: roomFile,
+    parts: partsFile,
+    builds: buildsFile,
+  });
 }
 
 function check<T>(file: string, schema: z.ZodType<T>, value: unknown): T {
