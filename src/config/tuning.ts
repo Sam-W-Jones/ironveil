@@ -73,6 +73,20 @@ export const tuningSpec = {
      */
     hitboxRadius: num(4, 1, 16, 0.5, 'px'),
   },
+  /**
+   * Where the arms sit, and where their shots meet. Each arm's fire rate,
+   * heat and barrel come from its part: see parts.json.
+   */
+  arms: {
+    /** How far each arm sits to the side of the mech's centre. Its barrel runs forward from there. */
+    spread: num(11, 0, 16, 1, 'px'),
+    /**
+     * Both arms aim their shots at the pointer, so the two streams meet
+     * there. A pointer closer than this to the mech's centre is too close to
+     * aim at: the arms fire straight ahead instead.
+     */
+    convergeMin: num(48, 0, 200, 4, 'px'),
+  },
   /** The dash's distance, timing and cooldown come from the legs: see parts.json. */
   dash: {
     /**
@@ -86,7 +100,7 @@ export const tuningSpec = {
    * shot from each arm: see parts.json.
    */
   heat: {
-    /** How long an overheat locks the gun. The heat drains to zero over this time. */
+    /** How long an overheat locks both arms. The heat drains to zero over this time. */
     lockoutMs: num(1500, 0, 5000, 100, 'ms'),
   },
   /** Armour pips come from the core: see parts.json. */
@@ -115,9 +129,7 @@ export const tuningSpec = {
     bodyColor: color('#5b6678'),
     edgeColor: color('#8794a8'),
     edgeWidth: num(2, 0, 6, 0.5, 'px'),
-    /** The gun, drawn from the mech's centre toward the aim. Your bullets start at its tip. */
-    barrelLength: num(24, 0, 48, 1, 'px'),
-    barrelWidth: num(6, 1, 16, 1, 'px'),
+    /** The arms' barrels. Their length and width come from each arm: see parts.json. */
     barrelColor: color('#a9b4c4'),
     /** How see-through the mech is during a dash or after a hit. 1 shows no change. */
     invulnerableAlpha: num(0.5, 0, 1, 0.05, ''),

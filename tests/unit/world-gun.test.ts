@@ -17,24 +17,74 @@ describe('the gun', () => {
     fire: true,
   });
 
-  it("fires the autocannon from the barrel's tip along the aim, at the pattern's speed", () => {
+  it("fires the autocannon from the left arm's barrel tip toward the aim point", () => {
     const world = quiet(1);
-    step(world, fireRight(world));
+    const input = fireRight(world);
+    step(world, input);
     const { player, playerBullets: shots } = world;
-    const tip = player.x + world.tuning.mech.barrelLength;
+    const { spread } = world.tuning.arms;
+    // Aiming right, the left arm is above the centre. Its shot heads from
+    // there for the aim point, 300 px to the right.
+    const facing = Math.atan2(spread, 300);
+    const tip = {
+      x: player.x + 24 * Math.cos(facing),
+      y: player.y - spread + 24 * Math.sin(facing),
+    };
     expect(shots.count).toBe(1);
     // It is drawn first at the tip, and moves from the next step.
-    expect([shots.x[0], shots.y[0], shots.prevX[0], shots.prevY[0]]).toEqual([
-      tip,
-      player.y,
-      tip,
-      player.y,
-    ]);
+    expect(shots.x[0]).toBeCloseTo(tip.x, 9);
+    expect(shots.y[0]).toBeCloseTo(tip.y, 9);
+    expect([shots.prevX[0], shots.prevY[0]]).toEqual([shots.x[0], shots.y[0]]);
     expect([shots.radius[0], shots.damage[0]]).toEqual([cannon.bulletRadius, cannon.damage]);
     step(world, NO_INPUT);
-    expect(shots.x[0]).toBeCloseTo(tip + cannon.speed / STEPS_PER_SECOND, 9);
-    expect(shots.y[0]).toBe(player.y);
+    const move = cannon.speed / STEPS_PER_SECOND;
+    expect(shots.x[0]).toBeCloseTo(tip.x + move * Math.cos(facing), 9);
+    expect(shots.y[0]).toBeCloseTo(tip.y + move * Math.sin(facing), 9);
     expect(world.enemyBullets.count).toBe(0);
+  });
+
+  it('fires each arm from its own side, and both shots head for the aim point', () => {
+    const world = quiet(1);
+    world.player.build.rightArm = 'scattergun';
+    const input = fireRight(world);
+    const aim = input.aimAt!;
+    step(world, input);
+    const { player, playerBullets: shots } = world;
+    // One autocannon round from the left, six pellets from the right.
+    expect(shots.count).toBe(7);
+    const above = [...Array(7).keys()].filter((i) => shots.y[i]! < player.y);
+    expect(above).toEqual([0]);
+    step(world, NO_INPUT);
+    // The autocannon round and the middle pellets fly straight at the aim
+    // point: the line along their last step passes through it.
+    const missBy = (i: number) => {
+      const dx = shots.x[i]! - shots.prevX[i]!;
+      const dy = shots.y[i]! - shots.prevY[i]!;
+      return (
+        Math.abs(dx * (aim.y - shots.prevY[i]!) - dy * (aim.x - shots.prevX[i]!)) /
+        Math.hypot(dx, dy)
+      );
+    };
+    expect(missBy(0)).toBeLessThan(1e-9);
+    // Six pellets over 30°: the middle two are 3° either side of the centre.
+    const pellets = [1, 2, 3, 4, 5, 6].map((i) =>
+      Math.atan2(shots.y[i]! - shots.prevY[i]!, shots.x[i]! - shots.prevX[i]!),
+    );
+    const centre = (pellets[2]! + pellets[3]!) / 2;
+    const mount = { x: player.x, y: player.y + world.tuning.arms.spread };
+    expect(centre).toBeCloseTo(Math.atan2(aim.y - mount.y, aim.x - mount.x), 9);
+  });
+
+  it('stops an arm emptied part way through its pattern', () => {
+    const world = quiet(1);
+    const cannonPattern = world.content.patterns.get('autocannon')!;
+    Object.assign(cannonPattern, { volleys: 3, volleyIntervalMs: 100 });
+    step(world, fireRight(world));
+    expect(world.player.weapon.guns.leftArm.emitter.pattern).not.toBeNull();
+    world.player.build.leftArm = null;
+    for (let i = 0; i < 20; i++) step(world, NO_INPUT);
+    expect(world.tally.shots).toBe(1);
+    expect(world.player.weapon.guns.leftArm.emitter.pattern).toBeNull();
   });
 
   it('fires 8 shots a second while the trigger is held, and none once it is let go', () => {

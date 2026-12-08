@@ -1,6 +1,7 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import { buildArena, type Arena } from './arena';
+import { fireArms } from './arms';
 import { isDown, isResetDue, stepArmour, takeHit } from './armour';
 import { DEFAULT_BUILD_ID, mechStats, type Build, type MechStats } from './build';
 import { createBulletStore, removeBullet, stepBullets, type BulletStore } from './bullets';
@@ -8,13 +9,11 @@ import { isActive, stepEnemies, takePlayerFire, type Enemy, type EnemyContext } 
 import { buildBulletGrid, createBulletGrid, type BulletGrid } from './grid';
 import { findHit, moversMeet } from './hits';
 import { MAX_ENEMY_BULLETS, MAX_PLAYER_BULLETS } from './limits';
-import { startPattern, stepEmitter } from './patterns';
 import { createPlayer, isInvulnerable, stepPlayer, type Player, type PlayerInput } from './player';
 import { Rng } from './rng';
 import { clearSpawner, createSpawner, stepSpawner, type Spawner } from './spawning';
 import { topUpStress } from './stress';
 import { createTally, type Tally } from './tally';
-import { pullTrigger } from './weapon';
 
 /**
  * The whole state of one run. Everything the game draws is read from here,
@@ -156,8 +155,8 @@ export function step(world: World, input: PlayerInput): void {
   }
   stepBullets(world.playerBullets, world.arena);
   stepBullets(world.enemyBullets, world.arena);
-  // After the bullets move, so new ones are drawn first at the gun's tip.
-  fireGun(world, input.fire && !down, stats);
+  // After the bullets move, so new ones are drawn first at the barrels' tips.
+  world.tally.shots += fireArms(world, input.fire && !down, input.aimAt, stats);
   const context = enemyContext(world);
   const { tally } = world;
   tally.enemyVolleys += stepEnemies(world.enemies, world.enemyBullets, context);
@@ -171,37 +170,6 @@ export function step(world: World, input: PlayerInput): void {
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
   takeHits(world, stats);
   world.tick += 1;
-}
-
-/**
- * Runs the player's gun for one step: fires a shot if the trigger allows,
- * and any of its pattern's volleys that are due, from the barrel's tip.
- * The gun is the left arm's, if it has one.
- */
-function fireGun(world: World, trigger: boolean, stats: MechStats): void {
-  const { player, tuning } = world;
-  const { weapon } = player;
-  const { gun } = stats;
-  if (pullTrigger(weapon, trigger, gun, stats.heat) && gun) {
-    const pattern = world.content.patterns.get(gun.patternId);
-    // parseContent refuses an arm whose pattern does not exist.
-    if (!pattern) throw new Error(`no "${gun.patternId}" pattern`);
-    startPattern(weapon.emitter, pattern);
-  }
-  const muzzle = {
-    x: player.x,
-    y: player.y,
-    facing: player.aim,
-    reach: tuning.mech.barrelLength,
-    target: null,
-  };
-  world.tally.shots += stepEmitter(
-    weapon.emitter,
-    muzzle,
-    world.playerBullets,
-    world.arena,
-    world.rng,
-  );
 }
 
 /** What the enemies read from the world this step. */

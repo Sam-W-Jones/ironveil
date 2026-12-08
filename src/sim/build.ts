@@ -5,7 +5,7 @@ import type { ArmourSettings } from './armour';
 import type { DashSettings } from './dash';
 import type { HeatSettings } from './heat';
 import type { PlayerSettings } from './player';
-import type { GunSettings } from './weapon';
+import type { GunSettings, PerArm } from './weapon';
 
 /**
  * The mech's build (plan, Phase 2): which part sits in each of its six
@@ -46,8 +46,8 @@ export type PartOf<K extends PartKind> = Extract<PartDef, { slot: K }>;
 /** The mech's numbers, from its parts and the rules in tuning.ts. */
 export interface MechStats extends PlayerSettings {
   readonly heat: HeatSettings;
-  /** The gun in the left arm, or null while that arm is empty. */
-  readonly gun: GunSettings | null;
+  /** The gun in each arm, or null while that arm is empty. */
+  readonly guns: PerArm<GunSettings | null>;
 }
 
 /**
@@ -58,7 +58,6 @@ export interface MechStats extends PlayerSettings {
 export function mechStats(build: Build, content: Content, tuning: Tuning): MechStats {
   const core = partOf(content, build.core, 'core');
   const legs = partOf(content, build.legs, 'legs');
-  const arm = build.leftArm === null ? null : partOf(content, build.leftArm, 'arm');
   const dash: DashSettings = { ...legs.dash, bufferMs: tuning.dash.bufferMs };
   const armour: ArmourSettings = {
     pips: core.pips,
@@ -79,8 +78,15 @@ export function mechStats(build: Build, content: Content, tuning: Tuning): MechS
       coolDelayMs: core.coolDelayMs,
       lockoutMs: tuning.heat.lockoutMs,
     },
-    gun: arm && { patternId: arm.patternId, fireRate: arm.fireRate, heatPerShot: arm.heatPerShot },
+    guns: { leftArm: gunOf(content, build.leftArm), rightArm: gunOf(content, build.rightArm) },
   };
+}
+
+/** The gun of the arm with this id, or null for an empty arm. */
+function gunOf(content: Content, id: string | null): GunSettings | null {
+  if (id === null) return null;
+  const { patternId, fireRate, heatPerShot, barrelLength } = partOf(content, id, 'arm');
+  return { patternId, fireRate, heatPerShot, barrelLength };
 }
 
 /** The part with this id, which must be of this kind. */

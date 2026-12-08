@@ -36,7 +36,10 @@ describe('the starting build', () => {
       dash: { distance: 140, durationMs: 180, invulnMs: 200, cooldownMs: 900, bufferMs: 100 },
       armour: { pips: 3, hitInvulnMs: 1000, resetDelayMs: 1000 },
       heat: { capacity: 100, coolRate: 30, coolDelayMs: 400, lockoutMs: 1500 },
-      gun: { patternId: 'autocannon', fireRate: 8, heatPerShot: 4 },
+      guns: {
+        leftArm: { patternId: 'autocannon', fireRate: 8, heatPerShot: 4, barrelLength: 24 },
+        rightArm: null,
+      },
     });
   });
 });
@@ -53,16 +56,16 @@ describe('mechStats', () => {
     expect(stats.dash.bufferMs).toBe(0);
   });
 
-  it('takes the gun from the left arm, and has none while it is empty', () => {
+  it('takes a gun from each arm, and none from an empty one', () => {
     const build = startBuild();
-    fitPart(build, 'leftArm', 'scattergun', content);
-    expect(mechStats(build, content, defaultTuning()).gun).toEqual({
-      patternId: 'scattergun',
-      fireRate: 2,
-      heatPerShot: 12,
-    });
+    fitPart(build, 'rightArm', 'scattergun', content);
+    const scattergun = { patternId: 'scattergun', fireRate: 2, heatPerShot: 12, barrelLength: 16 };
+    expect(mechStats(build, content, defaultTuning()).guns.rightArm).toEqual(scattergun);
     fitPart(build, 'leftArm', null, content);
-    expect(mechStats(build, content, defaultTuning()).gun).toBeNull();
+    expect(mechStats(build, content, defaultTuning()).guns).toEqual({
+      leftArm: null,
+      rightArm: scattergun,
+    });
   });
 });
 

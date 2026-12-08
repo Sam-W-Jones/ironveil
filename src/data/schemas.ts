@@ -192,6 +192,9 @@ export const ArmPartSchema = z.strictObject({
   fireRate: z.number().positive(),
   /** Heat each shot adds. */
   heatPerShot: z.number().min(0),
+  /** The barrel, drawn forward from the arm's mount. Shots start at its tip. */
+  barrelLength: z.number().min(0),
+  barrelWidth: z.number().positive(),
 });
 
 /** Any part. Heads and backs arrive with their first parts. */

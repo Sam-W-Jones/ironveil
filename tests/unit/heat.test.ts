@@ -10,15 +10,28 @@ import {
   type HeatSettings,
 } from '../../src/sim/heat';
 import { startPattern } from '../../src/sim/patterns';
-import { createWeapon, pullTrigger, type GunSettings, type Weapon } from '../../src/sim/weapon';
+import {
+  createWeapon,
+  pullTriggers,
+  type GunSettings,
+  type PerArm,
+  type Weapon,
+} from '../../src/sim/weapon';
 
 /**
  * The starting parts' numbers, written out here so the tests keep checking
  * them whatever parts.json and tuning.ts say: the autocannon fires 8 shots
  * a second at 4 heat a shot, and the fission core holds 100 heat and cools
- * at 30 a second after a 400 ms pause. An overheat locks for 1.5 s.
+ * at 30 a second after a 400 ms pause. An overheat locks for 1.5 s. The
+ * scattergun fires 2 shots a second at 12 heat a shot.
  */
-const gun: GunSettings = { patternId: 'autocannon', fireRate: 8, heatPerShot: 4 };
+const gun: GunSettings = { patternId: 'autocannon', fireRate: 8, heatPerShot: 4, barrelLength: 24 };
+const scatter: GunSettings = {
+  patternId: 'scattergun',
+  fireRate: 2,
+  heatPerShot: 12,
+  barrelLength: 16,
+};
 const heatSettings: HeatSettings = {
   capacity: 100,
   coolRate: 30,
@@ -33,18 +46,47 @@ const steps = (heat: Heat, n: number) => {
   for (let i = 0; i < n; i++) stepHeat(heat, heatSettings);
 };
 
-/** Holds or lets go of the trigger for each step, and returns the steps that fired. */
+/**
+ * Holds or lets go of the trigger for each step, with `arm` in the left arm
+ * and the right arm empty, and returns the steps that fired.
+ */
 function trigger(
   weapon: Weapon,
   held: (step: number) => boolean,
   count: number,
   arm: GunSettings | null = gun,
 ) {
-  const fired: number[] = [];
-  for (let i = 0; i < count; i++)
-    if (pullTrigger(weapon, held(i), arm, heatSettings)) fired.push(i);
+  return triggerBoth(weapon, held, count, { leftArm: arm, rightArm: null }).leftArm;
+}
+
+/** The same with a gun, or none, in each arm: the steps each arm fired. */
+function triggerBoth(
+  weapon: Weapon,
+  held: (step: number) => boolean,
+  count: number,
+  guns: PerArm<GunSettings | null>,
+) {
+  const fired = { leftArm: [] as number[], rightArm: [] as number[] };
+  for (let i = 0; i < count; i++) {
+    const shots = pullTriggers(weapon, held(i), guns, heatSettings);
+    if (shots.leftArm) fired.leftArm.push(i);
+    if (shots.rightArm) fired.rightArm.push(i);
+  }
   return fired;
 }
+
+const held = () => true;
+/** A burst of three volleys 100 ms apart, which keeps an emitter busy for 12 steps. */
+const burst = PatternDefSchema.parse({
+  id: 'burst',
+  bulletsPerVolley: 1,
+  spreadDeg: 0,
+  speed: 600,
+  volleys: 3,
+  volleyIntervalMs: 100,
+  aim: 'fixed',
+  bulletRadius: 4,
+});
 
 const gaps = (fired: number[]) => fired.slice(1).map((step, i) => step - fired[i]!);
 
@@ -174,20 +216,11 @@ describe('the trigger', () => {
 
   it("waits while the last shot's pattern is still firing its volleys", () => {
     const weapon = createWeapon();
-    const burst = PatternDefSchema.parse({
-      id: 'burst',
-      bulletsPerVolley: 1,
-      spreadDeg: 0,
-      speed: 600,
-      volleys: 3,
-      volleyIntervalMs: 100,
-      aim: 'fixed',
-      bulletRadius: 4,
-    });
-    startPattern(weapon.emitter, burst);
-    expect(pullTrigger(weapon, true, gun, heatSettings)).toBe(false);
-    weapon.emitter.pattern = null;
-    expect(pullTrigger(weapon, true, gun, heatSettings)).toBe(true);
+    const { emitter } = weapon.guns.leftArm;
+    startPattern(emitter, burst);
+    expect(trigger(weapon, held, 1)).toEqual([]);
+    emitter.pattern = null;
+    expect(trigger(weapon, held, 1)).toEqual([0]);
   });
 
   it('never fires with no arm, but the heat still cools', () => {
@@ -210,5 +243,47 @@ describe('the trigger', () => {
     // 20 a second is a shot every 3 steps.
     const fired = trigger(weapon, () => true, 13, faster).map((i) => i + 9);
     expect(fired).toEqual([15, 18, 21]);
+  });
+});
+
+describe('two arms', () => {
+  it('fire together from one trigger, each at its own rate', () => {
+    const fired = triggerBoth(createWeapon(), held, 61, { leftArm: gun, rightArm: scatter });
+    expect(fired.leftArm).toEqual([0, 8, 15, 23, 30, 38, 45, 53, 60]);
+    // 2 a second is a shot every 30 steps.
+    expect(fired.rightArm).toEqual([0, 30, 60]);
+  });
+
+  it('share the heat, so two autocannons overheat in half the shots', () => {
+    const weapon = createWeapon();
+    const fired = triggerBoth(weapon, held, 190, { leftArm: gun, rightArm: gun });
+    // 8 heat a step that both fire: the 13th pair reaches 104, in step 90.
+    // The lockout holds both for 90 steps, then both fire again at once.
+    const expected = [0, 8, 15, 23, 30, 38, 45, 53, 60, 68, 75, 83, 90, 180, 188];
+    expect(fired.leftArm).toEqual(expected);
+    expect(fired.rightArm).toEqual(expected);
+  });
+
+  it('go by the heat at the start of the step, so neither arm comes first', () => {
+    const weapon = createWeapon();
+    weapon.heat.value = 90;
+    // 4 + 12 more passes 100: both fire, and then the heat locks both.
+    const fired = triggerBoth(weapon, held, 1, { leftArm: gun, rightArm: scatter });
+    expect(fired).toEqual({ leftArm: [0], rightArm: [0] });
+    expect(weapon.heat.value).toBe(100);
+    expect(isOverheated(weapon.heat)).toBe(true);
+  });
+
+  it('fire nothing from an empty arm, and the other fires as it would alone', () => {
+    const both = triggerBoth(createWeapon(), held, 61, { leftArm: null, rightArm: gun });
+    expect(both.leftArm).toEqual([]);
+    expect(both.rightArm).toEqual(trigger(createWeapon(), held, 61));
+  });
+
+  it("each wait for their own pattern's volleys, not the other's", () => {
+    const weapon = createWeapon();
+    startPattern(weapon.guns.leftArm.emitter, burst);
+    const fired = triggerBoth(weapon, held, 1, { leftArm: gun, rightArm: gun });
+    expect(fired).toEqual({ leftArm: [], rightArm: [0] });
   });
 });

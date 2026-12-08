@@ -337,3 +337,19 @@ Task 1, parts data and the build:
 - **`?build=id` picks a build from `builds.json`.** An unknown id warns in the console and starts with the default build. `builds.json` holds only `start` until task 11 adds the presets.
 - **The test hook gains `build` and `mech`,** the mech's numbers as they are now. Browser tests read the speeds from the game, not from `tuning.ts`.
 - **Browser tests open a section of the panel without the mouse.** With the pointer over the panel, the camera leans toward it, and a test reading the mech's position from a screenshot then misses it.
+
+Task 2, two arms:
+
+- **Each arm has its own trigger and emitter, and both share the core's heat.** The one left button fires both arms, each at its own fire rate, through the same pattern runner as every enemy.
+- **Both arms go by the heat as it was at the start of the step, so neither comes first.** If their shots together reach the capacity, both fire in that step, and then the overheat locks both.
+- **When both arms are ready, they fire in the same step.** Two autocannons fire in pairs, not in turn. Whether they should alternate is a feel question for you.
+- **The arms sit 11 px either side of the mech's centre (`arms.spread`), and each arm's shots head from there for the aim point,** so the two streams meet where you point.
+  - An aim point closer than 48 px to the centre (`arms.convergeMin`) is too close to aim at: the arms fire straight ahead instead, as they do before the pointer first moves.
+  - Both values are sliders in a new `arms` group.
+- **The starting mech's one gun has moved from the centre to the left arm,** as the plan says. Its shots start 11 px to the left of where they did in Phase 1 and angle in toward the pointer, by about 3° at 200 px.
+- **The barrels are drawn straight along the aim, while the shots angle toward the aim point.** At usual ranges the difference cannot be seen. At the closest aim it is about 13°.
+- **Each arm's barrel length and width are numbers on its part:** the autocannon keeps Phase 1's 24 × 6 px, and the scattergun's is 16 × 10 px. The `mech.barrelLength` and `mech.barrelWidth` sliders are gone, and the barrel colour stays one shared slider.
+- **Only the arms are drawn from their parts for now.** The core and legs keep the body square until task 5, which brings the first core and legs that should look different.
+- **An arm emptied part way through its pattern stops firing it.**
+- **The mech's three shapes (body, hit flash and hitbox) now live in a `MechView` class in `mechView.ts`.** It draws them again whenever an arm changes, which a refit or a room reset can do. This keeps `GameScene.ts` from growing.
+- **The weapon browser test fires only once the camera has settled.** The camera leans toward the pointer, which moves the point under it, so the test reads the aim point from the settled camera.

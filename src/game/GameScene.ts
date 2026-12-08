@@ -24,7 +24,7 @@ import { EnemyView } from './enemyView';
 import { FixedStepClock } from './fixedStep';
 import { LAYER } from './layers';
 import { flashStrength } from './effects';
-import { drawHitbox, drawMech, drawMechFlash } from './mechView';
+import { MechView } from './mechView';
 import { drawRoom } from './roomView';
 import type { BulletState, TestState } from './testHook';
 
@@ -41,10 +41,7 @@ export class GameScene extends Phaser.Scene {
   private world?: World;
   private controls?: Controls;
   private roomGraphics?: Phaser.GameObjects.Graphics;
-  private mech?: Phaser.GameObjects.Graphics;
-  /** Laid over the mech after a hit, fading out. */
-  private mechFlash?: Phaser.GameObjects.Graphics;
-  private hitbox?: Phaser.GameObjects.Graphics;
+  private mech?: MechView;
   private playerShots?: BulletView;
   private enemyShots?: BulletView;
   private enemyView?: EnemyView;
@@ -77,9 +74,7 @@ export class GameScene extends Phaser.Scene {
     this.controls = new Controls(this.game.canvas.parentElement ?? this.game.canvas);
     this.roomGraphics = this.add.graphics().setDepth(LAYER.room);
     this.enemyView = new EnemyView(this);
-    this.mech = this.add.graphics().setDepth(LAYER.mechs);
-    this.mechFlash = this.add.graphics().setDepth(LAYER.mechs);
-    this.hitbox = this.add.graphics().setDepth(LAYER.hitbox);
+    this.mech = new MechView(this);
     this.playerShots = new BulletView(this, 'player-bullet', LAYER.playerBullets);
     this.enemyShots = new BulletView(this, 'enemy-bullet', LAYER.enemyBullets);
     this.applyTuning();
@@ -123,13 +118,11 @@ export class GameScene extends Phaser.Scene {
 
   /** Rebuilds the room and redraws everything from the live tuning and content. */
   applyTuning(): void {
-    if (!this.world || !this.roomGraphics || !this.mech || !this.hitbox) return;
+    if (!this.world || !this.roomGraphics || !this.mech) return;
     rebuildArena(this.world);
     const { arena } = this.world;
     drawRoom(this.roomGraphics, arena, tuning.room);
-    drawMech(this.mech, tuning.mech);
-    if (this.mechFlash) drawMechFlash(this.mechFlash, tuning.mech);
-    drawHitbox(this.hitbox, tuning.player.hitboxRadius, tuning.hitbox);
+    this.mech.bake(tuning, this.world.player.build, this.content);
     const shots = tuning.bullets;
     this.playerShots?.bake({
       color: shots.playerColor,
@@ -212,7 +205,7 @@ export class GameScene extends Phaser.Scene {
    * lean.
    */
   private draw(frameMs: number, pointer: Vec | null): void {
-    if (!this.world || !this.mech || !this.hitbox) return;
+    if (!this.world || !this.mech) return;
     const { player } = this.world;
     const alpha = this.clock.alpha;
     const x = player.prevX + (player.x - player.prevX) * alpha;
@@ -221,17 +214,11 @@ export class GameScene extends Phaser.Scene {
     // fading it all the while would hide how it really looks.
     const stats = statsOf(this.world);
     const faded = isInvulnerable(player, stats) ? tuning.mech.invulnerableAlpha : 1;
-    // A mech that is down vanishes until the room resets.
-    const shown = !isDown(player.armour);
-    this.mech.setPosition(x, y).setRotation(player.aim).setAlpha(faded).setVisible(shown);
     const flash = flashStrength(player.armour.sinceHit, tuning.mech.hitFlashMs);
-    this.mechFlash
-      ?.setPosition(x, y)
-      .setRotation(player.aim)
-      .setAlpha(flash)
-      .setVisible(shown && flash > 0);
-    // The cockpit is the mech's centre.
-    this.hitbox.setPosition(x, y).setVisible(shown);
+    // A refit, or a room reset to another build, changes the arms.
+    this.mech.follow(tuning, player.build, this.content);
+    // A mech that is down vanishes until the room resets.
+    this.mech.place(x, y, player.aim, faded, flash, !isDown(player.armour));
     const { enemies, tick } = this.world;
     this.enemyView?.draw(enemies, alpha, tick, tuning.husk, tuning.enemies);
     this.playerShots?.draw(this.world.playerBullets, alpha);

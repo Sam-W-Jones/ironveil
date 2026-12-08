@@ -18,14 +18,39 @@ import {
 
 const poll = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 15_000, intervals: [50] });
 
-/** Points the gun straight right, along open floor, and holds the left button. */
-async function holdFireRight(page: Page): Promise<void> {
+type Point = { x: number; y: number };
+
+/**
+ * Points the gun straight right, along open floor, and holds the left
+ * button. Returns the aim point: the point in the room under the pointer.
+ */
+async function holdFireRight(page: Page): Promise<Point> {
   const { player } = await state(page);
-  const aim = await toPage(page, player.x + 200, player.y);
-  await page.mouse.move(aim.x, aim.y);
+  const pointer = await toPage(page, player.x + 200, player.y);
+  await page.mouse.move(pointer.x, pointer.y);
   await poll(async () => Math.abs((await state(page)).player.aim)).toBeLessThan(0.01);
+  // The camera leans toward the pointer, which moves the point under it.
+  // Fire once it has settled, so every shot heads for the same point.
+  const scrollX = async () => (await state(page)).camera.scrollX;
+  let last = await scrollX();
+  await poll(async () => {
+    const [before, now] = [last, await scrollX()];
+    last = now;
+    return Math.abs(now - before);
+  }).toBeLessThan(0.01);
   await page.mouse.down();
+  const { camera } = await state(page);
+  const box = (await page.locator('#game canvas').boundingBox())!;
+  return {
+    x: camera.scrollX + ((pointer.x - box.x) * tuning.view.width) / box.width,
+    y: camera.scrollY + ((pointer.y - box.y) * tuning.view.height) / box.height,
+  };
 }
+
+/** How far `p` is from the line through `a` and `b`. */
+const offLine = (p: Point, a: Point, b: Point) =>
+  Math.abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) /
+  Math.hypot(b.x - a.x, b.y - a.y);
 
 /** The colour at a point on the heat bar, `along` px from its left end. */
 async function heatBarAt(page: Page, along: number): Promise<number[]> {
@@ -38,7 +63,7 @@ test('holding the left button fires cyan bullets toward the aim, and fills the h
   page,
 }) => {
   const errors = await start(page);
-  await holdFireRight(page);
+  const aim = await holdFireRight(page);
   await waitSteps(page, 20);
   await freeze(page);
   const { player, bullets, weapon } = await state(page);
@@ -47,10 +72,15 @@ test('holding the left button fires cyan bullets toward the aim, and fills the h
   expect(bullets.player).toBeGreaterThanOrEqual(2);
   expect(bullets.enemy).toBe(0);
   expect(weapon.heat).toBeGreaterThan(0);
-  // The pointer sits on whole page pixels, so the aim may be off by a hair.
+  // Each shot flies from the left arm, above the centre, toward the aim
+  // point to the right. The pointer sits on whole page pixels, so the aim
+  // may be off by a hair.
+  const mount = { x: player.x, y: player.y - tuning.arms.spread };
+  expect(aim.x).toBeGreaterThan(player.x + 150);
+  expect(Math.abs(aim.y - player.y)).toBeLessThan(2);
   for (const shot of bullets.firstPlayer) {
-    expect(Math.abs(shot.y - player.y)).toBeLessThan(2);
-    expect(shot.x).toBeGreaterThan(player.x + tuning.mech.barrelLength - 1);
+    expect(offLine(shot, mount, aim)).toBeLessThan(2);
+    expect(shot.x).toBeGreaterThan(player.x + 20);
   }
 
   // A shot clear of the mech is drawn somewhere on its last step's path, and

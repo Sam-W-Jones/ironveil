@@ -17,7 +17,12 @@
     "tier": "civil",
     "description": "Walks briskly and makes a short, quick dash.",
     "moveSpeed": 220,
-    "dash": { "distance": 140, "durationMs": 180, "invulnMs": 200, "cooldownMs": 900 }
+    "dash": {
+      "distance": 140,
+      "durationMs": 180,
+      "invulnMs": 200,
+      "cooldownMs": 900
+    }
   },
   {
     "id": "autocannon",
@@ -27,7 +32,9 @@
     "description": "Fires a steady stream of light rounds.",
     "patternId": "autocannon",
     "fireRate": 8,
-    "heatPerShot": 4
+    "heatPerShot": 4,
+    "barrelLength": 24,
+    "barrelWidth": 6
   },
   {
     "id": "scattergun",
@@ -37,6 +44,8 @@
     "description": "Fires a spread of pellets. Slow, and strongest up close.",
     "patternId": "scattergun",
     "fireRate": 2,
-    "heatPerShot": 12
+    "heatPerShot": 12,
+    "barrelLength": 16,
+    "barrelWidth": 10
   }
 ]

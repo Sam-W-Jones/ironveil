@@ -1,5 +1,17 @@
 import { expect, test, type Page } from 'playwright/test';
-import { quietRoom, start, state, toPage, waitSteps } from './game';
+import {
+  colourAt,
+  freeze,
+  near,
+  quietRoom,
+  rgb,
+  start,
+  state,
+  toPage,
+  tuning,
+  unfreeze,
+  waitSteps,
+} from './game';
 
 /** The start build in builds.json. */
 const START = {
@@ -10,6 +22,21 @@ const START = {
   head: null,
   back: null,
 };
+
+/**
+ * The colour of the mech where its right arm's barrel would be, with the
+ * aim to the right: below the centre, inside the body's outline.
+ */
+async function rightBarrelColour(page: Page): Promise<number[]> {
+  await freeze(page);
+  const { player } = await state(page);
+  const colour = await colourAt(
+    page,
+    await toPage(page, player.x + 12, player.y + tuning.arms.spread),
+  );
+  await unfreeze(page);
+  return colour;
+}
 
 /** Clicks once to fire to the right, and says how many bullets that made. */
 async function oneShot(page: Page): Promise<number> {
@@ -23,7 +50,7 @@ async function oneShot(page: Page): Promise<number> {
   return (await waitSteps(page, 6)).bullets.player;
 }
 
-test('the panel fits a part in each slot, and the gun follows the left arm', async ({ page }) => {
+test('the panel fits a part in each slot, and each arm fires its own gun', async ({ page }) => {
   const errors = await start(page, '&debug=1');
   await quietRoom(page);
   const panel = page.locator('#debug-panel');
@@ -43,19 +70,31 @@ test('the panel fits a part in each slot, and the gun follows the left arm', asy
   // The scattergun fires six at once, two shots a second.
   await panel.getByLabel('build.leftArm').selectOption('scattergun');
   await expect.poll(async () => (await state(page)).build.leftArm).toBe('scattergun');
-  expect((await state(page)).mech.gun).toEqual({
+  expect((await state(page)).mech.guns.leftArm).toEqual({
     patternId: 'scattergun',
     fireRate: 2,
     heatPerShot: 12,
+    barrelLength: 16,
   });
   // The picker lets go, so the keys go back to the game.
   await expect(panel.getByLabel('build.leftArm')).not.toBeFocused();
   expect(await oneShot(page)).toBe(6);
 
-  // An empty arm fires nothing.
+  // Both arms fire from the one button: six pellets and an autocannon round.
+  await panel.getByLabel('build.rightArm').selectOption('autocannon');
+  await expect.poll(async () => (await state(page)).build.rightArm).toBe('autocannon');
+  expect(await oneShot(page)).toBe(7);
+  // The mech now has a barrel on each side.
+  expect(near(await rightBarrelColour(page), rgb(tuning.mech.barrelColor))).toBe(true);
+
+  // Empty arms fire nothing.
   await panel.getByLabel('build.leftArm').selectOption('');
-  await expect.poll(async () => (await state(page)).mech.gun).toBeNull();
+  await panel.getByLabel('build.rightArm').selectOption('');
+  await expect
+    .poll(async () => (await state(page)).mech.guns)
+    .toEqual({ leftArm: null, rightArm: null });
   expect(await oneShot(page)).toBe(0);
+  expect(near(await rightBarrelColour(page), rgb(tuning.mech.bodyColor))).toBe(true);
   expect(errors).toEqual([]);
 });
 
