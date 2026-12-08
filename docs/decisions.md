@@ -202,16 +202,19 @@ Task 9, readability pass:
   - the hitbox has more than 7:1 contrast against its ring.
 
   Colours picked in the panel are not checked. The starting palette already met every rule, so the room, mech, Husk and HUD colours are unchanged. The closest to a reserved colour is your mech's gun, 29 from the hitbox's white.
+
 - **The draw order gains two layers:**
   - floor marks (the spawn warnings), between the room and the mechs;
   - effects (the death bursts), between the mechs and your bullets.
 
   Nothing but the hitbox is drawn over an enemy bullet, so no warning, flash or burst can hide one. The same test checks the order.
+
 - **Each side's bullets have their own glow.**
   - Enemy bullets keep 2.5 × their radius at 0.4.
   - Yours drop to 2 × and 0.3, so the bullets you dodge stand out most.
 
   `bullets.glowSize` and `glowAlpha` became `enemyGlowSize` and `enemyGlowAlpha`, and `playerGlowSize` and `playerGlowAlpha` are new. Changes copied from the panel before this task that name the old keys no longer apply.
+
 - **A hit flashes your mech.**
   - An orange-red copy of its outline (`mech.hitColor`, `#ff6a2a`) is laid over it, full in the hit's step and gone 150 ms later (`mech.hitFlashMs`). For the rest of the second the mech is faded as before.
   - White would be the usual flash colour, but it is reserved for the hitbox, which stays on top throughout.
