@@ -1,4 +1,5 @@
 import type { Rect } from '../data/schemas';
+import type { FrameLog } from './frameStats';
 import type { SoundState } from './gameAudio';
 
 /** One bullet, as the test hook reports it. */
@@ -34,6 +35,8 @@ export interface EnemyState {
  */
 export interface TestState {
   readonly tick: number;
+  /** The renderer Phaser chose: 'WebGL', 'Canvas', or 'starting' before it boots. */
+  readonly renderer: string;
   readonly player: {
     readonly x: number;
     readonly y: number;
@@ -92,13 +95,22 @@ export interface TestState {
   };
 }
 
+/**
+ * The read-only test hook: the game's state, and the times of its last
+ * `count` frames, or as many as it keeps (tuning.debug.frameLog).
+ */
+export interface TestHook {
+  state(): TestState | null;
+  frames(count: number): FrameLog;
+}
+
 declare global {
   interface Window {
-    ironveil?: { state(): TestState | null };
+    ironveil?: TestHook;
   }
 }
 
-/** Puts the read-only test hook on the window. */
-export function exposeTestHook(state: () => TestState | null): void {
-  window.ironveil = { state };
+/** Puts the test hook on the window. */
+export function exposeTestHook(hook: TestHook): void {
+  window.ironveil = hook;
 }

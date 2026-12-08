@@ -281,6 +281,8 @@ export const tuningSpec = {
   debug: {
     /** How many recent frames the panel's frame times average over. */
     frameSamples: fixed(120),
+    /** How many recent frames' times the stress tests can read: 40 s at 60 a second. */
+    frameLog: fixed(2400),
     /** How often the open panel refreshes its status lines. */
     refreshMs: num(250, 100, 1000, 50, 'ms'),
   },

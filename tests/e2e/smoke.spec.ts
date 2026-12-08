@@ -1,4 +1,5 @@
 import { expect, test } from 'playwright/test';
+import { start, state, tuning, viewToPage } from './game';
 
 // Handover Phase 0: load the page, wait two seconds, fail on any console
 // error, and save a screenshot.
@@ -22,4 +23,78 @@ test('the game boots without console errors', async ({ page }, testInfo) => {
 
   expect(errors).toEqual([]);
   expect(new URL(page.url()).searchParams.get('seed')).toBe(String(SEED));
+});
+
+// Plan task 11: a longer smoke test. It plays for three seconds as a player
+// would, walking a square, dashing about once a second, and firing all the
+// while as the aim sweeps round. It fails on any error, or if the game is not
+// drawing with WebGL.
+const PLAY_MS = 3000;
+/** How often it turns, moves the aim and reads the game. */
+const BEAT_MS = 250;
+const WALK_KEYS = ['KeyW', 'KeyD', 'KeyS', 'KeyA'];
+/** It dashes on every fourth beat, as the dash recharges in 0.9 s. */
+const DASH_EVERY = 4;
+/** How far from the middle of the view the aim point circles, in game pixels. */
+const AIM_RADIUS = 160;
+/** How far the aim point moves round each beat, in radians. */
+const AIM_TURN = 0.9;
+
+/** Which quarter of the circle an angle points into: 0 to 3. */
+const quarter = (angle: number): number =>
+  Math.floor((((angle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 2));
+
+test('the game plays for three seconds, drawing with WebGL', async ({ page }, testInfo) => {
+  const errors = await start(page);
+  const first = await state(page);
+  expect(first.renderer).toBe('WebGL');
+
+  const aimPoint = (beat: number) =>
+    viewToPage(
+      page,
+      tuning.view.width / 2 + AIM_RADIUS * Math.cos(beat * AIM_TURN),
+      tuning.view.height / 2 + AIM_RADIUS * Math.sin(beat * AIM_TURN),
+    );
+  const firstAim = await aimPoint(0);
+  await page.mouse.move(firstAim.x, firstAim.y);
+  await page.mouse.down();
+
+  let farthest = 0;
+  let mostBullets = 0;
+  let dashed = false;
+  const quarters = new Set<number>();
+  const end = Date.now() + PLAY_MS;
+  for (let beat = 0; Date.now() < end; beat++) {
+    const key = WALK_KEYS[beat % WALK_KEYS.length]!;
+    await page.keyboard.down(key);
+    if (beat % DASH_EVERY === 1) await page.keyboard.press('Space');
+    const aim = await aimPoint(beat);
+    await page.mouse.move(aim.x, aim.y, { steps: 3 });
+    await page.waitForTimeout(BEAT_MS);
+    await page.keyboard.up(key);
+
+    const now = await state(page);
+    const { x, y, aim: angle, dashing, dashCharge } = now.player;
+    farthest = Math.max(farthest, Math.hypot(x - first.player.x, y - first.player.y));
+    mostBullets = Math.max(mostBullets, now.bullets.player);
+    dashed ||= dashing || dashCharge < 1;
+    quarters.add(quarter(angle));
+  }
+  await page.mouse.up();
+
+  const last = await state(page);
+  const screenshot = testInfo.outputPath('played.png');
+  await page.screenshot({ path: screenshot });
+  await testInfo.attach('after three seconds', { path: screenshot, contentType: 'image/png' });
+
+  expect(last.renderer).toBe('WebGL');
+  expect(last.tick - first.tick, 'steps run').toBeGreaterThan(0);
+  expect(farthest, 'how far the mech got from where it started').toBeGreaterThan(50);
+  expect(quarters.size, 'quarters of the circle the aim pointed into').toBeGreaterThanOrEqual(3);
+  expect(mostBullets, 'your bullets in flight at once').toBeGreaterThan(0);
+  expect(last.weapon.sinceShot).not.toBeNull();
+  expect(dashed, 'whether the mech dashed').toBe(true);
+  expect(last.sound.context).toBe('running');
+  expect(last.sound.played.shot).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
 });

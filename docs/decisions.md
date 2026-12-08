@@ -264,3 +264,42 @@ Task 10, placeholder sound:
   - The worst case peaks at 0.73 of full scale, so nothing clips. That case is every sound at once, three of each, over the drone.
   - The drone measures louder than the effects, but it sits low, where hearing is weakest. Its level is the first thing to judge in play.
 - **The test hook adds the sound's state:** whether the audio context exists and is running, the mute, the volume now, and how many sounds of each kind played or were skipped. The browser tests check what was played, not what reached the speakers.
+
+Task 11, browser tests:
+
+- **CI already runs every browser test on each push,** so the smoke tests and the CI check run there with no change to the workflow. The frame-rate check skips itself there.
+- **The two stress checks have a file each:** `stress.spec.ts` (the CI check) and `frame-rate.spec.ts`. Playwright only lets a whole file change how its browser is launched.
+- **The frame-rate check launches its browser with `--enable-gpu --ignore-gpu-blocklist`.** Without them, Playwright's headless Chromium draws WebGL in SwiftShader, even on this PC. With them, it draws on the RTX 3060 through Direct3D 11.
+- **Software drawing is told by the graphics driver's name,** which WebGL gives through `WEBGL_debug_renderer_info`: SwiftShader, llvmpipe, softpipe or Microsoft Basic Render Driver.
+  - The test asks a fresh WebGL context in the page rather than the game's, so the game needs no code for it.
+- **It skips itself when `GITHUB_ACTIONS` is `true`.** That is the variable GitHub sets, and the decision says "on GitHub", not "on CI". Anywhere else, drawing in software fails it.
+  - The tests are type-checked without Node's types. So the check reads `process` through `globalThis` rather than adding `@types/node`.
+- **The game now keeps the times of its last 2,400 frames** (`debug.frameLog`: 40 s at 60 frames a second). The panel still sums up only the last 120.
+  - The test hook gains `frames(count)`: the times of the last `count` frames, plus how many frames have been timed in all. A test can then take exactly the frames drawn while it waited.
+  - The test state gains the renderer's name.
+- **How each check measures:**
+  - It waits until 2,000 bullets are flying and lets the game settle: 1 s for the CI check, 2 s for the frame-rate check.
+  - It then times 5 s (CI) or 10 s (frame rate) without touching the page.
+  - Frame rate is 1000 divided by the mean gap between frames. A frame is late if it arrives more than 25 ms after the one before.
+- **The CI check also needs at least 30 frames in its 5 s,** so it can never pass on too few to judge. Software drawing on this PC gives 114 to 128.
+- **The pass marks are named constants in the spec files, not in `tuning.ts`.** They are the plan's test thresholds, not values for tuning the game.
+- **Both checks print their numbers, so they show in GitHub's run log, and save them with the report** as an annotation and a JSON attachment. The numbers are the renderer, the graphics driver, the frame count and the times.
+- **The longer smoke test plays for three seconds with real key presses and mouse input:**
+  - it walks a square (W, D, S, A, a quarter second each);
+  - it dashes about once a second;
+  - it holds fire while the aim circles the middle of the view.
+
+  It checks that:
+  - the renderer is WebGL, before and after;
+  - the mech got at least 50 px from its start;
+  - the aim pointed into at least three quarters of the circle;
+  - bullets flew and the mech dashed;
+  - sound started and played shots;
+  - nothing logged an error.
+
+  It saves a screenshot at the end. The Phase 0 boot test stays as it was.
+
+- **Each new check was shown to fail on a fault:**
+  - A game that wastes 20 ms a frame fails both stress checks: 21.4 ms of work, and 47 fps with 26% of frames late.
+  - Phaser forced onto Canvas fails the smoke test and the CI check.
+  - The frame-rate check without its launch flags fails as drawing in software.

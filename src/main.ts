@@ -40,7 +40,8 @@ const game = new Phaser.Game({
 });
 
 // Times each frame from the start of Phaser's update to the end of its drawing.
-const frames = new FrameStats(tuning.debug.frameSamples);
+// The panel shows the last few; the stress tests read longer runs.
+const frames = new FrameStats(tuning.debug.frameLog);
 game.events.on(Phaser.Core.Events.PRE_STEP, (time: number) =>
   frames.begin(time, performance.now()),
 );
@@ -60,7 +61,7 @@ createDebugPanel(
     status: () => ({
       fps: game.loop.actualFps,
       renderer: rendererName(game),
-      frames: frames.summary(),
+      frames: frames.summary(tuning.debug.frameSamples),
       bullets: {
         enemy: scene.currentWorld()?.enemyBullets.count ?? 0,
         player: scene.currentWorld()?.playerBullets.count ?? 0,
@@ -93,7 +94,10 @@ createDebugPanel(
   query.get('debug') === '1',
 );
 
-exposeTestHook(() => {
-  const state = scene.testState();
-  return state && { ...state, sound: audio.state() };
+exposeTestHook({
+  state: () => {
+    const state = scene.testState();
+    return state && { ...state, renderer: rendererName(game), sound: audio.state() };
+  },
+  frames: (count) => frames.recent(count),
 });
