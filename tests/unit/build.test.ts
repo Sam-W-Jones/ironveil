@@ -33,7 +33,7 @@ describe('the starting build', () => {
     // Written out, so moving the numbers into parts cannot change how the
     // starting mech plays.
     expect(mechStats(startBuild(), content, defaultTuning())).toEqual({
-      player: { moveSpeed: 220, bodyRadius: 14, hitboxRadius: 4 },
+      player: { moveSpeed: 220, glide: null, bodyRadius: 14, hitboxRadius: 4 },
       dash: { distance: 140, durationMs: 180, invulnMs: 200, cooldownMs: 900, bufferMs: 100 },
       armour: { pips: 3, hitInvulnMs: 1000, resetDelayMs: 1000 },
       heat: { capacity: 100, coolRate: 30, coolDelayMs: 400, lockoutMs: 1500, floor: 0 },

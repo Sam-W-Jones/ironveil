@@ -14,6 +14,20 @@
     "coolDelayMs": 400
   },
   {
+    "id": "overclocked-core",
+    "name": "Overclocked core",
+    "slot": "core",
+    "tier": "military",
+    "description": "More power and more heat capacity, but only two armour pips and a large standing heat load.",
+    "powerSupply": 16,
+    "weight": 5,
+    "heatLoad": 30,
+    "pips": 2,
+    "heatCapacity": 150,
+    "coolRate": 36,
+    "coolDelayMs": 400
+  },
+  {
     "id": "biped-legs",
     "name": "Biped legs",
     "slot": "legs",
@@ -28,6 +42,27 @@
       "durationMs": 180,
       "invulnMs": 200,
       "cooldownMs": 900
+    }
+  },
+  {
+    "id": "hover-legs",
+    "name": "Hover legs",
+    "slot": "legs",
+    "tier": "prototype",
+    "description": "Glides rather than walks, and makes a long gliding dash. Carries little.",
+    "powerDraw": 3,
+    "carry": 10,
+    "heatLoad": 4,
+    "moveSpeed": 250,
+    "glide": {
+      "speedUpMs": 300,
+      "slowDownMs": 450
+    },
+    "dash": {
+      "distance": 230,
+      "durationMs": 280,
+      "invulnMs": 280,
+      "cooldownMs": 1500
     }
   },
   {

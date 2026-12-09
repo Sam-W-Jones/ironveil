@@ -194,6 +194,18 @@ export const LegsPartSchema = z.strictObject({
   carry: z.number().min(0),
   /** Pixels per second. */
   moveSpeed: z.number().min(0),
+  /**
+   * Gliding legs speed up and slow down rather than starting and stopping
+   * at once, and come out of a dash gliding. Left out, the legs walk.
+   */
+  glide: z
+    .strictObject({
+      /** From a standstill to full speed, with a direction held. */
+      speedUpMs: z.number().min(0),
+      /** From full speed to a standstill, with no direction held. */
+      slowDownMs: z.number().min(0),
+    })
+    .optional(),
   dash: z.strictObject({
     /** How far a dash goes, in pixels. */
     distance: z.number().min(0),

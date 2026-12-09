@@ -1,7 +1,7 @@
 import { expect, test, type Page } from 'playwright/test';
 import type { TestState } from '../../src/game/testHook';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
-import { sendKeys, start, state, toPage, tuning, waitSteps } from './game';
+import { quietRoom, sendKeys, start, state, toPage, tuning, waitSteps } from './game';
 
 /** How far the mech moved in the last step. */
 const lastStep = ({ player }: TestState) => ({
@@ -194,5 +194,25 @@ test('a canvas squeezed to nothing leaves the aim and the camera working', async
   const { camera } = await state(page);
   expect(Number.isFinite(camera.scrollX) && Number.isFinite(camera.scrollY)).toBe(true);
 
+  expect(errors).toEqual([]);
+});
+
+test('hover legs glide on after the key is let go, then come to a stop', async ({ page }) => {
+  const errors = await start(page, '&debug=1');
+  await quietRoom(page);
+  await page.getByLabel('build.legs').selectOption('hover-legs');
+  await expect.poll(async () => (await state(page)).build.legs).toBe('hover-legs');
+
+  // Full speed takes 300 ms, 18 steps.
+  await page.keyboard.down('KeyD');
+  const held = lastStep(await waitSteps(page, 30));
+  await page.keyboard.up('KeyD');
+  expect(held.x).toBeCloseTo((await state(page)).mech.player.moveSpeed / STEPS_PER_SECOND, 9);
+  // Still moving after the key is up, and slowing.
+  const gliding = lastStep(await waitSteps(page, 2));
+  expect(gliding.x).toBeGreaterThan(0);
+  expect(gliding.x).toBeLessThan(held.x);
+  // Stopped within 450 ms, 27 steps.
+  expect(lastStep(await waitSteps(page, 30)).x).toBe(0);
   expect(errors).toEqual([]);
 });

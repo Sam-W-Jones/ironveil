@@ -409,3 +409,25 @@ Task 4, the weapons:
   | Charge lance | prototype | 4     | 6      | 6         | 1.5       | 30 at full    | 1000 px/s, radius 6, damage 10 at full   |
   - The lance charges fully in 1000 ms and fires nothing under 150 ms. A full bolt downs a Husk (health 10) in one hit.
   - **The scattergun's pellets now have a range of 360 px,** so it hits hard up close, as the plan describes it. That is a data change only.
+
+Task 5, cores and legs:
+
+- **Legs gain an optional `glide`, set as two times rather than accelerations, since times are easier to judge by feel:**
+  - `speedUpMs`: from a standstill to full speed while a direction is held;
+  - `slowDownMs`: from full speed to a stop once none is.
+- **How the glide steers:**
+  - While a direction is held, the velocity changes by at most full speed over `speedUpMs` each step, turning included. So turning round takes twice `speedUpMs` and passes through a standstill.
+  - With no direction held, it slows by full speed over `slowDownMs` each step.
+  - Weight lowers the top speed, and the times stay the same.
+- **The mech now keeps a walking velocity.** Walking legs set it to what the keys ask for each step, so they move exactly as before, and every existing movement test passes unchanged.
+- **A gliding dash moves like any dash, but comes out gliding:**
+  - it leaves the mech at walking speed in the dash's direction, to steer or slow from there;
+  - it does not keep the dash's own speed, which would carry it about twice as far again.
+- **A glide that runs into a wall or cover keeps only the velocity that moved,** so the mech does not stick to the block it hit and can pull away at once.
+- **The first numbers:**
+
+  | Part             | Tier      | Power       | Weight     | Heat load | Other                                                                                                  |
+  | ---------------- | --------- | ----------- | ---------- | --------- | ------------------------------------------------------------------------------------------------------ |
+  | Overclocked core | military  | supplies 16 | 5          | 30        | 2 pips, heat capacity 150, cools 36 a second after 400 ms                                              |
+  | Hover legs       | prototype | draws 3     | carries 10 | 4         | 250 px/s, glide 300 ms up and 450 ms down, dash 230 px over 280 ms, all invulnerable, 1500 ms cooldown |
+  - **The hover legs carry 10, less than the biped legs' 12 but not far below.** The light preset's hover legs, fission core, beam cutter and autocannon weigh 9 before the pulse. The presets come in task 11, where these numbers can move.

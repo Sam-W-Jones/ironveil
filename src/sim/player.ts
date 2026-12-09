@@ -12,6 +12,7 @@ import {
   type Dash,
   type DashSettings,
 } from './dash';
+import { steerVelocity, stopAgainstBlocks, type GlideSettings } from './glide';
 import { STEPS_PER_SECOND } from './time';
 import { createWeapon, type Weapon } from './weapon';
 
@@ -25,6 +26,9 @@ export interface Player {
   prevY: number;
   /** The direction the gun points, in radians: 0 is right and positive turns clockwise. */
   aim: number;
+  /** The walking velocity in pixels per second, without the dash: see glide.ts. */
+  vx: number;
+  vy: number;
   readonly dash: Dash;
   readonly weapon: Weapon;
   readonly armour: Armour;
@@ -59,8 +63,10 @@ export const NO_INPUT: PlayerInput = {
 /** The numbers the player's movement, dash and armour read: see build.ts. */
 export interface PlayerSettings {
   readonly player: {
-    /** Walking speed, in pixels per second. Movement starts and stops at once. */
+    /** Walking speed, in pixels per second. */
     readonly moveSpeed: number;
+    /** How gliding legs speed up and slow down. Null for legs that start and stop at once. */
+    readonly glide: GlideSettings | null;
     /** The size of the mech's body against walls and cover. */
     readonly bodyRadius: number;
     /** The cockpit, the only part of the mech that bullets can hit. */
@@ -81,6 +87,8 @@ export function createPlayer(start: Point, build: Build): Player {
     prevX: start.x,
     prevY: start.y,
     aim: START_AIM,
+    vx: 0,
+    vy: 0,
     dash: createDash(),
     weapon: createWeapon(),
     armour: createArmour(),
@@ -114,17 +122,26 @@ export function stepPlayer(
     dash.dirY = Math.sin(aim);
   }
   // A dash replaces walking. Its last step may be only partly dash, and the
-  // rest of that step walks.
+  // rest of that step walks. Gliding legs come out of a dash at walking
+  // speed in its direction, and glide on from there.
   const share = dashShare(dash, settings.dash);
   const burst = share > 0 ? dashStepDistance(settings.dash) * share : 0;
-  const walk = (settings.player.moveSpeed / STEPS_PER_SECOND) * (1 - share);
-  moveBody(
-    player,
-    moveX * walk + dash.dirX * burst,
-    moveY * walk + dash.dirY * burst,
-    settings.player.bodyRadius,
-    arena,
-  );
+  const legs = settings.player;
+  if (share > 0 && legs.glide) {
+    player.vx = dash.dirX * legs.moveSpeed;
+    player.vy = dash.dirY * legs.moveSpeed;
+  } else {
+    steerVelocity(player, moveX, moveY, legs.moveSpeed, legs.glide);
+  }
+  const walk = (1 - share) / STEPS_PER_SECOND;
+  const dx = player.vx * walk + dash.dirX * burst;
+  const dy = player.vy * walk + dash.dirY * burst;
+  moveBody(player, dx, dy, legs.bodyRadius, arena);
+  if (legs.glide && share === 0) {
+    const movedX = player.x - player.prevX;
+    const movedY = player.y - player.prevY;
+    stopAgainstBlocks(player, dx, dy, movedX, movedY, STEPS_PER_SECOND);
+  }
 
   player.aim = aimFor(player, input);
 }

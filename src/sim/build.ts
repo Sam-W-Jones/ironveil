@@ -79,6 +79,7 @@ export function mechStats(build: Build, content: Content, tuning: Tuning): MechS
   return {
     player: {
       moveSpeed: legs.moveSpeed * share,
+      glide: legs.glide ?? null,
       bodyRadius: tuning.player.bodyRadius,
       hitboxRadius: tuning.player.hitboxRadius,
     },

@@ -29,7 +29,9 @@ describe('built-in content', () => {
     expect([...content.enemies.keys()]).toEqual(['husk']);
     expect([...content.parts.keys()]).toEqual([
       'fission-core',
+      'overclocked-core',
       'biped-legs',
+      'hover-legs',
       'autocannon',
       'scattergun',
       'beam-cutter',
