@@ -134,9 +134,9 @@ export const tuningSpec = {
     spawnDistance: num(400, 0, 1000, 10, 'px'),
   },
   mech: {
-    /** The drawn width of the mech's body. */
-    size: num(32, 8, 64, 1, 'px'),
+    /** The body: its size comes from the core, and each part's shape from its own data. See parts.json. */
     bodyColor: color('#5b6678'),
+    /** The edge of the body, and the legs, head and back. */
     edgeColor: color('#8794a8'),
     edgeWidth: num(2, 0, 6, 0.5, 'px'),
     /** The arms' barrels. Their length and width come from each arm: see parts.json. */
@@ -157,6 +157,23 @@ export const tuningSpec = {
     /** A dark ring round the dot, so it stays visible over bright things. */
     outlineColor: color('#0b0d12'),
     outlineWidth: num(1.5, 0, 4, 0.5, 'px'),
+  },
+  /**
+   * The scanner's warnings: a line from an enemy along each bullet of its
+   * next volley, on the floor under every mech. It fades in as the volley nears.
+   */
+  scanner: {
+    color: color('#9be04a'),
+    length: num(140, 20, 600, 10, 'px'),
+    width: num(2, 0.5, 8, 0.5, 'px'),
+    /** How strong a warning is in the step before its volley. */
+    alpha: num(0.7, 0.05, 1, 0.05, ''),
+  },
+  /** The pulse: a ring that grows out to the pulse's radius and fades. */
+  pulse: {
+    color: color('#b48cff'),
+    ringMs: num(250, 50, 1000, 10, 'ms'),
+    ringWidth: num(3, 1, 12, 0.5, 'px'),
   },
   husk: {
     /** Rust browns: a salvage frame, set apart from your grey mech. */
@@ -219,6 +236,8 @@ export const tuningSpec = {
     dashHeight: num(6, 2, 24, 1, 'px'),
     dashReadyColor: color('#e0a43c'),
     dashChargingColor: color('#566174'),
+    /** The pulse's bar, right of the dash bar, with a back part fitted: pulse.color once ready. */
+    pulseWidth: num(48, 8, 200, 2, 'px'),
     /** The heat bar, just above the dash bar: it fills as the gun heats up. */
     heatWidth: num(96, 8, 300, 2, 'px'),
     heatHeight: num(6, 2, 24, 1, 'px'),

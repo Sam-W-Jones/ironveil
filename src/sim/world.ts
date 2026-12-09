@@ -13,6 +13,7 @@ import { createPlayer, isInvulnerable, stepPlayer, type Player, type PlayerInput
 import { Rng } from './rng';
 import { clearSpawner, createSpawner, stepSpawner, type Spawner } from './spawning';
 import { topUpStress } from './stress';
+import { clearBullets, stepPulse } from './pulse';
 import { createTally, type Tally } from './tally';
 import { dropCharges } from './weapon';
 
@@ -169,6 +170,11 @@ export function step(world: World, input: PlayerInput): void {
   stepSpawner(world.spawner, world.enemies, context, world.stress === 0);
   if (world.stress > 0) {
     topUpStress(world.enemyBullets, world.stress, world.arena, world.rng, world.tuning.stress);
+  }
+  // Last before the hits, so a pulse clears even the bullets fired this step.
+  if (stepPulse(player.pulse, input.ability && !down, stats.pulse) && stats.pulse) {
+    clearBullets(world.enemyBullets, player.x, player.y, stats.pulse.radius);
+    tally.pulses += 1;
   }
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
   takeHits(world, stats);

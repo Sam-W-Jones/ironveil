@@ -431,3 +431,31 @@ Task 5, cores and legs:
   | Overclocked core | military  | supplies 16 | 5          | 30        | 2 pips, heat capacity 150, cools 36 a second after 400 ms                                              |
   | Hover legs       | prototype | draws 3     | carries 10 | 4         | 250 px/s, glide 300 ms up and 450 ms down, dash 230 px over 280 ms, all invulnerable, 1500 ms cooldown |
   - **The hover legs carry 10, less than the biped legs' 12 but not far below.** The light preset's hover legs, fission core, beam cutter and autocannon weigh 9 before the pulse. The presets come in task 11, where these numbers can move.
+
+Task 6, head and back:
+
+- **Every part is now drawn from its data.** Task 2 deferred drawing the core and legs to task 5, which then missed it, so it is done here.
+  - Each core has `look.size`, the body square, which replaces the `mech.size` slider.
+  - Legs have `look.shape`: `feet` (one either side of the body) or `skirt` (one block under it), with a length and width.
+  - A head is a square at the front of the body, and a back part a block behind it.
+  - The legs, head and back use `mech.edgeColor`. All of it is placeholder art.
+- **Heads and backs each name one `behaviour` (`scanner`, `pulse`), with that behaviour's numbers beside it.** A second behaviour for the same slot would make the schema a union on `behaviour`.
+- **The scanner:**
+  - It warns of the start of each enemy's next pattern, not of each volley within one, so a three-shot burst gets one warning.
+  - Its lines run from the enemy along each bullet of the first volley, aimed at where you are now. A pattern with a random aim shows no lines, since no one can foresee it.
+  - A chasing enemy turns to face you before it fires, so its 'fixed' patterns are drawn centred on you.
+  - The lines sit on the floor, under every mech and bullet, and grow stronger as the volley nears. The colour is a lime (`scanner.color`). The scanner's `warnMs` (450) is part data; the lines' length, width and strength are sliders.
+  - It reads the simulation and changes nothing, and a test holds that.
+- **The pulse:**
+  - It clears every enemy bullet that reaches inside its radius around the mech's centre, any part of the bullet, and leaves your bullets alone.
+  - It runs last before hits are checked, so it also clears bullets fired in that step.
+  - Unlike the dash's 100 ms buffer, a press while it recharges does nothing. It does not fire while the mech is down.
+  - Its ring and its bar use a violet (`pulse.color`). The bar sits right of the dash bar, only while a back part is fitted.
+- **The first numbers:**
+
+  | Part    | Tier     | Power | Weight | Heat load | Other                           |
+  | ------- | -------- | ----- | ------ | --------- | ------------------------------- |
+  | Scanner | military | 2     | 1      | 2         | warns 450 ms ahead              |
+  | Pulse   | military | 2     | 2      | 2         | radius 130 px, 8000 ms cooldown |
+
+- **The browser tests' state moved out of `GameScene.ts` into `testHook.ts`,** which keeps the scene at about 200 lines.

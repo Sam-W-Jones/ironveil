@@ -3,6 +3,7 @@ import type { Content } from '../data/content';
 import type { BuildDef, PartDef } from '../data/schemas';
 import type { ArmourSettings } from './armour';
 import { budgetOf, powerLeft, speedShare, type Budget } from './budget';
+import type { PulseSettings } from './pulse';
 import type { DashSettings } from './dash';
 import type { HeatSettings } from './heat';
 import type { PlayerSettings } from './player';
@@ -53,6 +54,10 @@ export interface MechStats extends PlayerSettings {
   readonly budget: Budget;
   /** The share of the legs' speed and dash distance the weight leaves: 1 within their limit. */
   readonly speedShare: number;
+  /** The head's scanner, or null without one. */
+  readonly scanner: { readonly warnMs: number } | null;
+  /** The back part's pulse, or null without one. */
+  readonly pulse: PulseSettings | null;
 }
 
 /**
@@ -95,7 +100,16 @@ export function mechStats(build: Build, content: Content, tuning: Tuning): MechS
     guns: { leftArm: gunOf(content, build.leftArm), rightArm: gunOf(content, build.rightArm) },
     budget,
     speedShare: share,
+    scanner: build.head === null ? null : { warnMs: partOf(content, build.head, 'head').warnMs },
+    pulse: pulseOf(content, build.back),
   };
+}
+
+/** The pulse of the back part with this id, or null for none. */
+function pulseOf(content: Content, id: string | null): PulseSettings | null {
+  if (id === null) return null;
+  const { radius, cooldownMs } = partOf(content, id, 'back');
+  return { radius, cooldownMs };
 }
 
 /** The parts a build has fitted, from the core to the back. Empty slots are left out. */

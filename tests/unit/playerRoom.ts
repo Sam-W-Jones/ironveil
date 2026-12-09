@@ -54,6 +54,7 @@ export const move = (moveX: number, moveY: number, dash = false): PlayerInput =>
   aimAt: null,
   dash,
   fire: false,
+  ability: false,
 });
 
 export function run(

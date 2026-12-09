@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import { ARM_SIDE } from '../sim/arms';
-import { partOf, type Build } from '../sim/build';
+import { partOf, SLOT_NAMES, type Build } from '../sim/build';
 import { ARM_SLOTS, type PerArm } from '../sim/weapon';
 import { toColor } from './color';
 import { LAYER } from './layers';
@@ -13,24 +13,47 @@ export interface BarrelLook {
   readonly width: number;
 }
 
-/** Each arm's barrel, or null where the arm is empty. */
-export type MechArms = PerArm<BarrelLook | null>;
+/** The mech's parts as drawn, from their data: see the `look` of each in parts.json. */
+export interface MechLook {
+  /** The core: the body, a square this size. */
+  readonly size: number;
+  readonly legs: {
+    readonly shape: 'feet' | 'skirt';
+    readonly length: number;
+    readonly width: number;
+  };
+  /** Each arm's barrel, or null where the arm is empty. */
+  readonly arms: PerArm<BarrelLook | null>;
+  /** The head, a square this size at the front of the body, or null for none. */
+  readonly head: number | null;
+  /** The back part, a block behind the body, or null for none. */
+  readonly back: { readonly length: number; readonly width: number } | null;
+}
 
-/** The barrels of the arms a build has fitted. */
-export function barrelsOf(build: Build, content: Content): MechArms {
+/** How the parts a build has fitted are drawn. */
+export function lookOf(build: Build, content: Content): MechLook {
   const barrel = (id: string | null): BarrelLook | null => {
     if (id === null) return null;
     const arm = partOf(content, id, 'arm');
     return { length: arm.barrelLength, width: arm.barrelWidth };
   };
-  return { leftArm: barrel(build.leftArm), rightArm: barrel(build.rightArm) };
+  return {
+    size: partOf(content, build.core, 'core').look.size,
+    legs: partOf(content, build.legs, 'legs').look,
+    arms: { leftArm: barrel(build.leftArm), rightArm: barrel(build.rightArm) },
+    head: build.head === null ? null : partOf(content, build.head, 'head').look.size,
+    back: build.back === null ? null : partOf(content, build.back, 'back').look,
+  };
 }
 
+/** One string for every part a build has fitted, to tell when any of them changes. */
+const fittedKey = (build: Build): string => SLOT_NAMES.map((slot) => build[slot]).join('|');
+
 /**
- * The player's mech on screen: its body and arms, the flash laid over them
- * after a hit, and the hitbox dot above everything. Its shapes are drawn
- * once, facing right, and only moved and turned each frame. They are drawn
- * again when the debug panel changes the look, or when an arm changes.
+ * The player's mech on screen: its parts, the flash laid over them after a
+ * hit, a charging arm's glow and the hitbox dot above everything. Its shapes
+ * are drawn once, facing right, and only moved and turned each frame. They
+ * are drawn again when the debug panel changes the look, or a part changes.
  */
 export class MechView {
   private readonly body: Phaser.GameObjects.Graphics;
@@ -39,10 +62,9 @@ export class MechView {
   /** A charging arm's glow, drawn afresh each frame. */
   private readonly charge: Phaser.GameObjects.Graphics;
   /** The barrels the shapes were drawn with. */
-  private arms: MechArms = { leftArm: null, rightArm: null };
-  /** The arm parts the shapes were drawn with: undefined before the first drawing. */
-  private drawnLeft: string | null | undefined;
-  private drawnRight: string | null | undefined;
+  private arms: MechLook['arms'] = { leftArm: null, rightArm: null };
+  /** The parts the shapes were drawn with: undefined before the first drawing. */
+  private drawn: string | undefined;
 
   constructor(scene: Phaser.Scene) {
     this.body = scene.add.graphics().setDepth(LAYER.mechs);
@@ -53,20 +75,18 @@ export class MechView {
 
   /** Draws every shape again, from the live tuning and the parts fitted now. */
   bake(tuning: Tuning, build: Build, content: Content): void {
-    const arms = barrelsOf(build, content);
-    this.arms = arms;
-    drawMech(this.body, tuning.mech, arms, tuning.arms.spread);
-    drawMechFlash(this.flash, tuning.mech, arms, tuning.arms.spread);
+    const look = lookOf(build, content);
+    this.arms = look.arms;
+    const spread = tuning.arms.spread;
+    drawMech(this.body, tuning.mech, look, spread);
+    drawMechFlash(this.flash, tuning.mech, look, spread);
     drawHitbox(this.hitbox, tuning.player.hitboxRadius, tuning.hitbox);
-    this.drawnLeft = build.leftArm;
-    this.drawnRight = build.rightArm;
+    this.drawn = fittedKey(build);
   }
 
-  /** Draws the shapes again if an arm has changed since they were last drawn. */
+  /** Draws the shapes again if a part has changed since they were last drawn. */
   follow(tuning: Tuning, build: Build, content: Content): void {
-    if (build.leftArm !== this.drawnLeft || build.rightArm !== this.drawnRight) {
-      this.bake(tuning, build, content);
-    }
+    if (fittedKey(build) !== this.drawn) this.bake(tuning, build, content);
   }
 
   /**
@@ -102,26 +122,33 @@ export class MechView {
 
 /**
  * Draws the mech around the Graphics object's origin, facing right
- * (rotation 0): its body, with each arm's barrel running forward from its
- * mount, `spread` to the side. The shapes are placeholder art.
+ * (rotation 0), from the bottom up: the legs under the body, the back part
+ * behind it, the body with its edge, each arm's barrel running forward from
+ * its mount, `spread` to the side, and the head at the front. The shapes are
+ * placeholder art.
  */
 export function drawMech(
   g: Phaser.GameObjects.Graphics,
-  look: Tuning['mech'],
-  arms: MechArms,
+  colours: Tuning['mech'],
+  look: MechLook,
   spread: number,
 ): void {
   g.clear();
   const half = look.size / 2;
-  g.fillStyle(toColor(look.bodyColor));
+  g.fillStyle(toColor(colours.edgeColor));
+  fillLegs(g, look);
+  fillBack(g, look);
+  g.fillStyle(toColor(colours.bodyColor));
   g.fillRect(-half, -half, look.size, look.size);
   // The Canvas renderer ignores a line width of 0 and keeps the last one.
-  if (look.edgeWidth > 0) {
-    g.lineStyle(look.edgeWidth, toColor(look.edgeColor));
+  if (colours.edgeWidth > 0) {
+    g.lineStyle(colours.edgeWidth, toColor(colours.edgeColor));
     g.strokeRect(-half, -half, look.size, look.size);
   }
-  g.fillStyle(toColor(look.barrelColor));
-  fillBarrels(g, arms, spread);
+  g.fillStyle(toColor(colours.barrelColor));
+  fillBarrels(g, look, spread);
+  g.fillStyle(toColor(colours.edgeColor));
+  fillHead(g, look);
 }
 
 /**
@@ -130,21 +157,49 @@ export function drawMech(
  */
 export function drawMechFlash(
   g: Phaser.GameObjects.Graphics,
-  look: Tuning['mech'],
-  arms: MechArms,
+  colours: Tuning['mech'],
+  look: MechLook,
   spread: number,
 ): void {
   g.clear();
   const half = look.size / 2;
-  g.fillStyle(toColor(look.hitColor));
+  g.fillStyle(toColor(colours.hitColor));
+  fillLegs(g, look);
+  fillBack(g, look);
   g.fillRect(-half, -half, look.size, look.size);
-  fillBarrels(g, arms, spread);
+  fillBarrels(g, look, spread);
+  fillHead(g, look);
+}
+
+/** Fills the legs: a foot either side of the body, or a skirt under all of it. */
+function fillLegs(g: Phaser.GameObjects.Graphics, look: MechLook): void {
+  const { shape, length, width } = look.legs;
+  if (shape === 'skirt') {
+    g.fillRect(-length / 2, -width / 2, length, width);
+    return;
+  }
+  const out = look.size / 2;
+  g.fillRect(-length / 2, -out - width, length, width);
+  g.fillRect(-length / 2, out, length, width);
+}
+
+/** Fills the back part, against the back of the body. */
+function fillBack(g: Phaser.GameObjects.Graphics, look: MechLook): void {
+  if (!look.back) return;
+  const { length, width } = look.back;
+  g.fillRect(-look.size / 2 - length, -width / 2, length, width);
+}
+
+/** Fills the head, centred on the front edge of the body. */
+function fillHead(g: Phaser.GameObjects.Graphics, look: MechLook): void {
+  if (look.head === null) return;
+  g.fillRect(look.size / 2 - look.head / 2, -look.head / 2, look.head, look.head);
 }
 
 /** Fills each arm's barrel in the current fill colour. Facing right, the left arm is above. */
-function fillBarrels(g: Phaser.GameObjects.Graphics, arms: MechArms, spread: number): void {
+function fillBarrels(g: Phaser.GameObjects.Graphics, look: MechLook, spread: number): void {
   for (const slot of ARM_SLOTS) {
-    const barrel = arms[slot];
+    const barrel = look.arms[slot];
     if (!barrel || barrel.length <= 0) continue;
     const y = ARM_SIDE[slot] * spread;
     g.fillRect(0, y - barrel.width / 2, barrel.length, barrel.width);

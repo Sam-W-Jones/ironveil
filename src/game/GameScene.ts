@@ -1,23 +1,13 @@
 import Phaser from 'phaser';
 import { tuning } from '../config/tuning';
 import type { Content } from '../data/content';
-import type { BulletStore } from '../sim/bullets';
 import type { Build } from '../sim/build';
-import { isDown, pipsLeft } from '../sim/armour';
-import { dashCharge, dashShare } from '../sim/dash';
-import { isActive } from '../sim/enemies';
-import { isOverheated } from '../sim/heat';
+import { isDown } from '../sim/armour';
 import { chargeShares } from '../sim/weapon';
 import { isInvulnerable, type PlayerInput } from '../sim/player';
 import { STEP_MS } from '../sim/time';
-import {
-  createWorld,
-  isPlayerInvulnerable,
-  rebuildArena,
-  statsOf,
-  step,
-  type World,
-} from '../sim/world';
+import { createWorld, rebuildArena, statsOf, step, type World } from '../sim/world';
+import { AbilityView } from './abilityView';
 import { BulletView } from './bulletView';
 import { easeToward, leanTarget } from './cameraLean';
 import { Controls, type Vec } from './controls';
@@ -27,7 +17,7 @@ import { LAYER } from './layers';
 import { flashStrength } from './effects';
 import { MechView } from './mechView';
 import { drawRoom } from './roomView';
-import type { BulletState, TestState } from './testHook';
+import { testStateOf, type TestState } from './testHook';
 
 /**
  * The one scene of Phase 1. It owns the simulation world, steps it at a
@@ -46,6 +36,7 @@ export class GameScene extends Phaser.Scene {
   private playerShots?: BulletView;
   private enemyShots?: BulletView;
   private enemyView?: EnemyView;
+  private abilityView?: AbilityView;
   /** The camera's current lean away from the mech, eased toward the pointer. */
   private lean: Vec = { x: 0, y: 0 };
   /** Reused for the aim point, so aiming makes no garbage each frame. */
@@ -75,6 +66,7 @@ export class GameScene extends Phaser.Scene {
     this.controls = new Controls(this.game.canvas.parentElement ?? this.game.canvas);
     this.roomGraphics = this.add.graphics().setDepth(LAYER.room);
     this.enemyView = new EnemyView(this);
+    this.abilityView = new AbilityView(this);
     this.mech = new MechView(this);
     this.playerShots = new BulletView(this, 'player-bullet', LAYER.playerBullets);
     this.enemyShots = new BulletView(this, 'enemy-bullet', LAYER.enemyBullets);
@@ -99,14 +91,16 @@ export class GameScene extends Phaser.Scene {
       aimAt: pointer && this.cameras.main.getWorldPoint(pointer.x, pointer.y, this.aimPoint),
       dash: false,
       fire: this.controls.holdingFire(),
+      ability: false,
     };
     const steps = this.clock.advance(frameMs, tuning.loop);
     if (steps > 0) {
-      // A dash press or a click goes to the first step only. In a frame with
-      // no step, it waits in the controls for the next one.
+      // A press of the dash or Q, or a click, goes to the first step only. In
+      // a frame with no step, it waits in the controls for the next one.
       const dash = this.controls.takeDash();
       const fire = this.controls.takeFire();
-      step(this.world, { ...input, dash, fire });
+      const ability = this.controls.takeAbility();
+      step(this.world, { ...input, dash, fire, ability });
       for (let i = 1; i < steps; i++) step(this.world, input);
     }
     this.draw(frameMs, pointer);
@@ -147,58 +141,9 @@ export class GameScene extends Phaser.Scene {
    */
   testState(): Omit<TestState, 'sound' | 'renderer'> | null {
     if (!this.world) return null;
-    const { tick, player, arena, enemyBullets, playerBullets, enemies } = this.world;
-    const camera = this.cameras.main;
-    const stats = statsOf(this.world);
-    return {
-      tick,
-      build: { ...player.build },
-      mech: structuredClone(stats),
-      player: {
-        x: player.x,
-        y: player.y,
-        prevX: player.prevX,
-        prevY: player.prevY,
-        aim: player.aim,
-        dashing: dashShare(player.dash, stats.dash) > 0,
-        invulnerable: isPlayerInvulnerable(this.world, stats),
-        pips: pipsLeft(player.armour, stats.armour),
-        down: isDown(player.armour),
-        dashCharge: dashCharge(player.dash, stats.dash),
-      },
-      weapon: {
-        heat: player.weapon.heat.value,
-        overheated: isOverheated(player.weapon.heat),
-        sinceShot: player.weapon.heat.sinceShot,
-        charge: chargeShares(player.weapon, stats.guns),
-      },
-      invulnerableToggle: this.world.invulnerable,
-      cover: arena.cover.map((block) => ({ ...block })),
-      bullets: {
-        enemy: enemyBullets.count,
-        player: playerBullets.count,
-        stress: this.world.stress,
-        firstEnemy: firstBullets(enemyBullets),
-        firstPlayer: firstBullets(playerBullets),
-      },
-      enemies: enemies.map((enemy) => ({
-        id: enemy.def.id,
-        x: enemy.x,
-        y: enemy.y,
-        radius: enemy.def.radius,
-        facing: enemy.facing,
-        age: enemy.age,
-        active: isActive(enemy, tuning.enemies),
-        health: enemy.def.health - enemy.harm,
-      })),
-      bursts: (this.enemyView?.showing() ?? []).map(({ x, y, radius }) => ({ x, y, radius })),
-      camera: {
-        scrollX: camera.scrollX,
-        scrollY: camera.scrollY,
-        width: camera.width,
-        height: camera.height,
-      },
-    };
+    const { scrollX, scrollY, width, height } = this.cameras.main;
+    const bursts = (this.enemyView?.showing() ?? []).map(({ x, y, radius }) => ({ x, y, radius }));
+    return testStateOf(this.world, { scrollX, scrollY, width, height }, bursts);
   }
 
   /**
@@ -224,6 +169,7 @@ export class GameScene extends Phaser.Scene {
     this.mech.drawCharge(chargeShares(player.weapon, stats.guns), tuning);
     const { enemies, tick } = this.world;
     this.enemyView?.draw(enemies, alpha, tick, tuning.husk, tuning.enemies);
+    this.abilityView?.draw(this.world, stats, tuning, x, y, alpha);
     const fade = tuning.bullets.rangeFadePx;
     this.playerShots?.draw(this.world.playerBullets, alpha, fade);
     this.enemyShots?.draw(this.world.enemyBullets, alpha, fade);
@@ -257,15 +203,4 @@ export class GameScene extends Phaser.Scene {
       events.off(Phaser.Core.Events.VISIBLE, forgetHiddenTime);
     });
   }
-}
-
-/** Up to 32 of a store's bullets, for the test hook. */
-function firstBullets(bullets: BulletStore): BulletState[] {
-  return Array.from({ length: Math.min(bullets.count, 32) }, (_, i) => ({
-    x: bullets.x[i],
-    y: bullets.y[i],
-    prevX: bullets.prevX[i],
-    prevY: bullets.prevY[i],
-    radius: bullets.radius[i],
-  }));
 }

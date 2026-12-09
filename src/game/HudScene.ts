@@ -3,14 +3,15 @@ import { tuning, type Tuning } from '../config/tuning';
 import { pipsLeft } from '../sim/armour';
 import { dashCharge } from '../sim/dash';
 import { floorShare, heatShare, isOverheated } from '../sim/heat';
+import { pulseCharge } from '../sim/pulse';
 import { statsOf, type World } from '../sim/world';
 import { toColor } from './color';
 
 /**
  * The HUD, drawn over the game in screen space. It is a scene of its own, so
  * its camera never follows or leans. In the bottom-left corner it shows,
- * from the bottom up, the dash bar, the heat bar with its floor, and the
- * armour pips. It never shows text.
+ * from the bottom up, the dash bar with the pulse's bar beside it, the heat
+ * bar with its floor, and the armour pips. It never shows text.
  */
 export class HudScene extends Phaser.Scene {
   private readonly world: () => World | undefined;
@@ -40,7 +41,15 @@ export class HudScene extends Phaser.Scene {
     const charge = dashCharge(dash, stats.dash);
     const ready = charge >= 1;
     const dashColor = ready ? look.dashReadyColor : look.dashChargingColor;
-    drawBar(g, dashY, look.dashWidth, look.dashHeight, charge, dashColor, look);
+    drawBar(g, look.margin, dashY, look.dashWidth, look.dashHeight, charge, dashColor, look);
+    // With a back part fitted, its pulse's bar sits right of the dash bar and
+    // fills the same way, in the pulse's colour once ready.
+    if (stats.pulse) {
+      const pulse = pulseCharge(world.player.pulse, stats.pulse);
+      const pulseColor = pulse >= 1 ? tuning.pulse.color : look.dashChargingColor;
+      const pulseX = look.margin + look.dashWidth + look.barGap;
+      drawBar(g, pulseX, dashY, look.pulseWidth, look.dashHeight, pulse, pulseColor, look);
+    }
     // The heat bar fills as the arms heat up, and changes colour while an
     // overheat locks them and the heat drains away. Its left end, as far as
     // the parts' standing heat reaches, is in a colour of its own: the heat
@@ -48,7 +57,7 @@ export class HudScene extends Phaser.Scene {
     const heatY = dashY - look.barGap - look.heatHeight;
     const heat = heatShare(weapon.heat, stats.heat);
     const heatColor = isOverheated(weapon.heat) ? look.overheatColor : look.heatColor;
-    drawBar(g, heatY, look.heatWidth, look.heatHeight, heat, heatColor, look);
+    drawBar(g, look.margin, heatY, look.heatWidth, look.heatHeight, heat, heatColor, look);
     const floor = floorShare(stats.heat);
     if (floor > 0) {
       g.fillStyle(toColor(look.heatFloorColor));
@@ -65,9 +74,10 @@ export class HudScene extends Phaser.Scene {
   }
 }
 
-/** A bar at the left margin, `y` from the top: its track, then `share` of it filled, from 0 to 1. */
+/** A bar with its top-left corner at (x, y): its track, then `share` of it filled, from 0 to 1. */
 function drawBar(
   g: Phaser.GameObjects.Graphics,
+  x: number,
   y: number,
   width: number,
   height: number,
@@ -76,7 +86,7 @@ function drawBar(
   look: Tuning['hud'],
 ): void {
   g.fillStyle(toColor(look.trackColor));
-  g.fillRect(look.margin, y, width, height);
+  g.fillRect(x, y, width, height);
   g.fillStyle(toColor(color));
-  g.fillRect(look.margin, y, width * share, height);
+  g.fillRect(x, y, width * share, height);
 }

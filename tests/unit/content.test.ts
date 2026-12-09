@@ -36,6 +36,8 @@ describe('built-in content', () => {
       'scattergun',
       'beam-cutter',
       'charge-lance',
+      'scanner',
+      'pulse',
     ]);
     expect([...content.builds.keys()]).toEqual(['start']);
     expect(content.room.width).toBe(1280);

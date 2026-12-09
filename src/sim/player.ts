@@ -13,6 +13,7 @@ import {
   type DashSettings,
 } from './dash';
 import { steerVelocity, stopAgainstBlocks, type GlideSettings } from './glide';
+import { createPulse, type Pulse } from './pulse';
 import { STEPS_PER_SECOND } from './time';
 import { createWeapon, type Weapon } from './weapon';
 
@@ -31,6 +32,8 @@ export interface Player {
   vy: number;
   readonly dash: Dash;
   readonly weapon: Weapon;
+  /** The back part's pulse, if one is fitted: see pulse.ts. */
+  readonly pulse: Pulse;
   readonly armour: Armour;
   /** The parts fitted now. The debug panel can change them. */
   readonly build: Build;
@@ -50,6 +53,8 @@ export interface PlayerInput {
   readonly dash: boolean;
   /** Whether the trigger is held, or was pressed since the last step. */
   readonly fire: boolean;
+  /** Whether the back part's ability (Q) was pressed since the last step. */
+  readonly ability: boolean;
 }
 
 export const NO_INPUT: PlayerInput = {
@@ -58,6 +63,7 @@ export const NO_INPUT: PlayerInput = {
   aimAt: null,
   dash: false,
   fire: false,
+  ability: false,
 };
 
 /** The numbers the player's movement, dash and armour read: see build.ts. */
@@ -91,6 +97,7 @@ export function createPlayer(start: Point, build: Build): Player {
     vy: 0,
     dash: createDash(),
     weapon: createWeapon(),
+    pulse: createPulse(),
     armour: createArmour(),
     build: { ...build },
   };

@@ -1,5 +1,14 @@
 import type { Rect } from '../data/schemas';
+import { isDown, pipsLeft } from '../sim/armour';
+import type { BulletStore } from '../sim/bullets';
 import type { Build, MechStats } from '../sim/build';
+import { dashCharge, dashShare } from '../sim/dash';
+import { isActive } from '../sim/enemies';
+import { isOverheated } from '../sim/heat';
+import { pulseCharge } from '../sim/pulse';
+import { forecast } from '../sim/scanner';
+import { chargeShares } from '../sim/weapon';
+import { isPlayerInvulnerable, statsOf, type World } from '../sim/world';
 import type { FrameLog } from './frameStats';
 import type { SoundState } from './gameAudio';
 
@@ -73,6 +82,16 @@ export interface TestState {
     /** How charged each arm is, from 0 to 1: always 0 for an arm that does not charge. */
     readonly charge: { readonly leftArm: number; readonly rightArm: number };
   };
+  /** The back part's pulse, or null without one. */
+  readonly pulse: {
+    /** How far it has recharged, 0 to 1. At 1 a press of Q pulses in the next step. */
+    readonly charge: number;
+    /** How many times it has fired since the game started. */
+    readonly fired: number;
+  } | null;
+  /** The scanner's warnings now, one for each enemy whose next pattern starts soon; null without a scanner. */
+  readonly warnings:
+    readonly { readonly steps: number; readonly headings: readonly number[] }[] | null;
   /** Whether the debug panel's invulnerability toggle is on. */
   readonly invulnerableToggle: boolean;
   /** The cover blocks the simulation is using now. */
@@ -120,4 +139,85 @@ declare global {
 /** Puts the test hook on the window. */
 export function exposeTestHook(hook: TestHook): void {
   window.ironveil = hook;
+}
+
+/**
+ * What the browser tests read through window.ironveil, but the sound and
+ * renderer, which main.ts adds: the world now, with the camera and the
+ * death bursts the scene is showing.
+ */
+export function testStateOf(
+  world: World,
+  camera: TestState['camera'],
+  bursts: TestState['bursts'],
+): Omit<TestState, 'sound' | 'renderer'> {
+  const { tick, player, arena, enemyBullets, playerBullets, enemies } = world;
+  const stats = statsOf(world);
+  return {
+    tick,
+    build: { ...player.build },
+    mech: structuredClone(stats),
+    player: {
+      x: player.x,
+      y: player.y,
+      prevX: player.prevX,
+      prevY: player.prevY,
+      aim: player.aim,
+      dashing: dashShare(player.dash, stats.dash) > 0,
+      invulnerable: isPlayerInvulnerable(world, stats),
+      pips: pipsLeft(player.armour, stats.armour),
+      down: isDown(player.armour),
+      dashCharge: dashCharge(player.dash, stats.dash),
+    },
+    weapon: {
+      heat: player.weapon.heat.value,
+      overheated: isOverheated(player.weapon.heat),
+      sinceShot: player.weapon.heat.sinceShot,
+      charge: chargeShares(player.weapon, stats.guns),
+    },
+    pulse: stats.pulse
+      ? { charge: pulseCharge(player.pulse, stats.pulse), fired: world.tally.pulses }
+      : null,
+    warnings: stats.scanner ? warningsOf(world, stats.scanner.warnMs) : null,
+    invulnerableToggle: world.invulnerable,
+    cover: arena.cover.map((block) => ({ ...block })),
+    bullets: {
+      enemy: enemyBullets.count,
+      player: playerBullets.count,
+      stress: world.stress,
+      firstEnemy: firstBullets(enemyBullets),
+      firstPlayer: firstBullets(playerBullets),
+    },
+    enemies: enemies.map((enemy) => ({
+      id: enemy.def.id,
+      x: enemy.x,
+      y: enemy.y,
+      radius: enemy.def.radius,
+      facing: enemy.facing,
+      age: enemy.age,
+      active: isActive(enemy, world.tuning.enemies),
+      health: enemy.def.health - enemy.harm,
+    })),
+    bursts,
+    camera,
+  };
+}
+
+/** The scanner's warnings now. */
+function warningsOf(world: World, warnMs: number): NonNullable<TestState['warnings']> {
+  return world.enemies.flatMap((enemy) => {
+    const next = forecast(enemy, world.content, world.tuning.enemies, world.player, warnMs);
+    return next ? [{ steps: next.steps, headings: next.headings }] : [];
+  });
+}
+
+/** Up to 32 of a store's bullets, for the test hook. */
+function firstBullets(bullets: BulletStore): BulletState[] {
+  return Array.from({ length: Math.min(bullets.count, 32) }, (_, i) => ({
+    x: bullets.x[i],
+    y: bullets.y[i],
+    prevX: bullets.prevX[i],
+    prevY: bullets.prevY[i],
+    radius: bullets.radius[i],
+  }));
 }

@@ -11,7 +11,10 @@
     "pips": 3,
     "heatCapacity": 100,
     "coolRate": 30,
-    "coolDelayMs": 400
+    "coolDelayMs": 400,
+    "look": {
+      "size": 32
+    }
   },
   {
     "id": "overclocked-core",
@@ -25,7 +28,10 @@
     "pips": 2,
     "heatCapacity": 150,
     "coolRate": 36,
-    "coolDelayMs": 400
+    "coolDelayMs": 400,
+    "look": {
+      "size": 36
+    }
   },
   {
     "id": "biped-legs",
@@ -37,6 +43,11 @@
     "carry": 12,
     "heatLoad": 0,
     "moveSpeed": 220,
+    "look": {
+      "shape": "feet",
+      "length": 20,
+      "width": 6
+    },
     "dash": {
       "distance": 140,
       "durationMs": 180,
@@ -57,6 +68,11 @@
     "glide": {
       "speedUpMs": 300,
       "slowDownMs": 450
+    },
+    "look": {
+      "shape": "skirt",
+      "length": 42,
+      "width": 42
     },
     "dash": {
       "distance": 230,
@@ -128,6 +144,38 @@
       "fullMs": 1000,
       "minMs": 150,
       "fullDamage": 10
+    }
+  },
+  {
+    "id": "scanner",
+    "name": "Scanner",
+    "slot": "head",
+    "tier": "military",
+    "description": "Shows where each enemy will fire next, a moment before it does.",
+    "powerDraw": 2,
+    "weight": 1,
+    "heatLoad": 2,
+    "behaviour": "scanner",
+    "warnMs": 450,
+    "look": {
+      "size": 10
+    }
+  },
+  {
+    "id": "pulse",
+    "name": "Pulse",
+    "slot": "back",
+    "tier": "military",
+    "description": "Press Q to clear the enemy bullets around you. Slow to recharge.",
+    "powerDraw": 2,
+    "weight": 2,
+    "heatLoad": 2,
+    "behaviour": "pulse",
+    "radius": 130,
+    "cooldownMs": 8000,
+    "look": {
+      "length": 8,
+      "width": 24
     }
   }
 ]

@@ -64,6 +64,7 @@ function scriptedInput(i: number): PlayerInput {
     aimAt: { x: 640 + 500 * Math.cos(turn), y: 360 + 300 * Math.sin(turn) },
     dash: i % 40 === 20,
     fire: i % 300 < 220,
+    ability: false,
   };
 }
 

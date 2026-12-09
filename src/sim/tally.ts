@@ -15,8 +15,10 @@ export interface Tally {
   kills: number;
   /** Hits on you, by bullet or by touch. */
   playerHits: number;
+  /** Pulses your back part has fired. */
+  pulses: number;
 }
 
 export function createTally(): Tally {
-  return { shots: 0, enemyVolleys: 0, enemyHits: 0, kills: 0, playerHits: 0 };
+  return { shots: 0, enemyVolleys: 0, enemyHits: 0, kills: 0, playerHits: 0, pulses: 0 };
 }

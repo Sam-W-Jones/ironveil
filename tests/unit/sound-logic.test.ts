@@ -6,7 +6,7 @@ import { createTally } from '../../src/sim/tally';
 
 describe('the sound cues', () => {
   it('play nothing for what happened before the first look', () => {
-    const tally = { shots: 5, enemyVolleys: 2, enemyHits: 3, kills: 1, playerHits: 1 };
+    const tally = { shots: 5, enemyVolleys: 2, enemyHits: 3, kills: 1, playerHits: 1, pulses: 0 };
     expect(new CueReader().read(tally)).toEqual([]);
   });
 

@@ -183,6 +183,8 @@ export const CorePartSchema = z.strictObject({
   coolRate: z.number().min(0),
   /** The pause after the last shot before heat starts cooling. */
   coolDelayMs: z.number().min(0),
+  /** How it is drawn: the core is the mech's body, a square `size` across. */
+  look: z.strictObject({ size: z.number().positive() }),
 });
 
 /** Legs: walking speed and the dash. */
@@ -206,6 +208,16 @@ export const LegsPartSchema = z.strictObject({
       slowDownMs: z.number().min(0),
     })
     .optional(),
+  /**
+   * How they are drawn, under the body: 'feet' are a pair, one either side
+   * of it, each `length` along the aim and `width` across; a 'skirt' is
+   * one block under the whole body, `length` by `width`.
+   */
+  look: z.strictObject({
+    shape: z.enum(['feet', 'skirt']),
+    length: z.number().positive(),
+    width: z.number().positive(),
+  }),
   dash: z.strictObject({
     /** How far a dash goes, in pixels. */
     distance: z.number().min(0),
@@ -248,11 +260,49 @@ export const ArmPartSchema = z.strictObject({
     .optional(),
 });
 
-/** Any part. Heads and backs arrive with their first parts. */
+/**
+ * A head: it shows you something. Each names its behaviour, with that
+ * behaviour's numbers; the scanner is the only one so far.
+ */
+export const HeadPartSchema = z.strictObject({
+  ...partBase,
+  slot: z.literal('head'),
+  powerDraw,
+  weight,
+  /** Shows where each enemy's next pattern will go, before it fires. */
+  behaviour: z.literal('scanner'),
+  /** How long before an enemy's next pattern starts the scanner shows it. */
+  warnMs: z.number().min(0),
+  /** How it is drawn: a square `size` across, at the front of the body. */
+  look: z.strictObject({ size: z.number().positive() }),
+});
+
+/**
+ * A back part: an ability fired with Q, on a cooldown. Each names its
+ * behaviour, with that behaviour's numbers; the pulse is the only one so far.
+ */
+export const BackPartSchema = z.strictObject({
+  ...partBase,
+  slot: z.literal('back'),
+  powerDraw,
+  weight,
+  /** Clears the enemy bullets near the mech. */
+  behaviour: z.literal('pulse'),
+  /** Enemy bullets reaching within this many pixels of the mech's centre are cleared. */
+  radius: z.number().min(0),
+  /** From one pulse to the earliest next one. */
+  cooldownMs: z.number().min(0),
+  /** How it is drawn: a block `length` deep behind the body, `width` across. */
+  look: z.strictObject({ length: z.number().positive(), width: z.number().positive() }),
+});
+
+/** Any part. */
 export const PartDefSchema = z.discriminatedUnion('slot', [
   CorePartSchema,
   LegsPartSchema,
   ArmPartSchema,
+  HeadPartSchema,
+  BackPartSchema,
 ]);
 export type PartDef = z.infer<typeof PartDefSchema>;
 

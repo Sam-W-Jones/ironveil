@@ -14,6 +14,8 @@ const MOVE_KEYS = {
 
 /** The dash key, by position like the movement keys. */
 const DASH_KEY = 'Space';
+/** The back part's ability, by position: Q on a QWERTY keyboard. */
+const ABILITY_KEY = 'KeyQ';
 /** MouseEvent.button for the left button, which fires. */
 const LEFT_BUTTON = 0;
 /** MouseEvent.button for the right button, which also dashes. */
@@ -49,6 +51,8 @@ export class Controls {
   private pointer: { pageX: number; pageY: number } | null = null;
   /** Whether the dash was pressed since the game last asked. */
   private dashPressed = false;
+  /** Whether the ability key was pressed since the game last asked. */
+  private abilityPressed = false;
   /** Whether the left button is down, after being pressed over the game area. */
   private fireHeld = false;
   /** Whether the left button was pressed over the game area since the game last asked. */
@@ -66,6 +70,7 @@ export class Controls {
       () => {
         this.held.clear();
         this.dashPressed = false;
+        this.abilityPressed = false;
         this.fireHeld = false;
         this.firePressed = false;
       },
@@ -115,6 +120,13 @@ export class Controls {
     return pressed;
   }
 
+  /** Whether the ability key was pressed since this was last asked, and forgets the press. */
+  takeAbility(): boolean {
+    const pressed = this.abilityPressed;
+    this.abilityPressed = false;
+    return pressed;
+  }
+
   /**
    * Whether the gun should fire: the left button is held, or was clicked
    * since this was last asked. Forgets the click, so a click too quick for
@@ -155,6 +167,7 @@ export class Controls {
     this.held.add(event.code);
     // Holding the dash key dashes once, not again with every key repeat.
     if (event.code === DASH_KEY && !event.repeat) this.dashPressed = true;
+    if (event.code === ABILITY_KEY && !event.repeat) this.abilityPressed = true;
     // These keys would also scroll the page or the debug panel, and Space
     // would press a focused control.
     if (event.code === DASH_KEY || event.code.startsWith('Arrow')) event.preventDefault();

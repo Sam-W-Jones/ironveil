@@ -49,6 +49,8 @@ describe('the starting build', () => {
       },
       budget: { powerSupply: 10, powerDraw: 4, weight: 7, carry: 12, heatLoad: 0 },
       speedShare: 1,
+      scanner: null,
+      pulse: null,
     });
   });
 });

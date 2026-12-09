@@ -85,7 +85,8 @@ test('holding the left button fires cyan bullets toward the aim, and fills the h
 
   // A shot clear of the mech is drawn somewhere on its last step's path, and
   // the core is wider than the gaps between these points along it.
-  const shot = bullets.firstPlayer.find((b) => b.prevX > player.x + 2 * tuning.mech.size);
+  // The starting core draws a body 32 px across.
+  const shot = bullets.firstPlayer.find((b) => b.prevX > player.x + 64);
   if (!shot) throw new Error('no shot clear of the mech');
   const cyan = rgb(tuning.bullets.playerColor);
   const along = [0, 0.25, 0.5, 0.75, 1].map((t) => ({

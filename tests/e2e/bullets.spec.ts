@@ -40,7 +40,8 @@ test('enemy bullets are hot pink, with a glow that fades into the floor', async 
       at.x - camera.scrollX < camera.width - margin &&
       at.y - camera.scrollY > margin &&
       at.y - camera.scrollY < camera.height - margin;
-    const clearOfMech = Math.hypot(at.x - player.x, at.y - player.y) > tuning.mech.size + margin;
+    // The starting core draws a body 32 px across.
+    const clearOfMech = Math.hypot(at.x - player.x, at.y - player.y) > 32 + margin;
     const clearOfBullets = bullets.firstEnemy.every((other) => {
       const there = middle(other);
       return other === bullet || Math.hypot(at.x - there.x, at.y - there.y) > margin;
