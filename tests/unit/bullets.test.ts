@@ -3,6 +3,7 @@ import type { Arena } from '../../src/sim/arena';
 import {
   carryBullet,
   createBulletStore,
+  PLAIN_BULLET,
   removeBullet,
   spawnBullet,
   stepBullets,
@@ -59,7 +60,7 @@ describe('spawnBullet', () => {
 
   it('keeps the damage it is given', () => {
     const bullets = createBulletStore(4);
-    spawnBullet(bullets, 100, 150, DOWN, 0, 5, 3);
+    spawnBullet(bullets, 100, 150, DOWN, 0, 5, { ...PLAIN_BULLET, damage: 3 });
     expect(bullets.damage[0]).toBe(3);
   });
 
@@ -162,7 +163,11 @@ describe('removeBullet', () => {
   it('moves the last bullet, with every property, into the gap', () => {
     const bullets = createBulletStore(8);
     for (let i = 0; i < 3; i++) {
-      spawnBullet(bullets, 100 + 10 * i, 100 + 20 * i, i, 30 * i, i + 1, i + 2);
+      spawnBullet(bullets, 100 + 10 * i, 100 + 20 * i, i, 30 * i, i + 1, {
+        damage: i + 2,
+        range: 500 + i,
+        pierce: i,
+      });
     }
     stepBullets(bullets, arena([]));
     const last = Object.fromEntries(columns(bullets).map(([name, values]) => [name, values[2]]));

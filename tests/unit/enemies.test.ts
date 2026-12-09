@@ -16,7 +16,7 @@ function withHusk(x: number, y: number, warmupMs = 0): { world: World; husk: Ene
   const world = makeWorld(1, 0);
   world.tuning.enemies.warmupMs = warmupMs;
   world.invulnerable = true;
-  const husk = createEnemy(world.content.enemies.get('husk')!, { x, y }, 0, world.rng);
+  const husk = createEnemy(0, world.content.enemies.get('husk')!, { x, y }, 0, world.rng);
   world.enemies.push(husk);
   return { world, husk };
 }
@@ -106,7 +106,7 @@ describe('a Husk', () => {
     const def = makeWorld(1, 0).content.enemies.get('husk')!;
     const idles = Array.from(
       { length: 40 },
-      (_, seed) => createEnemy(def, { x: 0, y: 0 }, 0, new Rng(seed)).idle,
+      (_, seed) => createEnemy(0, def, { x: 0, y: 0 }, 0, new Rng(seed)).idle,
     );
     for (const idle of idles) {
       expect(Number.isInteger(idle)).toBe(true);
@@ -206,7 +206,7 @@ describe('touching a Husk', () => {
 describe('two Husks', () => {
   it('never stack: they are pushed apart until they only touch', () => {
     const { world, husk } = withHusk(400, 580);
-    const other = createEnemy(husk.def, { x: 400, y: 580 }, 0, world.rng);
+    const other = createEnemy(1, husk.def, { x: 400, y: 580 }, 0, world.rng);
     world.enemies.push(other);
     for (let i = 0; i < 120; i++) {
       step(world, NO_INPUT);

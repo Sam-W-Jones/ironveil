@@ -1,6 +1,6 @@
 import type { PatternDef, Point } from '../data/schemas';
 import type { Arena } from './arena';
-import { carryBullet, spawnBullet, type BulletStore } from './bullets';
+import { carryBullet, spawnBullet, type BulletStore, type BulletTraits } from './bullets';
 import type { Rng } from './rng';
 import { STEPS_PER_SECOND } from './time';
 
@@ -19,6 +19,8 @@ export interface Emitter {
   age: number;
   /** How many of the pattern's volleys have been fired. */
   fired: number;
+  /** Each bullet's damage: the pattern's, unless a charged shot set its own. */
+  damage: number;
 }
 
 /** Where a shooter is, and which way it faces, in the step its emitter fires. */
@@ -34,14 +36,18 @@ export interface Muzzle {
 }
 
 export function createEmitter(): Emitter {
-  return { pattern: null, age: 0, fired: 0 };
+  return { pattern: null, age: 0, fired: 0, damage: 1 };
 }
 
-/** Starts a pattern from its first volley, dropping any pattern still under way. */
-export function startPattern(emitter: Emitter, pattern: PatternDef): void {
+/**
+ * Starts a pattern from its first volley, dropping any pattern still under
+ * way. Its bullets do `damage`, the pattern's own unless given.
+ */
+export function startPattern(emitter: Emitter, pattern: PatternDef, damage = pattern.damage): void {
   emitter.pattern = pattern;
   emitter.age = 0;
   emitter.fired = 0;
+  emitter.damage = damage;
 }
 
 export function isFiring(emitter: Emitter): boolean {
@@ -68,8 +74,13 @@ export function stepEmitter(
   const due = (volley: number) =>
     emitter.age * 1000 >= volley * pattern.volleyIntervalMs * STEPS_PER_SECOND;
   const before = emitter.fired;
+  const traits: BulletTraits = {
+    damage: emitter.damage,
+    range: pattern.range ?? Infinity,
+    pierce: pattern.pierce,
+  };
   while (emitter.fired < pattern.volleys && due(emitter.fired)) {
-    fireVolley(pattern, emitter.fired, muzzle, bullets, arena, rng);
+    fireVolley(pattern, emitter.fired, muzzle, traits, bullets, arena, rng);
     emitter.fired += 1;
   }
   const fired = emitter.fired - before;
@@ -100,6 +111,7 @@ function fireVolley(
   pattern: PatternDef,
   volley: number,
   muzzle: Muzzle,
+  traits: BulletTraits,
   bullets: BulletStore,
   arena: Arena,
   rng: Rng,
@@ -109,9 +121,9 @@ function fireVolley(
   const centre = aimOf(pattern, muzzle, rng) + spin;
   for (let i = 0; i < pattern.bulletsPerVolley; i++) {
     const angle = centre + spreadOffset(pattern, i);
-    const { speed, bulletRadius, damage } = pattern;
+    const { speed, bulletRadius } = pattern;
     // A full store fires nothing more until bullets leave it.
-    if (!spawnBullet(bullets, muzzle.x, muzzle.y, angle, speed, bulletRadius, damage)) return;
+    if (!spawnBullet(bullets, muzzle.x, muzzle.y, angle, speed, bulletRadius, traits)) return;
     const reach = muzzle.reach;
     carryBullet(
       bullets,

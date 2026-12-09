@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import { isDown, pipsLeft } from '../../src/sim/armour';
-import { spawnBullet } from '../../src/sim/bullets';
+import { PLAIN_BULLET, spawnBullet } from '../../src/sim/bullets';
 import { queryBulletGrid } from '../../src/sim/grid';
 import { NO_INPUT } from '../../src/sim/player';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
@@ -37,7 +37,10 @@ const RADIUS = 5;
 
 /** Puts a still bullet `dx`, `dy` from the cockpit. */
 const bulletAt = (world: World, dx: number, dy: number, damage = 1) =>
-  spawnBullet(world.enemyBullets, world.player.x + dx, world.player.y + dy, 0, 0, RADIUS, damage);
+  spawnBullet(world.enemyBullets, world.player.x + dx, world.player.y + dy, 0, 0, RADIUS, {
+    ...PLAIN_BULLET,
+    damage,
+  });
 
 const pips = (world: World) => pipsLeft(world.player.armour, statsOf(world).armour);
 const steps = (world: World, n: number, input = NO_INPUT) => {

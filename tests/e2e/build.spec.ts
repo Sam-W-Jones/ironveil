@@ -63,6 +63,8 @@ test('the panel fits a part in each slot, and each arm fires its own gun', async
     'empty',
     'autocannon',
     'scattergun',
+    'beam-cutter',
+    'charge-lance',
   ]);
 
   expect(await oneShot(page)).toBe(1);
@@ -75,6 +77,7 @@ test('the panel fits a part in each slot, and each arm fires its own gun', async
     fireRate: 2,
     heatPerShot: 12,
     barrelLength: 16,
+    charge: null,
   });
   // The picker lets go, so the keys go back to the game.
   await expect(panel.getByLabel('build.leftArm')).not.toBeFocused();

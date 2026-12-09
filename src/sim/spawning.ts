@@ -19,13 +19,15 @@ export interface Spawner {
   readonly waits: number[];
   /** Enemies the debug panel asked for since the last step. */
   requests: number;
+  /** The id the next enemy gets. It counts on across room resets, so ids are never reused. */
+  nextId: number;
 }
 
 /** How many random spots a spawn tries before taking the best it found. */
 const SPOT_TRIES = 32;
 
 export function createSpawner(): Spawner {
-  return { waits: [], requests: 0 };
+  return { waits: [], requests: 0, nextId: 0 };
 }
 
 /**
@@ -45,11 +47,11 @@ export function stepSpawner(
   while (waits.length > 0 && waits[0] >= stepsIn(context.settings.respawnMs)) {
     // No longer wanted, since the count went down. Otherwise it waits for a
     // spot, trying again next step.
-    if (enemies.length < wanted && !spawnEnemy(enemies, context)) break;
+    if (enemies.length < wanted && !spawnEnemy(spawner, enemies, context)) break;
     waits.shift();
   }
   while (enemies.length + waits.length < wanted) waits.push(0);
-  for (; spawner.requests > 0; spawner.requests--) spawnEnemy(enemies, context);
+  for (; spawner.requests > 0; spawner.requests--) spawnEnemy(spawner, enemies, context);
 }
 
 /** Drops every replacement on its way, as when the room resets. */
@@ -61,7 +63,7 @@ export function clearSpawner(spawner: Spawner): void {
  * Adds an enemy of a random type, facing you, unless the room is full or has
  * no spot for it. Returns whether it did.
  */
-function spawnEnemy(enemies: Enemy[], context: EnemyContext): boolean {
+function spawnEnemy(spawner: Spawner, enemies: Enemy[], context: EnemyContext): boolean {
   const defs = [...context.content.enemies.values()];
   if (enemies.length >= MAX_ENEMIES || defs.length === 0) return false;
   const { rng, target } = context;
@@ -69,7 +71,8 @@ function spawnEnemy(enemies: Enemy[], context: EnemyContext): boolean {
   const at = findSpot(def.radius, enemies, context);
   if (!at) return false;
   const facing = Math.atan2(target.y - at.y, target.x - at.x);
-  enemies.push(createEnemy(def, at, facing, rng));
+  enemies.push(createEnemy(spawner.nextId, def, at, facing, rng));
+  spawner.nextId += 1;
   return true;
 }
 

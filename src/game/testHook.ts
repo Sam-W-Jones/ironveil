@@ -70,6 +70,8 @@ export interface TestState {
     readonly overheated: boolean;
     /** Steps since the last shot, or null before the first. */
     readonly sinceShot: number | null;
+    /** How charged each arm is, from 0 to 1: always 0 for an arm that does not charge. */
+    readonly charge: { readonly leftArm: number; readonly rightArm: number };
   };
   /** Whether the debug panel's invulnerability toggle is on. */
   readonly invulnerableToggle: boolean;

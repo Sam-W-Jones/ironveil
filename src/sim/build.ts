@@ -113,8 +113,8 @@ export function fittedParts(build: Build, parts: ReadonlyMap<string, PartDef>): 
 /** The gun of the arm with this id, or null for an empty arm. */
 function gunOf(content: Content, id: string | null): GunSettings | null {
   if (id === null) return null;
-  const { patternId, fireRate, heatPerShot, barrelLength } = partOf(content, id, 'arm');
-  return { patternId, fireRate, heatPerShot, barrelLength };
+  const { patternId, fireRate, heatPerShot, barrelLength, charge } = partOf(content, id, 'arm');
+  return { patternId, fireRate, heatPerShot, barrelLength, charge: charge ?? null };
 }
 
 /** The part with this id, which must be of this kind. */

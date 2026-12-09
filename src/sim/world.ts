@@ -14,6 +14,7 @@ import { Rng } from './rng';
 import { clearSpawner, createSpawner, stepSpawner, type Spawner } from './spawning';
 import { topUpStress } from './stress';
 import { createTally, type Tally } from './tally';
+import { dropCharges } from './weapon';
 
 /**
  * The whole state of one run. Everything the game draws is read from here,
@@ -145,11 +146,13 @@ export function step(world: World, input: PlayerInput): void {
   if (isResetDue(world.player.armour, statsOf(world).armour)) resetRoom(world);
   const { player } = world;
   const stats = statsOf(world);
-  // A mech that is down stays where it is and holds its fire.
+  // A mech that is down stays where it is and holds its fire. A charge it
+  // was holding is lost, not fired.
   const down = isDown(player.armour);
   if (down) {
     player.prevX = player.x;
     player.prevY = player.y;
+    dropCharges(player.weapon);
   } else {
     stepPlayer(player, input, world.arena, stats);
   }

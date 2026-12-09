@@ -3,7 +3,14 @@ import type { Point } from '../data/schemas';
 import type { MechStats } from './build';
 import { startPattern, stepEmitter, type Muzzle } from './patterns';
 import type { Player } from './player';
-import { ARM_SLOTS, pullTriggers, type ArmSlot, type GunSettings, type PerArm } from './weapon';
+import {
+  ARM_SLOTS,
+  pullTriggers,
+  shotDamage,
+  type ArmSlot,
+  type GunSettings,
+  type PerArm,
+} from './weapon';
 import type { World } from './world';
 
 /**
@@ -49,8 +56,9 @@ export function armMuzzle(
 
 /**
  * Runs both arms for one step: fires a shot from each arm whose trigger
- * allows it, and every volley due from either arm's pattern, from the tip
- * of that arm's barrel. Returns how many volleys fired.
+ * allows it, a charged one with its charge's damage, and every volley due
+ * from either arm's pattern, from the tip of that arm's barrel. Returns how
+ * many volleys fired.
  */
 export function fireArms(
   world: World,
@@ -60,16 +68,16 @@ export function fireArms(
 ): number {
   const { player } = world;
   const { weapon } = player;
-  const fired = pullTriggers(weapon, trigger, stats.guns, stats.heat);
+  const shots = pullTriggers(weapon, trigger, stats.guns, stats.heat);
   let volleys = 0;
   for (const slot of ARM_SLOTS) {
     const settings = stats.guns[slot];
     const { emitter } = weapon.guns[slot];
-    if (fired[slot] && settings) {
+    if (shots[slot] > 0 && settings) {
       const pattern = world.content.patterns.get(settings.patternId);
       // parseContent refuses an arm whose pattern does not exist.
       if (!pattern) throw new Error(`no "${settings.patternId}" pattern`);
-      startPattern(emitter, pattern);
+      startPattern(emitter, pattern, shotDamage(settings, pattern.damage, shots[slot]));
     }
     // An arm emptied part way through a pattern stops firing it.
     if (!settings) {

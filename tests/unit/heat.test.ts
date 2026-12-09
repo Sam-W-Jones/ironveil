@@ -26,12 +26,19 @@ import {
  * at 30 a second after a 400 ms pause. An overheat locks for 1.5 s. The
  * scattergun fires 2 shots a second at 12 heat a shot.
  */
-const gun: GunSettings = { patternId: 'autocannon', fireRate: 8, heatPerShot: 4, barrelLength: 24 };
+const gun: GunSettings = {
+  patternId: 'autocannon',
+  fireRate: 8,
+  heatPerShot: 4,
+  barrelLength: 24,
+  charge: null,
+};
 const scatter: GunSettings = {
   patternId: 'scattergun',
   fireRate: 2,
   heatPerShot: 12,
   barrelLength: 16,
+  charge: null,
 };
 const heatSettings: HeatSettings = {
   capacity: 100,

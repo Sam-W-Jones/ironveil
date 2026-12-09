@@ -23,7 +23,7 @@ function fired(bullets: BulletStore): boolean {
 function withHusk(): World {
   const world = makeWorld(1, 0);
   world.tuning.enemies.warmupMs = 0;
-  const husk = createEnemy(world.content.enemies.get('husk')!, { x: 400, y: 580 }, 0, world.rng);
+  const husk = createEnemy(0, world.content.enemies.get('husk')!, { x: 400, y: 580 }, 0, world.rng);
   world.enemies.push(husk);
   return world;
 }

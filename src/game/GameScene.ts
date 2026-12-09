@@ -7,6 +7,7 @@ import { isDown, pipsLeft } from '../sim/armour';
 import { dashCharge, dashShare } from '../sim/dash';
 import { isActive } from '../sim/enemies';
 import { isOverheated } from '../sim/heat';
+import { chargeShares } from '../sim/weapon';
 import { isInvulnerable, type PlayerInput } from '../sim/player';
 import { STEP_MS } from '../sim/time';
 import {
@@ -169,6 +170,7 @@ export class GameScene extends Phaser.Scene {
         heat: player.weapon.heat.value,
         overheated: isOverheated(player.weapon.heat),
         sinceShot: player.weapon.heat.sinceShot,
+        charge: chargeShares(player.weapon, stats.guns),
       },
       invulnerableToggle: this.world.invulnerable,
       cover: arena.cover.map((block) => ({ ...block })),
@@ -219,10 +221,12 @@ export class GameScene extends Phaser.Scene {
     this.mech.follow(tuning, player.build, this.content);
     // A mech that is down vanishes until the room resets.
     this.mech.place(x, y, player.aim, faded, flash, !isDown(player.armour));
+    this.mech.drawCharge(chargeShares(player.weapon, stats.guns), tuning);
     const { enemies, tick } = this.world;
     this.enemyView?.draw(enemies, alpha, tick, tuning.husk, tuning.enemies);
-    this.playerShots?.draw(this.world.playerBullets, alpha);
-    this.enemyShots?.draw(this.world.enemyBullets, alpha);
+    const fade = tuning.bullets.rangeFadePx;
+    this.playerShots?.draw(this.world.playerBullets, alpha, fade);
+    this.enemyShots?.draw(this.world.enemyBullets, alpha, fade);
 
     const look = tuning.camera;
     const target = leanTarget(pointer, tuning.view, look);

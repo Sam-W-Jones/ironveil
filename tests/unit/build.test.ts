@@ -38,7 +38,13 @@ describe('the starting build', () => {
       armour: { pips: 3, hitInvulnMs: 1000, resetDelayMs: 1000 },
       heat: { capacity: 100, coolRate: 30, coolDelayMs: 400, lockoutMs: 1500, floor: 0 },
       guns: {
-        leftArm: { patternId: 'autocannon', fireRate: 8, heatPerShot: 4, barrelLength: 24 },
+        leftArm: {
+          patternId: 'autocannon',
+          fireRate: 8,
+          heatPerShot: 4,
+          barrelLength: 24,
+          charge: null,
+        },
         rightArm: null,
       },
       budget: { powerSupply: 10, powerDraw: 4, weight: 7, carry: 12, heatLoad: 0 },
@@ -62,7 +68,13 @@ describe('mechStats', () => {
   it('takes a gun from each arm, and none from an empty one', () => {
     const build = startBuild();
     fitPart(build, 'rightArm', 'scattergun', content);
-    const scattergun = { patternId: 'scattergun', fireRate: 2, heatPerShot: 12, barrelLength: 16 };
+    const scattergun = {
+      patternId: 'scattergun',
+      fireRate: 2,
+      heatPerShot: 12,
+      barrelLength: 16,
+      charge: null,
+    };
     expect(mechStats(build, content, defaultTuning()).guns.rightArm).toEqual(scattergun);
     fitPart(build, 'leftArm', null, content);
     expect(mechStats(build, content, defaultTuning()).guns).toEqual({

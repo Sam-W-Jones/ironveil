@@ -59,5 +59,40 @@
     "heatPerShot": 12,
     "barrelLength": 16,
     "barrelWidth": 10
+  },
+  {
+    "id": "beam-cutter",
+    "name": "Beam cutter",
+    "slot": "arm",
+    "tier": "civil",
+    "description": "Rapid short-range shots that pass through enemies and fade out.",
+    "powerDraw": 3,
+    "weight": 2,
+    "heatLoad": 4,
+    "patternId": "beam-cutter",
+    "fireRate": 12,
+    "heatPerShot": 3,
+    "barrelLength": 20,
+    "barrelWidth": 4
+  },
+  {
+    "id": "charge-lance",
+    "name": "Charge lance",
+    "slot": "arm",
+    "tier": "prototype",
+    "description": "Hold to charge, let go to fire one heavy bolt. A longer charge hits harder and runs hotter.",
+    "powerDraw": 4,
+    "weight": 6,
+    "heatLoad": 6,
+    "patternId": "charge-lance",
+    "fireRate": 1.5,
+    "heatPerShot": 30,
+    "barrelLength": 34,
+    "barrelWidth": 8,
+    "charge": {
+      "fullMs": 1000,
+      "minMs": 150,
+      "fullDamage": 10
+    }
   }
 ]

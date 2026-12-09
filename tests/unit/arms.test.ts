@@ -6,7 +6,13 @@ import type { GunSettings } from '../../src/sim/weapon';
 import { spawn } from './playerRoom';
 
 const arms = { spread: 10, convergeMin: 48 };
-const gun: GunSettings = { patternId: 'autocannon', fireRate: 8, heatPerShot: 4, barrelLength: 24 };
+const gun: GunSettings = {
+  patternId: 'autocannon',
+  fireRate: 8,
+  heatPerShot: 4,
+  barrelLength: 24,
+  charge: null,
+};
 const facing = (aim: number): Player => ({ ...spawn({ x: 100, y: 100 }), aim });
 
 describe('the arm mounts', () => {

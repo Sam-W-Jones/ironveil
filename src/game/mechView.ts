@@ -36,6 +36,10 @@ export class MechView {
   private readonly body: Phaser.GameObjects.Graphics;
   private readonly flash: Phaser.GameObjects.Graphics;
   private readonly hitbox: Phaser.GameObjects.Graphics;
+  /** A charging arm's glow, drawn afresh each frame. */
+  private readonly charge: Phaser.GameObjects.Graphics;
+  /** The barrels the shapes were drawn with. */
+  private arms: MechArms = { leftArm: null, rightArm: null };
   /** The arm parts the shapes were drawn with: undefined before the first drawing. */
   private drawnLeft: string | null | undefined;
   private drawnRight: string | null | undefined;
@@ -43,12 +47,14 @@ export class MechView {
   constructor(scene: Phaser.Scene) {
     this.body = scene.add.graphics().setDepth(LAYER.mechs);
     this.flash = scene.add.graphics().setDepth(LAYER.mechs);
+    this.charge = scene.add.graphics().setDepth(LAYER.mechs);
     this.hitbox = scene.add.graphics().setDepth(LAYER.hitbox);
   }
 
   /** Draws every shape again, from the live tuning and the parts fitted now. */
   bake(tuning: Tuning, build: Build, content: Content): void {
     const arms = barrelsOf(build, content);
+    this.arms = arms;
     drawMech(this.body, tuning.mech, arms, tuning.arms.spread);
     drawMechFlash(this.flash, tuning.mech, arms, tuning.arms.spread);
     drawHitbox(this.hitbox, tuning.player.hitboxRadius, tuning.hitbox);
@@ -74,8 +80,23 @@ export class MechView {
       .setRotation(aim)
       .setAlpha(flash)
       .setVisible(shown && flash > 0);
+    this.charge.setPosition(x, y).setRotation(aim).setVisible(shown);
     // The cockpit is the mech's centre.
     this.hitbox.setPosition(x, y).setVisible(shown);
+  }
+
+  /** Draws a glow at the tip of each charging arm's barrel, growing with its charge (0 to 1). */
+  drawCharge(shares: PerArm<number>, tuning: Tuning): void {
+    const g = this.charge;
+    g.clear();
+    const look = tuning.mech;
+    g.fillStyle(toColor(look.chargeColor));
+    for (const slot of ARM_SLOTS) {
+      const barrel = this.arms[slot];
+      const share = shares[slot];
+      if (!barrel || share <= 0) continue;
+      g.fillCircle(barrel.length, ARM_SIDE[slot] * tuning.arms.spread, look.chargeRadius * share);
+    }
   }
 }
 

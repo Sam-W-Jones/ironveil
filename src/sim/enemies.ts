@@ -3,7 +3,7 @@ import type { Content } from '../data/content';
 import type { EnemyDef, Point } from '../data/schemas';
 import type { Arena } from './arena';
 import { moveBody } from './body';
-import { removeBullet, type BulletStore } from './bullets';
+import { hasHit, passThrough, removeBullet, type BulletStore } from './bullets';
 import { bulletMeets } from './hits';
 import { createEmitter, isFiring, startPattern, stepEmitter, type Emitter } from './patterns';
 import type { Rng } from './rng';
@@ -21,6 +21,8 @@ import { STEPS_PER_SECOND, stepsIn } from './time';
  */
 
 export interface Enemy {
+  /** Its own number, never shared with another enemy in the same world: piercing bullets remember it. */
+  readonly id: number;
   /** Its type. The debug panel edits defs in place, so edits reach live enemies. */
   readonly def: EnemyDef;
   x: number;
@@ -53,12 +55,13 @@ export interface EnemyContext {
   readonly target: Point;
 }
 
-/** Makes an enemy at `at`, facing `facing`, at the start of its warmup. */
-export function createEnemy(def: EnemyDef, at: Point, facing: number, rng: Rng): Enemy {
+/** Makes enemy `id` at `at`, facing `facing`, at the start of its warmup. */
+export function createEnemy(id: number, def: EnemyDef, at: Point, facing: number, rng: Rng): Enemy {
   // Its first pattern comes a random part of a cooldown after it warms up,
   // so enemies that appear together do not fire together.
   const last = def.patterns[def.patterns.length - 1];
   return {
+    id,
     def,
     x: at.x,
     y: at.y,
@@ -106,9 +109,11 @@ export function stepEnemies(enemies: Enemy[], bullets: BulletStore, context: Ene
 
 /**
  * Lets your bullets hit active enemies anywhere along their paths this step.
- * A bullet hits one enemy at most, takes off its damage and is used up.
- * Dead enemies are then removed. Returns how many bullets hit, and how many
- * enemies died.
+ * Each hit takes off the bullet's damage. A bullet is used up by its first
+ * hit, or a piercing one by the hit after its last pierce; until then it
+ * flies on, and never hits the same enemy twice. Of several enemies it meets
+ * in one step, it hits the oldest first. Dead enemies are then removed.
+ * Returns how many hits there were, and how many enemies died.
  */
 export function takePlayerFire(
   enemies: Enemy[],
@@ -119,17 +124,16 @@ export function takePlayerFire(
   let kills = 0;
   // From the end, so the bullet a removal moves into slot i has been checked.
   for (let i = bullets.count - 1; i >= 0; i--) {
-    const hit = enemies.find(
-      (enemy) =>
-        isActive(enemy, settings) &&
-        !isDead(enemy) &&
-        bulletMeets(bullets, i, enemy, enemy.def.radius),
-    );
-    if (!hit) continue;
-    hit.harm += bullets.damage[i];
-    hit.sinceHit = 0;
-    removeBullet(bullets, i);
-    hits += 1;
+    for (const enemy of enemies) {
+      if (!isActive(enemy, settings) || isDead(enemy) || hasHit(bullets, i, enemy.id)) continue;
+      if (!bulletMeets(bullets, i, enemy, enemy.def.radius)) continue;
+      enemy.harm += bullets.damage[i];
+      enemy.sinceHit = 0;
+      hits += 1;
+      if (passThrough(bullets, i, enemy.id)) continue;
+      removeBullet(bullets, i);
+      break;
+    }
   }
   for (let k = enemies.length - 1; k >= 0; k--) {
     if (!isDead(enemies[k])) continue;

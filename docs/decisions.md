@@ -385,3 +385,27 @@ Task 3, budgets:
   A floor at or above the capacity would leave the arms one shot per lockout. No part in the data comes near that.
 
 - **The HUD draws the floor's share of the heat bar in a colour of its own (`hud.heatFloorColor`, a dark orange-brown),** over the fill. Task 10 checks it against the reserved colours.
+
+Task 4, the weapons:
+
+- **A pattern's `range` is optional, in pixels, and counts from the end of the barrel.** A bullet's last stretch stops exactly at its range, and the bullet is gone in the step after, so it can still hit something on that stretch. Enemy patterns may use a range too; none does yet.
+- **Bullets with a range fade out over the last `bullets.rangeFadePx` (60 px) of it,** by the image's alpha.
+- **`pierce` is a count, from 0 to 7, not a yes or no,** so it can be edited in the panel. It is how many enemies a bullet passes through before one stops it. Enemy bullets ignore it: the mech's invulnerability after a hit would make it pointless.
+- **Each bullet remembers the ids of the enemies it has hit,** in a typed array with room for eight. So it hits each enemy once, even when two enemies overlap and it is inside both for several steps.
+  - Enemies get ids from the spawner, which never reuses one, not even across room resets.
+  - When one bullet meets several enemies in the same step, it hits the oldest first, not the nearest along its path. That matters only when it has fewer pierces left than enemies it meets in that step.
+- **An arm's `charge` is optional: `fullMs`, `minMs` and `fullDamage`.**
+  - Holding the trigger charges the arm once it is ready to fire, so the fire rate still sets the most shots a second.
+  - Letting go before `minMs` fires nothing.
+  - A shot does its charge's share of `fullDamage`, rounded and at least 1, and adds the same share of `heatPerShot`.
+  - An overheat, or the mech going down, loses the charge without firing it. Charging does not stop the heat cooling.
+  - The bolt is the same size at any charge.
+- **A charging arm shows a glow at the tip of its barrel,** growing to `mech.chargeRadius` (7 px) at full charge, in `mech.chargeColor` (a gold). The colour passes the reserved-colour check; task 10 looks at it again.
+- **The first numbers:**
+
+  | Arm          | Tier      | Power | Weight | Heat load | Fire rate | Heat per shot | Bullet                                   |
+  | ------------ | --------- | ----- | ------ | --------- | --------- | ------------- | ---------------------------------------- |
+  | Beam cutter  | civil     | 3     | 2      | 4         | 12        | 3             | 900 px/s, range 220, pierces 3, damage 1 |
+  | Charge lance | prototype | 4     | 6      | 6         | 1.5       | 30 at full    | 1000 px/s, radius 6, damage 10 at full   |
+  - The lance charges fully in 1000 ms and fires nothing under 150 ms. A full bolt downs a Husk (health 10) in one hit.
+  - **The scattergun's pellets now have a range of 360 px,** so it hits hard up close, as the plan describes it. That is a data change only.

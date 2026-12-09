@@ -17,7 +17,30 @@
     "volleys": 1,
     "volleyIntervalMs": 0,
     "aim": "fixed",
-    "bulletRadius": 3
+    "bulletRadius": 3,
+    "range": 360
+  },
+  {
+    "id": "beam-cutter",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 900,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 2.5,
+    "range": 220,
+    "pierce": 3
+  },
+  {
+    "id": "charge-lance",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 1000,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 6
   },
   {
     "id": "husk-burst",

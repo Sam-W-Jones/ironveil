@@ -21,6 +21,14 @@ export const MAX_ENEMY_BULLETS = 4096;
 export const MAX_PLAYER_BULLETS = 1024;
 
 /**
+ * The most enemies a bullet may pass through (a pattern's `pierce`). Each
+ * bullet remembers every enemy it has hit, in room for one more than this,
+ * so it never hits the same one twice.
+ */
+export const MAX_PIERCE = 7;
+export const HIT_MEMORY = MAX_PIERCE + 1;
+
+/**
  * The side of the bullet grid's square cells, in pixels. It changes only how
  * fast the grid answers, never what it finds (see grid.test.ts).
  */

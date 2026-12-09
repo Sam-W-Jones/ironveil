@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { MIN_BLOCK_SIZE } from '../sim/limits';
+import { MAX_PIERCE, MIN_BLOCK_SIZE } from '../sim/limits';
 
 /**
  * Shapes of the game's content files (architecture rule 4). Every file in
@@ -43,6 +43,16 @@ export const PatternDefSchema = z
     damage: z.int().min(1).default(1),
     /** Phantom bullets arrive in Phase 5, so only 'normal' is accepted for now. */
     kind: z.enum(['normal']).default('normal'),
+    /**
+     * Added in Phase 2: how far each bullet flies from the end of the gun, in
+     * pixels, before it fades out. No limit when left out.
+     */
+    range: z.number().positive().optional(),
+    /**
+     * Added in Phase 2: how many enemies each of your bullets passes through
+     * before one stops it. It hits each enemy once. Enemy bullets ignore it.
+     */
+    pierce: z.int().min(0).max(MAX_PIERCE).default(0),
   })
   .refine((p) => p.bulletsPerVolley === 1 || p.spreadDeg > 0, {
     message: 'several bullets per volley need a spread above 0, or they would overlap',
@@ -203,13 +213,27 @@ export const ArmPartSchema = z.strictObject({
   weight,
   /** The pattern each shot fires, from patterns.json. */
   patternId: z.string().min(1),
-  /** Shots a second while the trigger is held. */
+  /** Shots a second while the trigger is held. A charged arm's most shots a second. */
   fireRate: z.number().positive(),
-  /** Heat each shot adds. */
+  /** Heat each shot adds. A charged arm's shot adds its share of this. */
   heatPerShot: z.number().min(0),
   /** The barrel, drawn forward from the arm's mount. Shots start at its tip. */
   barrelLength: z.number().min(0),
   barrelWidth: z.number().positive(),
+  /**
+   * Hold the trigger to charge, let go to fire. A shot's damage and heat
+   * grow with the charge. Left out, the arm fires while the trigger is held.
+   */
+  charge: z
+    .strictObject({
+      /** How long the trigger must be held for a full charge. */
+      fullMs: z.number().positive(),
+      /** Letting go sooner than this fires nothing. */
+      minMs: z.number().min(0),
+      /** Each bullet's damage at full charge. Less charge does its share, at least 1. */
+      fullDamage: z.int().min(1),
+    })
+    .optional(),
 });
 
 /** Any part. Heads and backs arrive with their first parts. */

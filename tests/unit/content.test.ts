@@ -21,6 +21,8 @@ describe('built-in content', () => {
     expect([...content.patterns.keys()]).toEqual([
       'autocannon',
       'scattergun',
+      'beam-cutter',
+      'charge-lance',
       'husk-burst',
       'husk-ring',
     ]);
@@ -30,6 +32,8 @@ describe('built-in content', () => {
       'biped-legs',
       'autocannon',
       'scattergun',
+      'beam-cutter',
+      'charge-lance',
     ]);
     expect([...content.builds.keys()]).toEqual(['start']);
     expect(content.room.width).toBe(1280);
@@ -126,6 +130,25 @@ describe('parseContent rejects', () => {
     const bad = files();
     Object.assign(byId(bad.parts, 'autocannon'), { powerDraw: 20 });
     expect(() => parseContent(bad)).toThrow(/start draws 22 power, but its core supplies 10/);
+  });
+
+  it('a pattern that pierces more enemies than a bullet can remember', () => {
+    const bad = files();
+    Object.assign(byId(bad.patterns, 'beam-cutter'), { pierce: 8 });
+    expect(() => parseContent(bad)).toThrow(/patterns.json/);
+  });
+
+  it('a range of 0', () => {
+    const bad = files();
+    Object.assign(byId(bad.patterns, 'scattergun'), { range: 0 });
+    expect(() => parseContent(bad)).toThrow(/patterns.json/);
+  });
+
+  it('a charge with an unknown field', () => {
+    const bad = files();
+    const lance = byId(bad.parts, 'charge-lance') as { charge: object };
+    Object.assign(lance.charge, { fullHeat: 40 });
+    expect(() => parseContent(bad)).toThrow(/parts.json/);
   });
 
   it('a negative heat load', () => {

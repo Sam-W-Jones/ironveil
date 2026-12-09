@@ -141,6 +141,9 @@ export const tuningSpec = {
     edgeWidth: num(2, 0, 6, 0.5, 'px'),
     /** The arms' barrels. Their length and width come from each arm: see parts.json. */
     barrelColor: color('#a9b4c4'),
+    /** A charging arm's glow at the tip of its barrel, which grows to chargeRadius at full charge. */
+    chargeColor: color('#ffc23d'),
+    chargeRadius: num(7, 0, 20, 0.5, 'px'),
     /** How see-through the mech is during a dash or after a hit. 1 shows no change. */
     invulnerableAlpha: num(0.5, 0, 1, 0.05, ''),
     /** A hit covers the mech in this colour, which fades out over hitFlashMs. */
@@ -196,6 +199,8 @@ export const tuningSpec = {
     /** Your bullets glow less, so the bullets you must dodge stand out most. */
     playerGlowSize: num(2, 1, 4, 0.25, '×'),
     playerGlowAlpha: num(0.3, 0, 1, 0.05, ''),
+    /** A bullet with a range fades out over this last stretch of it. 0 for no fade. */
+    rangeFadePx: num(60, 0, 300, 5, 'px'),
   },
   stress: {
     /**

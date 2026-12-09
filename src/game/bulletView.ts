@@ -68,14 +68,18 @@ export class BulletView {
     if (resized) for (const image of this.images) image.setTexture(this.key);
   }
 
-  /** Places an image on each live bullet, `alpha` of the way through the last step. */
-  draw(bullets: BulletStore, alpha: number): void {
-    const { count, x, y, prevX, prevY, radius } = bullets;
+  /**
+   * Places an image on each live bullet, `alpha` of the way through the last
+   * step. A bullet with a range fades out over the last `fadePx` of it.
+   */
+  draw(bullets: BulletStore, alpha: number, fadePx: number): void {
+    const { count, x, y, prevX, prevY, radius, range } = bullets;
     while (this.images.length < count) this.images.push(this.makeImage());
     for (let i = 0; i < count; i++) {
       this.images[i]
         .setPosition(prevX[i] + (x[i] - prevX[i]) * alpha, prevY[i] + (y[i] - prevY[i]) * alpha)
         .setScale(radius[i] / BAKED_RADIUS)
+        .setAlpha(range[i] < fadePx ? range[i] / fadePx : 1)
         .setVisible(true);
     }
     for (let i = count; i < this.shown; i++) this.images[i].setVisible(false);

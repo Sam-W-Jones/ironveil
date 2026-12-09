@@ -67,7 +67,7 @@ describe('mixing colours', () => {
 describe('the death watch', () => {
   const def = loadBuiltInContent().enemies.get('husk')!;
   const rng = new Rng(1);
-  const husk = (): Enemy => createEnemy(def, { x: 0, y: 0 }, 0, rng);
+  const husk = (): Enemy => createEnemy(0, def, { x: 0, y: 0 }, 0, rng);
 
   function deathsOver(...frames: Enemy[][]): Enemy[][] {
     const watch = new DeathWatch();
