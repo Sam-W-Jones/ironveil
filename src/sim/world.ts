@@ -101,9 +101,10 @@ function defaultBuild(content: Content): Build {
   return def.slots;
 }
 
-/** The mech's numbers now, from its parts and the tuning. */
+/** The mech's numbers now, from its parts, which of them are offline, and the tuning. */
 export function statsOf(world: World): MechStats {
-  return mechStats(world.player.build, world.content, world.tuning);
+  const { build, armour } = world.player;
+  return mechStats(build, world.content, world.tuning, armour.offline);
 }
 
 /** Rebuilds the arena from the room's data, after the debug panel changed it. */
@@ -195,8 +196,8 @@ function enemyContext(world: World): EnemyContext {
 /**
  * Lets one thing hit the player, if the player can be hit: an enemy bullet
  * that met the hitbox, at the cockpit, anywhere along its path this step, or
- * failing that an active enemy whose body met it. The hit takes its damage
- * off the armour, and a bullet is used up. Others at the same moment do
+ * failing that an active enemy whose body met it. The hit takes pips or a
+ * part (see armour.ts), and a bullet is used up. Others at the same moment do
  * nothing, since the hit makes the mech unhittable for a while.
  */
 function takeHits(world: World, stats: MechStats): void {
@@ -205,7 +206,7 @@ function takeHits(world: World, stats: MechStats): void {
   const radius = stats.player.hitboxRadius;
   const hit = findHit(world.enemyGrid, enemyBullets, player, radius, world.found);
   if (hit >= 0) {
-    takeHit(player.armour, enemyBullets.damage[hit], stats.armour);
+    takeHit(player.armour, enemyBullets.damage[hit], stats.armour, player.build, world.rng);
     world.tally.playerHits += 1;
     removeBullet(enemyBullets, hit);
     // The removal moved a bullet, so the grid no longer matches the store.
@@ -219,6 +220,6 @@ function takeHits(world: World, stats: MechStats): void {
       moversMeet(player, enemy, radius + enemy.def.radius),
   );
   if (!body) return;
-  takeHit(player.armour, body.def.contactDamage, stats.armour);
+  takeHit(player.armour, body.def.contactDamage, stats.armour, player.build, world.rng);
   world.tally.playerHits += 1;
 }

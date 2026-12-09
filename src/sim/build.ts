@@ -39,6 +39,23 @@ export const isRequired = (slot: SlotName): boolean => slot === 'core' || slot =
 /** The part id in each slot, or null where a slot is empty. */
 export type Build = BuildDef['slots'];
 
+/**
+ * Which slots' parts a hit has knocked offline (see armour.ts). An offline
+ * part keeps only a weak basic function, from the `offline` group in
+ * tuning.ts. An empty slot is never offline.
+ */
+export type Offline = Readonly<Record<SlotName, boolean>>;
+
+/** Every part working. */
+export const noneOffline = (): Record<SlotName, boolean> => ({
+  core: false,
+  legs: false,
+  leftArm: false,
+  rightArm: false,
+  head: false,
+  back: false,
+});
+
 /** The build every run starts with, unless ?build= names another. */
 export const DEFAULT_BUILD_ID = 'start';
 
@@ -61,19 +78,31 @@ export interface MechStats extends PlayerSettings {
 }
 
 /**
- * Works out the mech's numbers from what its build has fitted. It reads the
- * live content and tuning, so a change in the debug panel takes effect in
- * the next step.
+ * Works out the mech's numbers from what its build has fitted, and which of
+ * its parts are offline. It reads the live content and tuning, so a change
+ * in the debug panel takes effect in the next step.
+ *
+ * An offline part keeps a weak function (plan, Phase 2): offline legs walk
+ * slower and wait longer between dashes, an offline core holds less heat,
+ * an offline arm fires weak single shots (see gunOf), and an offline head
+ * or back does nothing. Offline parts still draw power, weigh and add heat.
  */
-export function mechStats(build: Build, content: Content, tuning: Tuning): MechStats {
+export function mechStats(
+  build: Build,
+  content: Content,
+  tuning: Tuning,
+  offline: Offline = noneOffline(),
+): MechStats {
   const core = partOf(content, build.core, 'core');
   const legs = partOf(content, build.legs, 'legs');
   const budget = budgetOf(fittedParts(build, content.parts));
+  const weak = tuning.offline;
   // Weight over what the legs carry slows the walk and shortens the dash.
   const share = speedShare(budget, tuning.weight);
   const dash: DashSettings = {
     ...legs.dash,
     distance: legs.dash.distance * share,
+    cooldownMs: legs.dash.cooldownMs * (offline.legs ? weak.legsCooldownScale : 1),
     bufferMs: tuning.dash.bufferMs,
   };
   const armour: ArmourSettings = {
@@ -83,7 +112,7 @@ export function mechStats(build: Build, content: Content, tuning: Tuning): MechS
   };
   return {
     player: {
-      moveSpeed: legs.moveSpeed * share,
+      moveSpeed: legs.moveSpeed * share * (offline.legs ? weak.legsSpeedShare : 1),
       glide: legs.glide ?? null,
       bodyRadius: tuning.player.bodyRadius,
       hitboxRadius: tuning.player.hitboxRadius,
@@ -91,17 +120,23 @@ export function mechStats(build: Build, content: Content, tuning: Tuning): MechS
     dash,
     armour,
     heat: {
-      capacity: core.heatCapacity,
+      capacity: core.heatCapacity * (offline.core ? weak.coreHeatShare : 1),
       coolRate: core.coolRate,
       coolDelayMs: core.coolDelayMs,
       lockoutMs: tuning.heat.lockoutMs,
       floor: budget.heatLoad,
     },
-    guns: { leftArm: gunOf(content, build.leftArm), rightArm: gunOf(content, build.rightArm) },
+    guns: {
+      leftArm: gunOf(content, build.leftArm, offline.leftArm ? weak : null),
+      rightArm: gunOf(content, build.rightArm, offline.rightArm ? weak : null),
+    },
     budget,
     speedShare: share,
-    scanner: build.head === null ? null : { warnMs: partOf(content, build.head, 'head').warnMs },
-    pulse: pulseOf(content, build.back),
+    scanner:
+      build.head === null || offline.head
+        ? null
+        : { warnMs: partOf(content, build.head, 'head').warnMs },
+    pulse: offline.back ? null : pulseOf(content, build.back),
   };
 }
 
@@ -125,11 +160,29 @@ export function fittedParts(build: Build, parts: ReadonlyMap<string, PartDef>): 
   return fitted;
 }
 
-/** The gun of the arm with this id, or null for an empty arm. */
-function gunOf(content: Content, id: string | null): GunSettings | null {
+/**
+ * The gun of the arm with this id, or null for an empty arm. Offline, given
+ * `weak`, it fires a single bullet of its pattern each shot, uncharged, no
+ * faster and no hotter than `weak` allows.
+ */
+function gunOf(
+  content: Content,
+  id: string | null,
+  weak: Tuning['offline'] | null,
+): GunSettings | null {
   if (id === null) return null;
   const { patternId, fireRate, heatPerShot, barrelLength, charge } = partOf(content, id, 'arm');
-  return { patternId, fireRate, heatPerShot, barrelLength, charge: charge ?? null };
+  const gun: GunSettings = weak
+    ? {
+        patternId,
+        fireRate: Math.min(fireRate, weak.armFireRate),
+        heatPerShot: Math.min(heatPerShot, weak.armHeat),
+        barrelLength,
+        charge: null,
+        single: true,
+      }
+    : { patternId, fireRate, heatPerShot, barrelLength, charge: charge ?? null, single: false };
+  return gun;
 }
 
 /** The part with this id, which must be of this kind. */

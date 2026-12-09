@@ -1,7 +1,7 @@
 import type { Tuning } from '../config/tuning';
 import type { Point } from '../data/schemas';
 import type { MechStats } from './build';
-import { startPattern, stepEmitter, type Muzzle } from './patterns';
+import { singleShot, startPattern, stepEmitter, type Muzzle } from './patterns';
 import type { Player } from './player';
 import {
   ARM_SLOTS,
@@ -77,7 +77,8 @@ export function fireArms(
       const pattern = world.content.patterns.get(settings.patternId);
       // parseContent refuses an arm whose pattern does not exist.
       if (!pattern) throw new Error(`no "${settings.patternId}" pattern`);
-      startPattern(emitter, pattern, shotDamage(settings, pattern.damage, shots[slot]));
+      const shot = settings.single ? singleShot(pattern) : pattern;
+      startPattern(emitter, shot, shotDamage(settings, pattern.damage, shots[slot]));
     }
     // An arm emptied part way through a pattern stops firing it.
     if (!settings) {

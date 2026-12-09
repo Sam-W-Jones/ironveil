@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { takeHit } from '../../src/sim/armour';
-import { fitPart } from '../../src/sim/build';
+import { isDown, takeHit } from '../../src/sim/armour';
+import { fitPart, SLOT_NAMES } from '../../src/sim/build';
 import { createBulletStore, spawnBullet } from '../../src/sim/bullets';
 import { NO_INPUT } from '../../src/sim/player';
 import { clearBullets, createPulse, pulseCharge, stepPulse } from '../../src/sim/pulse';
@@ -88,8 +88,11 @@ describe('Q in the world', () => {
 
   it('does nothing while the mech is down', () => {
     const world = armed();
-    const { armour } = statsOf(world);
-    takeHit(world.player.armour, armour.pips, armour);
+    const { armour } = world.player;
+    armour.lost = statsOf(world).armour.pips;
+    for (const slot of SLOT_NAMES) armour.offline[slot] = world.player.build[slot] !== null;
+    takeHit(armour, 1, statsOf(world).armour, world.player.build, world.rng);
+    expect(isDown(armour)).toBe(true);
     step(world, { ...NO_INPUT, ability: true });
     expect(world.enemyBullets.count).toBe(2);
   });

@@ -2,8 +2,8 @@ import type Phaser from 'phaser';
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import { ARM_SIDE } from '../sim/arms';
-import { partOf, SLOT_NAMES, type Build } from '../sim/build';
-import { ARM_SLOTS, type PerArm } from '../sim/weapon';
+import { partOf, SLOT_NAMES, type Build, type Offline, type SlotName } from '../sim/build';
+import { ARM_SLOTS, type ArmSlot, type PerArm } from '../sim/weapon';
 import { toColor } from './color';
 import { LAYER } from './layers';
 
@@ -28,10 +28,12 @@ export interface MechLook {
   readonly head: number | null;
   /** The back part, a block behind the body, or null for none. */
   readonly back: { readonly length: number; readonly width: number } | null;
+  /** Which parts are offline, and drawn dark. */
+  readonly offline: Offline;
 }
 
-/** How the parts a build has fitted are drawn. */
-export function lookOf(build: Build, content: Content): MechLook {
+/** How the parts a build has fitted are drawn, with `offline` ones dark. */
+export function lookOf(build: Build, content: Content, offline: Offline): MechLook {
   const barrel = (id: string | null): BarrelLook | null => {
     if (id === null) return null;
     const arm = partOf(content, id, 'arm');
@@ -43,17 +45,20 @@ export function lookOf(build: Build, content: Content): MechLook {
     arms: { leftArm: barrel(build.leftArm), rightArm: barrel(build.rightArm) },
     head: build.head === null ? null : partOf(content, build.head, 'head').look.size,
     back: build.back === null ? null : partOf(content, build.back, 'back').look,
+    offline: { ...offline },
   };
 }
 
-/** One string for every part a build has fitted, to tell when any of them changes. */
-const fittedKey = (build: Build): string => SLOT_NAMES.map((slot) => build[slot]).join('|');
+/** One string for every part a build has fitted and whether it is offline, to tell when any of them changes. */
+const fittedKey = (build: Build, offline: Offline): string =>
+  SLOT_NAMES.map((slot) => `${build[slot]}${offline[slot] ? ' offline' : ''}`).join('|');
 
 /**
  * The player's mech on screen: its parts, the flash laid over them after a
  * hit, a charging arm's glow and the hitbox dot above everything. Its shapes
  * are drawn once, facing right, and only moved and turned each frame. They
- * are drawn again when the debug panel changes the look, or a part changes.
+ * are drawn again when the debug panel changes the look, a part changes or
+ * a part goes offline.
  */
 export class MechView {
   private readonly body: Phaser.GameObjects.Graphics;
@@ -74,19 +79,19 @@ export class MechView {
   }
 
   /** Draws every shape again, from the live tuning and the parts fitted now. */
-  bake(tuning: Tuning, build: Build, content: Content): void {
-    const look = lookOf(build, content);
+  bake(tuning: Tuning, build: Build, content: Content, offline: Offline): void {
+    const look = lookOf(build, content, offline);
     this.arms = look.arms;
     const spread = tuning.arms.spread;
     drawMech(this.body, tuning.mech, look, spread);
     drawMechFlash(this.flash, tuning.mech, look, spread);
     drawHitbox(this.hitbox, tuning.player.hitboxRadius, tuning.hitbox);
-    this.drawn = fittedKey(build);
+    this.drawn = fittedKey(build, offline);
   }
 
-  /** Draws the shapes again if a part has changed since they were last drawn. */
-  follow(tuning: Tuning, build: Build, content: Content): void {
-    if (fittedKey(build) !== this.drawn) this.bake(tuning, build, content);
+  /** Draws the shapes again if a part has changed, or gone offline, since they were last drawn. */
+  follow(tuning: Tuning, build: Build, content: Content, offline: Offline): void {
+    if (fittedKey(build, offline) !== this.drawn) this.bake(tuning, build, content, offline);
   }
 
   /**
@@ -124,8 +129,8 @@ export class MechView {
  * Draws the mech around the Graphics object's origin, facing right
  * (rotation 0), from the bottom up: the legs under the body, the back part
  * behind it, the body with its edge, each arm's barrel running forward from
- * its mount, `spread` to the side, and the head at the front. The shapes are
- * placeholder art.
+ * its mount, `spread` to the side, and the head at the front. An offline
+ * part is filled in the offline colour. The shapes are placeholder art.
  */
 export function drawMech(
   g: Phaser.GameObjects.Graphics,
@@ -135,19 +140,25 @@ export function drawMech(
 ): void {
   g.clear();
   const half = look.size / 2;
-  g.fillStyle(toColor(colours.edgeColor));
+  const fill = (slot: SlotName, usual: string): void => {
+    g.fillStyle(toColor(look.offline[slot] ? colours.offlineColor : usual));
+  };
+  fill('legs', colours.edgeColor);
   fillLegs(g, look);
+  fill('back', colours.edgeColor);
   fillBack(g, look);
-  g.fillStyle(toColor(colours.bodyColor));
+  fill('core', colours.bodyColor);
   g.fillRect(-half, -half, look.size, look.size);
   // The Canvas renderer ignores a line width of 0 and keeps the last one.
   if (colours.edgeWidth > 0) {
     g.lineStyle(colours.edgeWidth, toColor(colours.edgeColor));
     g.strokeRect(-half, -half, look.size, look.size);
   }
-  g.fillStyle(toColor(colours.barrelColor));
-  fillBarrels(g, look, spread);
-  g.fillStyle(toColor(colours.edgeColor));
+  for (const slot of ARM_SLOTS) {
+    fill(slot, colours.barrelColor);
+    fillBarrel(g, look, slot, spread);
+  }
+  fill('head', colours.edgeColor);
   fillHead(g, look);
 }
 
@@ -167,7 +178,7 @@ export function drawMechFlash(
   fillLegs(g, look);
   fillBack(g, look);
   g.fillRect(-half, -half, look.size, look.size);
-  fillBarrels(g, look, spread);
+  for (const slot of ARM_SLOTS) fillBarrel(g, look, slot, spread);
   fillHead(g, look);
 }
 
@@ -196,14 +207,17 @@ function fillHead(g: Phaser.GameObjects.Graphics, look: MechLook): void {
   g.fillRect(look.size / 2 - look.head / 2, -look.head / 2, look.head, look.head);
 }
 
-/** Fills each arm's barrel in the current fill colour. Facing right, the left arm is above. */
-function fillBarrels(g: Phaser.GameObjects.Graphics, look: MechLook, spread: number): void {
-  for (const slot of ARM_SLOTS) {
-    const barrel = look.arms[slot];
-    if (!barrel || barrel.length <= 0) continue;
-    const y = ARM_SIDE[slot] * spread;
-    g.fillRect(0, y - barrel.width / 2, barrel.length, barrel.width);
-  }
+/** Fills an arm's barrel in the current fill colour. Facing right, the left arm is above. */
+function fillBarrel(
+  g: Phaser.GameObjects.Graphics,
+  look: MechLook,
+  slot: ArmSlot,
+  spread: number,
+): void {
+  const barrel = look.arms[slot];
+  if (!barrel || barrel.length <= 0) return;
+  const y = ARM_SIDE[slot] * spread;
+  g.fillRect(0, y - barrel.width / 2, barrel.length, barrel.width);
 }
 
 /**

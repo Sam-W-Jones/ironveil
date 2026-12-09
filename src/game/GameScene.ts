@@ -117,7 +117,8 @@ export class GameScene extends Phaser.Scene {
     rebuildArena(this.world);
     const { arena } = this.world;
     drawRoom(this.roomGraphics, arena, tuning.room);
-    this.mech.bake(tuning, this.world.player.build, this.content);
+    const { build, armour } = this.world.player;
+    this.mech.bake(tuning, build, this.content, armour.offline);
     const shots = tuning.bullets;
     this.playerShots?.bake({
       color: shots.playerColor,
@@ -163,7 +164,7 @@ export class GameScene extends Phaser.Scene {
     const faded = isInvulnerable(player, stats) ? tuning.mech.invulnerableAlpha : 1;
     const flash = flashStrength(player.armour.sinceHit, tuning.mech.hitFlashMs);
     // A refit, or a room reset to another build, changes the arms.
-    this.mech.follow(tuning, player.build, this.content);
+    this.mech.follow(tuning, player.build, this.content, player.armour.offline);
     // A mech that is down vanishes until the room resets.
     this.mech.place(x, y, player.aim, faded, flash, !isDown(player.armour));
     this.mech.drawCharge(chargeShares(player.weapon, stats.guns), tuning);

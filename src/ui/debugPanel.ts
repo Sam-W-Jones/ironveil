@@ -3,7 +3,7 @@ import { defaultTuning, tuningSpec, type Tuning } from '../config/tuning';
 import { loadBuiltInContent, type Content } from '../data/content';
 import type { FrameSummary } from '../game/frameStats';
 import { powerLeft } from '../sim/budget';
-import type { MechStats } from '../sim/build';
+import type { MechStats, SlotName } from '../sim/build';
 import { buildControls, type BuildControls, type BuildHost } from './buildControls';
 import { describeChanges, resetContent, resetTuning } from './changes';
 import { contentControls } from './contentControls';
@@ -25,6 +25,8 @@ export interface PanelStatus {
   readonly sound: string;
   /** The mech's numbers, for its budgets, or null before the game has started. */
   readonly mech: MechStats | null;
+  /** The slots whose parts are offline. */
+  readonly offline: readonly SlotName[];
 }
 
 /** What the panel needs from the game. */
@@ -177,7 +179,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
 }
 
 function statusText(host: DebugPanelHost): string {
-  const { fps, renderer, frames, bullets, stress, enemies, sound, mech } = host.status();
+  const { fps, renderer, frames, bullets, stress, enemies, sound, mech, offline } = host.status();
   const ms = (value: number): string => value.toFixed(2).padStart(6);
   return [
     `seed ${host.seed}`,
@@ -188,6 +190,7 @@ function statusText(host: DebugPanelHost): string {
     `enemies ${enemies}`,
     sound,
     ...(mech ? budgetLines(mech) : []),
+    ...(offline.length > 0 ? [`offline ${offline.join(', ')}`] : []),
     ...(stress > 0 ? [`stress ${stress}`] : []),
     ...(host.invulnerable() ? ['you cannot be hit'] : []),
   ].join('\n');

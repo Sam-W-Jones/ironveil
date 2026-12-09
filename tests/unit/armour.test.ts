@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { tuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
-import { isDown, pipsLeft } from '../../src/sim/armour';
+import { isDown, offlineSlots, pipsLeft } from '../../src/sim/armour';
 import { PLAIN_BULLET, spawnBullet } from '../../src/sim/bullets';
 import { queryBulletGrid } from '../../src/sim/grid';
 import { NO_INPUT } from '../../src/sim/player';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
-import { partOf } from '../../src/sim/build';
+import { partOf, SLOT_NAMES } from '../../src/sim/build';
 import { createWorld, isPlayerInvulnerable, statsOf, step, type World } from '../../src/sim/world';
 
 /**
  * The starting armour: three pips from the core, a hit takes one and gives
- * 1 s of invulnerability, and at zero the room resets, here after a 1 s
- * pause. Written out so the tests keep checking them whatever parts.json
- * and tuning.ts say.
+ * 1 s of invulnerability, and once the mech goes down the room resets, here
+ * after a 1 s pause. Written out so the tests keep checking them whatever
+ * parts.json and tuning.ts say. The parts that go after the pips are tested
+ * in partsHealth.test.ts.
  */
 const makeWorld = (options: { stress?: number; invulnerable?: boolean } = {}): World => {
   const settings = structuredClone(tuning);
@@ -152,11 +153,14 @@ describe('invulnerability', () => {
   });
 });
 
-describe('losing the last pip', () => {
-  /** A world whose mech went down in its first step. */
+describe('going down', () => {
+  /** A world whose mech went down in its first step: its pips and parts were already gone. */
   const downed = () => {
     const world = makeWorld();
-    bulletAt(world, 0, 0, 3);
+    const { armour, build } = world.player;
+    armour.lost = 3;
+    for (const slot of SLOT_NAMES) armour.offline[slot] = build[slot] !== null;
+    bulletAt(world, 0, 0);
     step(world, NO_INPUT);
     return world;
   };
@@ -192,6 +196,7 @@ describe('losing the last pip', () => {
     expect(world.player).not.toBe(before);
     expect(isDown(world.player.armour)).toBe(false);
     expect(pips(world)).toBe(3);
+    expect(offlineSlots(world.player.armour)).toEqual([]);
     expect([world.player.x, world.player.y]).toEqual([200, 600]);
     expect(world.player.weapon.heat.value).toBe(0);
     expect(world.enemyBullets.count).toBe(0);
@@ -211,7 +216,8 @@ describe('losing the last pip', () => {
   });
 
   it('keeps stress mode going after the reset, with all new bullets', () => {
-    // Dense enough that three hits land within a few seconds.
+    // Dense enough that the seven hits that down the mech, three pips and
+    // three parts first, land within the 20 s.
     const world = makeWorld({ stress: 2000, invulnerable: false });
     let reset = false;
     for (let i = 0; i < 1200 && !reset; i++) {

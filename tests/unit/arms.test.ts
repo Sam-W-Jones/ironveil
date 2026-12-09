@@ -12,6 +12,7 @@ const gun: GunSettings = {
   heatPerShot: 4,
   barrelLength: 24,
   charge: null,
+  single: false,
 };
 const facing = (aim: number): Player => ({ ...spawn({ x: 100, y: 100 }), aim });
 

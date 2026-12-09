@@ -44,6 +44,7 @@ describe('the starting build', () => {
           heatPerShot: 4,
           barrelLength: 24,
           charge: null,
+          single: false,
         },
         rightArm: null,
       },
@@ -76,6 +77,7 @@ describe('mechStats', () => {
       heatPerShot: 12,
       barrelLength: 16,
       charge: null,
+      single: false,
     };
     expect(mechStats(build, content, defaultTuning()).guns.rightArm).toEqual(scattergun);
     fitPart(build, 'leftArm', null, content);

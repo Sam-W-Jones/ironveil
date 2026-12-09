@@ -8,6 +8,8 @@ export interface BuildHost {
   build(): Build | undefined;
   /** Puts a part in a slot, or empties it with null. A part that does not fit is ignored. */
   setPart(slot: SlotName, id: string | null): void;
+  /** Brings back every part and pip the mech has lost. */
+  repair(): void;
 }
 
 export interface BuildControls {
@@ -22,7 +24,8 @@ const EMPTY = '';
 
 /**
  * A picker for each of the mech's slots, listing every part of the kind
- * that slot takes. The core and legs cannot be emptied; the other slots can.
+ * that slot takes, and a button to repair the mech. The core and legs
+ * cannot be emptied; the other slots can.
  */
 export function buildControls(content: Content, host: BuildHost): BuildControls {
   const pickers = SLOT_NAMES.map((slot) => {
@@ -51,6 +54,13 @@ export function buildControls(content: Content, host: BuildHost): BuildControls 
   };
   sync();
 
+  const repair = el('button', {
+    type: 'button',
+    textContent: 'Repair all',
+    title: 'Brings back every offline part and lost pip. A mech that is down still resets.',
+  });
+  repair.addEventListener('click', () => host.repair());
+
   return {
     elements: [
       el('h2', {
@@ -58,6 +68,7 @@ export function buildControls(content: Content, host: BuildHost): BuildControls 
         title: 'The part in each slot. The room resets to this build too.',
       }),
       ...pickers.map(({ slot, select }) => row(slot, `build.${slot}`, select)),
+      el('div', { className: 'actions' }, repair),
     ],
     sync,
   };

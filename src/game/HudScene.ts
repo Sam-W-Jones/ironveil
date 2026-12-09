@@ -1,17 +1,20 @@
 import Phaser from 'phaser';
 import { tuning, type Tuning } from '../config/tuning';
-import { pipsLeft } from '../sim/armour';
+import { pipsLeft, type Armour } from '../sim/armour';
+import { SLOT_NAMES, type Build } from '../sim/build';
 import { dashCharge } from '../sim/dash';
 import { floorShare, heatShare, isOverheated } from '../sim/heat';
 import { pulseCharge } from '../sim/pulse';
 import { statsOf, type World } from '../sim/world';
 import { toColor } from './color';
+import { flashStrength } from './effects';
 
 /**
  * The HUD, drawn over the game in screen space. It is a scene of its own, so
  * its camera never follows or leans. In the bottom-left corner it shows,
  * from the bottom up, the dash bar with the pulse's bar beside it, the heat
- * bar with its floor, and the armour pips. It never shows text.
+ * bar with its floor, the armour pips and a mark for each slot's part. It
+ * never shows text.
  */
 export class HudScene extends Phaser.Scene {
   private readonly world: () => World | undefined;
@@ -71,7 +74,34 @@ export class HudScene extends Phaser.Scene {
       g.fillStyle(toColor(i < left ? look.pipColor : look.trackColor));
       g.fillRect(x, pipY, look.pipSize, look.pipSize);
     }
+    drawSlotMarks(g, pipY - look.barGap - look.slotSize, world.player.build, armour);
   }
+}
+
+/**
+ * One mark for each slot, in slot order, with its top at `y`: lit while its
+ * part works, dark once the part is offline, an outline where the slot is
+ * empty. The part the last hit took starts in the hit colour and fades.
+ */
+function drawSlotMarks(g: Phaser.GameObjects.Graphics, y: number, build: Build, armour: Armour) {
+  const look = tuning.hud;
+  const size = look.slotSize;
+  const lost = flashStrength(armour.sinceHit, look.lostFlashMs);
+  SLOT_NAMES.forEach((slot, i) => {
+    const x = look.margin + i * (size + look.slotGap);
+    if (build[slot] === null) {
+      // Inside the mark's square, so it is no bigger than a lit one.
+      g.lineStyle(1, toColor(look.slotEmptyColor));
+      g.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
+      return;
+    }
+    g.fillStyle(toColor(armour.offline[slot] ? look.slotOfflineColor : look.slotColor));
+    g.fillRect(x, y, size, size);
+    if (slot === armour.lastLost && lost > 0) {
+      g.fillStyle(toColor(tuning.mech.hitColor), lost);
+      g.fillRect(x, y, size, size);
+    }
+  });
 }
 
 /** A bar with its top-left corner at (x, y): its track, then `share` of it filled, from 0 to 1. */

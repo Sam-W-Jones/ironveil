@@ -8,7 +8,8 @@ import { HudScene } from './game/HudScene';
 import { rendererName } from './game/rendererName';
 import { seedFromUrl } from './game/seedFromUrl';
 import { exposeTestHook } from './game/testHook';
-import { fitPart, type Build, type MechStats } from './sim/build';
+import { offlineSlots, repairAll } from './sim/armour';
+import { fitPart, type Build, type MechStats, type SlotName } from './sim/build';
 import { statsOf } from './sim/world';
 import { parseStress } from './sim/stress';
 import { createDebugPanel } from './ui/debugPanel';
@@ -27,6 +28,12 @@ const audio = new GameAudio(tuning);
 const mechNow = (): MechStats | null => {
   const world = scene.currentWorld();
   return world ? statsOf(world) : null;
+};
+
+/** The slots whose parts are offline now. */
+const offlineNow = (): SlotName[] => {
+  const world = scene.currentWorld();
+  return world ? offlineSlots(world.player.armour) : [];
 };
 
 const game = new Phaser.Game({
@@ -78,6 +85,7 @@ createDebugPanel(
       enemies: scene.currentWorld()?.enemies.length ?? 0,
       sound: audio.describe(),
       mech: mechNow(),
+      offline: offlineNow(),
     }),
     // Stress mode starts with it on, until the world exists to say.
     invulnerable: () => scene.currentWorld()?.invulnerable ?? stress > 0,
@@ -91,11 +99,18 @@ createDebugPanel(
     // The room resets to the build you pick too, so a loss does not undo it.
     // The panel may fit past the power limit, so any build can be tried; its
     // status says when a build is over.
+    // A part fitted in place of an offline one works.
     setPart: (slot, id) => {
       const world = scene.currentWorld();
       if (!world) return;
       fitPart(world.startBuild, slot, id, content, { power: false });
-      fitPart(world.player.build, slot, id, content, { power: false });
+      if (fitPart(world.player.build, slot, id, content, { power: false })) {
+        world.player.armour.offline[slot] = false;
+      }
+    },
+    repair: () => {
+      const world = scene.currentWorld();
+      if (world) repairAll(world.player.armour);
     },
     spawnEnemy: () => {
       const world = scene.currentWorld();

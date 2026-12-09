@@ -1,7 +1,7 @@
 import type { Rect } from '../data/schemas';
-import { isDown, pipsLeft } from '../sim/armour';
+import { isDown, offlineSlots, pipsLeft } from '../sim/armour';
 import type { BulletStore } from '../sim/bullets';
-import type { Build, MechStats } from '../sim/build';
+import type { Build, MechStats, SlotName } from '../sim/build';
 import { dashCharge, dashShare } from '../sim/dash';
 import { isActive } from '../sim/enemies';
 import { isOverheated } from '../sim/heat';
@@ -67,7 +67,11 @@ export interface TestState {
     readonly invulnerable: boolean;
     /** Armour pips left. */
     readonly pips: number;
-    /** Whether the mech lost its last pip and the room is about to reset. */
+    /** The slots whose parts are offline, in slot order. */
+    readonly offline: SlotName[];
+    /** The slot whose part the last hit took, or null if it took pips. */
+    readonly lastLost: SlotName | null;
+    /** Whether the mech has gone down and the room is about to reset. */
     readonly down: boolean;
     /** How far the dash has recharged, 0 to 1. At 1 a press dashes in the next step. */
     readonly dashCharge: number;
@@ -166,6 +170,8 @@ export function testStateOf(
       dashing: dashShare(player.dash, stats.dash) > 0,
       invulnerable: isPlayerInvulnerable(world, stats),
       pips: pipsLeft(player.armour, stats.armour),
+      offline: offlineSlots(player.armour),
+      lastLost: player.armour.lastLost,
       down: isDown(player.armour),
       dashCharge: dashCharge(player.dash, stats.dash),
     },

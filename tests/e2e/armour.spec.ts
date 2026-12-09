@@ -24,7 +24,7 @@ async function pipAt(page: Page, i: number): Promise<number[]> {
   return colourAt(page, await viewToPage(page, x, y));
 }
 
-test('with invulnerability off, stress bullets take pips until the room resets', async ({
+test('with invulnerability off, stress bullets take pips and parts until the room resets', async ({
   page,
 }) => {
   // A thousand bullets land hits within a few seconds.
@@ -46,7 +46,7 @@ test('with invulnerability off, stress bullets take pips until the room resets',
   }
   await unfreeze(page);
 
-  // Down: the mech and its white hitbox vanish.
+  // Down, once the parts are gone too: the mech and its white hitbox vanish.
   await poll(async () => (await state(page)).player.down).toBe(true);
   await freeze(page);
   const down = (await state(page)).player;

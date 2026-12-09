@@ -113,12 +113,28 @@ export const tuningSpec = {
     /** How long an overheat locks both arms. The heat drains to its floor over this time. */
     lockoutMs: num(1500, 0, 5000, 100, 'ms'),
   },
-  /** Armour pips come from the core: see parts.json. */
+  /**
+   * Armour pips come from the core: see parts.json. Once they are gone, each
+   * hit knocks a part offline, and once all are offline the next downs the mech.
+   */
   armour: {
     /** How long the mech cannot be hit after a hit, counted from the hit. */
     hitInvulnMs: num(1000, 0, 3000, 50, 'ms'),
-    /** How long the room waits after the last pip goes before it resets. */
+    /** How long the room waits after the mech goes down before it resets. */
     resetDelayMs: num(1000, 0, 5000, 100, 'ms'),
+  },
+  /** What an offline part can still do. An offline head or back does nothing. */
+  offline: {
+    /** An offline arm fires one bullet of its pattern a shot, uncharged, at most this often... */
+    armFireRate: num(2, 0.25, 12, 0.25, '/s'),
+    /** ...and each shot adds at most this much heat. */
+    armHeat: num(3, 0, 30, 1, ''),
+    /** Offline legs walk at this share of their speed... */
+    legsSpeedShare: num(0.6, 0.1, 1, 0.05, ''),
+    /** ...and their dash cooldown is this many times as long. */
+    legsCooldownScale: num(2, 1, 5, 0.25, '×'),
+    /** An offline core holds this share of its heat capacity. */
+    coreHeatShare: num(0.5, 0.1, 1, 0.05, ''),
   },
   enemies: {
     /**
@@ -146,6 +162,8 @@ export const tuningSpec = {
     chargeRadius: num(7, 0, 20, 0.5, 'px'),
     /** How see-through the mech is during a dash or after a hit. 1 shows no change. */
     invulnerableAlpha: num(0.5, 0, 1, 0.05, ''),
+    /** An offline part, in place of its usual colour. */
+    offlineColor: color('#2f343d'),
     /** A hit covers the mech in this colour, which fades out over hitFlashMs. */
     hitColor: color('#ff6a2a'),
     /** How long that flash takes to fade. 0 shows none. */
@@ -250,7 +268,19 @@ export const tuningSpec = {
     pipSize: num(10, 4, 32, 1, 'px'),
     pipGap: num(4, 0, 16, 1, 'px'),
     pipColor: color('#9fb4cc'),
-    /** The space between the rows of the HUD: pips, heat bar and dash bar. */
+    /**
+     * The slot marks, a row just above the pips: core, legs, left arm, right
+     * arm, head and back. Lit while the part works, dark once it is offline,
+     * an outline where the slot is empty.
+     */
+    slotSize: num(8, 3, 24, 1, 'px'),
+    slotGap: num(3, 0, 16, 1, 'px'),
+    slotColor: color('#9fb4cc'),
+    slotOfflineColor: color('#4a2c28'),
+    slotEmptyColor: color('#3a4352'),
+    /** A part lost to a hit: its mark starts in mech.hitColor and fades to dark over this long. 0 shows no flash. */
+    lostFlashMs: num(1000, 0, 3000, 50, 'ms'),
+    /** The space between the rows of the HUD: slot marks, pips, heat bar and dash bar. */
     barGap: num(4, 0, 32, 1, 'px'),
     /** The empty part of a bar. */
     trackColor: color('#1a202b'),

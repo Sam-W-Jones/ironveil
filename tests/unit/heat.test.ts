@@ -32,6 +32,7 @@ const gun: GunSettings = {
   heatPerShot: 4,
   barrelLength: 24,
   charge: null,
+  single: false,
 };
 const scatter: GunSettings = {
   patternId: 'scattergun',
@@ -39,6 +40,7 @@ const scatter: GunSettings = {
   heatPerShot: 12,
   barrelLength: 16,
   charge: null,
+  single: false,
 };
 const heatSettings: HeatSettings = {
   capacity: 100,

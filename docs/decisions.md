@@ -459,3 +459,26 @@ Task 6, head and back:
   | Pulse   | military | 2     | 2      | 2         | radius 130 px, 8000 ms cooldown |
 
 - **The browser tests' state moved out of `GameScene.ts` into `testHook.ts`,** which keeps the scene at about 200 lines.
+
+Task 7, parts as health:
+
+- **Damage order:**
+  - **While pips are left,** a hit takes its damage from them, and none of it reaches the parts.
+  - **Once they are gone,** each hit knocks one working part offline, whatever its damage. The part is picked evenly from the working parts other than the core, by the world's seeded generator. The core goes last, and the generator is drawn from only when there is a choice, so replays hold.
+  - **With every part offline,** the next hit puts the mech down and the room resets. The starting build goes down on the seventh hit: 3 pips, 3 parts, then 1.
+- **The weak functions** are sliders in a new `offline` group in `tuning.ts`:
+  - **Arms:** an offline arm fires one bullet of its own pattern a shot, so an offline scattergun fires one pellet. The shot is uncharged, at the pattern's damage, at most 2 shots a second and at most 3 heat a shot.
+  - **Legs:** offline legs walk at 60% speed and their dash cooldown doubles. The dash distance is unchanged.
+  - **Core:** an offline core holds half its heat capacity. Its cooling and pips are unchanged. A core with a large heat load, offline, leaves little room to fire.
+  - **Head and back:** offline, they do nothing. The pulse's bar leaves the HUD while the back part is offline.
+  - **Budgets:** offline parts still draw power, weigh and add their heat load.
+- **On the HUD:**
+  - The six slot marks are a row just above the pips, in slot order: core, legs, left arm, right arm, head, back.
+  - A mark is lit while its part works, dark rust once it is offline, and an outline where the slot is empty.
+  - The part just lost starts in `mech.hitColor` and fades to dark over `hud.lostFlashMs`.
+- **On the mech:** an offline part is filled in `mech.offlineColor`, a dark grey. The body's edge stays lit, so the mech's outline still reads.
+- **The panel:**
+  - Its Build section gains Repair all, which brings back every offline part and lost pip. A mech already down still resets.
+  - A part the panel fits in place of an offline one works.
+  - The status lines name the offline parts.
+- **`tuning.ts` is now 355 lines,** past the 300-line guide. It is a table of values with a comment on each, so I have left it whole. It could split into game and sound files if you would rather.

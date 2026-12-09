@@ -35,6 +35,8 @@ export interface GunSettings {
   readonly barrelLength: number;
   /** Null for an arm that fires while the trigger is held. */
   readonly charge: ChargeSettings | null;
+  /** Whether each shot is a single bullet of the pattern, as an offline arm's are. */
+  readonly single: boolean;
 }
 
 /** One arm's trigger: when it may fire next, and the emitter its shots fire through. */

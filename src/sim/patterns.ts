@@ -50,6 +50,11 @@ export function startPattern(emitter: Emitter, pattern: PatternDef, damage = pat
   emitter.damage = damage;
 }
 
+/** A pattern's weakest form, as an offline arm fires it: one bullet, once, at its centre. */
+export function singleShot(pattern: PatternDef): PatternDef {
+  return { ...pattern, bulletsPerVolley: 1, spreadDeg: 0, volleys: 1 };
+}
+
 export function isFiring(emitter: Emitter): boolean {
   return emitter.pattern !== null;
 }

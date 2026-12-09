@@ -113,6 +113,7 @@ describe('the charge lance', () => {
     heatPerShot: 30,
     barrelLength: 34,
     charge: { fullMs: 1000, minMs: 150, fullDamage: 10 },
+    single: false,
   };
   const cannon: GunSettings = { ...lance, patternId: 'autocannon', heatPerShot: 4, charge: null };
   const heat: HeatSettings = {
