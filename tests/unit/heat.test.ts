@@ -4,6 +4,7 @@ import {
   addShotHeat,
   createHeat,
   heatShare,
+  floorShare,
   isOverheated,
   stepHeat,
   type Heat,
@@ -37,7 +38,10 @@ const heatSettings: HeatSettings = {
   coolRate: 30,
   coolDelayMs: 400,
   lockoutMs: 1500,
+  floor: 0,
 };
+/** The same with a standing heat load of 52 from the parts. */
+const warm: HeatSettings = { ...heatSettings, floor: 52 };
 
 const shots = (heat: Heat, n: number) => {
   for (let i = 0; i < n; i++) addShotHeat(heat, gun.heatPerShot, heatSettings);
@@ -159,6 +163,70 @@ describe('heat', () => {
     stepHeat(heat, heatSettings);
     expect(isOverheated(heat)).toBe(false);
     expect(heat.value).toBe(0);
+  });
+});
+
+describe('the heat floor', () => {
+  it('lifts the heat to the floor at once, and holds it there', () => {
+    const heat = createHeat();
+    stepHeat(heat, warm);
+    expect(heat.value).toBe(52);
+    for (let i = 0; i < 120; i++) stepHeat(heat, warm);
+    expect(heat.value).toBe(52);
+  });
+
+  it('stops the cooling at the floor', () => {
+    const heat = createHeat();
+    stepHeat(heat, warm);
+    addShotHeat(heat, 12, warm);
+    // Cooling starts 400 ms (24 steps) after the shot, at 0.5 a step, so 12
+    // heat takes 24 steps to go. After 23 of them, 0.5 is left.
+    for (let i = 0; i < 23 + 23; i++) stepHeat(heat, warm);
+    expect(heat.value).toBeCloseTo(52.5, 9);
+    stepHeat(heat, warm);
+    expect(heat.value).toBe(52);
+    stepHeat(heat, warm);
+    expect(heat.value).toBe(52);
+  });
+
+  it('leaves less room to fire: the autocannon overheats on the 12th shot, not the 25th', () => {
+    const weapon = createWeapon();
+    const fired: number[] = [];
+    for (let i = 0; i < 100; i++) {
+      const shots = pullTriggers(weapon, true, { leftArm: gun, rightArm: null }, warm);
+      if (shots.leftArm) fired.push(i);
+    }
+    // 48 heat of room is 12 shots of 4.
+    expect(fired).toHaveLength(12);
+    expect(fired.at(-1)).toBe(83);
+    expect(isOverheated(weapon.heat)).toBe(true);
+  });
+
+  it('drains to the floor during a lockout, not to zero', () => {
+    const heat = createHeat();
+    addShotHeat(heat, 100, warm);
+    expect(isOverheated(heat)).toBe(true);
+    // Half way through the 90-step lockout: half way from 100 to 52.
+    for (let i = 0; i < 45; i++) stepHeat(heat, warm);
+    expect(heat.value).toBeCloseTo(76, 9);
+    for (let i = 0; i < 45; i++) stepHeat(heat, warm);
+    expect(isOverheated(heat)).toBe(false);
+    expect(heat.value).toBe(52);
+  });
+
+  it('cools as before when a part with a heat load comes off', () => {
+    const heat = createHeat();
+    stepHeat(heat, warm);
+    // The floor drops to 0: from 52 the heat cools 0.5 a step, at once,
+    // since nothing has fired.
+    stepHeat(heat, heatSettings);
+    expect(heat.value).toBe(51.5);
+  });
+
+  it('shows on the bar as a share of the capacity', () => {
+    expect(floorShare(warm)).toBe(0.52);
+    expect(floorShare(heatSettings)).toBe(0);
+    expect(floorShare({ ...warm, floor: 150 })).toBe(1);
   });
 });
 

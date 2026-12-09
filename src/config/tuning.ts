@@ -87,6 +87,16 @@ export const tuningSpec = {
      */
     convergeMin: num(48, 0, 200, 4, 'px'),
   },
+  /**
+   * How weight slows the mech. Each part above the legs weighs something,
+   * and the legs carry a share of that at full speed: see parts.json.
+   */
+  weight: {
+    /** The share of walking speed and dash distance lost for each unit of weight over what the legs carry. */
+    slowPerUnit: num(0.04, 0, 0.25, 0.01, ''),
+    /** The least share of its speed and dash distance an overloaded mech keeps. */
+    minSpeedShare: num(0.5, 0.05, 1, 0.05, ''),
+  },
   /** The dash's distance, timing and cooldown come from the legs: see parts.json. */
   dash: {
     /**
@@ -100,7 +110,7 @@ export const tuningSpec = {
    * shot from each arm: see parts.json.
    */
   heat: {
-    /** How long an overheat locks both arms. The heat drains to zero over this time. */
+    /** How long an overheat locks both arms. The heat drains to its floor over this time. */
     lockoutMs: num(1500, 0, 5000, 100, 'ms'),
   },
   /** Armour pips come from the core: see parts.json. */
@@ -208,6 +218,8 @@ export const tuningSpec = {
     heatWidth: num(96, 8, 300, 2, 'px'),
     heatHeight: num(6, 2, 24, 1, 'px'),
     heatColor: color('#d0782f'),
+    /** The part of the heat bar the parts' heat loads fill: the heat never cools below it. */
+    heatFloorColor: color('#7a4a2a'),
     /** The heat bar's colour while an overheat locks the gun. */
     overheatColor: color('#8f3324'),
     /** The armour pips, a row of squares just above the heat bar. */

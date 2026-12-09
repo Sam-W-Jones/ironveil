@@ -2,6 +2,8 @@ import './debugPanel.css';
 import { defaultTuning, tuningSpec, type Tuning } from '../config/tuning';
 import { loadBuiltInContent, type Content } from '../data/content';
 import type { FrameSummary } from '../game/frameStats';
+import { powerLeft } from '../sim/budget';
+import type { MechStats } from '../sim/build';
 import { buildControls, type BuildControls, type BuildHost } from './buildControls';
 import { describeChanges, resetContent, resetTuning } from './changes';
 import { contentControls } from './contentControls';
@@ -21,6 +23,8 @@ export interface PanelStatus {
   readonly enemies: number;
   /** One line on the sound: waiting, on, muted or paused. */
   readonly sound: string;
+  /** The mech's numbers, for its budgets, or null before the game has started. */
+  readonly mech: MechStats | null;
 }
 
 /** What the panel needs from the game. */
@@ -173,7 +177,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
 }
 
 function statusText(host: DebugPanelHost): string {
-  const { fps, renderer, frames, bullets, stress, enemies, sound } = host.status();
+  const { fps, renderer, frames, bullets, stress, enemies, sound, mech } = host.status();
   const ms = (value: number): string => value.toFixed(2).padStart(6);
   return [
     `seed ${host.seed}`,
@@ -183,7 +187,21 @@ function statusText(host: DebugPanelHost): string {
     `bullets ${bullets.enemy + bullets.player} · enemy ${bullets.enemy} · yours ${bullets.player}`,
     `enemies ${enemies}`,
     sound,
+    ...(mech ? budgetLines(mech) : []),
     ...(stress > 0 ? [`stress ${stress}`] : []),
     ...(host.invulnerable() ? ['you cannot be hit'] : []),
   ].join('\n');
+}
+
+/**
+ * The build's budgets: power drawn of what the core supplies, the standing
+ * heat, and weight of what the legs carry, with the speed it leaves.
+ */
+function budgetLines({ budget, speedShare }: MechStats): string[] {
+  const over = powerLeft(budget) < 0 ? ', over' : '';
+  const slowed = speedShare < 1 ? ` · speed ${Math.round(speedShare * 100)}%` : '';
+  return [
+    `power ${budget.powerDraw}/${budget.powerSupply}${over} · heat load ${budget.heatLoad}`,
+    `weight ${budget.weight}/${budget.carry}${slowed}`,
+  ];
 }

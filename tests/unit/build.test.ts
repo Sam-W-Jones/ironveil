@@ -5,6 +5,7 @@ import { BuildDefSchema } from '../../src/data/schemas';
 import {
   DEFAULT_BUILD_ID,
   fitPart,
+  fitRefusal,
   isRequired,
   mechStats,
   partOf,
@@ -35,11 +36,13 @@ describe('the starting build', () => {
       player: { moveSpeed: 220, bodyRadius: 14, hitboxRadius: 4 },
       dash: { distance: 140, durationMs: 180, invulnMs: 200, cooldownMs: 900, bufferMs: 100 },
       armour: { pips: 3, hitInvulnMs: 1000, resetDelayMs: 1000 },
-      heat: { capacity: 100, coolRate: 30, coolDelayMs: 400, lockoutMs: 1500 },
+      heat: { capacity: 100, coolRate: 30, coolDelayMs: 400, lockoutMs: 1500, floor: 0 },
       guns: {
         leftArm: { patternId: 'autocannon', fireRate: 8, heatPerShot: 4, barrelLength: 24 },
         rightArm: null,
       },
+      budget: { powerSupply: 10, powerDraw: 4, weight: 7, carry: 12, heatLoad: 0 },
+      speedShare: 1,
     });
   });
 });
@@ -69,6 +72,26 @@ describe('mechStats', () => {
   });
 });
 
+describe('the budgets in mechStats', () => {
+  it("slow the walk and shorten the dash once the weight passes the legs' carry", () => {
+    const own = loadBuiltInContent();
+    const build = startBuild();
+    // 7 weight against a carry of 4: 3 over, 12% slower.
+    partOf(own, build.legs, 'legs').carry = 4;
+    const stats = mechStats(build, own, defaultTuning());
+    expect(stats.speedShare).toBeCloseTo(0.88, 12);
+    expect(stats.player.moveSpeed).toBeCloseTo(220 * 0.88, 9);
+    expect(stats.dash.distance).toBeCloseTo(140 * 0.88, 9);
+    // The dash takes as long as before, so it is slower too.
+    expect(stats.dash.durationMs).toBe(180);
+  });
+
+  it('put the heat floor at the heat loads added up', () => {
+    const build = { ...startBuild(), rightArm: 'scattergun' };
+    expect(mechStats(build, content, defaultTuning()).heat.floor).toBe(8);
+  });
+});
+
 describe('partOf', () => {
   it('refuses an unknown id, or a part of another kind', () => {
     expect(() => partOf(content, 'nope', 'core')).toThrow(/no core part "nope"/);
@@ -76,7 +99,43 @@ describe('partOf', () => {
   });
 });
 
+describe('fitRefusal', () => {
+  it('says why a part cannot go in a slot', () => {
+    const build = startBuild();
+    expect(fitRefusal(build, 'rightArm', 'scattergun', content)).toBeNull();
+    expect(fitRefusal(build, 'rightArm', 'fission-core', content)).toBe('kind');
+    expect(fitRefusal(build, 'head', 'nope', content)).toBe('kind');
+    expect(fitRefusal(build, 'legs', null, content)).toBe('required');
+    expect(fitRefusal(build, 'leftArm', null, content)).toBeNull();
+  });
+
+  it('refuses a part that would draw more power than the core supplies', () => {
+    const own = loadBuiltInContent();
+    const build = startBuild();
+    // 10 power: legs 2 and autocannon 2 leave 6, and a scattergun draws 3.
+    partOf(own, 'scattergun', 'arm').powerDraw = 6;
+    expect(fitRefusal(build, 'rightArm', 'scattergun', own)).toBeNull();
+    partOf(own, 'scattergun', 'arm').powerDraw = 7;
+    expect(fitRefusal(build, 'rightArm', 'scattergun', own)).toBe('power');
+    // In place of the autocannon, it has 2 more power to draw on.
+    expect(fitRefusal(build, 'leftArm', 'scattergun', own)).toBeNull();
+  });
+});
+
 describe('fitPart', () => {
+  it('keeps to the power limit, unless told not to', () => {
+    const own = loadBuiltInContent();
+    partOf(own, 'scattergun', 'arm').powerDraw = 7;
+    const build = startBuild();
+    expect(fitPart(build, 'rightArm', 'scattergun', own)).toBe(false);
+    expect(build.rightArm).toBeNull();
+    expect(fitPart(build, 'rightArm', 'scattergun', own, { power: false })).toBe(true);
+    expect(build.rightArm).toBe('scattergun');
+    // Only the power limit gives way.
+    expect(fitPart(build, 'head', 'scattergun', own, { power: false })).toBe(false);
+    expect(fitPart(build, 'core', null, own, { power: false })).toBe(false);
+  });
+
   it('puts a part of the right kind in a slot', () => {
     const build = startBuild();
     expect(fitPart(build, 'rightArm', 'scattergun', content)).toBe(true);

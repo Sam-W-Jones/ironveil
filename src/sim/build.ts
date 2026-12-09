@@ -2,6 +2,7 @@ import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { BuildDef, PartDef } from '../data/schemas';
 import type { ArmourSettings } from './armour';
+import { budgetOf, powerLeft, speedShare, type Budget } from './budget';
 import type { DashSettings } from './dash';
 import type { HeatSettings } from './heat';
 import type { PlayerSettings } from './player';
@@ -48,6 +49,10 @@ export interface MechStats extends PlayerSettings {
   readonly heat: HeatSettings;
   /** The gun in each arm, or null while that arm is empty. */
   readonly guns: PerArm<GunSettings | null>;
+  /** Power, weight and heat load: see budget.ts. */
+  readonly budget: Budget;
+  /** The share of the legs' speed and dash distance the weight leaves: 1 within their limit. */
+  readonly speedShare: number;
 }
 
 /**
@@ -58,7 +63,14 @@ export interface MechStats extends PlayerSettings {
 export function mechStats(build: Build, content: Content, tuning: Tuning): MechStats {
   const core = partOf(content, build.core, 'core');
   const legs = partOf(content, build.legs, 'legs');
-  const dash: DashSettings = { ...legs.dash, bufferMs: tuning.dash.bufferMs };
+  const budget = budgetOf(fittedParts(build, content.parts));
+  // Weight over what the legs carry slows the walk and shortens the dash.
+  const share = speedShare(budget, tuning.weight);
+  const dash: DashSettings = {
+    ...legs.dash,
+    distance: legs.dash.distance * share,
+    bufferMs: tuning.dash.bufferMs,
+  };
   const armour: ArmourSettings = {
     pips: core.pips,
     hitInvulnMs: tuning.armour.hitInvulnMs,
@@ -66,7 +78,7 @@ export function mechStats(build: Build, content: Content, tuning: Tuning): MechS
   };
   return {
     player: {
-      moveSpeed: legs.moveSpeed,
+      moveSpeed: legs.moveSpeed * share,
       bodyRadius: tuning.player.bodyRadius,
       hitboxRadius: tuning.player.hitboxRadius,
     },
@@ -77,9 +89,25 @@ export function mechStats(build: Build, content: Content, tuning: Tuning): MechS
       coolRate: core.coolRate,
       coolDelayMs: core.coolDelayMs,
       lockoutMs: tuning.heat.lockoutMs,
+      floor: budget.heatLoad,
     },
     guns: { leftArm: gunOf(content, build.leftArm), rightArm: gunOf(content, build.rightArm) },
+    budget,
+    speedShare: share,
   };
+}
+
+/** The parts a build has fitted, from the core to the back. Empty slots are left out. */
+export function fittedParts(build: Build, parts: ReadonlyMap<string, PartDef>): PartDef[] {
+  const fitted: PartDef[] = [];
+  for (const slot of SLOT_NAMES) {
+    const id = build[slot];
+    if (id === null) continue;
+    const part = parts.get(id);
+    if (!part) throw new Error(`no part "${id}"`);
+    fitted.push(part);
+  }
+  return fitted;
 }
 
 /** The gun of the arm with this id, or null for an empty arm. */
@@ -97,20 +125,40 @@ export function partOf<K extends PartKind>(content: Content, id: string, kind: K
 }
 
 /**
- * Puts a part in a slot, or empties it. Refuses a part of the wrong kind,
- * and refuses to empty the core or legs. Returns whether the build changed.
+ * Why a part cannot go in a slot, or null if it can:
+ * - `kind`: it is not the kind of part the slot takes, or does not exist;
+ * - `required`: the core and legs cannot be emptied;
+ * - `power`: the build would draw more power than its core supplies.
+ */
+export type FitRefusal = 'kind' | 'required' | 'power';
+
+/** Whether a part may go in a slot, emptying it when `id` is null. */
+export function fitRefusal(
+  build: Build,
+  slot: SlotName,
+  id: string | null,
+  content: Content,
+): FitRefusal | null {
+  if (id === null) return isRequired(slot) ? 'required' : null;
+  if (content.parts.get(id)?.slot !== SLOT_KIND[slot]) return 'kind';
+  const after: Build = { ...build, [slot]: id };
+  return powerLeft(budgetOf(fittedParts(after, content.parts))) < 0 ? 'power' : null;
+}
+
+/**
+ * Puts a part in a slot, or empties it, unless fitRefusal refuses. The
+ * debug panel passes `{ power: false }` to fit past the power limit, so any
+ * build can be tried. Returns whether the build changed.
  */
 export function fitPart(
   build: Build,
   slot: SlotName,
   id: string | null,
   content: Content,
+  rules: { readonly power: boolean } = { power: true },
 ): boolean {
-  if (id === null) {
-    if (isRequired(slot)) return false;
-  } else if (content.parts.get(id)?.slot !== SLOT_KIND[slot]) {
-    return false;
-  }
+  const refusal = fitRefusal(build, slot, id, content);
+  if (refusal !== null && (refusal !== 'power' || rules.power)) return false;
   if (build[slot] === id) return false;
   (build as Record<SlotName, string | null>)[slot] = id;
   return true;

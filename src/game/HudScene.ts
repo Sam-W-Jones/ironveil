@@ -2,15 +2,15 @@ import Phaser from 'phaser';
 import { tuning, type Tuning } from '../config/tuning';
 import { pipsLeft } from '../sim/armour';
 import { dashCharge } from '../sim/dash';
-import { heatShare, isOverheated } from '../sim/heat';
+import { floorShare, heatShare, isOverheated } from '../sim/heat';
 import { statsOf, type World } from '../sim/world';
 import { toColor } from './color';
 
 /**
  * The HUD, drawn over the game in screen space. It is a scene of its own, so
  * its camera never follows or leans. In the bottom-left corner it shows,
- * from the bottom up, the dash bar, the heat bar and the armour pips. It
- * never shows text.
+ * from the bottom up, the dash bar, the heat bar with its floor, and the
+ * armour pips. It never shows text.
  */
 export class HudScene extends Phaser.Scene {
   private readonly world: () => World | undefined;
@@ -41,12 +41,19 @@ export class HudScene extends Phaser.Scene {
     const ready = charge >= 1;
     const dashColor = ready ? look.dashReadyColor : look.dashChargingColor;
     drawBar(g, dashY, look.dashWidth, look.dashHeight, charge, dashColor, look);
-    // The heat bar fills as the gun heats up, and changes colour while an
-    // overheat locks the gun and the heat drains away.
+    // The heat bar fills as the arms heat up, and changes colour while an
+    // overheat locks them and the heat drains away. Its left end, as far as
+    // the parts' standing heat reaches, is in a colour of its own: the heat
+    // never cools below it.
     const heatY = dashY - look.barGap - look.heatHeight;
     const heat = heatShare(weapon.heat, stats.heat);
     const heatColor = isOverheated(weapon.heat) ? look.overheatColor : look.heatColor;
     drawBar(g, heatY, look.heatWidth, look.heatHeight, heat, heatColor, look);
+    const floor = floorShare(stats.heat);
+    if (floor > 0) {
+      g.fillStyle(toColor(look.heatFloorColor));
+      g.fillRect(look.margin, heatY, look.heatWidth * floor, look.heatHeight);
+    }
     // One square for each pip; those lost show only their track, from the right.
     const pipY = heatY - look.barGap - look.pipSize;
     const left = pipsLeft(armour, stats.armour);

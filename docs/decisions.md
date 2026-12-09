@@ -353,3 +353,35 @@ Task 2, two arms:
 - **An arm emptied part way through its pattern stops firing it.**
 - **The mech's three shapes (body, hit flash and hitbox) now live in a `MechView` class in `mechView.ts`.** It draws them again whenever an arm changes, which a refit or a room reset can do. This keeps `GameScene.ts` from growing.
 - **The weapon browser test fires only once the camera has settled.** The camera leans toward the pointer, which moves the point under it, so the test reads the aim point from the settled camera.
+
+Task 3, budgets:
+
+- **Each part has budget numbers in `parts.json`, and `src/sim/budget.ts` adds them up:**
+  - a core supplies power and has weight;
+  - legs draw power and carry weight, but their own weight does not count: they carry everything above them;
+  - an arm draws power and has weight;
+  - every part has a heat load.
+- **The first numbers:**
+
+  | Part         | Power       | Weight     | Heat load |
+  | ------------ | ----------- | ---------- | --------- |
+  | Fission core | supplies 10 | 4          | 0         |
+  | Biped legs   | draws 2     | carries 12 | 0         |
+  | Autocannon   | draws 2     | 3          | 0         |
+  | Scattergun   | draws 3     | 4          | 8         |
+  - The starting build uses 4 of 10 power and 7 of 12 weight, with no heat load, so Phase 1's numbers still hold exactly.
+  - The scattergun has a heat load, so the heat floor can be tried now.
+
+- **Power only limits what can be fitted.** A build already over the limit plays as normal.
+  - `fitRefusal` says why a fit is refused: the wrong kind of part, an empty core or legs, or too little power. The refit screen in task 9 will show the reason.
+  - A fit that leaves the power below zero is refused even if it lowers the draw of a build that was already over. Only the debug panel can make such a build.
+- **The debug panel fits past the power limit,** as the plan says it can fit any part to any slot. Its status shows the power, weight and heat load, and says when a build is over. The content check refuses any build in `builds.json` that is over the limit.
+- **Each unit of weight over what the legs carry takes 4% off the walking speed and the dash distance, down to a floor of 50%.** Both are sliders in a new `weight` group. The dash keeps its duration, so an overloaded dash is slower as well as shorter.
+- **The heat floor is the fitted parts' heat loads added up:**
+  - the heat rises to the floor at once, as when a hot part is fitted;
+  - the heat never cools below the floor;
+  - an overheat drains to the floor, not to zero.
+
+  A floor at or above the capacity would leave the arms one shot per lockout. No part in the data comes near that.
+
+- **The HUD draws the floor's share of the heat bar in a colour of its own (`hud.heatFloorColor`, a dark orange-brown),** over the fill. Task 10 checks it against the reserved colours.

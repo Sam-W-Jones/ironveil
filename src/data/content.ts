@@ -1,5 +1,6 @@
 import * as z from 'zod';
-import { DEFAULT_BUILD_ID, SLOT_KIND, SLOT_NAMES } from '../sim/build';
+import { budgetOf, powerLeft } from '../sim/budget';
+import { DEFAULT_BUILD_ID, fittedParts, SLOT_KIND, SLOT_NAMES } from '../sim/build';
 import buildsFile from './builds.json';
 import enemiesFile from './enemies.json';
 import partsFile from './parts.json';
@@ -71,6 +72,13 @@ export function parseContent(files: ContentFiles): Content {
           `builds.json: ${build.id}.${slot} takes a part of kind "${kind}", not "${id}"`,
         );
       }
+    }
+    // Power is a hard limit, so no build may start over it.
+    const budget = budgetOf(fittedParts(build.slots, parts));
+    if (powerLeft(budget) < 0) {
+      throw new ContentError(
+        `builds.json: ${build.id} draws ${budget.powerDraw} power, but its core supplies ${budget.powerSupply}`,
+      );
     }
   }
   if (!builds.has(DEFAULT_BUILD_ID)) {

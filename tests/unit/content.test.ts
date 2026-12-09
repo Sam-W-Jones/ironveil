@@ -122,6 +122,18 @@ describe('parseContent rejects', () => {
     expect(() => parseContent(bad)).toThrow(/builds.json/);
   });
 
+  it('a build that draws more power than its core supplies', () => {
+    const bad = files();
+    Object.assign(byId(bad.parts, 'autocannon'), { powerDraw: 20 });
+    expect(() => parseContent(bad)).toThrow(/start draws 22 power, but its core supplies 10/);
+  });
+
+  it('a negative heat load', () => {
+    const bad = files();
+    Object.assign(byId(bad.parts, 'biped-legs'), { heatLoad: -5 });
+    expect(() => parseContent(bad)).toThrow(/parts.json/);
+  });
+
   it('no starting build', () => {
     const bad = files();
     bad.builds[0]!.id = 'other';

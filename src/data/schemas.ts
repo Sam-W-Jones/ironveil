@@ -149,12 +149,22 @@ const partBase = {
   tier: TierSchema,
   /** One plain line on what the part does, for the refit screen. No lore until Phase 5. */
   description: z.string().min(1),
+  /** Standing heat: the heat never cools below every fitted part's load added up. */
+  heatLoad: z.number().min(0),
 };
+
+/** Power a part other than the core draws. The core supplies it: see budget.ts. */
+const powerDraw = z.number().min(0);
+/** What a part above the legs weighs. The legs carry it. */
+const weight = z.number().min(0);
 
 /** A core: armour pips, heat capacity and cooling. */
 export const CorePartSchema = z.strictObject({
   ...partBase,
   slot: z.literal('core'),
+  /** The power every other part draws on. A build may not draw more. */
+  powerSupply: z.number().min(0),
+  weight,
   /** Hits the mech takes before parts start going offline. */
   pips: z.int().min(1),
   /** The heat at which the arms overheat and lock. */
@@ -169,6 +179,9 @@ export const CorePartSchema = z.strictObject({
 export const LegsPartSchema = z.strictObject({
   ...partBase,
   slot: z.literal('legs'),
+  powerDraw,
+  /** The weight the legs carry at full speed. More slows the walk and the dash. */
+  carry: z.number().min(0),
   /** Pixels per second. */
   moveSpeed: z.number().min(0),
   dash: z.strictObject({
@@ -186,6 +199,8 @@ export const LegsPartSchema = z.strictObject({
 export const ArmPartSchema = z.strictObject({
   ...partBase,
   slot: z.literal('arm'),
+  powerDraw,
+  weight,
   /** The pattern each shot fires, from patterns.json. */
   patternId: z.string().min(1),
   /** Shots a second while the trigger is held. */
