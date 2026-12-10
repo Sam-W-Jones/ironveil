@@ -228,6 +228,11 @@ export function fitPart(
   const refusal = fitRefusal(build, slot, id, content);
   if (refusal !== null && (refusal !== 'power' || rules.power)) return false;
   if (build[slot] === id) return false;
-  (build as Record<SlotName, string | null>)[slot] = id;
+  putPart(build, slot, id);
   return true;
+}
+
+/** Puts a part in a slot, or empties it, without asking whether it fits: see fitRefusal. */
+export function putPart(build: Build, slot: SlotName, id: string | null): void {
+  (build as Record<SlotName, string | null>)[slot] = id;
 }

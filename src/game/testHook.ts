@@ -6,6 +6,7 @@ import { dashCharge, dashShare } from '../sim/dash';
 import { isActive } from '../sim/enemies';
 import { isOverheated } from '../sim/heat';
 import { pulseCharge } from '../sim/pulse';
+import type { Salvage } from '../sim/salvage';
 import { forecast } from '../sim/scanner';
 import { chargeShares } from '../sim/weapon';
 import { isPlayerInvulnerable, statsOf, type World } from '../sim/world';
@@ -96,6 +97,10 @@ export interface TestState {
   /** The scanner's warnings now, one for each enemy whose next pattern starts soon; null without a scanner. */
   readonly warnings:
     readonly { readonly steps: number; readonly headings: readonly number[] }[] | null;
+  /** The parts on the floor, oldest first. */
+  readonly salvage: readonly Salvage[];
+  /** The id of the part on the floor the refit screen is open on, or null while it is closed. */
+  readonly refit: number | null;
   /** Whether the debug panel's invulnerability toggle is on. */
   readonly invulnerableToggle: boolean;
   /** The cover blocks the simulation is using now. */
@@ -185,6 +190,8 @@ export function testStateOf(
       ? { charge: pulseCharge(player.pulse, stats.pulse), fired: world.tally.pulses }
       : null,
     warnings: stats.scanner ? warningsOf(world, stats.scanner.warnMs) : null,
+    salvage: world.floor.items.map((item) => ({ ...item })),
+    refit: world.refit?.salvageId ?? null,
     invulnerableToggle: world.invulnerable,
     cover: arena.cover.map((block) => ({ ...block })),
     bullets: {

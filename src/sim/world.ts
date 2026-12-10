@@ -14,6 +14,8 @@ import { Rng } from './rng';
 import { clearSpawner, createSpawner, stepSpawner, type Spawner } from './spawning';
 import { topUpStress } from './stress';
 import { clearBullets, stepPulse } from './pulse';
+import { openRefit, stepRefit, type Refit } from './refit';
+import { clearFloor, createFloor, dropPart, randomPartId, rollDrop, type Floor } from './salvage';
 import { createTally, type Tally } from './tally';
 import { dropCharges } from './weapon';
 
@@ -50,6 +52,12 @@ export interface World {
   readonly found: Int32Array;
   /** Counts of shots, hits and kills so far, for the sound. */
   readonly tally: Tally;
+  /** Parts on the floor: see salvage.ts. */
+  readonly floor: Floor;
+  /** The refit screen, while it is open: the game waits. See refit.ts. */
+  refit: Refit | null;
+  /** Scratch space for the enemies killed in a step. */
+  readonly dead: Enemy[];
 }
 
 export interface WorldOptions {
@@ -91,6 +99,9 @@ export function createWorld({
     invulnerable,
     found: new Int32Array(MAX_ENEMY_BULLETS),
     tally: createTally(),
+    floor: createFloor(),
+    refit: null,
+    dead: [],
   };
 }
 
@@ -120,9 +131,10 @@ export function rebuildArena(world: World): void {
 
 /**
  * Starts the room again: the room rebuilt from its data, a fresh mech at its
- * start with the starting build, no bullets and no enemies, which arrive again respawnMs later. The tuning, the content, the debug toggle, the step
- * count and the random generator carry on, so a whole session still replays
- * from its seed and inputs.
+ * start with the starting build, no bullets, no salvage and no enemies,
+ * which arrive again respawnMs later. The tuning, the content, the debug
+ * toggle, the step count and the random generator carry on, so a whole
+ * session still replays from its seed and inputs.
  */
 export function resetRoom(world: World): void {
   rebuildArena(world);
@@ -130,6 +142,8 @@ export function resetRoom(world: World): void {
   world.enemyBullets.count = 0;
   world.playerBullets.count = 0;
   world.enemies.length = 0;
+  clearFloor(world.floor);
+  world.refit = null;
   clearSpawner(world.spawner);
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
 }
@@ -141,9 +155,14 @@ export function isPlayerInvulnerable(world: World, stats = statsOf(world)): bool
 
 /**
  * Advances the world by one fixed step (see time.ts), given what the player
- * asks for during it.
+ * asks for during it. While the refit screen is open, only the screen runs.
  */
 export function step(world: World, input: PlayerInput): void {
+  if (world.refit) {
+    stepRefit(world, world.refit, input);
+    world.tick += 1;
+    return;
+  }
   stepArmour(world.player.armour);
   if (isResetDue(world.player.armour, statsOf(world).armour)) resetRoom(world);
   const { player } = world;
@@ -165,9 +184,21 @@ export function step(world: World, input: PlayerInput): void {
   const context = enemyContext(world);
   const { tally } = world;
   tally.enemyVolleys += stepEnemies(world.enemies, world.enemyBullets, context);
-  const { hits, kills } = takePlayerFire(world.enemies, world.playerBullets, world.tuning.enemies);
+  const { dead, floor, content, rng } = world;
+  dead.length = 0;
+  const { hits, kills } = takePlayerFire(
+    world.enemies,
+    world.playerBullets,
+    world.tuning.enemies,
+    dead,
+  );
   tally.enemyHits += hits;
   tally.kills += kills;
+  const salvage = world.tuning.salvage;
+  for (const enemy of dead) rollDrop(floor, enemy, content, salvage, rng);
+  for (; floor.requests > 0; floor.requests--) {
+    dropPart(floor, randomPartId(content, rng), player, false, salvage);
+  }
   stepSpawner(world.spawner, world.enemies, context, world.stress === 0);
   if (world.stress > 0) {
     topUpStress(world.enemyBullets, world.stress, world.arena, world.rng, world.tuning.stress);
@@ -179,6 +210,9 @@ export function step(world: World, input: PlayerInput): void {
   }
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
   takeHits(world, stats);
+  // E on a part opens the refit screen once this step is over, unless the
+  // mech went down.
+  if (input.interact && !isDown(player.armour)) openRefit(world);
   world.tick += 1;
 }
 

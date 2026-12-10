@@ -109,9 +109,10 @@ describe('the reserved colours', () => {
 });
 
 describe('the draw order', () => {
-  it('goes floor, floor marks, mechs, effects, your bullets, enemy bullets, hitbox', () => {
+  it('goes floor, salvage, floor marks, mechs, effects, your bullets, enemy bullets, hitbox', () => {
     const order = [
       LAYER.room,
+      LAYER.salvage,
       LAYER.floorMarks,
       LAYER.mechs,
       LAYER.effects,

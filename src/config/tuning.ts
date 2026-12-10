@@ -1,30 +1,16 @@
+import { soundSpec } from './soundTuning';
 import { color, fixed, num, valuesOf, type SpecGroups, type Values } from './spec';
 
 /**
  * Every tunable number in the game lives here (handover working rule 7),
  * except content numbers (patterns, enemies, the room), which live in
- * src/data. Each entry gives its starting value and the range of its slider
- * in the debug panel: num(value, min, max, step, unit).
+ * src/data. The sound's numbers are in soundTuning.ts, taken in below. Each
+ * entry gives its starting value and the range of its slider in the debug
+ * panel: num(value, min, max, step, unit).
  *
  * The simulation never imports this file: the game passes the live values
  * into createWorld, so tests can build worlds from their own copies.
  */
-
-/**
- * One synthesised sound: a tone that slides in pitch, with some hiss mixed
- * in, fading out over its length. The game picks each one's waveform.
- */
-const sound = (volume: number, hz: number, ms: number, drop: number, noise: number) => ({
-  volume: num(volume, 0, 1, 0.01, ''),
-  /** The pitch it starts at. */
-  hz: num(hz, 20, 4000, 10, 'Hz'),
-  /** How long it takes to fade out. */
-  ms: num(ms, 10, 1000, 10, 'ms'),
-  /** The pitch it ends at, as a multiple of where it started. */
-  drop: num(drop, 0.05, 2, 0.05, '×'),
-  /** How loud the hiss is, against the tone. */
-  noise: num(noise, 0, 1, 0.05, ''),
-});
 
 export const tuningSpec = {
   view: {
@@ -135,6 +121,36 @@ export const tuningSpec = {
     legsCooldownScale: num(2, 1, 5, 0.25, '×'),
     /** An offline core holds this share of its heat capacity. */
     coreHeatShare: num(0.5, 0.1, 1, 0.05, ''),
+  },
+  /** Parts on the floor, from dead Husks and your refits. */
+  salvage: {
+    /** The chance each Husk you kill drops a part, picked evenly from every part. */
+    dropChance: num(0.3, 0, 1, 0.05, ''),
+    /** E picks up a part whose centre is this close to the mech's. */
+    reach: num(28, 4, 120, 2, 'px'),
+    /** The most parts on the floor at once. A new one past this removes the oldest. */
+    maxOnFloor: num(24, 1, 100, 1, ''),
+    /** Each part is drawn in this colour, in the shape it has on the mech, at this scale... */
+    color: color('#74e3a6'),
+    scale: num(0.7, 0.2, 2, 0.05, '×'),
+    /** ...inside a ring, which is stronger while the part is within reach. */
+    ringRadius: num(20, 4, 60, 1, 'px'),
+    ringWidth: num(1.5, 0.5, 6, 0.5, 'px'),
+    ringAlpha: num(0.35, 0, 1, 0.05, ''),
+    reachAlpha: num(1, 0, 1, 0.05, ''),
+  },
+  /**
+   * The refit screen: for now a plain list over the dimmed game, until the
+   * schematic arrives (plan, Phase 2, task 9).
+   */
+  refit: {
+    /** How dark the game goes behind the screen. */
+    dimAlpha: num(0.7, 0, 1, 0.05, ''),
+    fontSize: num(16, 8, 32, 1, 'px'),
+    /** A slot the part fits, and the heading. Not white, which is the hitbox's alone. */
+    textColor: color('#9fb4cc'),
+    /** A slot the part cannot go in. */
+    mutedColor: color('#6b7686'),
   },
   enemies: {
     /**
@@ -299,43 +315,7 @@ export const tuningSpec = {
      */
     leanSmoothMs: num(80, 0, 500, 10, 'ms'),
   },
-  sound: {
-    /**
-     * Everything you hear, drone included. Sound starts on your first key
-     * press or click. Mute is a switch in the panel.
-     */
-    volume: num(0.5, 0, 1, 0.05, ''),
-    /** The limit, so rapid fire never piles up: at most this many of one sound at once... */
-    maxVoices: num(3, 1, 8, 1, ''),
-    /** ...and none closer together than this. A sound past either limit is skipped. */
-    minGapMs: num(40, 0, 200, 5, 'ms'),
-    /** How fast each sound, and each volume change, fades in, so none of them clicks. */
-    attackMs: num(2, 0, 20, 1, 'ms'),
-    /** Hiss is muffled above this multiple of its sound's pitch. */
-    noiseCutoff: num(4, 1, 16, 0.5, '×'),
-  },
-  drone: {
-    /** A low hum under everything, from your first key press or click. */
-    volume: num(0.18, 0, 1, 0.01, ''),
-    /** Its pitch. A second voice sits detuneCents above it, so the two beat slowly. */
-    hz: num(55, 20, 200, 1, 'Hz'),
-    detuneCents: num(8, 0, 50, 1, '¢'),
-    /** A filter muffles it above this pitch... */
-    cutoffHz: num(180, 40, 2000, 10, 'Hz'),
-    /** ...swinging this far either way, wobbleHz times a second. */
-    wobbleDepthHz: num(60, 0, 1000, 10, 'Hz'),
-    wobbleHz: num(0.12, 0, 2, 0.01, 'Hz'),
-  },
-  /** Your gun, each shot. */
-  shotSound: sound(0.2, 900, 60, 0.35, 0.15),
-  /** An enemy's gun, each volley. */
-  enemyShotSound: sound(0.1, 260, 120, 0.6, 0.1),
-  /** Your bullet hitting an enemy. */
-  hitSound: sound(0.3, 160, 80, 0.5, 0.5),
-  /** You taking a hit. */
-  hurtSound: sound(0.5, 110, 300, 0.3, 0.6),
-  /** An enemy dying. */
-  killSound: sound(0.4, 70, 450, 0.4, 0.7),
+  ...soundSpec,
   debug: {
     /** How many recent frames the panel's frame times average over. */
     frameSamples: fixed(120),

@@ -5,6 +5,7 @@ import { FrameStats } from './game/frameStats';
 import { GameAudio } from './game/gameAudio';
 import { GameScene } from './game/GameScene';
 import { HudScene } from './game/HudScene';
+import { RefitScene } from './game/RefitScene';
 import { rendererName } from './game/rendererName';
 import { seedFromUrl } from './game/seedFromUrl';
 import { exposeTestHook } from './game/testHook';
@@ -22,6 +23,7 @@ const content = loadBuiltInContent();
 const stress = parseStress(query.get('stress'));
 const scene = new GameScene(seed, content, stress, buildFromUrl(query.get('build'), content));
 const hud = new HudScene(() => scene.currentWorld());
+const refit = new RefitScene(() => scene.currentWorld(), content);
 const audio = new GameAudio(tuning);
 
 /** The mech's numbers now, or null before the game has started. */
@@ -51,7 +53,7 @@ const game = new Phaser.Game({
   // would open one at once, which the browser warns about.
   audio: { noAudio: true },
   // Later scenes draw on top.
-  scene: [scene, hud],
+  scene: [scene, hud, refit],
 });
 
 // Times each frame from the start of Phaser's update to the end of its drawing.
@@ -115,6 +117,10 @@ createDebugPanel(
     spawnEnemy: () => {
       const world = scene.currentWorld();
       if (world) world.spawner.requests += 1;
+    },
+    dropPart: () => {
+      const world = scene.currentWorld();
+      if (world) world.floor.requests += 1;
     },
     onChange: () => scene.applyTuning(),
     onLayout: () => {

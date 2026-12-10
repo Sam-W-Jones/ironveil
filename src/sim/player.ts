@@ -2,7 +2,7 @@ import type { Point } from '../data/schemas';
 import type { Arena } from './arena';
 import { createArmour, isArmourInvulnerable, type Armour, type ArmourSettings } from './armour';
 import { moveBody } from './body';
-import type { Build } from './build';
+import type { Build, SlotName } from './build';
 import {
   createDash,
   dashShare,
@@ -55,6 +55,12 @@ export interface PlayerInput {
   readonly fire: boolean;
   /** Whether the back part's ability (Q) was pressed since the last step. */
   readonly ability: boolean;
+  /** Whether E was pressed since the last step: it opens the refit screen on a part you stand on. */
+  readonly interact: boolean;
+  /** The slot chosen on the refit screen (keys 1 to 6) since the last step, or null for none. */
+  readonly fitSlot: SlotName | null;
+  /** Whether the refit screen was asked to close (Esc) since the last step. */
+  readonly leave: boolean;
 }
 
 export const NO_INPUT: PlayerInput = {
@@ -64,6 +70,9 @@ export const NO_INPUT: PlayerInput = {
   dash: false,
   fire: false,
   ability: false,
+  interact: false,
+  fitSlot: null,
+  leave: false,
 };
 
 /** The numbers the player's movement, dash and armour read: see build.ts. */

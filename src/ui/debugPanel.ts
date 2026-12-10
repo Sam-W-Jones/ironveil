@@ -45,6 +45,8 @@ export interface DebugPanelHost extends BuildHost {
   setMuted(on: boolean): void;
   /** Adds an enemy at once, above the room's count. */
   spawnEnemy(): void;
+  /** Drops a random part at the mech's feet in the next step. */
+  dropPart(): void;
   /** Called after any value changes, so the game can redraw what depends on it. */
   onChange(): void;
   /** Called after the panel opens or closes, so the game can refit its canvas. */
@@ -77,6 +79,12 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
     title: 'Adds one now, away from you. It is not replaced when it dies.',
   });
   spawn.addEventListener('click', () => host.spawnEnemy());
+  const drop = el('button', {
+    type: 'button',
+    textContent: 'Drop part',
+    title: 'Drops a random part at your feet. Stand on it and press E to refit.',
+  });
+  drop.addEventListener('click', () => host.dropPart());
   const output = el('textarea', { readOnly: true, hidden: true, rows: 10 });
   const invulnerable = el('input', { type: 'checkbox', checked: host.invulnerable() });
   invulnerable.setAttribute('aria-label', 'invulnerable');
@@ -90,7 +98,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
     'aside',
     { id: 'debug-panel', hidden: true },
     status,
-    el('div', { className: 'actions' }, copy, reset, spawn),
+    el('div', { className: 'actions' }, copy, reset, spawn, drop),
     output,
     el(
       'label',

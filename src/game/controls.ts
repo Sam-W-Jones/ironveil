@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { SLOT_NAMES, type SlotName } from '../sim/build';
 
 /**
  * Movement keys by their position on the keyboard (KeyboardEvent.code), not
@@ -16,6 +17,25 @@ const MOVE_KEYS = {
 const DASH_KEY = 'Space';
 /** The back part's ability, by position: Q on a QWERTY keyboard. */
 const ABILITY_KEY = 'KeyQ';
+/** Picks up the part you stand on, by position: E on a QWERTY keyboard. */
+const INTERACT_KEY = 'KeyE';
+/** Closes the refit screen. */
+const LEAVE_KEY = 'Escape';
+
+/** Keys 1 to 6, on the top row or the number pad, choose a slot on the refit screen, in slot order. */
+const SLOT_KEYS: ReadonlyMap<string, SlotName> = new Map(
+  SLOT_NAMES.flatMap((slot, i) => [
+    [`Digit${i + 1}`, slot],
+    [`Numpad${i + 1}`, slot],
+  ]),
+);
+
+/** The refit keys pressed since the game last asked: see PlayerInput. */
+export interface RefitKeys {
+  readonly interact: boolean;
+  readonly fitSlot: SlotName | null;
+  readonly leave: boolean;
+}
 /** MouseEvent.button for the left button, which fires. */
 const LEFT_BUTTON = 0;
 /** MouseEvent.button for the right button, which also dashes. */
@@ -53,6 +73,10 @@ export class Controls {
   private dashPressed = false;
   /** Whether the ability key was pressed since the game last asked. */
   private abilityPressed = false;
+  /** The refit keys pressed since the game last asked. The last slot key pressed wins. */
+  private interactPressed = false;
+  private slotPressed: SlotName | null = null;
+  private leavePressed = false;
   /** Whether the left button is down, after being pressed over the game area. */
   private fireHeld = false;
   /** Whether the left button was pressed over the game area since the game last asked. */
@@ -71,6 +95,9 @@ export class Controls {
         this.held.clear();
         this.dashPressed = false;
         this.abilityPressed = false;
+        this.interactPressed = false;
+        this.slotPressed = null;
+        this.leavePressed = false;
         this.fireHeld = false;
         this.firePressed = false;
       },
@@ -127,6 +154,19 @@ export class Controls {
     return pressed;
   }
 
+  /** The refit keys pressed since this was last asked, and forgets them. */
+  takeRefit(): RefitKeys {
+    const keys = {
+      interact: this.interactPressed,
+      fitSlot: this.slotPressed,
+      leave: this.leavePressed,
+    };
+    this.interactPressed = false;
+    this.slotPressed = null;
+    this.leavePressed = false;
+    return keys;
+  }
+
   /**
    * Whether the gun should fire: the left button is held, or was clicked
    * since this was last asked. Forgets the click, so a click too quick for
@@ -168,6 +208,11 @@ export class Controls {
     // Holding the dash key dashes once, not again with every key repeat.
     if (event.code === DASH_KEY && !event.repeat) this.dashPressed = true;
     if (event.code === ABILITY_KEY && !event.repeat) this.abilityPressed = true;
+    if (!event.repeat) {
+      if (event.code === INTERACT_KEY) this.interactPressed = true;
+      if (event.code === LEAVE_KEY) this.leavePressed = true;
+      this.slotPressed = SLOT_KEYS.get(event.code) ?? this.slotPressed;
+    }
     // These keys would also scroll the page or the debug panel, and Space
     // would press a focused control.
     if (event.code === DASH_KEY || event.code.startsWith('Arrow')) event.preventDefault();

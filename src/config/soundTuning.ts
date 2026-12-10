@@ -1,0 +1,63 @@
+import { num, type SpecGroups } from './spec';
+
+/**
+ * The sound's tuning: the overall volume and limits, the drone, and each
+ * synthesised sound. tuning.ts takes these in, so they show in the debug
+ * panel with the rest.
+ */
+
+/**
+ * One synthesised sound: a tone that slides in pitch, with some hiss mixed
+ * in, fading out over its length. The game picks each one's waveform.
+ */
+const sound = (volume: number, hz: number, ms: number, drop: number, noise: number) => ({
+  volume: num(volume, 0, 1, 0.01, ''),
+  /** The pitch it starts at. */
+  hz: num(hz, 20, 4000, 10, 'Hz'),
+  /** How long it takes to fade out. */
+  ms: num(ms, 10, 1000, 10, 'ms'),
+  /** The pitch it ends at, as a multiple of where it started. */
+  drop: num(drop, 0.05, 2, 0.05, '×'),
+  /** How loud the hiss is, against the tone. */
+  noise: num(noise, 0, 1, 0.05, ''),
+});
+
+export const soundSpec = {
+  sound: {
+    /**
+     * Everything you hear, drone included. Sound starts on your first key
+     * press or click. Mute is a switch in the panel.
+     */
+    volume: num(0.5, 0, 1, 0.05, ''),
+    /** The limit, so rapid fire never piles up: at most this many of one sound at once... */
+    maxVoices: num(3, 1, 8, 1, ''),
+    /** ...and none closer together than this. A sound past either limit is skipped. */
+    minGapMs: num(40, 0, 200, 5, 'ms'),
+    /** How fast each sound, and each volume change, fades in, so none of them clicks. */
+    attackMs: num(2, 0, 20, 1, 'ms'),
+    /** Hiss is muffled above this multiple of its sound's pitch. */
+    noiseCutoff: num(4, 1, 16, 0.5, '×'),
+  },
+  drone: {
+    /** A low hum under everything, from your first key press or click. */
+    volume: num(0.18, 0, 1, 0.01, ''),
+    /** Its pitch. A second voice sits detuneCents above it, so the two beat slowly. */
+    hz: num(55, 20, 200, 1, 'Hz'),
+    detuneCents: num(8, 0, 50, 1, '¢'),
+    /** A filter muffles it above this pitch... */
+    cutoffHz: num(180, 40, 2000, 10, 'Hz'),
+    /** ...swinging this far either way, wobbleHz times a second. */
+    wobbleDepthHz: num(60, 0, 1000, 10, 'Hz'),
+    wobbleHz: num(0.12, 0, 2, 0.01, 'Hz'),
+  },
+  /** Your gun, each shot. */
+  shotSound: sound(0.2, 900, 60, 0.35, 0.15),
+  /** An enemy's gun, each volley. */
+  enemyShotSound: sound(0.1, 260, 120, 0.6, 0.1),
+  /** Your bullet hitting an enemy. */
+  hitSound: sound(0.3, 160, 80, 0.5, 0.5),
+  /** You taking a hit. */
+  hurtSound: sound(0.5, 110, 300, 0.3, 0.6),
+  /** An enemy dying. */
+  killSound: sound(0.4, 70, 450, 0.4, 0.7),
+} satisfies SpecGroups;

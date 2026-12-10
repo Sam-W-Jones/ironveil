@@ -482,3 +482,38 @@ Task 7, parts as health:
   - A part the panel fits in place of an offline one works.
   - The status lines name the offline parts.
 - **`tuning.ts` is now 355 lines,** past the 300-line guide. It is a table of values with a comment on each, so I have left it whole. It could split into game and sound files if you would rather.
+
+Task 8, salvage:
+
+- **Tasks 8 and 9 split the refit this way:**
+  - **Task 8** builds all of the refit in the simulation: drops, pickup, fitting, leaving and the replaced part dropping. A plain text list over the dimmed game drives it for now.
+  - **Task 9** replaces that list with the zoom, the schematic and the budget bars with their preview, and adds clicking a slot.
+- **Drops:**
+  - Each Husk you kill drops a part 30% of the time (`salvage.dropChance`), where it died. The part is picked evenly from every part in `parts.json`, including ones you have fitted. The design has Husks dropping the weapons they use, but decision 5 picks from all ten until Phase 4's loot tables.
+  - The roll draws from the world's seeded generator once per kill, and once more for the part.
+  - At most 24 parts lie on the floor (`salvage.maxOnFloor`), and past that the oldest goes. The room's reset clears them.
+- **Pickup:**
+  - E opens the refit screen on the part whose centre is nearest the mech's, within 28 px (`salvage.reach`).
+  - The part in reach has the stronger ring. That is the only cue, since the game shows no text outside the refit screen.
+  - The screen opens once the step in which E was pressed is over, and never while the mech is down.
+- **While the screen is open:**
+  - The simulation runs only the screen. Nothing moves, no timer runs and nothing is drawn from the generator, but the step count goes on, so the inputs of every step still replay.
+  - The game is drawn where its last step left it.
+  - Because the game pauses, standing on salvage also gives you a free pause mid-fight. The plan asked for the pause, so I have kept it.
+- **Choosing:**
+  - Keys 1 to 6, on the top row or the number pad, choose the slots in order: core, legs, left arm, right arm, head, back.
+  - A slot that cannot take the part, because it is the wrong kind or there is not enough power, changes nothing, and the screen says why.
+  - Esc leaves, and the part stays on the floor.
+- **Fitting:**
+  - The fitted part works, and the part it replaced drops at the mech's feet.
+  - A part that was offline stays offline, on the floor and when fitted again, so swapping a broken part out and back cannot repair it. A working copy from the floor can replace it.
+  - Unlike the debug panel, the refit holds to the power limit.
+  - A refit lasts until the room resets, which brings back the starting build (decision 4).
+- **On the floor:**
+  - Each part is drawn in its shape on the mech at 0.7 scale, in mint (`salvage.color`), inside a faint ring. A part dropped while offline is filled dark.
+  - The parts are turned by the golden angle, so the floor looks strewn rather than lined up.
+  - They lie on a layer of their own, under the floor marks.
+- **The refit list's text** is pale steel rather than near-white, since white is the hitbox's alone.
+- **The panel** gains Drop part, which drops a random part at your feet through the seeded generator, as Spawn enemy does.
+- **The sound for fitting a part** comes in task 10.
+- **The sound groups moved from `tuning.ts` into `soundTuning.ts`,** which `tuning.ts` takes in, so the panel lists them as before. `tuning.ts` is still 335 lines.

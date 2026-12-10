@@ -65,6 +65,9 @@ function scriptedInput(i: number): PlayerInput {
     dash: i % 40 === 20,
     fire: i % 300 < 220,
     ability: false,
+    interact: false,
+    fitSlot: null,
+    leave: false,
   };
 }
 

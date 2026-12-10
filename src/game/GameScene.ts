@@ -16,6 +16,7 @@ import { FixedStepClock } from './fixedStep';
 import { LAYER } from './layers';
 import { flashStrength } from './effects';
 import { MechView } from './mechView';
+import { SalvageView } from './salvageView';
 import { drawRoom } from './roomView';
 import { testStateOf, type TestState } from './testHook';
 
@@ -37,6 +38,7 @@ export class GameScene extends Phaser.Scene {
   private enemyShots?: BulletView;
   private enemyView?: EnemyView;
   private abilityView?: AbilityView;
+  private salvageView?: SalvageView;
   /** The camera's current lean away from the mech, eased toward the pointer. */
   private lean: Vec = { x: 0, y: 0 };
   /** Reused for the aim point, so aiming makes no garbage each frame. */
@@ -67,6 +69,7 @@ export class GameScene extends Phaser.Scene {
     this.roomGraphics = this.add.graphics().setDepth(LAYER.room);
     this.enemyView = new EnemyView(this);
     this.abilityView = new AbilityView(this);
+    this.salvageView = new SalvageView(this);
     this.mech = new MechView(this);
     this.playerShots = new BulletView(this, 'player-bullet', LAYER.playerBullets);
     this.enemyShots = new BulletView(this, 'enemy-bullet', LAYER.enemyBullets);
@@ -92,15 +95,19 @@ export class GameScene extends Phaser.Scene {
       dash: false,
       fire: this.controls.holdingFire(),
       ability: false,
+      interact: false,
+      fitSlot: null,
+      leave: false,
     };
     const steps = this.clock.advance(frameMs, tuning.loop);
     if (steps > 0) {
-      // A press of the dash or Q, or a click, goes to the first step only. In
-      // a frame with no step, it waits in the controls for the next one.
+      // A press of the dash, Q or a refit key, or a click, goes to the first
+      // step only. In a frame with no step, it waits in the controls for the
+      // next one.
       const dash = this.controls.takeDash();
       const fire = this.controls.takeFire();
       const ability = this.controls.takeAbility();
-      step(this.world, { ...input, dash, fire, ability });
+      step(this.world, { ...input, dash, fire, ability, ...this.controls.takeRefit() });
       for (let i = 1; i < steps; i++) step(this.world, input);
     }
     this.draw(frameMs, pointer);
@@ -155,7 +162,9 @@ export class GameScene extends Phaser.Scene {
   private draw(frameMs: number, pointer: Vec | null): void {
     if (!this.world || !this.mech) return;
     const { player } = this.world;
-    const alpha = this.clock.alpha;
+    // While the refit screen is open nothing moves, so everything is drawn
+    // where its last step left it.
+    const alpha = this.world.refit ? 1 : this.clock.alpha;
     const x = player.prevX + (player.x - player.prevX) * alpha;
     const y = player.prevY + (player.y - player.prevY) * alpha;
     // A dash or a hit fades the mech. The debug toggle protects it too, but
@@ -171,6 +180,7 @@ export class GameScene extends Phaser.Scene {
     const { enemies, tick } = this.world;
     this.enemyView?.draw(enemies, alpha, tick, tuning.husk, tuning.enemies);
     this.abilityView?.draw(this.world, stats, tuning, x, y, alpha);
+    this.salvageView?.draw(this.world.floor, player, this.content, tuning);
     const fade = tuning.bullets.rangeFadePx;
     this.playerShots?.draw(this.world.playerBullets, alpha, fade);
     this.enemyShots?.draw(this.world.enemyBullets, alpha, fade);

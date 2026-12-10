@@ -112,13 +112,15 @@ export function stepEnemies(enemies: Enemy[], bullets: BulletStore, context: Ene
  * Each hit takes off the bullet's damage. A bullet is used up by its first
  * hit, or a piercing one by the hit after its last pierce; until then it
  * flies on, and never hits the same enemy twice. Of several enemies it meets
- * in one step, it hits the oldest first. Dead enemies are then removed.
- * Returns how many hits there were, and how many enemies died.
+ * in one step, it hits the oldest first. Dead enemies are then removed, and
+ * added to `dead`. Returns how many hits there were, and how many enemies
+ * died.
  */
 export function takePlayerFire(
   enemies: Enemy[],
   bullets: BulletStore,
   settings: Tuning['enemies'],
+  dead: Enemy[] = [],
 ): { hits: number; kills: number } {
   let hits = 0;
   let kills = 0;
@@ -136,8 +138,10 @@ export function takePlayerFire(
     }
   }
   for (let k = enemies.length - 1; k >= 0; k--) {
-    if (!isDead(enemies[k])) continue;
+    const enemy = enemies[k];
+    if (!enemy || !isDead(enemy)) continue;
     enemies.splice(k, 1);
+    dead.push(enemy);
     kills += 1;
   }
   return { hits, kills };
