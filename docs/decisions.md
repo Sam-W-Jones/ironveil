@@ -517,3 +517,7 @@ Task 8, salvage:
 - **The panel** gains Drop part, which drops a random part at your feet through the seeded generator, as Spawn enemy does.
 - **The sound for fitting a part** comes in task 10.
 - **The sound groups moved from `tuning.ts` into `soundTuning.ts`,** which `tuning.ts` takes in, so the panel lists them as before. `tuning.ts` is still 335 lines.
+- **The panel's browser test now freezes the game before it compares screenshots.**
+  - It waited for two identical screenshots in a row, assuming nothing moved. That holds only until the Husks arrive, 1.5 s into the game, and they never stand still after that.
+  - On GitHub's slower run for this task, the test reached that point late and timed out. Nothing in task 8 animates: locally the canvas stays identical both frozen and in a room with no enemies.
+  - Frozen, only the panel's edits change the picture, which is what the test means to check.

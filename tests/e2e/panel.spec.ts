@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from 'playwright/test';
+import { freeze } from './game';
 
 type Screenshot = Awaited<ReturnType<Locator['screenshot']>>;
 
@@ -86,9 +87,11 @@ test('the debug panel shows status, edits values and copies the changes', async 
   await expect.poll(() => canvasWidth(page)).toBe(openWidth);
 
   // A tuning slider: the readout follows, the row is marked as changed, and
-  // the game draws the room again. Nothing else moves the picture here: no
-  // key is held and the pointer has not moved.
+  // the game draws the room again. Husks arrive 1.5 s into the game and
+  // never stand still, and on a slow machine this point can come later, so
+  // the game is frozen first: then only the panel's edits change the picture.
   const canvas = page.locator('#game canvas');
+  await freeze(page);
   const before = await settledShot(page);
   const grid = panel.getByLabel('room.gridSpacing');
   const gridRow = panel.locator('.row', { has: page.getByLabel('room.gridSpacing') });
