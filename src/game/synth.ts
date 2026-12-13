@@ -8,8 +8,14 @@ import type { Tuning } from '../config/tuning';
 /** Exponential fades cannot reach 0, so they end here: -80 dB, silence. */
 const SILENT = 0.0001;
 
-/** The look of one sound: one of the sound groups in tuning.ts. */
-export type SoundLook = Tuning['shotSound'];
+/** The look of one sound: one of the sound groups in soundTuning.ts, or an arm's sound in parts.json. */
+export interface SoundLook {
+  readonly volume: number;
+  readonly hz: number;
+  readonly ms: number;
+  readonly drop: number;
+  readonly noise: number;
+}
 
 /** A second of white noise, for the hiss in each sound. */
 export function makeNoise(context: AudioContext): AudioBuffer {

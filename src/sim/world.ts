@@ -180,7 +180,13 @@ export function step(world: World, input: PlayerInput): void {
   stepBullets(world.playerBullets, world.arena);
   stepBullets(world.enemyBullets, world.arena);
   // After the bullets move, so new ones are drawn first at the barrels' tips.
-  world.tally.shots += fireArms(world, input.fire && !down, input.aimAt, stats);
+  world.tally.shots += fireArms(
+    world,
+    input.fire && !down,
+    input.aimAt,
+    stats,
+    world.tally.armShots,
+  );
   const context = enemyContext(world);
   const { tally } = world;
   tally.enemyVolleys += stepEnemies(world.enemies, world.enemyBullets, context);
@@ -240,8 +246,7 @@ function takeHits(world: World, stats: MechStats): void {
   const radius = stats.player.hitboxRadius;
   const hit = findHit(world.enemyGrid, enemyBullets, player, radius, world.found);
   if (hit >= 0) {
-    takeHit(player.armour, enemyBullets.damage[hit], stats.armour, player.build, world.rng);
-    world.tally.playerHits += 1;
+    hurt(world, enemyBullets.damage[hit], stats);
     removeBullet(enemyBullets, hit);
     // The removal moved a bullet, so the grid no longer matches the store.
     buildBulletGrid(world.enemyGrid, enemyBullets);
@@ -254,6 +259,13 @@ function takeHits(world: World, stats: MechStats): void {
       moversMeet(player, enemy, radius + enemy.def.radius),
   );
   if (!body) return;
-  takeHit(player.armour, body.def.contactDamage, stats.armour, player.build, world.rng);
-  world.tally.playerHits += 1;
+  hurt(world, body.def.contactDamage, stats);
+}
+
+/** One hit on the player: it takes pips or a part (see armour.ts), and the tally counts it. */
+function hurt(world: World, damage: number, stats: MechStats): void {
+  const { player, tally } = world;
+  takeHit(player.armour, damage, stats.armour, player.build, world.rng);
+  tally.playerHits += 1;
+  if (player.armour.lastLost !== null) tally.partsLost += 1;
 }

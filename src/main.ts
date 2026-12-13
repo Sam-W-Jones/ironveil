@@ -73,7 +73,7 @@ game.events.on(Phaser.Core.Events.POST_RENDER, () => frames.end(performance.now(
 game.events.on(Phaser.Core.Events.VISIBLE, () => frames.forgetLastFrame());
 
 // Sound for what each frame's steps did, silent while the game waits in the background.
-game.events.on(Phaser.Core.Events.POST_STEP, () => audio.update(scene.currentWorld()?.tally));
+game.events.on(Phaser.Core.Events.POST_STEP, () => audio.update(scene.currentWorld()));
 game.events.on(Phaser.Core.Events.BLUR, () => audio.pause());
 game.events.on(Phaser.Core.Events.FOCUS, () => audio.resume());
 

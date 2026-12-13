@@ -60,7 +60,7 @@ test('each of your shots makes a sound, and fire faster than the limit is held t
   // At 8 shots a second, every one is heard.
   await holdFire(page, 1000);
   const steady = await sound(page);
-  expect(steady.played.shot).toBeGreaterThanOrEqual(5);
+  expect(steady.played.leftShot).toBeGreaterThanOrEqual(5);
   expect(steady.dropped).toBe(0);
 
   // A shot every two steps, against a 200 ms gap: most are skipped.
@@ -72,6 +72,55 @@ test('each of your shots makes a sound, and fire faster than the limit is held t
   const elapsed = Date.now() - started;
   const fast = await sound(page);
   expect(fast.dropped).toBeGreaterThan(0);
-  expect(fast.played.shot - steady.played.shot).toBeLessThanOrEqual(elapsed / 200 + 2);
+  expect(fast.played.leftShot - steady.played.leftShot).toBeLessThanOrEqual(elapsed / 200 + 2);
+  expect(errors).toEqual([]);
+});
+
+test('each arm sounds like its own weapon, and the pulse and a fitted part are heard', async ({
+  page,
+}) => {
+  const errors = await start(page, '&debug=1');
+  await quietRoom(page);
+  // A key the game does not use.
+  await page.keyboard.press('KeyG');
+  await poll(async () => (await sound(page)).context).toBe('running');
+
+  // A part from the floor, fitted in the first slot it fits: with the
+  // starting build, every part fits somewhere.
+  const panel = page.getByRole('complementary', { name: 'Debug panel' });
+  await panel.getByRole('button', { name: 'Drop part' }).click();
+  await page.keyboard.press('KeyE');
+  await poll(async () => (await state(page)).refit?.selected ?? null).not.toBeNull();
+  const { refit } = await state(page);
+  const slots = ['core', 'legs', 'leftArm', 'rightArm', 'head', 'back'];
+  // Picking the slot already picked fits the part.
+  await page.keyboard.press(`Digit${slots.indexOf(refit!.selected!) + 1}`);
+  await poll(async () => (await sound(page)).played.fit).toBe(1);
+  await poll(async () => (await state(page)).refit).toBeNull();
+
+  // Both arms fire, each with its own sound.
+  await panel.getByLabel('build.leftArm').selectOption('autocannon');
+  await panel.getByLabel('build.rightArm').selectOption('scattergun');
+  await panel.getByLabel('build.back').selectOption('pulse');
+  await holdFire(page, 1200);
+  const fired = await sound(page);
+  expect(fired.played.leftShot).toBeGreaterThan(0);
+  expect(fired.played.rightShot).toBeGreaterThan(0);
+
+  // The pulse starts charged.
+  await page.keyboard.press('KeyQ');
+  await poll(async () => (await sound(page)).played.pulse).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('a hit that takes a part offline is heard', async ({ page }) => {
+  // Stress mode keeps enemy bullets flying, so the hits come quickly.
+  const errors = await start(page, '&stress=200&debug=1');
+  // The click on the toggle starts the sound.
+  await page.getByRole('checkbox', { name: 'invulnerable' }).uncheck();
+  await expect
+    .poll(async () => (await sound(page)).played.partLost, { timeout: 30_000 })
+    .toBeGreaterThan(0);
+  expect((await state(page)).player.offline.length).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

@@ -3,10 +3,11 @@ import { tuning } from '../../src/config/tuning';
 import { CUE_NAMES, CUES, CueReader } from '../../src/game/soundCues';
 import { VoiceLimit } from '../../src/game/voiceLimit';
 import { createTally } from '../../src/sim/tally';
+import { makeWorld } from './worlds';
 
 describe('the sound cues', () => {
   it('play nothing for what happened before the first look', () => {
-    const tally = { shots: 5, enemyVolleys: 2, enemyHits: 3, kills: 1, playerHits: 1, pulses: 0 };
+    const tally = { ...createTally(), shots: 5, enemyHits: 3, kills: 1, partsLost: 1 };
     expect(new CueReader().read(tally)).toEqual([]);
   });
 
@@ -15,21 +16,57 @@ describe('the sound cues', () => {
     const tally = createTally();
     reader.read(tally);
     expect(reader.read(tally)).toEqual([]);
-    tally.shots += 3;
+    tally.armShots.leftArm += 3;
     tally.kills += 1;
     tally.enemyHits += 2;
-    expect([...reader.read(tally)].sort()).toEqual(['hit', 'kill', 'shot']);
+    expect([...reader.read(tally)].sort()).toEqual(['hit', 'kill', 'leftShot']);
     expect(reader.read(tally)).toEqual([]);
     tally.enemyVolleys += 1;
     tally.playerHits += 1;
-    expect([...reader.read(tally)].sort()).toEqual(['enemyShot', 'hurt']);
+    tally.armShots.rightArm += 1;
+    expect([...reader.read(tally)].sort()).toEqual(['enemyShot', 'hurt', 'rightShot']);
+    tally.pulses += 1;
+    tally.partsLost += 1;
+    tally.partsFitted += 1;
+    expect([...reader.read(tally)].sort()).toEqual(['fit', 'partLost', 'pulse']);
   });
 
-  it('each have a sound group in tuning', () => {
+  it('each have a sound, with every number a sound needs', () => {
+    const world = makeWorld(1, 0);
+    world.player.build.rightArm = 'scattergun';
     for (const cue of CUE_NAMES) {
-      const look = tuning[CUES[cue].group];
-      expect(Object.keys(look).sort(), cue).toEqual(['drop', 'hz', 'ms', 'noise', 'volume']);
+      const made = CUES[cue].sound(tuning, world);
+      expect(made, cue).not.toBeNull();
+      expect(
+        Object.keys(made!.look)
+          .filter((key) => key !== 'wave')
+          .sort(),
+        cue,
+      ).toEqual(['drop', 'hz', 'ms', 'noise', 'volume']);
     }
+  });
+
+  it("play each arm's shot from the weapon in it, and none from an empty arm", () => {
+    const world = makeWorld(1, 0);
+    const left = CUES.leftShot.sound(tuning, world);
+    // The starting autocannon sounds as Phase 1's gun did.
+    expect(left).toEqual({
+      look: { wave: 'square', volume: 0.2, hz: 900, ms: 60, drop: 0.35, noise: 0.15 },
+      wave: 'square',
+    });
+    expect(CUES.rightShot.sound(tuning, world)).toBeNull();
+    world.player.build.rightArm = 'charge-lance';
+    const lance = world.content.parts.get('charge-lance');
+    if (lance?.slot !== 'arm') throw new Error('the charge lance is not an arm');
+    expect(CUES.rightShot.sound(tuning, world)?.look).toBe(lance.sound);
+  });
+
+  it('give every weapon a sound of its own', () => {
+    const world = makeWorld(1, 0);
+    const arms = [...world.content.parts.values()].filter((part) => part.slot === 'arm');
+    expect(arms.length).toBe(4);
+    const heard = new Set(arms.map((arm) => JSON.stringify(arm.slot === 'arm' && arm.sound)));
+    expect(heard.size).toBe(arms.length);
   });
 });
 

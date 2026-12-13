@@ -46,6 +46,15 @@ export interface RefitEnding {
 }
 
 /**
+ * The step of the closing in which a fitted part finishes sliding on: the
+ * tally counts the fit then, for its sound. At least 1, so a fit with no
+ * slide still counts.
+ */
+export function seatedStep(settings: Tuning['refit']): number {
+  return Math.max(1, Math.ceil(stepsIn(settings.slideMs)));
+}
+
+/**
  * How many steps the screen takes to close: a fit slides the part on, then
  * zooms out; leaving only zooms out.
  */
@@ -95,7 +104,9 @@ export function stepRefit(world: World, refit: Refit, input: PlayerInput): void 
   const { ending } = refit;
   if (ending) {
     ending.age += 1;
-    if (ending.age >= closingSteps(ending, world.tuning.refit)) world.refit = null;
+    const settings = world.tuning.refit;
+    if (ending.slot !== null && ending.age === seatedStep(settings)) world.tally.partsFitted += 1;
+    if (ending.age >= closingSteps(ending, settings)) world.refit = null;
     return;
   }
   if (!salvageById(world.floor, refit.salvageId)) {

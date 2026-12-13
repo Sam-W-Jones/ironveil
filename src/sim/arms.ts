@@ -65,6 +65,7 @@ export function fireArms(
   trigger: boolean,
   aimAt: Point | null,
   stats: MechStats,
+  perArm?: Record<ArmSlot, number>,
 ): number {
   const { player } = world;
   const { weapon } = player;
@@ -86,7 +87,9 @@ export function fireArms(
       continue;
     }
     const muzzle = armMuzzle(player, slot, aimAt, settings, world.tuning.arms);
-    volleys += stepEmitter(emitter, muzzle, world.playerBullets, world.arena, world.rng);
+    const fired = stepEmitter(emitter, muzzle, world.playerBullets, world.arena, world.rng);
+    volleys += fired;
+    if (perArm) perArm[slot] += fired;
   }
   return volleys;
 }

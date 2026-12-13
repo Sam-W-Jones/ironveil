@@ -102,6 +102,6 @@ test('the game plays for three seconds, drawing with WebGL', async ({ page }, te
   expect(last.weapon.sinceShot).not.toBeNull();
   expect(dashed, 'whether the mech dashed').toBe(true);
   expect(last.sound.context).toBe('running');
-  expect(last.sound.played.shot).toBeGreaterThan(0);
+  expect(last.sound.played.leftShot).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

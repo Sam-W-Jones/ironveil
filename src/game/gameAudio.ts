@@ -1,5 +1,5 @@
 import type { Tuning } from '../config/tuning';
-import type { Tally } from '../sim/tally';
+import type { World } from '../sim/world';
 import { CUE_NAMES, CUES, CueReader, type Cue } from './soundCues';
 import { Drone, ease, makeNoise, playSound } from './synth';
 import { VoiceLimit } from './voiceLimit';
@@ -50,10 +50,10 @@ export class GameAudio {
     window.addEventListener('pointerdown', wake, { capture: true });
   }
 
-  /** Each frame: plays the sounds due for what `tally` counted since the last frame. */
-  update(tally: Tally | undefined): void {
+  /** Each frame: plays the sounds due for what the world's tally counted since the last frame. */
+  update(world: World | undefined): void {
     // Read even while silent, so nothing waits to be heard late.
-    const due = tally ? this.cues.read(tally) : [];
+    const due = world ? this.cues.read(world.tally) : [];
     const { context, master, drone, noise } = this;
     if (!context || !master || !drone || !noise || context.state !== 'running') return;
     const { sound } = this.tuning;
@@ -62,10 +62,10 @@ export class GameAudio {
     ease(master.gain, this.muted ? 0 : sound.volume, now, smooth);
     drone.update(this.tuning.drone, now, smooth);
     for (const cue of due) {
-      const { group, wave } = CUES[cue];
-      const look = this.tuning[group];
-      if (!this.limit.allow(cue, now * 1000, look.ms, sound)) continue;
-      playSound(context, master, noise, look, wave, smooth, sound.noiseCutoff);
+      const made = world && CUES[cue].sound(this.tuning, world);
+      if (!made) continue;
+      if (!this.limit.allow(cue, now * 1000, made.look.ms, sound)) continue;
+      playSound(context, master, noise, made.look, made.wave, smooth, sound.noiseCutoff);
       this.played[cue] += 1;
     }
   }

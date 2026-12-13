@@ -551,3 +551,26 @@ Task 9, the refit screen:
 - **Files:**
   - The refit group moved from `tuning.ts` into `refitTuning.ts`, as the sound group did. `tuning.ts` is now 325 lines, still over the 300-line guide.
   - The mech's look moved from `mechView.ts` into `mechLook.ts`, which loads no Phaser, so tests can work out the layout without a browser.
+
+Task 10, readability and sound:
+
+- **Colours: no changes.** The salvage's mint, the scanner's lime and the pulse's lavender already passed Phase 1's rule. I measured them again, and the readability test now names them in three checks of its own:
+  - each is plainly unlike the bullets and the hitbox: the closest is the salvage against your cyan bullets, at ΔE 48 against a floor of 25;
+  - each is plainly unlike every other colour drawn in the room, so a part on the floor is never read as a warning: the closest is the salvage against the scanner, at ΔE 44;
+  - each stands out from the floor, walls and cover by more than 3 to 1.
+- **Two things I noticed but left alone:**
+  - The mint and the lime are as bright as your cyan bullets, so where one of your bullets crosses a part on the floor, only the hue tells them apart. They are drawn under every bullet, and the bullets glow.
+  - The Husk's warning and its hit flash, both from Phase 1, are only ΔE 19.5 apart. They are never shown at the same moment.
+- **Each weapon has its own shot sound, in its part in `parts.json`:**
+  - The shot sound is a waveform and the same five numbers as the other sounds, checked by the schema and editable in the panel's content section.
+  - So a new weapon needs no code, only its data.
+  - The autocannon keeps Phase 1's gun sound exactly, so the starting build sounds as before. The `shotSound` tuning group is gone.
+  - The scattergun is a low, noisy blast, the beam cutter a short high tone, and the charge lance a long low growl.
+- **Each arm is its own sound, under the same limit as Phase 1's sounds.** With two arms firing you hear both, and each is held to the limit on its own.
+- **An offline arm's weak shots use its weapon's sound.** The charge lance sounds the same at any charge for now.
+- **New sounds in `soundTuning.ts`:**
+  - the pulse, a falling swell;
+  - a part going offline, a falling whine played on top of the hit's own sound, so losing a part sounds different from losing a pip;
+  - a part fitted, a short clunk.
+- **The fit's clunk plays as the part finishes sliding on,** not when you press the key. The tally counts the fit in that step.
+- **The tally** now counts each arm's shots, parts lost and parts fitted. Hits on the player share one path, which counts a lost part.

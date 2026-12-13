@@ -50,9 +50,7 @@ export const soundSpec = {
     wobbleDepthHz: num(60, 0, 1000, 10, 'Hz'),
     wobbleHz: num(0.12, 0, 2, 0.01, 'Hz'),
   },
-  /** Your gun, each shot. */
-  shotSound: sound(0.2, 900, 60, 0.35, 0.15),
-  /** An enemy's gun, each volley. */
+  /** An enemy's gun, each volley. Your arms' shots are in parts.json: each weapon has its own. */
   enemyShotSound: sound(0.1, 260, 120, 0.6, 0.1),
   /** Your bullet hitting an enemy. */
   hitSound: sound(0.3, 160, 80, 0.5, 0.5),
@@ -60,4 +58,10 @@ export const soundSpec = {
   hurtSound: sound(0.5, 110, 300, 0.3, 0.6),
   /** An enemy dying. */
   killSound: sound(0.4, 70, 450, 0.4, 0.7),
+  /** Your back part's pulse going off. */
+  pulseSound: sound(0.35, 520, 380, 0.2, 0.45),
+  /** A hit taking one of your parts offline, on top of the hit's own sound. */
+  partLostSound: sound(0.3, 640, 420, 0.15, 0.3),
+  /** A part at the refit screen as it finishes sliding on. */
+  fitSound: sound(0.45, 180, 140, 0.5, 0.5),
 } satisfies SpecGroups;

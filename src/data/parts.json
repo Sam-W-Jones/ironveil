@@ -94,7 +94,15 @@
     "fireRate": 8,
     "heatPerShot": 4,
     "barrelLength": 24,
-    "barrelWidth": 6
+    "barrelWidth": 6,
+    "sound": {
+      "wave": "square",
+      "volume": 0.2,
+      "hz": 900,
+      "ms": 60,
+      "drop": 0.35,
+      "noise": 0.15
+    }
   },
   {
     "id": "scattergun",
@@ -109,7 +117,15 @@
     "fireRate": 2,
     "heatPerShot": 12,
     "barrelLength": 16,
-    "barrelWidth": 10
+    "barrelWidth": 10,
+    "sound": {
+      "wave": "square",
+      "volume": 0.35,
+      "hz": 220,
+      "ms": 170,
+      "drop": 0.4,
+      "noise": 0.75
+    }
   },
   {
     "id": "beam-cutter",
@@ -124,7 +140,15 @@
     "fireRate": 12,
     "heatPerShot": 3,
     "barrelLength": 20,
-    "barrelWidth": 4
+    "barrelWidth": 4,
+    "sound": {
+      "wave": "triangle",
+      "volume": 0.15,
+      "hz": 1500,
+      "ms": 45,
+      "drop": 0.8,
+      "noise": 0
+    }
   },
   {
     "id": "charge-lance",
@@ -140,6 +164,14 @@
     "heatPerShot": 30,
     "barrelLength": 34,
     "barrelWidth": 8,
+    "sound": {
+      "wave": "sawtooth",
+      "volume": 0.4,
+      "hz": 150,
+      "ms": 320,
+      "drop": 0.3,
+      "noise": 0.35
+    },
     "charge": {
       "fullMs": 1000,
       "minMs": 150,

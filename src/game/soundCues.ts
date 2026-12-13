@@ -1,20 +1,64 @@
 import type { Tuning } from '../config/tuning';
 import type { Tally } from '../sim/tally';
+import type { ArmSlot } from '../sim/weapon';
+import type { World } from '../sim/world';
+import type { SoundLook } from './synth';
+
+/** What a cue plays: a sound's numbers and its waveform. */
+export interface CueSound {
+  readonly look: SoundLook;
+  readonly wave: OscillatorType;
+}
+
+/** The sound groups in soundTuning.ts that cues play. */
+type SoundGroup =
+  | 'enemyShotSound'
+  | 'hitSound'
+  | 'hurtSound'
+  | 'killSound'
+  | 'pulseSound'
+  | 'partLostSound'
+  | 'fitSound';
+
+/** A sound tuned in soundTuning.ts, with its waveform: the one choice that is not a number. */
+const tuned =
+  (group: SoundGroup, wave: OscillatorType) =>
+  (tuning: Tuning): CueSound => ({ look: tuning[group], wave });
+
+/**
+ * The shot of the weapon in an arm now, from its part in parts.json, so
+ * each weapon sounds like itself and a new one needs no code. Silent for
+ * an empty arm.
+ */
+const armShot =
+  (slot: ArmSlot) =>
+  (_tuning: Tuning, world: World): CueSound | null => {
+    const id = world.player.build[slot];
+    const part = id === null ? undefined : world.content.parts.get(id);
+    return part?.slot === 'arm' ? { look: part.sound, wave: part.sound.wave } : null;
+  };
 
 /**
  * The game's sounds, and what sets each one off. Each reads one count from
- * the world's tally (see src/sim/tally.ts) and its look from one group in
- * tuning.ts. The waveform is the one choice that is not a number.
+ * the world's tally (see src/sim/tally.ts), and finds its sound in the
+ * tuning, or in the part that made it.
  */
 export const CUES = {
-  shot: { count: (t: Tally) => t.shots, group: 'shotSound', wave: 'square' },
-  enemyShot: { count: (t: Tally) => t.enemyVolleys, group: 'enemyShotSound', wave: 'triangle' },
-  hit: { count: (t: Tally) => t.enemyHits, group: 'hitSound', wave: 'sine' },
-  hurt: { count: (t: Tally) => t.playerHits, group: 'hurtSound', wave: 'sawtooth' },
-  kill: { count: (t: Tally) => t.kills, group: 'killSound', wave: 'sine' },
+  leftShot: { count: (t: Tally) => t.armShots.leftArm, sound: armShot('leftArm') },
+  rightShot: { count: (t: Tally) => t.armShots.rightArm, sound: armShot('rightArm') },
+  enemyShot: { count: (t: Tally) => t.enemyVolleys, sound: tuned('enemyShotSound', 'triangle') },
+  hit: { count: (t: Tally) => t.enemyHits, sound: tuned('hitSound', 'sine') },
+  hurt: { count: (t: Tally) => t.playerHits, sound: tuned('hurtSound', 'sawtooth') },
+  kill: { count: (t: Tally) => t.kills, sound: tuned('killSound', 'sine') },
+  pulse: { count: (t: Tally) => t.pulses, sound: tuned('pulseSound', 'sine') },
+  partLost: { count: (t: Tally) => t.partsLost, sound: tuned('partLostSound', 'square') },
+  fit: { count: (t: Tally) => t.partsFitted, sound: tuned('fitSound', 'triangle') },
 } as const satisfies Record<
   string,
-  { count: (t: Tally) => number; group: keyof Tuning; wave: OscillatorType }
+  {
+    count: (t: Tally) => number;
+    sound: (tuning: Tuning, world: World) => CueSound | null;
+  }
 >;
 
 export type Cue = keyof typeof CUES;

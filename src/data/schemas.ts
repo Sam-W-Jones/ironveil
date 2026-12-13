@@ -168,6 +168,26 @@ const powerDraw = z.number().min(0);
 /** What a part above the legs weighs. The legs carry it. */
 const weight = z.number().min(0);
 
+/**
+ * A placeholder sound, made in code (gameAudio.ts): a `wave` tone sliding
+ * from `hz` to `hz` × `drop`, with some hiss mixed in, fading out over
+ * `ms`. The sound groups in soundTuning.ts have the same numbers.
+ */
+export const SoundDefSchema = z.strictObject({
+  wave: z.enum(['sine', 'square', 'sawtooth', 'triangle']),
+  volume: z.number().min(0).max(1),
+  /** The pitch it starts at. */
+  hz: z.number().min(20).max(4000),
+  /** How long it takes to fade out. */
+  ms: z.number().min(10).max(1000),
+  /** The pitch it ends at, as a multiple of where it started. */
+  drop: z.number().min(0.05).max(2),
+  /** How loud the hiss is, against the tone. */
+  noise: z.number().min(0).max(1),
+});
+
+export type SoundDef = z.infer<typeof SoundDefSchema>;
+
 /** A core: armour pips, heat capacity and cooling. */
 export const CorePartSchema = z.strictObject({
   ...partBase,
@@ -244,6 +264,8 @@ export const ArmPartSchema = z.strictObject({
   /** The barrel, drawn forward from the arm's mount. Shots start at its tip. */
   barrelLength: z.number().min(0),
   barrelWidth: z.number().positive(),
+  /** What each shot sounds like. */
+  sound: SoundDefSchema,
   /**
    * Hold the trigger to charge, let go to fire. A shot's damage and heat
    * grow with the charge. Left out, the arm fires while the trigger is held.

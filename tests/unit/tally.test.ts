@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { BulletStore } from '../../src/sim/bullets';
+import { PLAIN_BULLET, spawnBullet, type BulletStore } from '../../src/sim/bullets';
 import { createEnemy } from '../../src/sim/enemies';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
+import { seatedStep } from '../../src/sim/refit';
+import { dropPart } from '../../src/sim/salvage';
 import { resetRoom, step, type World } from '../../src/sim/world';
 import { makeWorld } from './worlds';
 
@@ -61,6 +63,51 @@ describe('the tally', () => {
     expect(world.enemies).toEqual([]);
     expect(world.tally.enemyHits).toBe(health);
     expect(world.tally.kills).toBe(1);
+  });
+
+  it('counts the shots of each arm apart, and both together', () => {
+    const world = makeWorld(1, 0);
+    world.player.build.rightArm = 'scattergun';
+    for (let i = 0; i < 60; i++) step(world, fireAt(640, 100));
+    // The autocannon fires 8 a second and the scattergun 2.
+    expect(world.tally.armShots).toEqual({ leftArm: 8, rightArm: 2 });
+    expect(world.tally.shots).toBe(10);
+  });
+
+  it('counts a hit that takes a part offline, and not one that takes a pip', () => {
+    const world = makeWorld(1, 0);
+    world.tuning.armour.hitInvulnMs = 0;
+    const hit = (): void => {
+      const { x, y } = world.player;
+      spawnBullet(world.enemyBullets, x, y, 0, 0, 5, { ...PLAIN_BULLET });
+      step(world, NO_INPUT);
+    };
+    // Three pips, then the parts.
+    for (let i = 0; i < 3; i++) hit();
+    expect(world.tally).toMatchObject({ playerHits: 3, partsLost: 0 });
+    hit();
+    hit();
+    expect(world.tally).toMatchObject({ playerHits: 5, partsLost: 2 });
+  });
+
+  it('counts a fitted part once it has slid on, and nothing for leaving', () => {
+    const world = makeWorld(1, 0);
+    dropPart(world.floor, 'scanner', world.player, false, world.tuning.salvage);
+    step(world, { ...NO_INPUT, interact: true });
+    step(world, { ...NO_INPUT, leave: true });
+    while (world.refit) step(world, NO_INPUT);
+    expect(world.tally.partsFitted).toBe(0);
+    step(world, { ...NO_INPUT, interact: true });
+    step(world, { ...NO_INPUT, confirm: true });
+    // 450 ms of sliding is 27 steps.
+    const seated = seatedStep(world.tuning.refit);
+    expect(seated).toBe(27);
+    for (let i = 1; i < seated; i++) step(world, NO_INPUT);
+    expect(world.tally.partsFitted).toBe(0);
+    step(world, NO_INPUT);
+    expect(world.tally.partsFitted).toBe(1);
+    while (world.refit) step(world, NO_INPUT);
+    expect(world.tally.partsFitted).toBe(1);
   });
 
   it('counts each hit on you, and carries on through a room reset', () => {

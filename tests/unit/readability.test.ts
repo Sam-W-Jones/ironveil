@@ -108,6 +108,43 @@ describe('the reserved colours', () => {
   });
 });
 
+/** The colours drawn in the room itself: not the HUD's, nor the refit screen's, which sit over it. */
+const IN_ROOM = [...colours.keys()].filter(
+  (name) => !name.startsWith('hud.') && !name.startsWith('refit.'),
+);
+
+/** Phase 2's marks in the room (plan, task 10): parts on the floor, the scanner's warnings and the pulse's ring. */
+const MARKS = ['salvage.color', 'scanner.color', 'pulse.color'];
+
+describe("Phase 2's marks in the room", () => {
+  it('are each plainly unlike the reserved colours, so none is read as a bullet or the hitbox', () => {
+    for (const mark of MARKS) {
+      for (const reserved of RESERVED) {
+        const gap = difference(colour(mark), colour(reserved));
+        expect(gap, `${mark} against ${reserved}`).toBeGreaterThanOrEqual(25);
+      }
+    }
+  });
+
+  it('are each plainly unlike every other colour in the room, so a part is never read as a warning', () => {
+    for (const mark of MARKS) {
+      for (const name of IN_ROOM) {
+        if (name === mark) continue;
+        const gap = difference(colour(mark), colour(name));
+        expect(gap, `${mark} against ${name}`).toBeGreaterThanOrEqual(25);
+      }
+    }
+  });
+
+  it('stand out from the floor they lie on', () => {
+    for (const mark of MARKS) {
+      for (const surface of SURFACES) {
+        expect(contrast(colour(mark), colour(surface)), `${mark} on ${surface}`).toBeGreaterThan(3);
+      }
+    }
+  });
+});
+
 describe('the draw order', () => {
   it('goes floor, salvage, floor marks, mechs, effects, your bullets, enemy bullets, hitbox', () => {
     const order = [
