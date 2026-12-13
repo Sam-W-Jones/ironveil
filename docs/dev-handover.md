@@ -4,7 +4,7 @@ How to pick this project up on another computer, and where it stands. This
 file is public and holds no story: see "The private docs" below. It is
 updated with every task, alongside [log.md](log.md).
 
-_Last updated: 13 Dec 2026, Phase 2 task 11 in progress._
+_Last updated: 13 Dec 2026, after Phase 2 task 11._
 
 ## What it is
 
@@ -73,7 +73,8 @@ URL options:
   gives the edits as JSON.
 - `?seed=N` fixes the seed. The same seed and inputs replay the same run.
 - `?stress=N` keeps N enemy bullets flying.
-- `?build=ID` starts with a build from `src/data/builds.json`.
+- `?build=ID` starts with a build from `src/data/builds.json`: `start` (the
+  default), `light` or `heavy`.
 
 ## Where things are
 
@@ -137,14 +138,16 @@ as a run artifact for 14 days.
 ## Where it stands
 
 - **Phase 0 (setup) and Phase 1 (one room, one enemy, the core feel):** done.
-- **Phase 2 (parts):** tasks 1 to 10 done. Task 11, browser tests and the
-  `?build=light` and `?build=heavy` presets, is in progress. Then comes the
-  end-of-phase review, and the Phase 3 plan.
+- **Phase 2 (parts):** all 11 tasks done, waiting on the playtest and the
+  end-of-phase review. `CLAUDE.md`'s "Current phase" line changes only once
+  the phase is approved as done. Then comes the Phase 3 plan.
 
 ## Open questions and known issues
 
-- **Waiting on feedback:** the refit screen's look (task 9), and the new
-  sounds' levels (task 10).
+- **Waiting on feedback:** the refit screen's look (task 9), the new
+  sounds' levels (task 10), and the presets' weight (task 11).
+- **Both presets weigh more than their legs carry,** as the plan set them:
+  the light build runs at 96% speed, the heavy one at 76%.
 - **The free pause:** standing on a part and pressing E pauses the game
   mid-fight, because the plan asked for the pause.
 - **`tuning.ts`** is 325 lines, over the 300-line guide.

@@ -39,7 +39,7 @@ describe('built-in content', () => {
       'scanner',
       'pulse',
     ]);
-    expect([...content.builds.keys()]).toEqual(['start']);
+    expect([...content.builds.keys()]).toEqual(['start', 'light', 'heavy']);
     expect(content.room.width).toBe(1280);
   });
 

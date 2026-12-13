@@ -3,6 +3,7 @@ import {
   colourAt,
   freeze,
   near,
+  oneShot,
   quietRoom,
   rgb,
   start,
@@ -36,18 +37,6 @@ async function rightBarrelColour(page: Page): Promise<number[]> {
   );
   await unfreeze(page);
   return colour;
-}
-
-/** Clicks once to fire to the right, and says how many bullets that made. */
-async function oneShot(page: Page): Promise<number> {
-  // Once the last shot's bullets are gone, so none leave while counting.
-  await expect.poll(async () => (await state(page)).bullets.player).toBe(0);
-  const { player } = await state(page);
-  const aim = await toPage(page, player.x + 200, player.y);
-  await page.mouse.move(aim.x, aim.y);
-  await page.mouse.down();
-  await page.mouse.up();
-  return (await waitSteps(page, 6)).bullets.player;
 }
 
 test('the panel fits a part in each slot, and each arm fires its own gun', async ({ page }) => {

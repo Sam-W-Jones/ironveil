@@ -574,3 +574,19 @@ Task 10, readability and sound:
   - a part fitted, a short clunk.
 - **The fit's clunk plays as the part finishes sliding on,** not when you press the key. The tally counts the fit in that step.
 - **The tally** now counts each arm's shots, parts lost and parts fitted. Hits on the player share one path, which counts a lost part.
+
+Task 11, browser tests and the presets:
+
+- **Which arm takes which weapon:** the plan names each preset's two weapons without saying which arm. Each takes them in the order the plan lists them, left then right:
+  - `light`: the beam cutter on the left arm, the autocannon on the right;
+  - `heavy`: the charge lance on the left, the scattergun on the right.
+- **The light preset has no head part,** as the plan lists none.
+- **Both presets weigh more than their legs carry.** I left them as the plan set them, so the playtest can judge the slowdown:
+  - `light`: 11 on hover legs that carry 10, so 96% speed. It draws exactly its core's 10 power.
+  - `heavy`: 18 on biped legs that carry 12, so 76% speed, with a heat floor of 48 from its parts' loads.
+- **The smoke test plays the light build,** not the heavy one. The heavy build's charge lance fires only when the button is let go, so three seconds of held fire would give one bolt. The light build's two arms both fire while the button is held. The test also fires the pulse once, and checks that each arm's shots were heard.
+- **Each weapon is tested from the right arm, with the left arm empty.** That way each bullet count is that weapon's alone, and the right arm's sound is checked; the left arm's is checked elsewhere. The charge lance is let go after 20 steps, past its 9-step shortest charge.
+- **The new refit test starts from a Husk's drop,** not the panel's Drop part button. It sets the drop chance to 1 and the reach to 60 px in the panel, so the test leaves nothing to chance or to precise walking. Then it walks to the part, opens the refit and fits the part in the slot picked for it.
+- **Both stress checks run as before, on the starting build,** so their numbers compare with earlier tasks.
+- **The slot-mark and single-shot helpers moved into `tests/e2e/game.ts`,** shared by the tests that use them.
+- **A public developer handover, `docs/dev-handover.md`, and a progress log, `docs/log.md`, added at the user's request,** with a README that links them. Both are updated in each task's commit, and both hold no story.

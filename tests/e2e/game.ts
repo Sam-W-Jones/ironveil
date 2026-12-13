@@ -133,3 +133,31 @@ const gap = (a: number[], b: number[]): number =>
 /** Whether `colour` is closer to `a` than to `b`, for colours that blend or fade. */
 export const nearer = (colour: number[], a: number[], b: number[]): boolean =>
   gap(colour, a) < gap(colour, b);
+
+/** The colour in the middle of the HUD's slot mark i, in the row above the pips, in slot order. */
+export async function slotMarkAt(page: Page, i: number): Promise<number[]> {
+  const look = tuning.hud;
+  const pipTop =
+    tuning.view.height -
+    look.margin -
+    look.dashHeight -
+    look.barGap -
+    look.heatHeight -
+    look.barGap -
+    look.pipSize;
+  const y = pipTop - look.barGap - look.slotSize / 2;
+  const x = look.margin + i * (look.slotSize + look.slotGap) + look.slotSize / 2;
+  return colourAt(page, await viewToPage(page, x, y));
+}
+
+/** Clicks once to fire to the right of the mech, and says how many bullets that made. */
+export async function oneShot(page: Page): Promise<number> {
+  // Once the last shot's bullets are gone, so none leave while counting.
+  await expect.poll(async () => (await state(page)).bullets.player).toBe(0);
+  const { player } = await state(page);
+  const aim = await toPage(page, player.x + 200, player.y);
+  await page.mouse.move(aim.x, aim.y);
+  await page.mouse.down();
+  await page.mouse.up();
+  return (await waitSteps(page, 6)).bullets.player;
+}

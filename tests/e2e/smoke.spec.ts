@@ -47,13 +47,18 @@ const AIM_RADIUS = 160;
  * points into every quarter within five beats.
  */
 const AIM_TURN = (2 * Math.PI) / 5;
+/** It fires the pulse once, on this beat, after the first dash. */
+const PULSE_BEAT = 2;
 
 /** Which quarter of the circle an angle points into: 0 to 3. */
 const quarter = (angle: number): number =>
   Math.floor((((angle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 2));
 
-test('the game plays for three seconds, drawing with WebGL', async ({ page }, testInfo) => {
-  const errors = await start(page);
+test('the game plays the light build for three seconds, drawing with WebGL', async ({
+  page,
+}, testInfo) => {
+  // Two arms, hover legs and the pulse.
+  const errors = await start(page, '&build=light');
   const first = await state(page);
   expect(first.renderer).toBe('WebGL');
 
@@ -75,6 +80,7 @@ test('the game plays for three seconds, drawing with WebGL', async ({ page }, te
     const key = WALK_KEYS[beat % WALK_KEYS.length]!;
     await page.keyboard.down(key);
     if (beat % DASH_EVERY === 1) await page.keyboard.press('Space');
+    if (beat === PULSE_BEAT) await page.keyboard.press('KeyQ');
     const aim = await aimPoint(beat);
     await page.mouse.move(aim.x, aim.y, { steps: 3 });
     await page.waitForTimeout(BEAT_MS);
@@ -102,6 +108,8 @@ test('the game plays for three seconds, drawing with WebGL', async ({ page }, te
   expect(last.weapon.sinceShot).not.toBeNull();
   expect(dashed, 'whether the mech dashed').toBe(true);
   expect(last.sound.context).toBe('running');
-  expect(last.sound.played.leftShot).toBeGreaterThan(0);
+  expect(last.sound.played.leftShot, 'shots from the left arm').toBeGreaterThan(0);
+  expect(last.sound.played.rightShot, 'shots from the right arm').toBeGreaterThan(0);
+  expect(last.pulse?.fired, 'pulses').toBe(1);
   expect(errors).toEqual([]);
 });

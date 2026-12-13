@@ -9,6 +9,7 @@ import {
   rgb,
   start,
   state,
+  toPage,
   tuning,
   unfreeze,
   viewToPage,
@@ -104,5 +105,93 @@ test('E on a part opens the refit screen, a pick and Enter fit it, and Esc leave
   const left = await state(page);
   expect(left.build).toEqual(build);
   expect(left.salvage.map((salvage) => salvage.id)).toContain(second);
+  expect(errors).toEqual([]);
+});
+
+/** Holds the movement keys toward a point until the mech is within `close` of it. */
+async function walkTo(page: Page, x: number, y: number, close: number): Promise<void> {
+  const held = new Set<string>();
+  const hold = async (key: string, on: boolean) => {
+    if (on && !held.has(key)) await page.keyboard.down(key);
+    if (!on && held.has(key)) await page.keyboard.up(key);
+    if (on) held.add(key);
+    else held.delete(key);
+  };
+  // Inside this on one axis, it stops moving along it.
+  const still = close / 3;
+  await expect
+    .poll(
+      async () => {
+        const { player } = await state(page);
+        const dx = x - player.x;
+        const dy = y - player.y;
+        const there = Math.hypot(dx, dy) < close;
+        await hold('KeyD', !there && dx > still);
+        await hold('KeyA', !there && dx < -still);
+        await hold('KeyS', !there && dy > still);
+        await hold('KeyW', !there && dy < -still);
+        return there;
+      },
+      { timeout: 15_000, intervals: [50] },
+    )
+    .toBe(true);
+}
+
+test('a killed Husk drops a part, which you walk to and fit', async ({ page }) => {
+  const errors = await start(page, '&debug=1');
+  await quietRoom(page);
+  // Every kill drops a part, and E reaches it from a little way off.
+  await page.getByLabel('salvage.dropChance', { exact: true }).fill('1');
+  await page.getByLabel('salvage.reach', { exact: true }).fill('60');
+  // Close, so no cover comes between you.
+  await page.getByText('enemies.json', { exact: true }).click();
+  await page.getByLabel('husk.preferredRange').fill('120');
+  await page.getByRole('button', { name: 'Spawn enemy' }).click();
+  const poll = <T>(read: () => Promise<T>) =>
+    expect.poll(read, { timeout: 15_000, intervals: [50] });
+  await poll(async () => (await state(page)).enemies[0]?.active).toBe(true);
+
+  // Hold the trigger, keeping the aim on it while it is in view, until it dies.
+  let pressed = false;
+  await poll(async () => {
+    const { enemies, camera } = await state(page);
+    const [husk] = enemies;
+    const inView =
+      husk !== undefined &&
+      husk.x - husk.radius > camera.scrollX &&
+      husk.y - husk.radius > camera.scrollY &&
+      husk.x + husk.radius < camera.scrollX + camera.width &&
+      husk.y + husk.radius < camera.scrollY + camera.height;
+    if (husk && inView) {
+      const aim = await toPage(page, husk.x, husk.y);
+      await page.mouse.move(aim.x, aim.y);
+      if (!pressed) await page.mouse.down();
+      pressed = true;
+    }
+    return enemies.length;
+  }).toBe(0);
+  await page.mouse.up();
+
+  // It dropped one part where it died.
+  const dead = await state(page);
+  expect(dead.salvage).toHaveLength(1);
+  const drop = dead.salvage[0]!;
+  await walkTo(page, drop.x, drop.y, tuning.salvage.reach / 2);
+
+  // E opens the refit on it with a slot that takes it picked, and Enter fits it there.
+  await page.keyboard.press('KeyE');
+  await poll(async () => (await state(page)).refit?.salvageId).toBe(drop.id);
+  const opened = await state(page);
+  const slot = opened.refit?.selected;
+  if (!slot) throw new Error('no slot picked');
+  const kind = parts.find((part) => part.id === drop.partId)!.slot;
+  expect(KIND[slot]).toBe(kind);
+  await page.keyboard.press('Enter');
+  await poll(async () => (await state(page)).refit).toBeNull();
+  const fitted = await state(page);
+  expect(fitted.build[slot]).toBe(drop.partId);
+  // The part it replaced, if any, now lies on the floor instead.
+  const replaced = opened.build[slot];
+  expect(fitted.salvage.map((item) => item.partId)).toEqual(replaced === null ? [] : [replaced]);
   expect(errors).toEqual([]);
 });

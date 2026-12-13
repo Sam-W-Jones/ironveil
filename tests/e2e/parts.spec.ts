@@ -1,23 +1,6 @@
-import { expect, test, type Page } from 'playwright/test';
-import { colourAt, freeze, near, rgb, start, state, tuning, unfreeze, viewToPage } from './game';
-
-const SLOTS = ['core', 'legs', 'leftArm', 'rightArm', 'head', 'back'] as const;
-
-/** The colour in the middle of slot mark i, in the row above the pips. */
-async function slotMarkAt(page: Page, i: number): Promise<number[]> {
-  const look = tuning.hud;
-  const pipTop =
-    tuning.view.height -
-    look.margin -
-    look.dashHeight -
-    look.barGap -
-    look.heatHeight -
-    look.barGap -
-    look.pipSize;
-  const y = pipTop - look.barGap - look.slotSize / 2;
-  const x = look.margin + i * (look.slotSize + look.slotGap) + look.slotSize / 2;
-  return colourAt(page, await viewToPage(page, x, y));
-}
+import { expect, test } from 'playwright/test';
+import { SLOT_NAMES as SLOTS } from '../../src/sim/build';
+import { freeze, near, rgb, slotMarkAt, start, state, tuning, unfreeze } from './game';
 
 test('once the pips are gone, hits take parts offline, and the panel repairs them', async ({
   page,

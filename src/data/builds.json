@@ -9,5 +9,27 @@
       "head": null,
       "back": null
     }
+  },
+  {
+    "id": "light",
+    "slots": {
+      "core": "fission-core",
+      "legs": "hover-legs",
+      "leftArm": "beam-cutter",
+      "rightArm": "autocannon",
+      "head": null,
+      "back": "pulse"
+    }
+  },
+  {
+    "id": "heavy",
+    "slots": {
+      "core": "overclocked-core",
+      "legs": "biped-legs",
+      "leftArm": "charge-lance",
+      "rightArm": "scattergun",
+      "head": "scanner",
+      "back": "pulse"
+    }
   }
 ]
