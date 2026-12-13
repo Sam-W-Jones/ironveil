@@ -1,0 +1,155 @@
+# Developer handover
+
+How to pick this project up on another computer, and where it stands. This
+file is public and holds no story: see "The private docs" below. It is
+updated with every task, alongside [log.md](log.md).
+
+_Last updated: 13 Dec 2026, Phase 2 task 11 in progress._
+
+## What it is
+
+A browser mecha bullet-hell roguelike (working title Ironveil), in
+TypeScript (strict), Phaser 4.2.1 and Vite, with Zod for content data,
+Vitest for unit tests and Playwright for browser tests.
+
+- Repository: https://github.com/Sam-W-Jones/ironveil
+- Live build: https://sam-w-jones.github.io/ironveil/ (updated by every push to `main` that passes CI)
+
+## Setting up a new computer
+
+1. Install Node 26 (the version in `.nvmrc`) and Git.
+2. Clone and install:
+   ```
+   git clone https://github.com/Sam-W-Jones/ironveil.git
+   cd ironveil
+   npm ci
+   npx playwright install chromium
+   ```
+3. Copy the two private docs into `docs/` (see below).
+4. Check it all works: `npm run lint`, `npm test`, `npm run test:e2e`.
+
+On Windows, if Git Bash cannot find `node`, put Node's folder on the path:
+`export PATH="/c/Program Files/nodejs:$PATH"`.
+
+## The private docs
+
+`docs/handover.md` and `docs/design.md` are the game's design and story
+documents. They hold story spoilers, so `.gitignore` keeps them out of the
+repository on purpose, and they must never be pushed. Copy them to the new
+computer by hand (a USB stick or a private cloud folder), into `docs/`.
+Before any commit, `git check-ignore docs/handover.md docs/design.md`
+should print both paths.
+
+`CLAUDE.md` refers to them, and so do the plans: "read docs/handover.md
+and docs/design.md before large changes". Without them you can still
+build, test and play, but not judge story or design questions.
+
+## Commands
+
+| Command            | What it does                                                       |
+| ------------------ | ------------------------------------------------------------------ |
+| `npm run dev`      | Dev server at http://localhost:5173                                |
+| `npm test`         | Unit tests (Vitest). Add `-- --maxWorkers 2` to keep the load down |
+| `npm run test:e2e` | Browser tests (Playwright). Builds first, then serves on port 4173 |
+| `npm run lint`     | ESLint and the Prettier check                                      |
+| `npm run format`   | Prettier, writing the fixes                                        |
+| `npm run build`    | Production build into `dist/`                                      |
+
+The browser tests run one at a time (`workers: 1`) against the production
+build. `frame-rate.spec.ts` needs a graphics card: it skips itself on
+GitHub, and fails locally if the browser draws in software.
+
+## Playing and the debug panel
+
+Move with WASD, aim with the mouse, fire with the left button, and dash
+with Space or the right button. Q fires the back part's pulse. E on a part
+lying on the floor opens the refit screen. There, 1 to 6 or a click picks
+a slot, and Enter or the same pick again fits the part. Esc leaves.
+
+URL options:
+
+- `?debug=1` opens the debug panel. The backquote key toggles it. Every
+  tuning value and content number is editable there, and "Copy changes"
+  gives the edits as JSON.
+- `?seed=N` fixes the seed. The same seed and inputs replay the same run.
+- `?stress=N` keeps N enemy bullets flying.
+- `?build=ID` starts with a build from `src/data/builds.json`.
+
+## Where things are
+
+- `src/sim`: the simulation. Plain TypeScript: no Phaser, no `Math.random`,
+  no `Date`. It steps at a fixed 60 Hz with the seeded generator in
+  `rng.ts`. `world.ts` holds the step order.
+- `src/game`: Phaser scenes and drawing. `GameScene` (the room), `HudScene`
+  and `RefitScene`, with one `*View` file for each kind of thing drawn.
+  Sound is in `gameAudio.ts`, `soundCues.ts` and `synth.ts`.
+- `src/data`: content as JSON, checked by the Zod schemas in `schemas.ts`.
+  New content should not need new code.
+- `src/config`: every tunable number. `tuning.ts` takes in
+  `soundTuning.ts` and `refitTuning.ts`. Each shows in the debug panel.
+- `src/ui`: the debug panel.
+- `tests/unit`, `tests/e2e`: the tests. `tests/e2e/game.ts` has the shared
+  browser helpers. The game exposes its state to tests through
+  `window.ironveil` (`src/game/testHook.ts`).
+- `docs/plans`: one plan per phase, approved before building.
+- `docs/decisions.md`: every choice the plans left open, task by task.
+- `docs/log.md`: what each task did, with its results.
+
+## How the work runs
+
+These are the working agreements so far. Most are in `CLAUDE.md`. The rest
+are listed here because Claude's memory stays on the machine it was made
+on.
+
+- **Phases and plans:** each phase starts with a plan in `docs/plans/`,
+  built only once approved. The current phase is named in `CLAUDE.md`.
+- **One task at a time,** each started when asked.
+- **Before every commit:** lint and tests pass, and the private docs are
+  still ignored.
+- **After each task:**
+  - push to `main` and check that GitHub's CI passed;
+  - check that the live site serves the same script as the local build, by
+    comparing the `assets/index-*.js` name in `dist/index.html` with the
+    live page's;
+  - update `docs/log.md` and this file in the same commit;
+  - end with a playtest note: how to run it, what to try, and which tuning
+    values matter.
+- **Decisions:** log unplanned choices in `docs/decisions.md`.
+- **Rules for the code:** ask before adding a dependency. Use Phaser 4 APIs
+  only (see `node_modules/phaser/skills`). Keep files to about 300 lines.
+- **Story:** in-game text may hint at the story's hidden truths but never
+  state them. The plans are public, so they hold no story either.
+- **Keep the computer's load light:** one Playwright worker, Vitest with
+  `--maxWorkers 2`, one full browser run per task, no multi-agent
+  workflows without asking first, and stop dev servers when done.
+- **Feel:** the human judges feel. Nobody claims something feels good.
+
+## CI and deploys
+
+`.github/workflows/ci.yml` runs on every push. It lints, runs the unit
+tests, builds and runs the browser tests in Chromium's headless shell. A
+push to `main` that passes every check deploys `dist/` to GitHub Pages.
+
+When CI fails, the failing browser tests show as annotations on the run,
+readable without signing in. The smoke-test screenshot and report are kept
+as a run artifact for 14 days.
+
+## Where it stands
+
+- **Phase 0 (setup) and Phase 1 (one room, one enemy, the core feel):** done.
+- **Phase 2 (parts):** tasks 1 to 10 done. Task 11, browser tests and the
+  `?build=light` and `?build=heavy` presets, is in progress. Then comes the
+  end-of-phase review, and the Phase 3 plan.
+
+## Open questions and known issues
+
+- **Waiting on feedback:** the refit screen's look (task 9), and the new
+  sounds' levels (task 10).
+- **The free pause:** standing on a part and pressing E pauses the game
+  mid-fight, because the plan asked for the pause.
+- **`tuning.ts`** is 325 lines, over the 300-line guide.
+- **Two close colours:** the Husk's warning and its hit flash, both from
+  Phase 1, are only ΔE 19.5 apart. They are never on screen at the same
+  moment.
+- **The salvage's mint and the scanner's lime** are as bright as your cyan
+  bullets, so only the hue separates them where they cross.

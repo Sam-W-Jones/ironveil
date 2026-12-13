@@ -1,0 +1,62 @@
+# Progress log
+
+One entry per task, newest first: when, the commit, what it did and what
+the checks said. The reasons behind each choice are in
+[decisions.md](decisions.md), and how to work on the project is in
+[dev-handover.md](dev-handover.md). Test counts and frame rates were
+recorded from Phase 2 task 7 onwards.
+
+The frame rate is from `frame-rate.spec.ts`: 2,000 enemy bullets on an
+NVIDIA RTX 3060, where the check needs at least 59 fps with no more than
+1% of frames late.
+
+## Phase 2: parts
+
+| Date        | Commit    | Task                                                                                                                                                                                    | Checks                                                                                |
+| ----------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 13 Dec 2026 | `ca4ac26` | **10, readability and sound.** Each weapon's shot sound lives in its part in `parts.json`. New sounds for the pulse, a lost part and a fitted part. Room colours checked, none changed. | 821 unit, 37 browser; 60 fps, 0 late, work 0.7 ms                                     |
+| 13 Dec 2026 | `1a9876c` | **9, the refit screen.** Camera zoom, the schematic with slot boxes and lines, the budget bars with their preview, pick then confirm, the fitted part sliding on.                       | 793 unit, 35 browser; 60 fps, 0 late, work 0.83 ms                                    |
+| 10 Dec 2026 | `2d27249` | Fix: the panel's browser test freezes the game before comparing screenshots. It had timed out on GitHub once the Husks arrived.                                                         | CI passed                                                                             |
+| 10 Dec 2026 | `4090821` | **8, salvage.** Husks drop parts, parts lie on the floor, E opens the refit, replaced parts drop.                                                                                       | 734 unit, 35 browser; 60 fps, 0 late. CI failed on the panel test, fixed in `2d27249` |
+| 9 Dec 2026  | `b3b4667` | **7, parts as health.** Pips first, then parts go offline with weak functions, the core last. The HUD's slot marks.                                                                     | 696 unit, 34 browser; 60 fps, 0 late                                                  |
+| 9 Dec 2026  | `17a04fb` | **6, head and back.** The scanner's warnings and the pulse.                                                                                                                             | CI passed                                                                             |
+| 9 Dec 2026  | `49df9a7` | **5, cores and legs.** The overclocked core, and hover legs that glide.                                                                                                                 | CI passed                                                                             |
+| 9 Dec 2026  | `e7a2d09` | **4, the weapons.** Scattergun, beam cutter and charge lance.                                                                                                                           | CI passed                                                                             |
+| 9 Dec 2026  | `b85bbbb` | **3, budgets.** Power, weight against carry, and heat loads.                                                                                                                            | CI passed                                                                             |
+| 8 Dec 2026  | `115be44` | **2, two arms.** Shared heat, each arm's gun.                                                                                                                                           | CI passed                                                                             |
+| 8 Dec 2026  | `b1dc854` | **1, parts data and the build.** The parts schema and the starting build.                                                                                                               | CI passed                                                                             |
+| 8 Dec 2026  | `9ac02c3` | Phase 2 plan approved (`docs/plans/phase-2.md`).                                                                                                                                        |                                                                                       |
+
+## Phase 1: one room, one enemy
+
+| Date       | Commit    | Task                                                                          |
+| ---------- | --------- | ----------------------------------------------------------------------------- |
+| 8 Dec 2026 | `4ad86b9` | Phase 1 done: the current phase is now Phase 2.                               |
+| 8 Dec 2026 | `a58c1a5` | Browser tests run one at a time.                                              |
+| 8 Dec 2026 | `80349e2` | The CI timing check runs on until 60 frames, and shows its numbers on GitHub. |
+| 8 Dec 2026 | `2cb07bd` | **11, browser tests.**                                                        |
+| 8 Dec 2026 | `20ac2e9` | **10, placeholder sound.**                                                    |
+| 8 Dec 2026 | `fae521e` | **9, readability pass.**                                                      |
+| 7 Dec 2026 | `9056138` | **8, the Husk.**                                                              |
+| 7 Dec 2026 | `e81ae20` | Browser-test failures show as annotations on GitHub.                          |
+| 7 Dec 2026 | `64fba4d` | **7, armour.**                                                                |
+| 7 Dec 2026 | `31a3862` | **6, patterns, autocannon and heat.**                                         |
+| 7 Dec 2026 | `e330e51` | **5, bullets.**                                                               |
+| 7 Dec 2026 | `b4a0db5` | **4, dash and hitbox.**                                                       |
+| 6 Dec 2026 | `0748e13` | **3, movement and camera.**                                                   |
+| 6 Dec 2026 | `05b88f7` | **2, debug panel.**                                                           |
+| 6 Dec 2026 | `6156a59` | **1, content data, fixed-step world and the room.**                           |
+| 6 Dec 2026 | `91d9975` | Phase 1 plan approved.                                                        |
+
+## Phase 0: setup
+
+| Date       | Commit    | Task                                           |
+| ---------- | --------- | ---------------------------------------------- |
+| 6 Dec 2026 | `3a3005c` | Phase 0 done.                                  |
+| 6 Dec 2026 | `b028bde` | Deploy the tested build to GitHub Pages.       |
+| 6 Dec 2026 | `cf73bbe` | CI on every push.                              |
+| 6 Dec 2026 | `90e46df` | Playwright smoke test.                         |
+| 6 Dec 2026 | `ef8117b` | Boot scene with seed, frame rate and renderer. |
+| 6 Dec 2026 | `f790f52` | Seeded generator for the simulation.           |
+| 6 Dec 2026 | `3d8ff05` | Vite, TypeScript, tests and lint.              |
+| 6 Dec 2026 | `7b92515` | Housekeeping and the approved plan.            |
