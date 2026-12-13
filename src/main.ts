@@ -23,7 +23,14 @@ const content = loadBuiltInContent();
 const stress = parseStress(query.get('stress'));
 const scene = new GameScene(seed, content, stress, buildFromUrl(query.get('build'), content));
 const hud = new HudScene(() => scene.currentWorld());
-const refit = new RefitScene(() => scene.currentWorld(), content);
+const refit = new RefitScene(
+  {
+    world: () => scene.currentWorld(),
+    stepFraction: () => scene.stepFraction(),
+    pick: (slot) => scene.pickSlot(slot),
+  },
+  content,
+);
 const audio = new GameAudio(tuning);
 
 /** The mech's numbers now, or null before the game has started. */

@@ -2,52 +2,11 @@ import type Phaser from 'phaser';
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import { ARM_SIDE } from '../sim/arms';
-import { partOf, SLOT_NAMES, type Build, type Offline, type SlotName } from '../sim/build';
+import { SLOT_NAMES, type Build, type Offline, type SlotName } from '../sim/build';
 import { ARM_SLOTS, type ArmSlot, type PerArm } from '../sim/weapon';
 import { toColor } from './color';
 import { LAYER } from './layers';
-
-/** An arm's barrel as drawn, from its part. */
-export interface BarrelLook {
-  readonly length: number;
-  readonly width: number;
-}
-
-/** The mech's parts as drawn, from their data: see the `look` of each in parts.json. */
-export interface MechLook {
-  /** The core: the body, a square this size. */
-  readonly size: number;
-  readonly legs: {
-    readonly shape: 'feet' | 'skirt';
-    readonly length: number;
-    readonly width: number;
-  };
-  /** Each arm's barrel, or null where the arm is empty. */
-  readonly arms: PerArm<BarrelLook | null>;
-  /** The head, a square this size at the front of the body, or null for none. */
-  readonly head: number | null;
-  /** The back part, a block behind the body, or null for none. */
-  readonly back: { readonly length: number; readonly width: number } | null;
-  /** Which parts are offline, and drawn dark. */
-  readonly offline: Offline;
-}
-
-/** How the parts a build has fitted are drawn, with `offline` ones dark. */
-export function lookOf(build: Build, content: Content, offline: Offline): MechLook {
-  const barrel = (id: string | null): BarrelLook | null => {
-    if (id === null) return null;
-    const arm = partOf(content, id, 'arm');
-    return { length: arm.barrelLength, width: arm.barrelWidth };
-  };
-  return {
-    size: partOf(content, build.core, 'core').look.size,
-    legs: partOf(content, build.legs, 'legs').look,
-    arms: { leftArm: barrel(build.leftArm), rightArm: barrel(build.rightArm) },
-    head: build.head === null ? null : partOf(content, build.head, 'head').look.size,
-    back: build.back === null ? null : partOf(content, build.back, 'back').look,
-    offline: { ...offline },
-  };
-}
+import { lookOf, type MechLook } from './mechLook';
 
 /** One string for every part a build has fitted and whether it is offline, to tell when any of them changes. */
 const fittedKey = (build: Build, offline: Offline): string =>
@@ -125,41 +84,45 @@ export class MechView {
   }
 }
 
+/** Every slot, for drawing the whole mech. */
+const ALL_SLOTS: ReadonlySet<SlotName> = new Set(SLOT_NAMES);
+
 /**
  * Draws the mech around the Graphics object's origin, facing right
  * (rotation 0), from the bottom up: the legs under the body, the back part
  * behind it, the body with its edge, each arm's barrel running forward from
  * its mount, `spread` to the side, and the head at the front. An offline
  * part is filled in the offline colour. The shapes are placeholder art.
+ * Given `only`, it draws just the parts in those slots, where they sit on
+ * the mech: the refit screen moves one part on its own.
  */
 export function drawMech(
   g: Phaser.GameObjects.Graphics,
   colours: Tuning['mech'],
   look: MechLook,
   spread: number,
+  only: ReadonlySet<SlotName> = ALL_SLOTS,
 ): void {
   g.clear();
   const half = look.size / 2;
-  const fill = (slot: SlotName, usual: string): void => {
+  const fill = (slot: SlotName, usual: string): boolean => {
     g.fillStyle(toColor(look.offline[slot] ? colours.offlineColor : usual));
+    return only.has(slot);
   };
-  fill('legs', colours.edgeColor);
-  fillLegs(g, look);
-  fill('back', colours.edgeColor);
-  fillBack(g, look);
-  fill('core', colours.bodyColor);
-  g.fillRect(-half, -half, look.size, look.size);
-  // The Canvas renderer ignores a line width of 0 and keeps the last one.
-  if (colours.edgeWidth > 0) {
-    g.lineStyle(colours.edgeWidth, toColor(colours.edgeColor));
-    g.strokeRect(-half, -half, look.size, look.size);
+  if (fill('legs', colours.edgeColor)) fillLegs(g, look);
+  if (fill('back', colours.edgeColor)) fillBack(g, look);
+  if (fill('core', colours.bodyColor)) {
+    g.fillRect(-half, -half, look.size, look.size);
+    // The Canvas renderer ignores a line width of 0 and keeps the last one.
+    if (colours.edgeWidth > 0) {
+      g.lineStyle(colours.edgeWidth, toColor(colours.edgeColor));
+      g.strokeRect(-half, -half, look.size, look.size);
+    }
   }
   for (const slot of ARM_SLOTS) {
-    fill(slot, colours.barrelColor);
-    fillBarrel(g, look, slot, spread);
+    if (fill(slot, colours.barrelColor)) fillBarrel(g, look, slot, spread);
   }
-  fill('head', colours.edgeColor);
-  fillHead(g, look);
+  if (fill('head', colours.edgeColor)) fillHead(g, look);
 }
 
 /**

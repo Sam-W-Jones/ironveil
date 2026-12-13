@@ -521,3 +521,33 @@ Task 8, salvage:
   - It waited for two identical screenshots in a row, assuming nothing moved. That holds only until the Husks arrive, 1.5 s into the game, and they never stand still after that.
   - On GitHub's slower run for this task, the test reached that point late and timed out. Nothing in task 8 animates: locally the canvas stays identical both frozen and in a room with no enemies.
   - Frozen, only the panel's edits change the picture, which is what the test means to check.
+
+Task 9, the refit screen:
+
+- **Choosing, then fitting:**
+  - A slot key or a click on a slot's box picks the slot, and the bars show what fitting the part there would change. The same pick again, or Enter, fits it. The plan asks for the change to show before you confirm, so a single key press no longer fits.
+  - The screen opens with the first slot the part fits already picked, so E then Enter fits it. If it fits nowhere, the first slot of its kind is picked, to show why.
+  - A slot that cannot take the part can still be picked, so its box and the bars can show why. Fitting it changes nothing.
+  - A click goes through the controls like a key, so it reaches the simulation as an input of the next step and replays the same.
+- **Closing takes a moment, and the game waits for it:**
+  - After a fit, the part slides on for 450 ms (`refit.slideMs`), then the camera zooms back out over 300 ms (`refit.zoomMs`). Esc only zooms out.
+  - The simulation counts these steps, so the game starts again at the same step in a replay. While the screen closes, keys and clicks do nothing.
+  - Opening does not wait: the zoom in plays while you can already pick.
+- **The zoom:** the camera zooms in to 2× on the mech (`refit.zoom`), and the screen fades in with it. The view stops leaning toward the pointer while the screen is open, so the mech stays in the middle.
+- **The schematic:**
+  - It is the mech drawn four times its size (`refit.schematicScale`) in its own colours, facing up, so its left arm is on the left.
+  - Each slot's box stands on the side of the mech its part is on: the left arm, legs and back on the left, the head, right arm and core on the right. So the boxes are not in key order, but the lines to the mech cross it less. Each box shows its key.
+  - The lines run under the drawing, and a small ring marks where each part attaches, filled for the slot picked.
+  - The box of the slot picked is edged in the salvage colour.
+- **The part on the floor** is drawn in the salvage colour at the top right, beside its name. Once fitted it slides from there onto its place, growing to the schematic's size, and the part it replaced falls away and fades. When the slide ends, the part takes the mech's colours.
+- **The words:**
+  - The heading gives the part's name, kind and tier, then its line from parts.json, then its numbers.
+  - Each box gives its key and slot, what it holds and whether that part is offline, and then "fits", "wrong slot" or "needs more power".
+  - The keys are listed at the foot of the screen.
+- **The bars:**
+  - Power is drawn against the core's supply, weight against what the legs carry (with the speed left when over), and the standing heat load against the core's heat capacity.
+  - What a fit would add is amber, what it would take off is grey, anything past a limit is orange-red, and a tick marks each limit. Once fitted, the bars slide to their new values with the part.
+  - All the screen's colours keep clear of the reserved colours, as the readability test checks.
+- **Files:**
+  - The refit group moved from `tuning.ts` into `refitTuning.ts`, as the sound group did. `tuning.ts` is now 325 lines, still over the 300-line guide.
+  - The mech's look moved from `mechView.ts` into `mechLook.ts`, which loads no Phaser, so tests can work out the layout without a browser.

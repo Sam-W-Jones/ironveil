@@ -57,8 +57,10 @@ export interface PlayerInput {
   readonly ability: boolean;
   /** Whether E was pressed since the last step: it opens the refit screen on a part you stand on. */
   readonly interact: boolean;
-  /** The slot chosen on the refit screen (keys 1 to 6) since the last step, or null for none. */
-  readonly fitSlot: SlotName | null;
+  /** The slot picked on the refit screen (keys 1 to 6, or a click) since the last step, or null for none. */
+  readonly pickSlot: SlotName | null;
+  /** Whether the refit screen was asked to fit the part in the picked slot (Enter) since the last step. */
+  readonly confirm: boolean;
   /** Whether the refit screen was asked to close (Esc) since the last step. */
   readonly leave: boolean;
 }
@@ -71,7 +73,8 @@ export const NO_INPUT: PlayerInput = {
   fire: false,
   ability: false,
   interact: false,
-  fitSlot: null,
+  pickSlot: null,
+  confirm: false,
   leave: false,
 };
 

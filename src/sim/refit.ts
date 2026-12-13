@@ -1,19 +1,69 @@
-import { fitRefusal, putPart, type SlotName } from './build';
+import type { Tuning } from '../config/tuning';
+import type { Content } from '../data/content';
+import { fitRefusal, putPart, SLOT_KIND, SLOT_NAMES, type Build, type SlotName } from './build';
 import type { PlayerInput } from './player';
 import { dropPart, salvageById, salvageInReach, takeSalvage } from './salvage';
+import { stepsIn } from './time';
 import type { World } from './world';
 
 /**
  * The refit (plan, Phase 2): standing on a part and pressing E opens the
- * refit screen on it, and the game waits while the screen is open. Choosing
- * a slot that can take the part fits it, and the part it replaces drops
- * where you stand. Leaving fits nothing and leaves the part on the floor.
- * The choices are inputs to the simulation, like keys, so a run with refits
- * replays the same from its seed and inputs.
+ * refit screen on it, and the game waits while the screen is open.
+ *
+ * A slot key or a click on a slot picks that slot, and the screen previews
+ * what fitting the part there would change. Picking the same slot again,
+ * or Enter, fits it there, if it can go there, and the part it replaces
+ * drops where you stand. Esc leaves, and the part stays on the floor.
+ * Either way the screen then takes a moment to close, to show the part
+ * going on and to zoom back out, and the game waits for that too.
+ *
+ * Every choice is an input to the simulation, like a key, so a run with
+ * refits replays the same from its seed and inputs.
  */
 export interface Refit {
-  /** The part on the floor the screen is open on. */
+  /** The part on the floor the screen opened on. */
   readonly salvageId: number;
+  /** That part's id in parts.json, kept for the screen once the part is off the floor. */
+  readonly partId: string;
+  /** Steps since the screen opened: 1 in the first step it runs. */
+  age: number;
+  /** The slot picked, whose fit the screen previews, or null for none. */
+  selected: SlotName | null;
+  /** How the screen is closing, once a part is fitted or it is left; null while choosing. */
+  ending: RefitEnding | null;
+}
+
+/** How the refit screen closes. */
+export interface RefitEnding {
+  /** The slot the part went into, or null when the screen was left without fitting. */
+  readonly slot: SlotName | null;
+  /** The part it replaced, or null where the slot was empty. */
+  readonly replaced: string | null;
+  /** Whether the part it replaced was offline. */
+  readonly replacedOffline: boolean;
+  /** Steps since the screen began to close: 0 in the step it does. */
+  age: number;
+}
+
+/**
+ * How many steps the screen takes to close: a fit slides the part on, then
+ * zooms out; leaving only zooms out.
+ */
+export function closingSteps(ending: RefitEnding, settings: Tuning['refit']): number {
+  const slide = ending.slot === null ? 0 : stepsIn(settings.slideMs);
+  return slide + stepsIn(settings.zoomMs);
+}
+
+/**
+ * The slot the screen first picks for a part: the first it fits, else the
+ * first of its kind, so you can see why it does not fit. Null if no slot
+ * takes its kind.
+ */
+export function firstPick(build: Build, partId: string, content: Content): SlotName | null {
+  const fits = SLOT_NAMES.find((slot) => fitRefusal(build, slot, partId, content) === null);
+  if (fits) return fits;
+  const kind = content.parts.get(partId)?.slot;
+  return SLOT_NAMES.find((slot) => SLOT_KIND[slot] === kind) ?? null;
 }
 
 /**
@@ -23,23 +73,51 @@ export interface Refit {
 export function openRefit(world: World): boolean {
   const item = salvageInReach(world.floor, world.player, world.tuning.salvage.reach);
   if (!item) return false;
-  world.refit = { salvageId: item.id };
+  world.refit = {
+    salvageId: item.id,
+    partId: item.partId,
+    age: 0,
+    selected: firstPick(world.player.build, item.partId, world.content),
+    ending: null,
+  };
   return true;
 }
 
 /**
- * Runs the open refit screen for one step, in place of everything else:
- * leaving closes it, and a slot that takes the part fits it and closes it.
- * A slot that cannot take the part changes nothing, and the screen stays
- * open.
+ * Runs the refit screen for one step, in place of everything else. While
+ * choosing: Esc begins to close it; a pick changes the slot, or fits the
+ * part if it picks the slot already picked; Enter fits the part in the
+ * picked slot. A slot that cannot take the part changes nothing. Once
+ * closing, it closes after closingSteps.
  */
 export function stepRefit(world: World, refit: Refit, input: PlayerInput): void {
-  if (input.leave || !salvageById(world.floor, refit.salvageId)) {
+  refit.age += 1;
+  const { ending } = refit;
+  if (ending) {
+    ending.age += 1;
+    if (ending.age >= closingSteps(ending, world.tuning.refit)) world.refit = null;
+    return;
+  }
+  if (!salvageById(world.floor, refit.salvageId)) {
     world.refit = null;
     return;
   }
-  if (input.fitSlot !== null && fitSalvage(world, refit.salvageId, input.fitSlot)) {
-    world.refit = null;
+  if (input.leave) {
+    refit.ending = { slot: null, replaced: null, replacedOffline: false, age: 0 };
+    return;
+  }
+  let confirm = input.confirm;
+  if (input.pickSlot !== null) {
+    if (input.pickSlot === refit.selected) confirm = true;
+    else refit.selected = input.pickSlot;
+  }
+  if (!confirm || refit.selected === null) return;
+  const slot = refit.selected;
+  const { build, armour } = world.player;
+  const replaced = build[slot];
+  const replacedOffline = armour.offline[slot];
+  if (fitSalvage(world, refit.salvageId, slot)) {
+    refit.ending = { slot, replaced, replacedOffline, age: 0 };
   }
 }
 

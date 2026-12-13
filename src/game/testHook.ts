@@ -99,8 +99,15 @@ export interface TestState {
     readonly { readonly steps: number; readonly headings: readonly number[] }[] | null;
   /** The parts on the floor, oldest first. */
   readonly salvage: readonly Salvage[];
-  /** The id of the part on the floor the refit screen is open on, or null while it is closed. */
-  readonly refit: number | null;
+  /** The refit screen, or null while it is closed. */
+  readonly refit: {
+    /** The id of the part on the floor it opened on. */
+    readonly salvageId: number;
+    /** The slot picked, or null for none. */
+    readonly selected: SlotName | null;
+    /** Whether it is closing: a part was fitted, or it was left. */
+    readonly closing: boolean;
+  } | null;
   /** Whether the debug panel's invulnerability toggle is on. */
   readonly invulnerableToggle: boolean;
   /** The cover blocks the simulation is using now. */
@@ -121,12 +128,13 @@ export interface TestState {
   readonly bursts: readonly { readonly x: number; readonly y: number; readonly radius: number }[];
   /** Whether sound has started, the mute and volume, and how many sounds played or were skipped. */
   readonly sound: SoundState;
-  /** The camera's top-left corner in the room, and the view's size, in game pixels. */
+  /** The camera's top-left corner in the room, the view's size in game pixels, and its zoom: 1 in play. */
   readonly camera: {
     readonly scrollX: number;
     readonly scrollY: number;
     readonly width: number;
     readonly height: number;
+    readonly zoom: number;
   };
 }
 
@@ -191,7 +199,11 @@ export function testStateOf(
       : null,
     warnings: stats.scanner ? warningsOf(world, stats.scanner.warnMs) : null,
     salvage: world.floor.items.map((item) => ({ ...item })),
-    refit: world.refit?.salvageId ?? null,
+    refit: world.refit && {
+      salvageId: world.refit.salvageId,
+      selected: world.refit.selected,
+      closing: world.refit.ending !== null,
+    },
     invulnerableToggle: world.invulnerable,
     cover: arena.cover.map((block) => ({ ...block })),
     bullets: {

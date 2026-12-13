@@ -1,5 +1,6 @@
 import { expect, test, type Page } from 'playwright/test';
 import parts from '../../src/data/parts.json' with { type: 'json' };
+import { slotBox } from '../../src/game/refitLayout';
 import {
   colourAt,
   freeze,
@@ -38,7 +39,14 @@ async function dropAtFeet(page: Page): Promise<number> {
   return (await state(page)).salvage.at(-1)!.id;
 }
 
-test('E on a part opens the refit screen, a slot key fits it, and Esc leaves it', async ({
+/** Clicks the middle of a slot's box on the refit screen. */
+async function clickBox(page: Page, slot: (typeof SLOTS)[number]): Promise<void> {
+  const box = slotBox(slot, tuning.refit, tuning.view);
+  const at = await viewToPage(page, box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.click(at.x, at.y);
+}
+
+test('E on a part opens the refit screen, a pick and Enter fit it, and Esc leaves it', async ({
   page,
 }) => {
   const errors = await start(page, '&debug=1');
@@ -47,7 +55,9 @@ test('E on a part opens the refit screen, a slot key fits it, and Esc leaves it'
   // Open: the screen dims the game and the HUD, and the game waits.
   const id = await dropAtFeet(page);
   await page.keyboard.press('KeyE');
-  await expect.poll(async () => (await state(page)).refit).toBe(id);
+  await expect.poll(async () => (await state(page)).refit?.salvageId).toBe(id);
+  // The camera zooms in on the mech.
+  await expect.poll(async () => (await state(page)).camera.zoom).toBe(tuning.refit.zoom);
   await freeze(page);
   expect(near(await dashBarColour(page), rgb(tuning.hud.dashReadyColor))).toBe(false);
   await unfreeze(page);
@@ -57,14 +67,27 @@ test('E on a part opens the refit screen, a slot key fits it, and Esc leaves it'
   await page.keyboard.up('KeyD');
   expect((await state(page)).player.x).toBe(opened.player.x);
 
-  // Fit it in the first slot that takes it, with that slot's number key.
+  // A click on a slot's box picks it, without fitting: here the back,
+  // unless the part is a back part, then the head.
   const item = opened.salvage.find((salvage) => salvage.id === id)!;
   const kind = parts.find((part) => part.id === item.partId)!.slot;
+  const other = kind === 'back' ? 'head' : 'back';
+  await clickBox(page, other);
+  await expect.poll(async () => (await state(page)).refit?.selected).toBe(other);
+  expect((await state(page)).build).toEqual(opened.build);
+
+  // Its number key picks the first slot that takes it, and Enter fits it.
   const slot = SLOTS.find((name) => KIND[name] === kind)!;
   const replaced = opened.build[slot];
   await page.keyboard.press(`Digit${SLOTS.indexOf(slot) + 1}`);
+  await expect.poll(async () => (await state(page)).refit?.selected).toBe(slot);
+  expect((await state(page)).build).toEqual(opened.build);
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await state(page)).refit?.closing).toBe(true);
+  // It closes once the part has slid on and the camera has zoomed out.
   await expect.poll(async () => (await state(page)).refit).toBeNull();
   const fitted = await state(page);
+  expect(fitted.camera.zoom).toBe(1);
   expect(fitted.build[slot]).toBe(item.partId);
   // The part it replaced, if any, lies where you stand.
   expect(fitted.salvage.map((salvage) => salvage.partId)).toEqual(

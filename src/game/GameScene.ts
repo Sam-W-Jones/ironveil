@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { tuning } from '../config/tuning';
 import type { Content } from '../data/content';
-import type { Build } from '../sim/build';
+import type { Build, SlotName } from '../sim/build';
 import { isDown } from '../sim/armour';
 import { chargeShares } from '../sim/weapon';
 import { isInvulnerable, type PlayerInput } from '../sim/player';
@@ -16,6 +16,7 @@ import { FixedStepClock } from './fixedStep';
 import { LAYER } from './layers';
 import { flashStrength } from './effects';
 import { MechView } from './mechView';
+import { ease, openShare } from './refitLayout';
 import { SalvageView } from './salvageView';
 import { drawRoom } from './roomView';
 import { testStateOf, type TestState } from './testHook';
@@ -96,7 +97,8 @@ export class GameScene extends Phaser.Scene {
       fire: this.controls.holdingFire(),
       ability: false,
       interact: false,
-      fitSlot: null,
+      pickSlot: null,
+      confirm: false,
       leave: false,
     };
     const steps = this.clock.advance(frameMs, tuning.loop);
@@ -116,6 +118,16 @@ export class GameScene extends Phaser.Scene {
   /** The world, for the HUD and the debug panel. Undefined until the scene has started. */
   currentWorld(): World | undefined {
     return this.world;
+  }
+
+  /** How far the present is between the world's last two steps, from 0 to 1: for the refit screen. */
+  stepFraction(): number {
+    return this.clock.alpha;
+  }
+
+  /** Picks a slot on the refit screen, as its number key would: for a click on its box. */
+  pickSlot(slot: SlotName): void {
+    this.controls?.pickSlot(slot);
   }
 
   /** Rebuilds the room and redraws everything from the live tuning and content. */
@@ -149,9 +161,9 @@ export class GameScene extends Phaser.Scene {
    */
   testState(): Omit<TestState, 'sound' | 'renderer'> | null {
     if (!this.world) return null;
-    const { scrollX, scrollY, width, height } = this.cameras.main;
+    const { scrollX, scrollY, width, height, zoom } = this.cameras.main;
     const bursts = (this.enemyView?.showing() ?? []).map(({ x, y, radius }) => ({ x, y, radius }));
-    return testStateOf(this.world, { scrollX, scrollY, width, height }, bursts);
+    return testStateOf(this.world, { scrollX, scrollY, width, height, zoom }, bursts);
   }
 
   /**
@@ -185,10 +197,16 @@ export class GameScene extends Phaser.Scene {
     this.playerShots?.draw(this.world.playerBullets, alpha, fade);
     this.enemyShots?.draw(this.world.enemyBullets, alpha, fade);
 
+    // The refit screen zooms in on the mech, which it draws large in the
+    // middle of the view, so the view stops leaning while it is open.
+    const { refit } = this.world;
+    const open = refit ? ease(openShare(refit, tuning.refit, this.clock.alpha)) : 0;
     const look = tuning.camera;
-    const target = leanTarget(pointer, tuning.view, look);
+    const target = leanTarget(refit ? null : pointer, tuning.view, look);
     this.lean = easeToward(this.lean, target, frameMs, look.leanSmoothMs);
-    this.cameras.main.centerOn(x + this.lean.x, y + this.lean.y);
+    const camera = this.cameras.main;
+    camera.setZoom(1 + (tuning.refit.zoom - 1) * open);
+    camera.centerOn(x + this.lean.x, y + this.lean.y);
   }
 
   private pauseInBackground(): void {

@@ -66,7 +66,8 @@ function scriptedInput(i: number): PlayerInput {
     fire: i % 300 < 220,
     ability: false,
     interact: false,
-    fitSlot: null,
+    pickSlot: null,
+    confirm: false,
     leave: false,
   };
 }

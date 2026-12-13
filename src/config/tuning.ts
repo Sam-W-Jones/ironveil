@@ -1,10 +1,12 @@
+import { refitSpec } from './refitTuning';
 import { soundSpec } from './soundTuning';
 import { color, fixed, num, valuesOf, type SpecGroups, type Values } from './spec';
 
 /**
  * Every tunable number in the game lives here (handover working rule 7),
  * except content numbers (patterns, enemies, the room), which live in
- * src/data. The sound's numbers are in soundTuning.ts, taken in below. Each
+ * src/data. The sound's numbers are in soundTuning.ts and the refit
+ * screen's in refitTuning.ts, both taken in below. Each
  * entry gives its starting value and the range of its slider in the debug
  * panel: num(value, min, max, step, unit).
  *
@@ -138,19 +140,6 @@ export const tuningSpec = {
     ringWidth: num(1.5, 0.5, 6, 0.5, 'px'),
     ringAlpha: num(0.35, 0, 1, 0.05, ''),
     reachAlpha: num(1, 0, 1, 0.05, ''),
-  },
-  /**
-   * The refit screen: for now a plain list over the dimmed game, until the
-   * schematic arrives (plan, Phase 2, task 9).
-   */
-  refit: {
-    /** How dark the game goes behind the screen. */
-    dimAlpha: num(0.7, 0, 1, 0.05, ''),
-    fontSize: num(16, 8, 32, 1, 'px'),
-    /** A slot the part fits, and the heading. Not white, which is the hitbox's alone. */
-    textColor: color('#9fb4cc'),
-    /** A slot the part cannot go in. */
-    mutedColor: color('#6b7686'),
   },
   enemies: {
     /**
@@ -315,6 +304,7 @@ export const tuningSpec = {
      */
     leanSmoothMs: num(80, 0, 500, 10, 'ms'),
   },
+  ...refitSpec,
   ...soundSpec,
   debug: {
     /** How many recent frames the panel's frame times average over. */
