@@ -5,11 +5,14 @@ export default defineConfig({
   // under /ironveil/ and on any other static host.
   base: './',
   build: {
-    // Phaser alone is about 1.4 MB minified; warn only if the bundle grows past that.
-    chunkSizeWarningLimit: 1500,
+    // Phaser and three.js together are about 2.1 MB minified; warn only if the bundle grows well past that.
+    chunkSizeWarningLimit: 2600,
   },
   test: {
     // Unit tests only; Playwright owns tests/e2e.
     include: ['tests/unit/**/*.test.ts'],
+    // Some check thousands of bullets one by one. The usual 5 s can run out on
+    // a busy machine, and none of them measures time.
+    testTimeout: 30_000,
   },
 });

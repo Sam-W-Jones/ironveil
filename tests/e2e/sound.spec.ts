@@ -85,17 +85,14 @@ test('each arm sounds like its own weapon, and the pulse and a fitted part are h
   await page.keyboard.press('KeyG');
   await poll(async () => (await sound(page)).context).toBe('running');
 
-  // A part from the floor, fitted in the first slot it fits: with the
-  // starting build, every part fits somewhere.
+  // A part from the floor, fitted from the bay, which stays open afterwards.
   const panel = page.getByRole('complementary', { name: 'Debug panel' });
   await panel.getByRole('button', { name: 'Drop part' }).click();
   await page.keyboard.press('KeyE');
-  await poll(async () => (await state(page)).refit?.selected ?? null).not.toBeNull();
-  const { refit } = await state(page);
-  const slots = ['core', 'legs', 'leftArm', 'rightArm', 'head', 'back'];
-  // Picking the slot already picked fits the part.
-  await page.keyboard.press(`Digit${slots.indexOf(refit!.selected!) + 1}`);
+  await poll(async () => (await state(page)).refit?.salvageId ?? null).not.toBeNull();
+  await page.keyboard.press('Enter');
   await poll(async () => (await sound(page)).played.fit).toBe(1);
+  await page.keyboard.press('Escape');
   await poll(async () => (await state(page)).refit).toBeNull();
 
   // Both arms fire, each with its own sound.

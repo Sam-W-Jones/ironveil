@@ -20,10 +20,17 @@ function withPart(partId: string, offline = false): World {
   return world;
 }
 
-/** Picks a slot, then picks it again to fit the part there, then lets the screen close. */
+/** Equips the part shown in `slot`, browsing to the first one on the floor for it, then leaves. */
 function fit(world: World, slot: SlotName): void {
-  press(world, { pickSlot: slot });
-  press(world, { pickSlot: slot });
+  if (world.refit?.selected !== slot) press(world, { pickSlot: slot });
+  if (world.refit?.salvageId === null) press(world, { browse: 1 });
+  press(world, { confirm: true });
+  leave(world);
+}
+
+/** Leaves the bay, and lets it close. */
+function leave(world: World): void {
+  press(world, { leave: true });
   for (let i = 0; i < 600 && world.refit; i++) press(world, {});
 }
 
@@ -38,17 +45,11 @@ function heavy(world: World): void {
   });
 }
 
-describe('the refit screen', () => {
+describe('the refit bay', () => {
   it('opens on E over a part, once the step is over, and not out of reach', () => {
     const world = withPart('scattergun');
     press(world, { moveX: 1, interact: true });
-    expect(world.refit).toEqual({
-      salvageId: 0,
-      partId: 'scattergun',
-      age: 0,
-      selected: 'leftArm',
-      ending: null,
-    });
+    expect(world.refit).toEqual({ selected: 'leftArm', salvageId: 0, age: 0, closing: null });
     const far = withPart('scattergun');
     // 30 px away is past the 28 px reach.
     for (let i = 0; i < 9; i++) press(far, { moveX: 1 });
@@ -89,63 +90,78 @@ describe('the refit screen', () => {
     const before = still();
     const at = { x: world.player.x, y: world.player.y };
     const tick = world.tick;
-    for (let i = 0; i < 30; i++) {
+    const open = 30;
+    for (let i = 0; i < open; i++) {
       press(world, { moveX: 1, aimAt: { x: 0, y: 0 }, fire: true, dash: true, ability: true });
     }
     press(world, { leave: true });
     while (world.refit) press(world, { moveX: 1, fire: true });
     expect(still()).toBe(before);
     expect({ x: world.player.x, y: world.player.y }).toEqual(at);
-    const leaving = { slot: null, replaced: null, replacedOffline: false, age: 0 };
-    expect(world.tick).toBe(tick + 31 + closingSteps(leaving, world.tuning.refit));
+    expect(world.tick).toBe(tick + open + 1 + closingSteps(world.tuning.refit));
   });
 
-  it('picks a slot without fitting, and fits on the same pick again or on Enter', () => {
+  it('browses the fitted part, then every part of its kind in the room, and round again', () => {
+    const world = withPart('scattergun');
+    // Out of reach of E, but in the room.
+    dropPart(world.floor, 'beam-cutter', { x: 60, y: 60 }, false, world.tuning.salvage);
+    dropPart(world.floor, 'scanner', { x: 60, y: 90 }, false, world.tuning.salvage);
+    press(world, { interact: true });
+    const shown = () => world.refit?.salvageId;
+    const seen = [shown()];
+    for (let i = 0; i < 3; i++) {
+      press(world, { browse: 1 });
+      seen.push(shown());
+    }
+    expect(seen).toEqual([0, 1, null, 0]);
+    press(world, { browse: -1 });
+    expect(shown()).toBeNull();
+    // Browsing changes nothing on the mech.
+    expect(world.player.build.leftArm).toBe('autocannon');
+  });
+
+  it('picks slots by name or one at a time, showing the fitted part or, if empty, the first for it', () => {
+    const world = withPart('scanner');
+    press(world, { interact: true });
+    expect(world.refit).toMatchObject({ selected: 'head', salvageId: 0 });
+    press(world, { pickSlot: 'leftArm' });
+    expect(world.refit).toMatchObject({ selected: 'leftArm', salvageId: null });
+    press(world, { pickSlot: 'head' });
+    expect(world.refit).toMatchObject({ selected: 'head', salvageId: 0 });
+    press(world, { slotStep: 1 });
+    expect(world.refit).toMatchObject({ selected: 'back', salvageId: null });
+    press(world, { slotStep: 1 });
+    expect(world.refit?.selected).toBe('core');
+    press(world, { slotStep: -1 });
+    expect(world.refit?.selected).toBe('back');
+  });
+
+  it('shows the next part when the slot already picked is picked again', () => {
     const world = withPart('scattergun');
     press(world, { interact: true });
-    press(world, { pickSlot: 'rightArm' });
-    expect(world.refit?.selected).toBe('rightArm');
-    expect(world.player.build.rightArm).toBeNull();
-    press(world, { pickSlot: 'rightArm' });
-    expect(world.player.build.rightArm).toBe('scattergun');
-
-    const enter = withPart('scanner');
-    press(enter, { interact: true });
-    expect(enter.refit?.selected).toBe('head');
-    press(enter, { confirm: true });
-    expect(enter.player.build.head).toBe('scanner');
+    press(world, { pickSlot: 'leftArm' });
+    expect(world.refit?.salvageId).toBeNull();
+    press(world, { pickSlot: 'leftArm' });
+    expect(world.refit?.salvageId).toBe(0);
+    expect(world.player.build.leftArm).toBe('autocannon');
   });
 
-  it('fits the part, which works, and drops the part it replaced where you stand', () => {
-    const world = withPart('scattergun');
-    press(world, { interact: true });
-    fit(world, 'leftArm');
-    expect(world.player.build.leftArm).toBe('scattergun');
-    const { x, y } = world.player;
-    expect(world.floor.items).toEqual([{ id: 1, partId: 'autocannon', x, y, offline: false }]);
-  });
-
-  it('stays open while the part slides on and the camera zooms out, then closes', () => {
+  it('equips the part shown, drops the one it replaced where you stand, and stays open', () => {
     const world = withPart('scattergun');
     press(world, { interact: true });
     press(world, { confirm: true });
-    const { ending } = world.refit ?? {};
-    expect(ending).toEqual({
-      slot: 'leftArm',
-      replaced: 'autocannon',
-      replacedOffline: false,
-      age: 0,
-    });
-    // 450 ms of sliding and 300 ms of zoom: 45 steps.
-    const steps = closingSteps(ending!, world.tuning.refit);
-    expect(steps).toBe(45);
-    // Nothing more can be picked, fitted or left while it closes.
-    for (let i = 1; i < steps; i++)
-      press(world, { pickSlot: 'rightArm', confirm: true, leave: true });
-    expect(world.refit).not.toBeNull();
-    expect(world.player.build.rightArm).toBeNull();
-    press(world, {});
-    expect(world.refit).toBeNull();
+    expect(world.player.build.leftArm).toBe('scattergun');
+    const { x, y } = world.player;
+    expect(world.floor.items).toEqual([{ id: 1, partId: 'autocannon', x, y, offline: false }]);
+    // It now shows the part it fitted, and the old one is next in the list.
+    expect(world.refit).toMatchObject({ selected: 'leftArm', salvageId: null, closing: null });
+    expect(world.tally.partsFitted).toBe(1);
+    press(world, { confirm: true });
+    expect(world.tally.partsFitted).toBe(1);
+    press(world, { browse: 1 });
+    press(world, { confirm: true });
+    expect(world.player.build.leftArm).toBe('autocannon');
+    expect(world.tally.partsFitted).toBe(2);
   });
 
   it('drops nothing when the slot was empty', () => {
@@ -156,40 +172,63 @@ describe('the refit screen', () => {
     expect(world.floor.items).toEqual([]);
   });
 
-  it('refuses a slot of the wrong kind, or a part the core cannot power, and stays open', () => {
-    const world = withPart('scanner');
+  it('takes a part out onto the floor, but never the core or legs', () => {
+    const world = withPart('scattergun');
     press(world, { interact: true });
-    press(world, { pickSlot: 'back' });
-    press(world, { pickSlot: 'back' });
+    press(world, { remove: true });
+    expect(world.player.build.leftArm).toBeNull();
+    expect(world.floor.items.map((item) => item.partId)).toEqual(['scattergun', 'autocannon']);
+    // It shows the part it took out, so Enter puts it back.
+    expect(world.refit?.salvageId).toBe(1);
     press(world, { confirm: true });
-    expect(world.refit).toMatchObject({ selected: 'back', ending: null });
-    expect(world.player.build.back).toBeNull();
+    expect(world.player.build.leftArm).toBe('autocannon');
+    for (const slot of ['core', 'legs'] as const) {
+      press(world, { pickSlot: slot });
+      press(world, { remove: true });
+      expect(world.player.build[slot]).not.toBeNull();
+    }
+  });
 
+  it('refuses a part the core cannot power, and stays open', () => {
     const tight = withPart('fission-core');
     heavy(tight);
     press(tight, { interact: true });
     press(tight, { confirm: true });
-    expect(tight.refit).toMatchObject({ selected: 'core', ending: null });
+    expect(tight.refit).toMatchObject({ selected: 'core', salvageId: 0, closing: null });
     expect(tight.player.build.core).toBe('overclocked-core');
+    expect(tight.tally.partsFitted).toBe(0);
   });
 
-  it('leaves on Esc, closing over the zoom out, with the part still on the floor', () => {
+  it('leaves on Esc or E, closing over the zoom out, with the part still on the floor', () => {
+    for (const keys of [{ leave: true }, { interact: true }]) {
+      const world = withPart('scattergun');
+      press(world, { interact: true });
+      const steps = closingSteps(world.tuning.refit);
+      for (let i = 0; i < steps; i++) press(world, {});
+      press(world, keys);
+      expect(world.refit?.closing).toBe(0);
+      // Nothing can be changed during these steps.
+      for (let i = 0; i < steps - 1; i++) press(world, { confirm: true, pickSlot: 'rightArm' });
+      expect(world.refit).not.toBeNull();
+      press(world, {});
+      expect(world.refit).toBeNull();
+      expect(world.player.build.leftArm).toBe('autocannon');
+      expect(world.floor.items.map((item) => item.partId)).toEqual(['scattergun']);
+    }
+  });
+
+  it('gives play back sooner when left before it was fully open', () => {
     const world = withPart('scattergun');
     press(world, { interact: true });
+    for (let i = 0; i < 4; i++) press(world, {});
     press(world, { leave: true });
-    expect(world.refit?.ending).toEqual({
-      slot: null,
-      replaced: null,
-      replacedOffline: false,
-      age: 0,
-    });
-    // Leaving only zooms out: 300 ms, 18 steps.
-    for (let i = 0; i < 17; i++) press(world, {});
-    expect(world.refit).not.toBeNull();
-    press(world, {});
-    expect(world.refit).toBeNull();
-    expect(world.player.build.leftArm).toBe('autocannon');
-    expect(world.floor.items.map((item) => item.partId)).toEqual(['scattergun']);
+    let steps = 0;
+    while (world.refit && steps < 100) {
+      press(world, {});
+      steps += 1;
+    }
+    // Opened for five steps, counting the one that asked to leave.
+    expect(steps).toBe(5);
   });
 
   it('keeps an offline part offline, on the floor and when fitted again', () => {
@@ -204,6 +243,9 @@ describe('the refit screen', () => {
     fit(world, 'rightArm');
     expect(world.player.build.rightArm).toBe('autocannon');
     expect(world.player.armour.offline.rightArm).toBe(true);
+    // Taken out and put back, it is still offline: a refit is not a repair.
+    press(world, { interact: true });
+    expect(world.refit).toBeNull();
   });
 
   it('cannot open while the mech is down', () => {
@@ -217,12 +259,13 @@ describe('the refit screen', () => {
 describe('a run with drops and refits', () => {
   /**
    * 2400 steps of moving, aiming round, firing, dashing and refitting: E
-   * every 150 steps on whatever is at your feet, then a pick of each slot
-   * in turn, then Enter, then Esc in case it did not fit. Every Husk drops
-   * a part, and the panel's button drops one every 300 steps.
+   * every 150 steps on whatever is at your feet, then Enter, then a pick of
+   * each slot in turn, a browse, Enter again, and Esc. Every Husk drops a
+   * part, and the panel's button drops one every 300 steps.
    */
   function play(seed: number): World {
     const world = makeWorld(seed);
+    world.tuning.refit.zoomMs = 300;
     world.tuning.salvage.dropChance = 1;
     world.tuning.armour.hitInvulnMs = 3000;
     const slots = ['leftArm', 'rightArm', 'head', 'back', 'legs', 'core'] as const;
@@ -237,9 +280,10 @@ describe('a run with drops and refits', () => {
         fire: i % 200 < 150,
         dash: i % 47 === 0,
         interact: i % 150 === 0,
-        pickSlot: i % 150 === 1 ? slots[Math.floor(i / 150) % slots.length]! : null,
-        confirm: i % 150 === 2,
-        leave: i % 150 === 3,
+        confirm: i % 150 === 1 || i % 150 === 4,
+        pickSlot: i % 150 === 2 ? slots[Math.floor(i / 150) % slots.length]! : null,
+        browse: i % 150 === 3 ? 1 : 0,
+        leave: i % 150 === 5,
       };
       step(world, input);
     }
@@ -247,8 +291,8 @@ describe('a run with drops and refits', () => {
   }
 
   it('replays exactly the same from the same seed and inputs', () => {
-    const one = play(4);
-    const two = play(4);
+    const one = play(2);
+    const two = play(2);
     expect(one.tally.kills).toBeGreaterThan(0);
     expect(one.floor.nextId).toBeGreaterThan(8);
     expect(JSON.stringify(two.floor)).toBe(JSON.stringify(one.floor));

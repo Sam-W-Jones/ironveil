@@ -3,16 +3,17 @@ import type { TestState } from '../../src/game/testHook';
 import {
   colourAt,
   freeze,
+  hudColour,
   near,
   quietRoom,
   rgb,
   sendKeys,
   start,
   state,
+  thickBars,
   toPage,
   tuning,
   unfreeze,
-  viewToPage,
   waitSteps,
 } from './game';
 
@@ -52,17 +53,13 @@ const offLine = (p: Point, a: Point, b: Point) =>
   Math.abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) /
   Math.hypot(b.x - a.x, b.y - a.y);
 
-/** The colour at a point on the heat bar, `along` px from its left end. */
-async function heatBarAt(page: Page, along: number): Promise<number[]> {
-  const { margin, dashHeight, barGap, heatHeight } = tuning.hud;
-  const y = tuning.view.height - margin - dashHeight - barGap - heatHeight / 2;
-  return colourAt(page, await viewToPage(page, margin + along, y));
-}
-
 test('holding the left button fires cyan bullets toward the aim, and fills the heat bar', async ({
   page,
 }) => {
-  const errors = await start(page);
+  const errors = await start(page, '&debug=1');
+  // No Husks, whose own bullets would be counted too.
+  await quietRoom(page);
+  await thickBars(page);
   const aim = await holdFireRight(page);
   await waitSteps(page, 20);
   await freeze(page);
@@ -85,9 +82,13 @@ test('holding the left button fires cyan bullets toward the aim, and fills the h
 
   // A shot clear of the mech is drawn somewhere on its last step's path, and
   // the core is wider than the gaps between these points along it.
-  // The starting core draws a body 32 px across.
-  const shot = bullets.firstPlayer.find((b) => b.prevX > player.x + 64);
-  if (!shot) throw new Error('no shot clear of the mech');
+  // The mech's body is well under 64 px across.
+  // Inside the view too: on a slow machine the first shots can be far off it.
+  const { camera } = await state(page);
+  const shot = bullets.firstPlayer.find(
+    (b) => b.prevX > player.x + 64 && b.x < camera.scrollX + camera.width - 10,
+  );
+  if (!shot) throw new Error('no shot clear of the mech and in view');
   const cyan = rgb(tuning.bullets.playerColor);
   const along = [0, 0.25, 0.5, 0.75, 1].map((t) => ({
     x: shot.prevX + (shot.x - shot.prevX) * t,
@@ -99,10 +100,8 @@ test('holding the left button fires cyan bullets toward the aim, and fills the h
   expect(colours.some((colour) => near(colour, cyan))).toBe(true);
 
   // The heat bar has filled a little from the left, in the heat colour.
-  expect(near(await heatBarAt(page, 1), rgb(tuning.hud.heatColor))).toBe(true);
-  expect(near(await heatBarAt(page, tuning.hud.heatWidth - 2), rgb(tuning.hud.trackColor))).toBe(
-    true,
-  );
+  expect(near(await hudColour(page, 'HEAT', 0.01), rgb(tuning.hud.heatColor))).toBe(true);
+  expect(near(await hudColour(page, 'HEAT', 0.98), rgb(tuning.hud.trackColor))).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -110,6 +109,7 @@ test('overheating locks the gun for a while, but never the legs', async ({ page 
   const errors = await start(page, '&debug=1');
   // This test runs for several seconds: long enough for a Husk to put you down.
   await quietRoom(page);
+  await thickBars(page);
   // A long lockout, so it is still on after the checks below on a slow machine.
   await page.getByLabel('heat.lockoutMs').fill('3000');
   await holdFireRight(page);
@@ -117,7 +117,7 @@ test('overheating locks the gun for a while, but never the legs', async ({ page 
   await freeze(page);
   const locked: TestState = await state(page);
   // The bar turns the overheat colour while the heat drains.
-  expect(near(await heatBarAt(page, 1), rgb(tuning.hud.overheatColor))).toBe(true);
+  expect(near(await hudColour(page, 'HEAT', 0.01), rgb(tuning.hud.overheatColor))).toBe(true);
 
   // Still holding the trigger, walk right.
   await unfreeze(page);

@@ -1,0 +1,215 @@
+import { expect, type Locator, type Page } from 'playwright/test';
+import parts from '../../src/data/parts.json' with { type: 'json' };
+import type { TestState } from '../../src/game/testHook';
+import { SLOT_KIND, SLOT_NAMES, type SlotName } from '../../src/sim/build';
+import { quietRoom, state, waitSteps } from './game';
+
+/**
+ * Shared by the refit bay's browser tests: opening it, finding its words,
+ * and working out from the game's state what those words should be. The
+ * expectations are worked out here from parts.json and the state alone, not
+ * with the game's own code, so the bay is checked against something else.
+ */
+
+/** The slot names as the bay shows them. */
+const SLOT_LABEL: Readonly<Record<SlotName, string>> = {
+  core: 'Core',
+  legs: 'Legs',
+  leftArm: 'Left arm',
+  rightArm: 'Right arm',
+  head: 'Head',
+  back: 'Back',
+};
+
+const PART = new Map(parts.map((part) => [part.id, part]));
+export const nameOf = (id: string): string => PART.get(id)?.name ?? id;
+const drawOf = (id: string | null): number => {
+  const part = id === null ? undefined : PART.get(id);
+  return part && 'powerDraw' in part ? (part.powerDraw ?? 0) : 0;
+};
+const two = (n: number): string => String(n).padStart(2, '0');
+
+/** The bay's controls and words, found as a reader of the page would. */
+export function bayOf(page: Page) {
+  const part = page.getByRole('region', { name: 'Selected part' });
+  const slots = page.getByRole('navigation', { name: 'Part slots' }).getByRole('button');
+  return {
+    close: page.getByRole('button', { name: 'Close the bay' }),
+    equip: page.getByRole('button', { name: /^EQUIP(PED)?$/ }),
+    remove: page.getByRole('button', { name: 'Remove the fitted part' }),
+    previous: page.getByRole('button', { name: 'Previous part' }),
+    next: page.getByRole('button', { name: 'Next part' }),
+    slots,
+    slot: (i: number): Locator => slots.nth(i),
+    current: slots.and(page.locator('[aria-current="true"]')),
+    name: part.getByRole('heading', { level: 2 }),
+    position: part.getByText(/^\d\d \/ \d\d/),
+    note: part.locator('.bay-note'),
+  };
+}
+
+/** Drops a part at your feet from the panel, and returns its id on the floor. */
+export async function dropAtFeet(page: Page): Promise<number> {
+  const before = (await state(page)).salvage.length;
+  await page.getByRole('button', { name: 'Drop part' }).click();
+  await expect.poll(async () => (await state(page)).salvage.length).toBe(before + 1);
+  return (await state(page)).salvage.at(-1)!.id;
+}
+
+/** A room to itself, then a part at your feet, and the bay open on it and fully up. */
+export async function openBayOnDrop(page: Page): Promise<number> {
+  await quietRoom(page);
+  const id = await dropAtFeet(page);
+  await openBay(page);
+  expect((await state(page)).refit?.salvageId).toBe(id);
+  return id;
+}
+
+/** Presses E and waits until the bay is open and has finished fading up. */
+export async function openBay(page: Page): Promise<void> {
+  await page.keyboard.press('KeyE');
+  await bayUp(page);
+}
+
+/** Waits until the bay is open and has finished fading up. */
+export async function bayUp(page: Page): Promise<void> {
+  await expect.poll(async () => (await state(page)).refit).not.toBeNull();
+  await expect.poll(async () => (await state(page)).picture.showing).toBe('bay');
+  await expect(page.locator('#bay > .bay')).toHaveCSS('opacity', '1');
+}
+
+/** Waits until the bay has gone: the game is back, and its words are out of the page. */
+export async function bayClosed(page: Page): Promise<void> {
+  await expect.poll(async () => (await state(page)).refit).toBeNull();
+  await expect.poll(async () => (await state(page)).picture.showing).toBe('fight');
+  await expect(bayOf(page).close).toHaveCount(0);
+}
+
+/** One part the bay can show for a slot: the fitted one has no floor id. */
+export interface Listed {
+  readonly partId: string;
+  readonly id: number | null;
+}
+
+/** The parts the bay browses for a slot: the one fitted, then those on the floor, oldest first. */
+export function listFor(now: TestState, slot: SlotName): Listed[] {
+  const floor = now.salvage
+    .filter((item) => PART.get(item.partId)?.slot === SLOT_KIND[slot])
+    .map((item) => ({ partId: item.partId, id: item.id }));
+  const fitted = now.build[slot];
+  return fitted === null ? floor : [{ partId: fitted, id: null }, ...floor];
+}
+
+/** The part the open bay should be showing, or null for an empty slot with nothing for it. */
+export function shownNow(now: TestState): Listed | null {
+  if (!now.refit) throw new Error('the bay is not open');
+  const { selected, salvageId } = now.refit;
+  return listFor(now, selected).find((listed) => listed.id === salvageId) ?? null;
+}
+
+/** The ids the bay should walk through for the picked slot, in order: null is the fitted part. */
+export function browseOrder(now: TestState): (number | null)[] {
+  if (!now.refit) throw new Error('the bay is not open');
+  const ids = listFor(now, now.refit.selected).map((listed) => listed.id);
+  return ids.length === 0 ? [null] : ids;
+}
+
+/** Presses a key, and waits for the open bay to have taken it (its state to change). */
+export async function pressAndWait(page: Page, key: string, before: TestState): Promise<TestState> {
+  await page.keyboard.press(key);
+  await expect
+    .poll(async () => JSON.stringify(await changeable(page)), { timeout: 15_000 })
+    .not.toBe(JSON.stringify(changeableOf(before)));
+  return state(page);
+}
+
+const changeableOf = (now: TestState) => ({
+  refit: now.refit,
+  build: now.build,
+  floor: now.salvage,
+});
+const changeable = async (page: Page) => changeableOf(await state(page));
+
+/**
+ * Steps through the picked slot's parts, as the right arrow does, until the
+ * bay shows the part on the floor with this id.
+ */
+export async function browseTo(page: Page, id: number): Promise<void> {
+  for (let tries = 0; tries < 30; tries++) {
+    const now = await state(page);
+    if (now.refit?.salvageId === id) return;
+    await pressAndWait(page, 'ArrowRight', now);
+  }
+  throw new Error(`the bay never showed part ${id}`);
+}
+
+/** Checks everything the bay says against what the game has. */
+export async function expectWords(page: Page): Promise<void> {
+  const now = await state(page);
+  const { refit, build, mech } = now;
+  if (!refit) throw new Error('the bay is not open');
+  const bay = bayOf(page);
+
+  // The six slots, all read at once: their names and parts, and what lies on the floor for each.
+  const lines = SLOT_NAMES.map((slot) => {
+    const fitted = build[slot];
+    const onFloor = now.salvage.filter((item) => PART.get(item.partId)?.slot === SLOT_KIND[slot]);
+    const floor = onFloor.length > 0 ? `.*${onFloor.length} on the floor` : '(?!.*on the floor)';
+    const name = fitted === null ? 'Empty' : nameOf(fitted);
+    return new RegExp(`^\\d${SLOT_LABEL[slot]}${name}${floor}`);
+  });
+  await expect(bay.slots).toHaveText(lines);
+  // The slot picked is the one marked as current, and only that one.
+  await expect(bay.current).toHaveCount(1);
+  await expect(bay.current).toContainText(SLOT_LABEL[refit.selected]);
+
+  // The part shown, and where it stands in the list.
+  const shown = shownNow(now);
+  const list = listFor(now, refit.selected);
+  await expect(bay.name).toHaveText(shown ? nameOf(shown.partId) : 'Empty');
+  if (shown) {
+    const at = list.findIndex((listed) => listed.id === shown.id) + 1;
+    await expect(bay.position).toContainText(`${two(at)} / ${two(list.length)}`);
+  }
+  // With one part or none, there is nothing to step to, and the arrows look it.
+  if (shown && list.length > 1) await expect(bay.next).not.toHaveClass(/\boff\b/);
+  else await expect(bay.next).toHaveClass(/\boff\b/);
+
+  // Only an optional part that is fitted can be removed.
+  const removable = build[refit.selected] !== null && !['core', 'legs'].includes(refit.selected);
+  await expect(bay.remove).toHaveCount(removable ? 1 : 0);
+
+  // The equip button, and the line under it.
+  if (!shown) {
+    await expect(bay.equip).toBeDisabled();
+    await expect(bay.note).toHaveText('Nothing on the floor fits here.');
+  } else if (shown.id === null) {
+    await expect(bay.equip).toHaveText('EQUIPPED');
+    await expect(bay.equip).toBeDisabled();
+  } else {
+    const fitted = build[refit.selected];
+    const short = Math.ceil(
+      mech.budget.powerDraw -
+        drawOf(fitted) +
+        drawOf(shown.partId) -
+        mech.budget.powerSupply -
+        1e-9,
+    );
+    await expect(bay.equip).toHaveText('EQUIP');
+    if (short > 0) {
+      await expect(bay.equip).toBeDisabled();
+      await expect(bay.note).toHaveText(`Needs ${short} more power`);
+    } else {
+      await expect(bay.equip).toBeEnabled();
+      const item = now.salvage.find((salvage) => salvage.id === shown.id);
+      const notes = [
+        ...(fitted === null ? [] : [`Replaces ${nameOf(fitted)}`]),
+        ...(item?.offline ? ['Fits offline'] : []),
+      ];
+      await expect(bay.note).toHaveText(notes.join(' · '));
+    }
+  }
+}
+
+/** Holds the simulation for a few steps while the bay is open, and returns the state after. */
+export const letStepsPass = (page: Page): Promise<TestState> => waitSteps(page, 12);

@@ -1,0 +1,33 @@
+/**
+ * The names content uses for 3D models. They are plain words here so that
+ * the simulation and its tests can load content without loading three.js.
+ * src/models holds the shapes, and its types make sure each name has one.
+ */
+
+/** The three bodies a core, a pair of legs or a head can come from: light, medium and heavy. */
+export const FRAME_IDS = ['swift', 'kestrel', 'condor'] as const;
+export type FrameId = (typeof FRAME_IDS)[number];
+
+/** What an arm or a back part can look like. */
+export const FORM_IDS = [
+  'razor-fins',
+  'vector-jets',
+  'atlas-boosters',
+  'spotter-drone',
+  'aegis-projector',
+  'flak-battery',
+  'sensor-mast',
+  'missile-pod',
+  'siege-mortar',
+  'arc-blade',
+  'plasma-caster',
+  'bulwark-shield',
+  'needle-carbine',
+  'rail-rifle',
+  'rotary-cannon',
+] as const;
+export type FormId = (typeof FORM_IDS)[number];
+
+/** Enemies' models. */
+export const MACHINE_IDS = ['husk'] as const;
+export type MachineId = (typeof MACHINE_IDS)[number];

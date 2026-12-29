@@ -1,0 +1,23 @@
+import type { Tuning } from '../config/tuning';
+import type { MeshOptions } from '../models/bake';
+import type { MechStats } from '../sim/build';
+import type { World } from '../sim/world';
+import type { FightMarks } from './fightMarks';
+import type { Space } from './space';
+
+/** One drawn moment of the fight, and what everything on the stage draws itself with. */
+export interface Moment {
+  readonly world: World;
+  readonly stats: MechStats;
+  readonly tuning: Tuning;
+  readonly space: Space;
+  readonly marks: FightMarks;
+  /** How far the present is between the last two steps, from 0 to 1. */
+  readonly alpha: number;
+  /** The simulation's clock now, in seconds. It runs on behind the refit bay, but `dt` does not. */
+  readonly time: number;
+  /** How far that clock has moved since the last moment. */
+  readonly dt: number;
+  /** How models are drawn at this quality. */
+  readonly mesh: MeshOptions;
+}

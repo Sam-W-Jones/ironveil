@@ -1,13 +1,14 @@
 import { refitSpec } from './refitTuning';
 import { soundSpec } from './soundTuning';
 import { color, fixed, num, valuesOf, type SpecGroups, type Values } from './spec';
+import { stageSpec } from './stageTuning';
 
 /**
  * Every tunable number in the game lives here (handover working rule 7),
  * except content numbers (patterns, enemies, the room), which live in
- * src/data. The sound's numbers are in soundTuning.ts and the refit
- * screen's in refitTuning.ts, both taken in below. Each
- * entry gives its starting value and the range of its slider in the debug
+ * src/data. The 3D picture's numbers are in stageTuning.ts, the sound's in
+ * soundTuning.ts and the refit bay's in refitTuning.ts, all taken in below.
+ * Each entry gives its starting value and the range of its slider in the debug
  * panel: num(value, min, max, step, unit).
  *
  * The simulation never imports this file: the game passes the live values
@@ -20,7 +21,7 @@ export const tuningSpec = {
     width: fixed(960),
     height: fixed(540),
     /** Shown only where the room does not cover the view. */
-    background: color('#0b0d12'),
+    background: color('#050506'),
   },
   loop: {
     /**
@@ -34,19 +35,6 @@ export const tuningSpec = {
      * frame with zero or two steps.
      */
     snapMs: num(1, 0, 4, 0.25, 'ms'),
-  },
-  room: {
-    floorColor: color('#0b0d12'),
-    /** Faint floor lines, so movement is visible against the floor. */
-    gridColor: color('#141a23'),
-    /** Distance between floor lines; 0 hides them. */
-    gridSpacing: num(64, 0, 256, 8, 'px'),
-    gridLineWidth: num(1, 0.5, 4, 0.5, 'px'),
-    wallColor: color('#202836'),
-    coverColor: color('#171d27'),
-    coverEdgeColor: color('#344055'),
-    /** Outline around cover blocks. */
-    coverEdgeWidth: num(2, 0, 8, 0.5, 'px'),
   },
   /** Walking speed comes from the legs: see parts.json. */
   player: {
@@ -132,10 +120,10 @@ export const tuningSpec = {
     reach: num(28, 4, 120, 2, 'px'),
     /** The most parts on the floor at once. A new one past this removes the oldest. */
     maxOnFloor: num(24, 1, 100, 1, ''),
-    /** Each part is drawn in this colour, in the shape it has on the mech, at this scale... */
-    color: color('#74e3a6'),
-    scale: num(0.7, 0.2, 2, 0.05, '×'),
-    /** ...inside a ring, which is stronger while the part is within reach. */
+    /** Each part lies in the shape it has on the mech, at this scale. A long one is drawn smaller, to fit its ring. */
+    scale: num(1, 0.2, 2, 0.05, '×'),
+    /** The ring round it, which is stronger while the part is within reach. */
+    color: color('#9db8e8'),
     ringRadius: num(20, 4, 60, 1, 'px'),
     ringWidth: num(1.5, 0.5, 6, 0.5, 'px'),
     ringAlpha: num(0.35, 0, 1, 0.05, ''),
@@ -149,26 +137,19 @@ export const tuningSpec = {
     count: num(3, 0, 10, 1, ''),
     /** How long after one dies, or the room starts, its replacement appears. */
     respawnMs: num(1500, 0, 10000, 100, 'ms'),
-    /** How long a new enemy flashes before it moves, fires, hurts or can be hurt. */
+    /** How long a new enemy takes to appear before it moves, fires, hurts or can be hurt. */
     warmupMs: num(600, 0, 3000, 50, 'ms'),
     /** New enemies appear at least this far from you, when the room has space. */
     spawnDistance: num(400, 0, 1000, 10, 'px'),
   },
   mech: {
-    /** The body: its size comes from the core, and each part's shape from its own data. See parts.json. */
-    bodyColor: color('#5b6678'),
-    /** The edge of the body, and the legs, head and back. */
-    edgeColor: color('#8794a8'),
-    edgeWidth: num(2, 0, 6, 0.5, 'px'),
-    /** The arms' barrels. Their length and width come from each arm: see parts.json. */
-    barrelColor: color('#a9b4c4'),
-    /** A charging arm's glow at the tip of its barrel, which grows to chargeRadius at full charge. */
+    /** A charging arm's glow at its muzzle, which grows to chargeRadius at full charge. */
     chargeColor: color('#ffc23d'),
-    chargeRadius: num(7, 0, 20, 0.5, 'px'),
+    chargeRadius: num(12, 0, 40, 0.5, 'px'),
     /** How see-through the mech is during a dash or after a hit. 1 shows no change. */
     invulnerableAlpha: num(0.5, 0, 1, 0.05, ''),
-    /** An offline part, in place of its usual colour. */
-    offlineColor: color('#2f343d'),
+    /** How long a mech that goes down takes to burn away. */
+    fallMs: num(800, 0, 3000, 50, 'ms'),
     /** A hit covers the mech in this colour, which fades out over hitFlashMs. */
     hitColor: color('#ff6a2a'),
     /** How long that flash takes to fade. 0 shows none. */
@@ -183,7 +164,7 @@ export const tuningSpec = {
   },
   /**
    * The scanner's warnings: a line from an enemy along each bullet of its
-   * next volley, on the floor under every mech. It fades in as the volley nears.
+   * next volley, under every bullet. It fades in as the volley nears.
    */
   scanner: {
     color: color('#9be04a'),
@@ -199,17 +180,6 @@ export const tuningSpec = {
     ringWidth: num(3, 1, 12, 0.5, 'px'),
   },
   husk: {
-    /** Rust browns: a salvage frame, set apart from your grey mech. */
-    bodyColor: color('#5e4434'),
-    edgeColor: color('#a8744c'),
-    edgeWidth: num(2, 0, 6, 0.5, 'px'),
-    /** Its gun, drawn from its centre to its edge toward you. Its bullets start at the tip. */
-    barrelWidth: num(6, 1, 16, 1, 'px'),
-    barrelColor: color('#c69a6d'),
-    /** How see-through a new Husk is in the off half of its flash. 1 shows no flash. */
-    warmupAlpha: num(0.2, 0, 1, 0.05, ''),
-    /** How long each half of that flash lasts. */
-    blinkMs: num(100, 20, 500, 10, 'ms'),
     /**
      * The spawn warning: a ring round a new Husk that closes onto its edge as
      * it warms up, so it is fully closed when the Husk starts to act.
@@ -251,44 +221,48 @@ export const tuningSpec = {
     speedMax: num(220, 0, 600, 10, 'px/s'),
     radius: num(5, 1, 16, 0.5, 'px'),
   },
+  /**
+   * The HUD, bottom left: a label and a thin bar for each row, as in the
+   * refit bay. No grey here is near white, which is the hitbox's alone.
+   */
   hud: {
     /** Distance from the HUD to the edges of the screen. */
-    margin: num(16, 0, 64, 1, 'px'),
-    /** The dash bar, bottom left: it fills as the dash recharges. */
-    dashWidth: num(48, 8, 200, 2, 'px'),
-    dashHeight: num(6, 2, 24, 1, 'px'),
-    dashReadyColor: color('#e0a43c'),
-    dashChargingColor: color('#566174'),
-    /** The pulse's bar, right of the dash bar, with a back part fitted: pulse.color once ready. */
-    pulseWidth: num(48, 8, 200, 2, 'px'),
-    /** The heat bar, just above the dash bar: it fills as the gun heats up. */
-    heatWidth: num(96, 8, 300, 2, 'px'),
-    heatHeight: num(6, 2, 24, 1, 'px'),
-    heatColor: color('#d0782f'),
+    margin: num(18, 0, 64, 1, 'px'),
+    /** The distance from one row to the next. */
+    rowGap: num(12, 6, 30, 1, 'px'),
+    /** The labels, and how far the bars stand from their left ends. */
+    labelSize: num(7, 5, 16, 0.5, 'px'),
+    labelWidth: num(48, 0, 120, 1, 'px'),
+    textColor: color('#8d8d89'),
+    barWidth: num(132, 20, 300, 2, 'px'),
+    barHeight: num(2, 1, 12, 0.5, 'px'),
+    /** The empty part of a bar. */
+    trackColor: color('#333337'),
+    /** The dash's bar once it is ready. The pulse's is pulse.color. */
+    readyColor: color('#b9b9b4'),
+    /** Either bar while it recharges. */
+    chargingColor: color('#6a6a68'),
+    heatColor: color('#ff6200'),
     /** The part of the heat bar the parts' heat loads fill: the heat never cools below it. */
-    heatFloorColor: color('#7a4a2a'),
-    /** The heat bar's colour while an overheat locks the gun. */
-    overheatColor: color('#8f3324'),
-    /** The armour pips, a row of squares just above the heat bar. */
-    pipSize: num(10, 4, 32, 1, 'px'),
-    pipGap: num(4, 0, 16, 1, 'px'),
-    pipColor: color('#9fb4cc'),
+    heatFloorColor: color('#8a3a0c'),
+    /** The heat bar's colour while an overheat locks the arms. */
+    overheatColor: color('#b3200c'),
+    /** The armour pips: the bar's width in as many pieces. */
+    pipHeight: num(4, 1, 16, 0.5, 'px'),
+    pipGap: num(3, 0, 16, 0.5, 'px'),
+    pipColor: color('#b9b9b4'),
     /**
-     * The slot marks, a row just above the pips: core, legs, left arm, right
-     * arm, head and back. Lit while the part works, dark once it is offline,
-     * an outline where the slot is empty.
+     * The slot marks: core, legs, left arm, right arm, head and back. Lit
+     * while the part works, dark once it is offline, an outline where the
+     * slot is empty.
      */
-    slotSize: num(8, 3, 24, 1, 'px'),
-    slotGap: num(3, 0, 16, 1, 'px'),
-    slotColor: color('#9fb4cc'),
-    slotOfflineColor: color('#4a2c28'),
-    slotEmptyColor: color('#3a4352'),
+    slotSize: num(6, 3, 24, 1, 'px'),
+    slotGap: num(4, 0, 16, 1, 'px'),
+    slotColor: color('#b9b9b4'),
+    slotOfflineColor: color('#5a2412'),
+    slotEmptyColor: color('#4a4a4e'),
     /** A part lost to a hit: its mark starts in mech.hitColor and fades to dark over this long. 0 shows no flash. */
     lostFlashMs: num(1000, 0, 3000, 50, 'ms'),
-    /** The space between the rows of the HUD: slot marks, pips, heat bar and dash bar. */
-    barGap: num(4, 0, 32, 1, 'px'),
-    /** The empty part of a bar. */
-    trackColor: color('#1a202b'),
   },
   camera: {
     /**
@@ -304,6 +278,7 @@ export const tuningSpec = {
      */
     leanSmoothMs: num(80, 0, 500, 10, 'ms'),
   },
+  ...stageSpec,
   ...refitSpec,
   ...soundSpec,
   debug: {

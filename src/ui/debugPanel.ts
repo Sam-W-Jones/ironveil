@@ -2,6 +2,7 @@ import './debugPanel.css';
 import { defaultTuning, tuningSpec, type Tuning } from '../config/tuning';
 import { loadBuiltInContent, type Content } from '../data/content';
 import type { FrameSummary } from '../game/frameStats';
+import type { PictureReport } from '../game/pictures';
 import { powerLeft } from '../sim/budget';
 import type { MechStats, SlotName } from '../sim/build';
 import { buildControls, type BuildControls, type BuildHost } from './buildControls';
@@ -14,6 +15,8 @@ import { tuningControls, type LiveValues } from './tuningControls';
 export interface PanelStatus {
   readonly fps: number;
   readonly renderer: string;
+  /** What the 3D picture is doing, or null before it starts. */
+  readonly picture: PictureReport | null;
   readonly frames: FrameSummary;
   /** Live bullets: enemy and yours. */
   readonly bullets: { readonly enemy: number; readonly player: number };
@@ -187,11 +190,15 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
 }
 
 function statusText(host: DebugPanelHost): string {
-  const { fps, renderer, frames, bullets, stress, enemies, sound, mech, offline } = host.status();
+  const { fps, renderer, picture, frames, bullets, stress, enemies, sound, mech, offline } =
+    host.status();
   const ms = (value: number): string => value.toFixed(2).padStart(6);
   return [
     `seed ${host.seed}`,
     `${Math.round(fps)} fps · ${renderer}`,
+    picture
+      ? `3D: ${picture.quality} · ${picture.calls} calls · ${Math.round(picture.triangles / 1000)}k triangles`
+      : '3D: starting',
     `work ${ms(frames.workMean)} ms  p95 ${ms(frames.workP95)}`,
     `gap  ${ms(frames.gapMean)} ms  p95 ${ms(frames.gapP95)}`,
     `bullets ${bullets.enemy + bullets.player} · enemy ${bullets.enemy} · yours ${bullets.player}`,

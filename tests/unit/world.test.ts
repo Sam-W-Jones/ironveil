@@ -67,6 +67,9 @@ function scriptedInput(i: number): PlayerInput {
     ability: false,
     interact: false,
     pickSlot: null,
+    slotStep: 0,
+    browse: 0,
+    remove: false,
     confirm: false,
     leave: false,
   };

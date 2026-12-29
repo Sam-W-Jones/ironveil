@@ -1,16 +1,18 @@
 import { expect, test, type Page } from 'playwright/test';
 import {
   colourAt,
+  fightOf,
   freeze,
+  hudColour,
   near,
   openContent,
   rgb,
   start,
   state,
+  thickBars,
   toPage,
   tuning,
   unfreeze,
-  viewToPage,
   waitSteps,
 } from './game';
 
@@ -73,10 +75,11 @@ test('the right button dashes toward the aim over the game only, with no menu', 
   expect(errors).toEqual([]);
 });
 
-test('the hitbox is a white dot on top of the mech, and the HUD shows the dash', async ({
+test('the hitbox is a white dot on top of the mech, the stage fades it after a dash, and the HUD shows the dash', async ({
   page,
 }) => {
   const errors = await start(page, '&debug=1');
+  await thickBars(page);
   // A long cooldown, so the bar can be seen recharging, and a long
   // invulnerability, so the window is still open when the dash has ended.
   await openContent(page, 'parts.json');
@@ -88,15 +91,15 @@ test('the hitbox is a white dot on top of the mech, and the HUD shows the dash',
   expect(near(await colourAt(page, await toPage(page, player.x, player.y)), [255, 255, 255])).toBe(
     true,
   );
-  const body = rgb(tuning.mech.bodyColor);
-  expect(near(await colourAt(page, await toPage(page, player.x - 9, player.y)), body)).toBe(true);
+  // The stage draws the mech whole, where the simulation has it, and solid.
+  const { mech: drawn } = await fightOf(page);
+  expect(drawn).toMatchObject({ visible: true, opacity: 1 });
+  expect(Math.hypot(drawn.x - player.x, drawn.y - player.y)).toBeLessThan(1);
 
   // The dash bar, bottom left, starts full and ready.
   const { hud } = tuning;
-  const barY = tuning.view.height - hud.margin - hud.dashHeight / 2;
-  const bar = async (share: number) =>
-    colourAt(page, await viewToPage(page, hud.margin + hud.dashWidth * share, barY));
-  expect(near(await bar(0.9), rgb(hud.dashReadyColor))).toBe(true);
+  const bar = (share: number) => hudColour(page, 'DASH', share);
+  expect(near(await bar(0.9), rgb(hud.readyColor))).toBe(true);
 
   // After a dash the mech fades while it cannot be hit, and the bar empties
   // and refills in another colour.
@@ -106,14 +109,14 @@ test('the hitbox is a white dot on top of the mech, and the HUD shows the dash',
   await freeze(page);
   const dashed = (await state(page)).player;
   expect(dashed.invulnerable).toBe(true);
-  expect(near(await colourAt(page, await toPage(page, dashed.x - 9, dashed.y)), body)).toBe(false);
+  expect((await fightOf(page)).mech.opacity).toBe(tuning.mech.invulnerableAlpha);
   await unfreeze(page);
 
   await poll(async () => (await state(page)).player.dashCharge).toBeGreaterThan(0.3);
   // Held still, as the bar would otherwise fill past 0.9 during slow screenshots.
   await freeze(page);
   expect((await state(page)).player.dashCharge).toBeLessThan(0.9);
-  expect(near(await bar(0.1), rgb(hud.dashChargingColor))).toBe(true);
+  expect(near(await bar(0.1), rgb(hud.chargingColor))).toBe(true);
   expect(near(await bar(0.9), rgb(hud.trackColor))).toBe(true);
   await unfreeze(page);
   expect(errors).toEqual([]);

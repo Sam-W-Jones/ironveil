@@ -35,7 +35,8 @@ Read docs/handover.md and docs/design.md before large changes.
   but must never state either. (The handover and design docs are local only.)
 
 ## Current phase
-- Phase 2b: the 3D look (docs/plans/phase-2b.md). Update this line when a phase is done.
+- Phase 3: a run (docs/plans/phase-3.md). Update this line when a phase is done.
+- Phase 2b, the 3D look, was finished on 29 Dec 2026 and waits for a playtest.
 - Phase 2 was approved as done on 29 Dec 2026, with parts as health kept.
 - From 29 Dec 2026 the human has handed over all decisions for a long unattended
   build: see docs/plans/roadmap.md. Until they are back, plans need no approval,

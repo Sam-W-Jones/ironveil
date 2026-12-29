@@ -5,7 +5,7 @@ import { FrameStats } from './game/frameStats';
 import { GameAudio } from './game/gameAudio';
 import { GameScene } from './game/GameScene';
 import { HudScene } from './game/HudScene';
-import { RefitScene } from './game/RefitScene';
+import { Pictures } from './game/pictures';
 import { rendererName } from './game/rendererName';
 import { seedFromUrl } from './game/seedFromUrl';
 import { exposeTestHook } from './game/testHook';
@@ -13,6 +13,7 @@ import { offlineSlots, repairAll } from './sim/armour';
 import { fitPart, type Build, type MechStats, type SlotName } from './sim/build';
 import { statsOf } from './sim/world';
 import { parseStress } from './sim/stress';
+import { qualityFromQuery } from './stage/quality';
 import { createDebugPanel } from './ui/debugPanel';
 
 const seed = seedFromUrl();
@@ -21,15 +22,31 @@ const query = new URLSearchParams(location.search);
 const content = loadBuiltInContent();
 // ?stress=N keeps N enemy bullets flying (see src/sim/stress.ts).
 const stress = parseStress(query.get('stress'));
-const scene = new GameScene(seed, content, stress, buildFromUrl(query.get('build'), content));
-const hud = new HudScene(() => scene.currentWorld());
-const refit = new RefitScene(
-  {
-    world: () => scene.currentWorld(),
-    stepFraction: () => scene.stepFraction(),
-    pick: (slot) => scene.pickSlot(slot),
+// ?quality=low, medium or high fixes how much the 3D picture draws.
+const quality = qualityFromQuery(query.get('quality'));
+const layers = {
+  screen: byId('screen'),
+  stage: byId('stage'),
+  game: byId('game'),
+  bay: byId('bay'),
+};
+const scene = new GameScene(
+  (controls) => {
+    try {
+      return new Pictures(layers, tuning, quality, (keys) => controls.askRefit(keys));
+    } catch (error) {
+      layers.screen.append(noPicture());
+      throw error;
+    }
   },
+  seed,
   content,
+  stress,
+  buildFromUrl(query.get('build'), content),
+);
+const hud = new HudScene(
+  () => scene.currentWorld(),
+  () => scene.pixelsPerPoint(),
 );
 const audio = new GameAudio(tuning);
 
@@ -48,7 +65,8 @@ const offlineNow = (): SlotName[] => {
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  backgroundColor: tuning.view.background,
+  // The 3D picture lies under this canvas and shows through it.
+  transparent: true,
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -60,7 +78,7 @@ const game = new Phaser.Game({
   // would open one at once, which the browser warns about.
   audio: { noAudio: true },
   // Later scenes draw on top.
-  scene: [scene, hud, refit],
+  scene: [scene, hud],
 });
 
 // Times each frame from the start of Phaser's update to the end of its drawing.
@@ -85,6 +103,7 @@ createDebugPanel(
     status: () => ({
       fps: game.loop.actualFps,
       renderer: rendererName(game),
+      picture: scene.currentPictures()?.report() ?? null,
       frames: frames.summary(tuning.debug.frameSamples),
       bullets: {
         enemy: scene.currentWorld()?.enemyBullets.count ?? 0,
@@ -148,6 +167,23 @@ exposeTestHook({
   },
   frames: (count) => frames.recent(count),
 });
+
+/** What to show where the 3D picture cannot start, in place of a black page. */
+function noPicture(): HTMLElement {
+  const words = document.createElement('p');
+  words.style.cssText =
+    'position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:2em;' +
+    'background:#050506;color:#ecebe8;font:16px system-ui,sans-serif;text-align:center';
+  words.textContent = 'Ironveil needs WebGL 2, which this browser does not have or has turned off.';
+  return words;
+}
+
+/** One of the page's own elements, which index.html always has. */
+function byId(id: string): HTMLElement {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`the page has no #${id}`);
+  return element;
+}
 
 /**
  * ?build=id starts with that build from builds.json. An id it does not hold

@@ -1,135 +1,142 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
-import { fitRefusal, putPart, SLOT_KIND, SLOT_NAMES, type Build, type SlotName } from './build';
+import {
+  fitRefusal,
+  isRequired,
+  putPart,
+  SLOT_KIND,
+  SLOT_NAMES,
+  type Build,
+  type SlotName,
+} from './build';
 import type { PlayerInput } from './player';
-import { dropPart, salvageById, salvageInReach, takeSalvage } from './salvage';
+import { dropPart, salvageById, salvageInReach, takeSalvage, type Salvage } from './salvage';
 import { stepsIn } from './time';
 import type { World } from './world';
 
 /**
- * The refit (plan, Phase 2): standing on a part and pressing E opens the
- * refit screen on it, and the game waits while the screen is open.
+ * The refit (plan, Phase 2, reworked in Phase 2b for the bay): standing on a
+ * part and pressing E opens the refit bay, and the game waits while it is
+ * open.
  *
- * A slot key or a click on a slot picks that slot, and the screen previews
- * what fitting the part there would change. Picking the same slot again,
- * or Enter, fits it there, if it can go there, and the part it replaces
- * drops where you stand. Esc leaves, and the part stays on the floor.
- * Either way the screen then takes a moment to close, to show the part
- * going on and to zoom back out, and the game waits for that too.
+ * One slot is always picked. The bay shows one part for it: the part fitted
+ * there, or one of the parts of its kind lying in the room, which you browse
+ * one by one. Enter equips the part shown, if it can go there, and the part
+ * it replaces goes on the floor where you stand, so it can be browsed too.
+ * The bay stays open for the next change until Esc or E.
  *
  * Every choice is an input to the simulation, like a key, so a run with
  * refits replays the same from its seed and inputs.
  */
 export interface Refit {
-  /** The part on the floor the screen opened on. */
-  readonly salvageId: number;
-  /** That part's id in parts.json, kept for the screen once the part is off the floor. */
-  readonly partId: string;
-  /** Steps since the screen opened: 1 in the first step it runs. */
+  /** The slot picked. */
+  selected: SlotName;
+  /** The part on the floor being shown for that slot, or null for the one fitted there. */
+  salvageId: number | null;
+  /** Steps since the bay opened: 1 in the first step it runs. */
   age: number;
-  /** The slot picked, whose fit the screen previews, or null for none. */
-  selected: SlotName | null;
-  /** How the screen is closing, once a part is fitted or it is left; null while choosing. */
-  ending: RefitEnding | null;
+  /** Steps since it began to close: 0 in the step it does. Null while it is open. */
+  closing: number | null;
 }
 
-/** How the refit screen closes. */
-export interface RefitEnding {
-  /** The slot the part went into, or null when the screen was left without fitting. */
-  readonly slot: SlotName | null;
-  /** The part it replaced, or null where the slot was empty. */
-  readonly replaced: string | null;
-  /** Whether the part it replaced was offline. */
-  readonly replacedOffline: boolean;
-  /** Steps since the screen began to close: 0 in the step it does. */
-  age: number;
-}
+/** How many steps the bay takes to close: the game waits for the view to come back. */
+export const closingSteps = (settings: Tuning['refit']): number =>
+  Math.max(1, Math.ceil(stepsIn(settings.zoomMs)));
 
 /**
- * The step of the closing in which a fitted part finishes sliding on: the
- * tally counts the fit then, for its sound. At least 1, so a fit with no
- * slide still counts.
+ * The slot the bay first picks for a part: the first it fits, else the first
+ * of its kind, so you can see why it does not fit.
  */
-export function seatedStep(settings: Tuning['refit']): number {
-  return Math.max(1, Math.ceil(stepsIn(settings.slideMs)));
-}
-
-/**
- * How many steps the screen takes to close: a fit slides the part on, then
- * zooms out; leaving only zooms out.
- */
-export function closingSteps(ending: RefitEnding, settings: Tuning['refit']): number {
-  const slide = ending.slot === null ? 0 : stepsIn(settings.slideMs);
-  return slide + stepsIn(settings.zoomMs);
-}
-
-/**
- * The slot the screen first picks for a part: the first it fits, else the
- * first of its kind, so you can see why it does not fit. Null if no slot
- * takes its kind.
- */
-export function firstPick(build: Build, partId: string, content: Content): SlotName | null {
+export function firstPick(build: Build, partId: string, content: Content): SlotName {
   const fits = SLOT_NAMES.find((slot) => fitRefusal(build, slot, partId, content) === null);
   if (fits) return fits;
   const kind = content.parts.get(partId)?.slot;
-  return SLOT_NAMES.find((slot) => SLOT_KIND[slot] === kind) ?? null;
+  return SLOT_NAMES.find((slot) => SLOT_KIND[slot] === kind) ?? 'core';
+}
+
+/** The parts lying in the room that are the kind a slot takes, oldest first. */
+export function partsFor(world: World, slot: SlotName): Salvage[] {
+  const kind = SLOT_KIND[slot];
+  return world.floor.items.filter((item) => world.content.parts.get(item.partId)?.slot === kind);
 }
 
 /**
- * Opens the refit screen on the part nearest the mech within the salvage's
- * reach, if there is one. Returns whether it opened.
+ * Opens the bay on the part nearest the mech within the salvage's reach, if
+ * there is one. Returns whether it opened.
  */
 export function openRefit(world: World): boolean {
   const item = salvageInReach(world.floor, world.player, world.tuning.salvage.reach);
   if (!item) return false;
   world.refit = {
-    salvageId: item.id,
-    partId: item.partId,
-    age: 0,
     selected: firstPick(world.player.build, item.partId, world.content),
-    ending: null,
+    salvageId: item.id,
+    age: 0,
+    closing: null,
   };
   return true;
 }
 
 /**
- * Runs the refit screen for one step, in place of everything else. While
- * choosing: Esc begins to close it; a pick changes the slot, or fits the
- * part if it picks the slot already picked; Enter fits the part in the
- * picked slot. A slot that cannot take the part changes nothing. Once
- * closing, it closes after closingSteps.
+ * Runs the bay for one step, in place of everything else. Esc or E begins to
+ * close it. A pick, or a step up or down the slots, changes the slot, and
+ * picking the slot already picked shows its next part. Browsing shows the
+ * next or last part. Enter equips the part shown, and removing puts the
+ * fitted part on the floor. Whatever cannot be done changes nothing.
  */
 export function stepRefit(world: World, refit: Refit, input: PlayerInput): void {
   refit.age += 1;
-  const { ending } = refit;
-  if (ending) {
-    ending.age += 1;
-    const settings = world.tuning.refit;
-    if (ending.slot !== null && ending.age === seatedStep(settings)) world.tally.partsFitted += 1;
-    if (ending.age >= closingSteps(ending, settings)) world.refit = null;
+  if (refit.closing !== null) {
+    refit.closing += 1;
+    // A bay left while still opening has less far to go back.
+    const opened = refit.age - refit.closing;
+    if (refit.closing >= Math.min(closingSteps(world.tuning.refit), opened)) world.refit = null;
     return;
   }
-  if (!salvageById(world.floor, refit.salvageId)) {
-    world.refit = null;
+  if (input.leave || input.interact) {
+    refit.closing = 0;
     return;
   }
-  if (input.leave) {
-    refit.ending = { slot: null, replaced: null, replacedOffline: false, age: 0 };
-    return;
+  // The part shown may have gone, such as one the panel's changes removed.
+  if (refit.salvageId !== null && !salvageById(world.floor, refit.salvageId)) {
+    refit.salvageId = null;
   }
-  let confirm = input.confirm;
+  if (input.slotStep !== 0) {
+    const at = SLOT_NAMES.indexOf(refit.selected) + Math.sign(input.slotStep);
+    pickSlot(world, refit, SLOT_NAMES[(at + SLOT_NAMES.length) % SLOT_NAMES.length] as SlotName);
+  }
   if (input.pickSlot !== null) {
-    if (input.pickSlot === refit.selected) confirm = true;
-    else refit.selected = input.pickSlot;
+    if (input.pickSlot === refit.selected) browse(world, refit, 1);
+    else pickSlot(world, refit, input.pickSlot);
   }
-  if (!confirm || refit.selected === null) return;
-  const slot = refit.selected;
-  const { build, armour } = world.player;
-  const replaced = build[slot];
-  const replacedOffline = armour.offline[slot];
-  if (fitSalvage(world, refit.salvageId, slot)) {
-    refit.ending = { slot, replaced, replacedOffline, age: 0 };
+  if (input.browse !== 0) browse(world, refit, input.browse);
+  if (input.remove) {
+    const dropped = removePart(world, refit.selected);
+    if (dropped) refit.salvageId = dropped.id;
+  } else if (input.confirm && refit.salvageId !== null) {
+    if (fitSalvage(world, refit.salvageId, refit.selected)) {
+      refit.salvageId = null;
+      world.tally.partsFitted += 1;
+    }
   }
+}
+
+/** Picks a slot, showing the part fitted there, or the first part for it when it is empty. */
+function pickSlot(world: World, refit: Refit, slot: SlotName): void {
+  refit.selected = slot;
+  refit.salvageId =
+    world.player.build[slot] === null ? (partsFor(world, slot)[0]?.id ?? null) : null;
+}
+
+/**
+ * Shows the next part for the picked slot, or the last one for a negative
+ * `by`. The fitted part comes first, then those on the floor, and the list
+ * goes round. An empty slot has no fitted part to show.
+ */
+function browse(world: World, refit: Refit, by: number): void {
+  const list: (number | null)[] = partsFor(world, refit.selected).map((item) => item.id);
+  if (world.player.build[refit.selected] !== null || list.length === 0) list.unshift(null);
+  const at = Math.max(0, list.indexOf(refit.salvageId)) + Math.sign(by);
+  refit.salvageId = list[(at + list.length) % list.length] ?? null;
 }
 
 /**
@@ -154,4 +161,19 @@ export function fitSalvage(world: World, id: number, slot: SlotName): boolean {
     dropPart(world.floor, replaced, player, wasOffline, world.tuning.salvage);
   }
   return true;
+}
+
+/**
+ * Takes the part out of `slot` and puts it on the floor where the mech
+ * stands, still offline if it was. The core and legs must stay. Returns the
+ * part on the floor, or null if there was nothing to take.
+ */
+export function removePart(world: World, slot: SlotName): Salvage | null {
+  const { build, armour } = world.player;
+  const id = build[slot];
+  if (id === null || isRequired(slot)) return null;
+  const wasOffline = armour.offline[slot];
+  putPart(build, slot, null);
+  armour.offline[slot] = false;
+  return dropPart(world.floor, id, world.player, wasOffline, world.tuning.salvage);
 }

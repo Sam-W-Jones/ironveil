@@ -1,6 +1,6 @@
 # Ironveil
 
-A browser mecha bullet-hell roguelike, in TypeScript, Phaser 4 and Vite.
+A browser mecha bullet-hell roguelike, in TypeScript, three.js, Phaser 4 and Vite.
 Play the latest build at https://sam-w-jones.github.io/ironveil/.
 
 - [docs/dev-handover.md](docs/dev-handover.md): setting up a new computer, how the work runs, and where it stands.

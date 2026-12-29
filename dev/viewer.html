@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Model viewer (dev)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #040405;
+      }
+      canvas {
+        display: block;
+      }
+      /* The field view shows a small canvas at twice its size, as the game does. */
+      body.field canvas {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 960px;
+        height: 540px;
+        translate: -50% -50%;
+        image-rendering: pixelated;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="./viewer.ts"></script>
+  </body>
+</html>

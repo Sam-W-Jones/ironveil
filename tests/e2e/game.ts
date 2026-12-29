@@ -1,5 +1,6 @@
 import { expect, type Page } from 'playwright/test';
 import { defaultTuning } from '../../src/config/tuning';
+import { barX, hudRows, markX, pipSpan, rowY, type HudRow } from '../../src/game/hudLayout';
 import type { TestState } from '../../src/game/testHook';
 
 /** Shared by the browser tests: reading the game through its test hook, and driving it. */
@@ -134,20 +135,60 @@ const gap = (a: number[], b: number[]): number =>
 export const nearer = (colour: number[], a: number[], b: number[]): boolean =>
   gap(colour, a) < gap(colour, b);
 
-/** The colour in the middle of the HUD's slot mark i, in the row above the pips, in slot order. */
+/**
+ * The colour of the HUD at a point in the view, on the whole page pixel that
+ * holds it. Its bars are thin, and a pixel that only half covers one shows a
+ * blend, so a point is never rounded to the next pixel over.
+ */
+async function hudPixel(page: Page, x: number, y: number): Promise<number[]> {
+  const at = await viewToPage(page, x, y);
+  return colourAt(page, { x: Math.floor(at.x), y: Math.floor(at.y) });
+}
+
+/** The HUD's rows now: the pulse has one only with a back part fitted. */
+async function rowsNow(page: Page) {
+  return hudRows((await state(page)).pulse !== null);
+}
+
+/**
+ * The colour of a HUD bar `share` of the way along it, from 0 to 1, in the
+ * middle of its height. At a scale that is not whole, the thin bars blur at
+ * their edges, so tests that read them open the debug panel and call
+ * thickBars first.
+ */
+export async function hudColour(page: Page, row: HudRow, share: number): Promise<number[]> {
+  const rows = await rowsNow(page);
+  const x = barX(tuning) + tuning.hud.barWidth * share;
+  return hudPixel(page, x, rowY(tuning, rows, row));
+}
+
+/** The colour in the middle of armour pip i, counted from the left. */
+export async function pipColour(page: Page, i: number): Promise<number[]> {
+  const rows = await rowsNow(page);
+  const { x, width } = pipSpan(tuning, i, (await state(page)).mech.armour.pips);
+  return hudPixel(page, x + width / 2, rowY(tuning, rows, 'ARMOUR'));
+}
+
+/** The colour in the middle of the HUD's slot mark i, in slot order. */
 export async function slotMarkAt(page: Page, i: number): Promise<number[]> {
-  const look = tuning.hud;
-  const pipTop =
-    tuning.view.height -
-    look.margin -
-    look.dashHeight -
-    look.barGap -
-    look.heatHeight -
-    look.barGap -
-    look.pipSize;
-  const y = pipTop - look.barGap - look.slotSize / 2;
-  const x = look.margin + i * (look.slotSize + look.slotGap) + look.slotSize / 2;
-  return colourAt(page, await viewToPage(page, x, y));
+  const rows = await rowsNow(page);
+  const x = markX(tuning, i) + tuning.hud.slotSize / 2;
+  return hudPixel(page, x, rowY(tuning, rows, 'PARTS'));
+}
+
+/**
+ * Makes the HUD's bars and pips tall, through the debug panel, so that a
+ * pixel in the middle of one is never a blend with what lies behind. Only
+ * how thick they are changes: not where they stand.
+ */
+export async function thickBars(page: Page): Promise<void> {
+  await page.getByLabel('hud.barHeight').fill('8');
+  await page.getByLabel('hud.pipHeight').fill('8');
+}
+
+/** What the 3D stage shows of the fight, from the test hook. */
+export async function fightOf(page: Page) {
+  return (await state(page)).picture.fight;
 }
 
 /** Clicks once to fire to the right of the mech, and says how many bullets that made. */
@@ -157,7 +198,21 @@ export async function oneShot(page: Page): Promise<number> {
   const { player } = await state(page);
   const aim = await toPage(page, player.x + 200, player.y);
   await page.mouse.move(aim.x, aim.y);
+  // Looks at every frame, since a beam can be gone before a slow machine is asked.
+  const watch = await page.evaluateHandle(() => {
+    const seen = { bullets: 0, done: false };
+    const look = (): void => {
+      seen.bullets = Math.max(seen.bullets, window.ironveil?.state()?.bullets.player ?? 0);
+      if (!seen.done) requestAnimationFrame(look);
+    };
+    look();
+    return seen;
+  });
   await page.mouse.down();
   await page.mouse.up();
-  return (await waitSteps(page, 6)).bullets.player;
+  await waitSteps(page, 6);
+  return watch.evaluate((seen) => {
+    seen.done = true;
+    return seen.bullets;
+  });
 }

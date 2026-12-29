@@ -11,6 +11,7 @@
     "patterns": [
       { "patternId": "husk-burst", "cooldownMs": 1200 },
       { "patternId": "husk-ring", "cooldownMs": 1600 }
-    ]
+    ],
+    "model": { "machine": "husk", "scale": 1, "tint": "#d8a27c" }
   }
 ]

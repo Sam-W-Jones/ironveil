@@ -12,6 +12,7 @@ import { chargeShares } from '../sim/weapon';
 import { isPlayerInvulnerable, statsOf, type World } from '../sim/world';
 import type { FrameLog } from './frameStats';
 import type { SoundState } from './gameAudio';
+import type { PictureReport } from './pictures';
 
 /** One bullet, as the test hook reports it. */
 export interface BulletState {
@@ -99,13 +100,13 @@ export interface TestState {
     readonly { readonly steps: number; readonly headings: readonly number[] }[] | null;
   /** The parts on the floor, oldest first. */
   readonly salvage: readonly Salvage[];
-  /** The refit screen, or null while it is closed. */
+  /** The refit bay, or null while it is closed. */
   readonly refit: {
-    /** The id of the part on the floor it opened on. */
-    readonly salvageId: number;
-    /** The slot picked, or null for none. */
-    readonly selected: SlotName | null;
-    /** Whether it is closing: a part was fitted, or it was left. */
+    /** The slot picked. */
+    readonly selected: SlotName;
+    /** The id of the part on the floor it shows, or null for the part fitted in that slot. */
+    readonly salvageId: number | null;
+    /** Whether it is closing. */
     readonly closing: boolean;
   } | null;
   /** Whether the debug panel's invulnerability toggle is on. */
@@ -128,6 +129,8 @@ export interface TestState {
   readonly bursts: readonly { readonly x: number; readonly y: number; readonly radius: number }[];
   /** Whether sound has started, the mute and volume, and how many sounds played or were skipped. */
   readonly sound: SoundState;
+  /** What the 3D picture under the bullets is doing. */
+  readonly picture: PictureReport;
   /** The camera's top-left corner in the room, the view's size in game pixels, and its zoom: 1 in play. */
   readonly camera: {
     readonly scrollX: number;
@@ -159,15 +162,15 @@ export function exposeTestHook(hook: TestHook): void {
 }
 
 /**
- * What the browser tests read through window.ironveil, but the sound and
- * renderer, which main.ts adds: the world now, with the camera and the
+ * What the browser tests read through window.ironveil, but the picture,
+ * which the scene adds, and the sound and renderer, which main.ts adds: the world now, with the camera and the
  * death bursts the scene is showing.
  */
 export function testStateOf(
   world: World,
   camera: TestState['camera'],
   bursts: TestState['bursts'],
-): Omit<TestState, 'sound' | 'renderer'> {
+): Omit<TestState, 'sound' | 'renderer' | 'picture'> {
   const { tick, player, arena, enemyBullets, playerBullets, enemies } = world;
   const stats = statsOf(world);
   return {
@@ -202,7 +205,7 @@ export function testStateOf(
     refit: world.refit && {
       salvageId: world.refit.salvageId,
       selected: world.refit.selected,
-      closing: world.refit.ending !== null,
+      closing: world.refit.closing !== null,
     },
     invulnerableToggle: world.invulnerable,
     cover: arena.cover.map((block) => ({ ...block })),

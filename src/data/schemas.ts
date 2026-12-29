@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { MAX_PIERCE, MIN_BLOCK_SIZE } from '../sim/limits';
+import { FORM_IDS, FRAME_IDS, MACHINE_IDS } from './modelIds';
 
 /**
  * Shapes of the game's content files (architecture rule 4). Every file in
@@ -80,6 +81,17 @@ export const EnemyDefSchema = z.strictObject({
   patterns: z
     .array(z.strictObject({ patternId: z.string().min(1), cooldownMs: z.number().min(0) }))
     .min(1),
+  /** What it is drawn as. The hit circle is `radius` alone, whatever the model. */
+  model: z.strictObject({
+    machine: z.enum(MACHINE_IDS),
+    /** Its size, 1 being as drawn. */
+    scale: z.number().positive().default(1),
+    /** Paints its armour, as #rrggbb. White leaves it graphite. */
+    tint: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/i)
+      .default('#ffffff'),
+  }),
 });
 export type EnemyDef = z.infer<typeof EnemyDefSchema>;
 
@@ -203,8 +215,8 @@ export const CorePartSchema = z.strictObject({
   coolRate: z.number().min(0),
   /** The pause after the last shot before heat starts cooling. */
   coolDelayMs: z.number().min(0),
-  /** How it is drawn: the core is the mech's body, a square `size` across. */
-  look: z.strictObject({ size: z.number().positive() }),
+  /** The torso and arms it is drawn as. */
+  model: z.strictObject({ frame: z.enum(FRAME_IDS) }),
 });
 
 /** Legs: walking speed and the dash. */
@@ -228,16 +240,8 @@ export const LegsPartSchema = z.strictObject({
       slowDownMs: z.number().min(0),
     })
     .optional(),
-  /**
-   * How they are drawn, under the body: 'feet' are a pair, one either side
-   * of it, each `length` along the aim and `width` across; a 'skirt' is
-   * one block under the whole body, `length` by `width`.
-   */
-  look: z.strictObject({
-    shape: z.enum(['feet', 'skirt']),
-    length: z.number().positive(),
-    width: z.number().positive(),
-  }),
+  /** The legs they are drawn as, and whether they step or float. */
+  model: z.strictObject({ frame: z.enum(FRAME_IDS), gait: z.enum(['walk', 'hover']) }),
   dash: z.strictObject({
     /** How far a dash goes, in pixels. */
     distance: z.number().min(0),
@@ -261,9 +265,10 @@ export const ArmPartSchema = z.strictObject({
   fireRate: z.number().positive(),
   /** Heat each shot adds. A charged arm's shot adds its share of this. */
   heatPerShot: z.number().min(0),
-  /** The barrel, drawn forward from the arm's mount. Shots start at its tip. */
+  /** How far ahead of the arm's mount its shots start. */
   barrelLength: z.number().min(0),
-  barrelWidth: z.number().positive(),
+  /** What it is drawn as, and whether the hand holds it or the shoulder carries it. */
+  model: z.strictObject({ form: z.enum(FORM_IDS), mount: z.enum(['hand', 'shoulder']) }),
   /** What each shot sounds like. */
   sound: SoundDefSchema,
   /**
@@ -295,8 +300,8 @@ export const HeadPartSchema = z.strictObject({
   behaviour: z.literal('scanner'),
   /** How long before an enemy's next pattern starts the scanner shows it. */
   warnMs: z.number().min(0),
-  /** How it is drawn: a square `size` across, at the front of the body. */
-  look: z.strictObject({ size: z.number().positive() }),
+  /** The head it is drawn as. */
+  model: z.strictObject({ frame: z.enum(FRAME_IDS) }),
 });
 
 /**
@@ -314,8 +319,8 @@ export const BackPartSchema = z.strictObject({
   radius: z.number().min(0),
   /** From one pulse to the earliest next one. */
   cooldownMs: z.number().min(0),
-  /** How it is drawn: a block `length` deep behind the body, `width` across. */
-  look: z.strictObject({ length: z.number().positive(), width: z.number().positive() }),
+  /** What it is drawn as, on the mech's back. */
+  model: z.strictObject({ form: z.enum(FORM_IDS) }),
 });
 
 /** Any part. */

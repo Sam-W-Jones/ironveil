@@ -1,7 +1,5 @@
-import { expect, test, type Locator, type Page } from 'playwright/test';
-import { freeze } from './game';
-
-type Screenshot = Awaited<ReturnType<Locator['screenshot']>>;
+import { expect, test, type Page } from 'playwright/test';
+import { quietRoom } from './game';
 
 const SEED = 7;
 
@@ -29,28 +27,6 @@ async function nextFrames(page: Page): Promise<void> {
   );
 }
 
-/**
- * A screenshot of the canvas once it has stopped changing, for example after
- * the panel resized it. The wait is long because software drawing on a busy
- * test machine can take a second per screenshot.
- */
-async function settledShot(page: Page): Promise<Screenshot> {
-  const canvas = page.locator('#game canvas');
-  let last = await canvas.screenshot();
-  await expect
-    .poll(
-      async () => {
-        const next = await canvas.screenshot();
-        const same = next.equals(last);
-        last = next;
-        return same;
-      },
-      { timeout: 20_000 },
-    )
-    .toBe(true);
-  return last;
-}
-
 /** Where the game has cover block `index` now, from the test hook. */
 const liveCoverX = (page: Page, index: number) =>
   page.evaluate((i) => window.ironveil?.state()?.cover[i]?.x, index);
@@ -71,6 +47,8 @@ interface Copied {
 test('the debug panel shows status, edits values and copies the changes', async ({ page }) => {
   const errors = watchErrors(page);
   const panel = await openWithPanel(page);
+  // Before the Husks arrive: see the slider below.
+  await quietRoom(page);
   const status = panel.locator('.status');
   await expect(status).toContainText(`seed ${SEED}`);
   await expect(status).toContainText(/\d+ fps · \w+/);
@@ -87,20 +65,37 @@ test('the debug panel shows status, edits values and copies the changes', async 
   await expect.poll(() => canvasWidth(page)).toBe(openWidth);
 
   // A tuning slider: the readout follows, the row is marked as changed, and
-  // the game draws the room again. Husks arrive 1.5 s into the game and
-  // never stand still, and on a slow machine this point can come later, so
-  // the game is frozen first: then only the panel's edits change the picture.
-  const canvas = page.locator('#game canvas');
-  await freeze(page);
-  const before = await settledShot(page);
-  const grid = panel.getByLabel('room.gridSpacing');
-  const gridRow = panel.locator('.row', { has: page.getByLabel('room.gridSpacing') });
+  // the game draws the room again. A frozen game draws nothing, so it runs
+  // instead, with no Husks to move about, and only a patch of bare floor,
+  // clear of the cover and the mech, is compared.
+  const floor = async () => {
+    const box = (await page.locator('#game canvas').boundingBox())!;
+    return {
+      x: Math.round(box.x + box.width * 0.27),
+      y: Math.round(box.y + box.height * 0.35),
+      width: Math.round(box.width * 0.11),
+      height: Math.round(box.height * 0.15),
+    };
+  };
+  const shot = async () => page.screenshot({ clip: await floor() });
+  let before = await shot();
+  await expect
+    .poll(
+      async () => {
+        const next = await shot();
+        const same = next.equals(before);
+        before = next;
+        return same;
+      },
+      { timeout: 20_000 },
+    )
+    .toBe(true);
+  const grid = panel.getByLabel('floor.plateSize');
+  const gridRow = panel.locator('.row', { has: page.getByLabel('floor.plateSize') });
   await grid.fill('32');
   await expect(gridRow).toHaveClass(/\bchanged\b/);
   await expect(gridRow).toContainText('32 px');
-  await expect
-    .poll(async () => (await canvas.screenshot()).equals(before), { timeout: 20_000 })
-    .toBe(false);
+  await expect.poll(async () => (await shot()).equals(before), { timeout: 20_000 }).toBe(false);
 
   // A content number: the schema refuses cover inside the wall, and the game
   // never uses the refused value. Then it accepts a move that stays inside,
@@ -126,14 +121,14 @@ test('the debug panel shows status, edits values and copies the changes', async 
   // Copy puts every change in the box, as JSON to paste back.
   const changes = await copied();
   await expect(output).toBeVisible();
-  expect(changes.tuning).toEqual({ room: { gridSpacing: 32 } });
+  expect(changes.tuning).toEqual({ enemies: { count: 0 }, floor: { plateSize: 32 } });
   expect(changes.content['room.json']?.cover[2]?.x).toBe(560);
 
   // Reset puts everything back.
   await panel.getByRole('button', { name: 'Reset all' }).click();
   await expect(output).toBeHidden();
   await expect(panel.locator('.row.changed')).toHaveCount(0);
-  await expect(panel.getByLabel('room.gridSpacing')).toHaveValue('64');
+  await expect(panel.getByLabel('floor.plateSize')).toHaveValue('128');
 
   expect(errors).toEqual([]);
 });
@@ -177,10 +172,10 @@ test('the panel keeps its keys, clicks and wheel from the game', async ({ page }
 
   // Arrow keys move a focused slider, and the game never sees them go down.
   // Their release still reaches it, so it never thinks a key is held.
-  const grid = panel.getByLabel('room.gridSpacing');
+  const grid = panel.getByLabel('floor.plateSize');
   await grid.focus();
   await page.keyboard.press('ArrowLeft');
-  await expect(grid).toHaveValue('56');
+  await expect(grid).toHaveValue('120');
   expect(await seen()).toEqual(['keyup ArrowLeft']);
 
   // A click in the panel stays there; a click on the game takes focus back.

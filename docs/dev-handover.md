@@ -4,12 +4,12 @@ How to pick this project up on another computer, and where it stands. This
 file is public and holds no story: see "The private docs" below. It is
 updated with every task, alongside [log.md](log.md).
 
-_Last updated: 13 Dec 2026, after Phase 2 task 11._
+_Last updated: 29 Dec 2026, after Phase 2b._
 
 ## What it is
 
 A browser mecha bullet-hell roguelike (working title Ironveil), in
-TypeScript (strict), Phaser 4.2.1 and Vite, with Zod for content data,
+TypeScript (strict), three.js 0.188, Phaser 4.2.1 and Vite, with Zod for content data,
 Vitest for unit tests and Playwright for browser tests.
 
 - Repository: https://github.com/Sam-W-Jones/ironveil
@@ -63,8 +63,10 @@ GitHub, and fails locally if the browser draws in software.
 
 Move with WASD, aim with the mouse, fire with the left button, and dash
 with Space or the right button. Q fires the back part's pulse. E on a part
-lying on the floor opens the refit screen. There, 1 to 6 or a click picks
-a slot, and Enter or the same pick again fits the part. Esc leaves.
+lying on the floor opens the refit bay on it. There, 1 to 6, up and down or
+a click pick a slot; left and right browse the parts on the floor that fit
+it; Enter or the Equip button fits the one shown; X takes a part off; and
+Esc leaves. Drag to turn the mech.
 
 URL options:
 
@@ -73,6 +75,9 @@ URL options:
   gives the edits as JSON.
 - `?seed=N` fixes the seed. The same seed and inputs replay the same run.
 - `?stress=N` keeps N enemy bullets flying.
+- `?quality=low`, `medium` or `high` fixes how much the 3D picture draws.
+  Without it, the game guesses from the graphics driver, and steps down if
+  frames run late.
 - `?build=ID` starts with a build from `src/data/builds.json`: `start` (the
   default), `light` or `heavy`.
 
@@ -81,13 +86,25 @@ URL options:
 - `src/sim`: the simulation. Plain TypeScript: no Phaser, no `Math.random`,
   no `Date`. It steps at a fixed 60 Hz with the seeded generator in
   `rng.ts`. `world.ts` holds the step order.
-- `src/game`: Phaser scenes and drawing. `GameScene` (the room), `HudScene`
-  and `RefitScene`, with one `*View` file for each kind of thing drawn.
-  Sound is in `gameAudio.ts`, `soundCues.ts` and `synth.ts`.
+- `src/game`: Phaser, and what joins the pieces. `GameScene` steps the
+  world, and draws the bullets and the hitbox. `HudScene` draws the HUD.
+  `pictures.ts` draws the 3D picture under them, and fades between the fight
+  and the bay. Sound is in `gameAudio.ts`, `soundCues.ts` and `synth.ts`.
+- `src/stage`: the fight in 3D, in three.js: the room, the mechs, the enemies,
+  the parts on the floor and the effects. It reads the world and never
+  changes it. `space.ts` is the only place that maps the room to 3D.
+- `src/bay`: the refit bay. `bayStage.ts` is its 3D scene, `bayView.ts` its
+  words and buttons (HTML), and `bayInfo.ts` works out what they say.
+- `src/models`: the model kit and every shape, built in code: no model files.
+  `mech.ts` puts a whole mech together, and `machine.ts` an enemy.
+  Content picks shapes by the names in `src/data/modelIds.ts`.
+- `dev`: pages for looking at one thing at a time on the dev server:
+  `/dev/viewer.html` (models), `/dev/room.html` (the fight's stage) and
+  `/dev/bay.html` (the bay). They are not in the build.
 - `src/data`: content as JSON, checked by the Zod schemas in `schemas.ts`.
   New content should not need new code.
 - `src/config`: every tunable number. `tuning.ts` takes in
-  `soundTuning.ts` and `refitTuning.ts`. Each shows in the debug panel.
+  `soundTuning.ts`, `stageTuning.ts` and `refitTuning.ts`. Each shows in the debug panel.
 - `src/ui`: the debug panel.
 - `tests/unit`, `tests/e2e`: the tests. `tests/e2e/game.ts` has the shared
   browser helpers. The game exposes its state to tests through
@@ -138,14 +155,16 @@ as a run artifact for 14 days.
 ## Where it stands
 
 - **Phase 0 (setup) and Phase 1 (one room, one enemy, the core feel):** done.
-- **Phase 2 (parts):** all 11 tasks done, waiting on the playtest and the
-  end-of-phase review. `CLAUDE.md`'s "Current phase" line changes only once
-  the phase is approved as done. Then comes the Phase 3 plan.
+- **Phase 2 (parts):** done, and approved on 29 Dec 2026.
+- **Phase 2b (the 3D look):** built. The plan is `docs/plans/phase-2b.md`.
+- **Phases 3 to 6:** being built in one long unattended run. See
+  `docs/plans/roadmap.md` for what each holds and how the work is run while
+  the human is away.
 
 ## Open questions and known issues
 
-- **Waiting on feedback:** the refit screen's look (task 9), the new
-  sounds' levels (task 10), and the presets' weight (task 11).
+- **Waiting on feedback:** the 3D look and its camera tilt (Phase 2b), the
+  new sounds' levels (Phase 2, task 10), and the presets' weight (task 11).
 - **Both presets weigh more than their legs carry,** as the plan set them:
   the light build runs at 96% speed, the heavy one at 76%.
 - **The free pause:** standing on a part and pressing E pauses the game

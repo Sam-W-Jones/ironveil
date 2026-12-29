@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Refit bay (dev)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(60% 50% at 50% 84%, #1b1b1e, transparent 70%), #070708;
+      }
+      #host {
+        position: absolute;
+        inset: 0;
+      }
+      /* With ?boxes=1: where the stage would draw the mech and the part. */
+      .box {
+        position: absolute;
+        outline: 1px dashed #3a3a40;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="host"></div>
+    <script type="module" src="./bay.ts"></script>
+  </body>
+</html>

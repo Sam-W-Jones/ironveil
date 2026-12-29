@@ -5,7 +5,7 @@ import {
   flashStrength,
   mixColor,
   warningRadius,
-} from '../../src/game/effects';
+} from '../../src/stage/effects';
 import { loadBuiltInContent } from '../../src/data/content';
 import { createEnemy, type Enemy } from '../../src/sim/enemies';
 import { Rng } from '../../src/sim/rng';

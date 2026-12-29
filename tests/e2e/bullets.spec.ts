@@ -40,8 +40,8 @@ test('enemy bullets are hot pink, with a glow that fades into the floor', async 
       at.x - camera.scrollX < camera.width - margin &&
       at.y - camera.scrollY > margin &&
       at.y - camera.scrollY < camera.height - margin;
-    // The starting core draws a body 32 px across.
-    const clearOfMech = Math.hypot(at.x - player.x, at.y - player.y) > 32 + margin;
+    // The mech stands tall on the stage, so keep well clear of it.
+    const clearOfMech = Math.hypot(at.x - player.x, at.y - player.y) > 96 + margin;
     const clearOfBullets = bullets.firstEnemy.every((other) => {
       const there = middle(other);
       return other === bullet || Math.hypot(at.x - there.x, at.y - there.y) > margin;
@@ -54,8 +54,8 @@ test('enemy bullets are hot pink, with a glow that fades into the floor', async 
   expect(near(await colourAt(page, await toPage(page, at.x, at.y)), pink)).toBe(true);
 
   // Halfway through the glow, at right angles to the bullet's path so the
-  // half step of doubt does not matter: redder than the floor, dimmer than
-  // the bullet.
+  // half step of doubt does not matter: redder than the floor beside it,
+  // dimmer than the bullet.
   const length = Math.hypot(lone.x - lone.prevX, lone.y - lone.prevY);
   const sideways = { x: -(lone.y - lone.prevY) / length, y: (lone.x - lone.prevX) / length };
   const out = (lone.radius + glow) / 2;
@@ -63,7 +63,12 @@ test('enemy bullets are hot pink, with a glow that fades into the floor', async 
     page,
     await toPage(page, at.x + sideways.x * out, at.y + sideways.y * out),
   );
-  const floor = rgb(tuning.room.floorColor);
+  // The floor is lit and worn unevenly, so it is read just outside the glow.
+  const outside = glow * 1.5;
+  const floor = await colourAt(
+    page,
+    await toPage(page, at.x + sideways.x * outside, at.y + sideways.y * outside),
+  );
   expect(red).toBeGreaterThan((floor[0] ?? 0) + 20);
   expect(red).toBeLessThan((pink[0] ?? 0) - 60);
   expect(red).toBeGreaterThan((green ?? 0) + 15);

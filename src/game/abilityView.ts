@@ -17,7 +17,7 @@ export class AbilityView {
   private readonly ring: Phaser.GameObjects.Graphics;
 
   constructor(scene: Phaser.Scene) {
-    // On the floor, under every mech and bullet.
+    // Under every bullet. Like everything on this canvas, they lie over the mechs.
     this.warnings = scene.add.graphics().setDepth(LAYER.floorMarks);
     // Over the mechs, under every bullet.
     this.ring = scene.add.graphics().setDepth(LAYER.effects);

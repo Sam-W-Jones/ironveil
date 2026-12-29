@@ -18,10 +18,26 @@
       body {
         display: flex;
       }
-      #game {
+      #screen {
+        position: relative;
         flex: 1;
         min-width: 0;
         height: 100%;
+        overflow: hidden;
+      }
+      /* Three layers: the 3D picture, the bullets and HUD over it, and the refit bay's words. */
+      #stage,
+      #game,
+      #bay {
+        position: absolute;
+        inset: 0;
+      }
+      #stage canvas {
+        position: absolute;
+        display: block;
+      }
+      #bay {
+        pointer-events: none;
       }
       /* The system cursor is the aim point: it never lags behind the mouse. */
       #game canvas {
@@ -30,7 +46,11 @@
     </style>
   </head>
   <body>
-    <div id="game"></div>
+    <div id="screen">
+      <div id="stage"></div>
+      <div id="game"></div>
+      <div id="bay"></div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -602,3 +602,39 @@ Before task 1:
 - **The fonts are files in the repo,** not a link to Google, so the game works offline and tells no third party who is playing. Both are under the SIL Open Font License, whose text sits beside them.
 - **The phase is called 2b,** so Phases 3 to 6 keep the numbers the earlier plans gave them.
 - **`PW_CHROMIUM` names a Chromium for the browser tests to use** in place of Playwright's own download, for machines where that download is not possible. CI does not set it.
+
+The phase itself:
+
+- **The two canvases line up by stretching the room, not by tilting the bullets.** The 3D camera is tilted 42 degrees and orthographic, and the stage stretches the room's y by what the tilt takes off. So bullets, walls and the pointer keep the exact places the simulation gives them.
+- **Cover rises to the bullets' plane,** 38 px up, so the top of a block is exactly the rectangle bullets stop at. Its front face hangs below that and is only for show: a mech can stand in front of it.
+- **Which reference shape each part took:**
+  - fission core: the Kestrel's torso and arms; overclocked core: the Condor's;
+  - biped legs: the Kestrel's; hover legs: the Swift's, floating rather than stepping;
+  - autocannon: the needle carbine; scattergun: the flak battery, on the shoulder; beam cutter: the plasma caster; charge lance: the rail rifle;
+  - scanner: the Swift's head; pulse: the Atlas boosters.
+- **A mech with no head part keeps its core's own head,** with its eye dark. A headless mech read as a dead one.
+- **Content names its model, and `src/data/modelIds.ts` lists the names,** so the simulation and its tests still load content without loading three.js.
+- **The Husk is a two-legged gun platform,** rust-coloured and lopsided, with one plated shoulder. It must not be taken for a mech at 60 pixels. Its feet plant and step on their own, so any number of legs will work.
+- **A new enemy is printed from the ground up** as it warms up, in place of the old flashing. The closing ring stays, and still closes on the step it starts to act.
+- **The bay stays open after a fit,** where the old screen closed. You often want to fit two things, or change your mind. The part you replace goes on the floor, and shows up in the bay's list at once.
+- **In the bay, the movement keys walk its lists:** left and right for parts, up and down for slots. X takes a part off, leaving the slot empty, except the core and the legs.
+- **The fight fades to black as the bay opens,** and the bay comes up out of it. One 3D canvas draws both, so they are never drawn at once.
+- **The bay counts a better number in orange and a worse one in grey.** Lower is better for weight, power draw, heat and recharge.
+- **The refit's zoom time went from 300 to 500 ms,** since it now covers two fades.
+- **Salvage rings changed from green to pale blue,** which the readability test still finds plainly unlike every other colour in the room. Green belonged to the old look.
+- **The HUD has labels now.** It showed no text before. Its greys stay well short of white, which is the hitbox's alone.
+- **Low quality draws the 3D at half resolution.** Drawn in software, that took a frame from 67 to 40 ms here. Bullets are on their own canvas and stay sharp.
+- **The browser tests ask the stage what it shows,** where they used to read the colours of flat squares. Bullets, the hitbox and the HUD are still checked by their pixels.
+- **The models are the reference page's, ported by script** and checked against it: the pictures differ by under 0.1 of a level in 255. Every shape is built in code from its point lists, so there are no model files.
+- **Arms hang wider when a core stands on legs drawn for a broader one,** so mixed mechs do not clip. The reference never mixes them.
+- **Shapes are built one a frame as the game starts,** rather than all at once or when first seen. Together they take most of a second.
+
+After an independent review of the phase:
+
+- **The quality goes back up, once, when stepping down did not help.** A battery saver can hold a page to 30 frames a second whatever is drawn, and the first version would have left such a machine on low quality for nothing.
+- **Frames are not timed in the bay, nor while the first shapes are being built,** as neither says how fast a fight draws.
+- **The room is rebuilt only when what it is made of changes.** Every other number in the debug panel is taken up at once.
+- **A bay left while still opening closes for only as long as it had opened,** so an early Esc gives the controls back sooner.
+- **A mech with no back part dashes on flames from its calves.** Without them, a dash with no booster showed nothing.
+- **Tab reaches the bay's buttons,** and Enter or Space then presses the one in focus. A mouse click never takes the focus, so Enter still fits the part.
+- **A browser without WebGL 2 gets a sentence saying so,** in place of a black page.

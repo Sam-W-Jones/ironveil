@@ -19,14 +19,11 @@ for (const [group, entries] of Object.entries(tuningSpec)) {
 
 const RESERVED = ['bullets.enemyColor', 'bullets.playerColor', 'hitbox.color'];
 
-/** The room's surfaces that bullets fly over. Bullets end where they meet cover, so its edge is left out. */
-const SURFACES = [
-  'view.background',
-  'room.floorColor',
-  'room.gridColor',
-  'room.wallColor',
-  'room.coverColor',
-];
+/**
+ * The floor that bullets fly over. The tops of walls and cover are lit
+ * models with no colour of their own here: picture.spec.ts looks at those.
+ */
+const SURFACES = ['view.background', 'floor.baseColor', 'floor.litColor', 'floor.seamColor'];
 
 const colour = (name: string): string => {
   const value = colours.get(name);
@@ -146,12 +143,9 @@ describe("Phase 2's marks in the room", () => {
 });
 
 describe('the draw order', () => {
-  it('goes floor, salvage, floor marks, mechs, effects, your bullets, enemy bullets, hitbox', () => {
+  it('goes floor marks, effects, your bullets, enemy bullets, hitbox', () => {
     const order = [
-      LAYER.room,
-      LAYER.salvage,
       LAYER.floorMarks,
-      LAYER.mechs,
       LAYER.effects,
       LAYER.playerBullets,
       LAYER.enemyBullets,

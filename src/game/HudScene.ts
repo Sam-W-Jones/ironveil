@@ -1,122 +1,133 @@
 import Phaser from 'phaser';
-import { tuning, type Tuning } from '../config/tuning';
-import { pipsLeft, type Armour } from '../sim/armour';
-import { SLOT_NAMES, type Build } from '../sim/build';
+import { tuning } from '../config/tuning';
+import { pipsLeft } from '../sim/armour';
+import { SLOT_NAMES } from '../sim/build';
 import { dashCharge } from '../sim/dash';
 import { floorShare, heatShare, isOverheated } from '../sim/heat';
 import { pulseCharge } from '../sim/pulse';
 import { statsOf, type World } from '../sim/world';
+import { flashStrength } from '../stage/effects';
+import '../ui/fonts.css';
 import { toColor } from './color';
-import { flashStrength } from './effects';
+import { barX, HUD_ROWS, hudRows, markX, pipSpan, rowY, type HudRow } from './hudLayout';
+import { fitScreen } from './overlay';
 
 /**
- * The HUD, drawn over the game in screen space. It is a scene of its own, so
- * its camera never follows or leans. In the bottom-left corner it shows,
- * from the bottom up, the dash bar with the pulse's bar beside it, the heat
- * bar with its floor, the armour pips and a mark for each slot's part. It
- * never shows text.
+ * The HUD, drawn over the game in screen space, in the refit bay's thin bars
+ * and lettering. It is a scene of its own, so its camera never follows or
+ * leans. In the bottom-left corner it has a row each for the parts, the
+ * armour pips, the heat, the dash and, with a back part fitted, its pulse.
  */
 export class HudScene extends Phaser.Scene {
-  private readonly world: () => World | undefined;
   private graphics?: Phaser.GameObjects.Graphics;
+  private readonly labels = new Map<HudRow, Phaser.GameObjects.Text>();
+  /** The canvas's pixels for each of the view's, as the labels were last drawn for. */
+  private sharpness = 0;
 
-  /** `world` gives the game's world, once it exists. */
-  constructor(world: () => World | undefined) {
+  /** `world` gives the game's world, once it exists, and `pixels` the canvas's pixels for each of the view's. */
+  constructor(
+    private readonly world: () => World | undefined,
+    private readonly pixels: () => number,
+  ) {
     super({ key: 'Hud', active: true });
-    this.world = world;
   }
 
   create(): void {
     this.graphics = this.add.graphics();
+    for (const row of HUD_ROWS) {
+      this.labels.set(row, this.add.text(0, 0, row, { fontFamily: FONT }).setOrigin(0, 0.5));
+    }
+    // Text drawn before its font has loaded is in another one, and stays so until drawn again.
+    void document.fonts.load(`12px ${FONT}`).then(() => (this.sharpness = 0));
   }
 
   update(): void {
     const world = this.world();
-    if (!world || !this.graphics) return;
-    const { dash, weapon, armour } = world.player;
-    const look = tuning.hud;
     const g = this.graphics;
+    if (!world || !g) return;
+    fitScreen(this.cameras.main, this.pixels());
+    const { dash, weapon, armour, pulse, build } = world.player;
+    const look = tuning.hud;
     const stats = statsOf(world);
     g.clear();
-    // The dash bar, bottom left, empties when a dash begins, fills as the
-    // dash recharges, and changes colour once a dash is ready.
-    const dashY = tuning.view.height - look.margin - look.dashHeight;
+    const rows = hudRows(stats.pulse !== null);
+    this.write(rows);
+    const x = barX(tuning);
+    const at = (row: HudRow): number => rowY(tuning, rows, row);
+    const bar = (row: HudRow, share: number, colour: string): void => {
+      const top = at(row) - look.barHeight / 2;
+      g.fillStyle(toColor(look.trackColor));
+      g.fillRect(x, top, look.barWidth, look.barHeight);
+      g.fillStyle(toColor(colour));
+      g.fillRect(x, top, look.barWidth * share, look.barHeight);
+    };
+
+    // The dash and the pulse fill as they recharge, and light up once ready.
     const charge = dashCharge(dash, stats.dash);
-    const ready = charge >= 1;
-    const dashColor = ready ? look.dashReadyColor : look.dashChargingColor;
-    drawBar(g, look.margin, dashY, look.dashWidth, look.dashHeight, charge, dashColor, look);
-    // With a back part fitted, its pulse's bar sits right of the dash bar and
-    // fills the same way, in the pulse's colour once ready.
+    bar('DASH', charge, charge >= 1 ? look.readyColor : look.chargingColor);
     if (stats.pulse) {
-      const pulse = pulseCharge(world.player.pulse, stats.pulse);
-      const pulseColor = pulse >= 1 ? tuning.pulse.color : look.dashChargingColor;
-      const pulseX = look.margin + look.dashWidth + look.barGap;
-      drawBar(g, pulseX, dashY, look.pulseWidth, look.dashHeight, pulse, pulseColor, look);
+      const share = pulseCharge(pulse, stats.pulse);
+      bar('PULSE', share, share >= 1 ? tuning.pulse.color : look.chargingColor);
     }
-    // The heat bar fills as the arms heat up, and changes colour while an
-    // overheat locks them and the heat drains away. Its left end, as far as
-    // the parts' standing heat reaches, is in a colour of its own: the heat
-    // never cools below it.
-    const heatY = dashY - look.barGap - look.heatHeight;
-    const heat = heatShare(weapon.heat, stats.heat);
-    const heatColor = isOverheated(weapon.heat) ? look.overheatColor : look.heatColor;
-    drawBar(g, look.margin, heatY, look.heatWidth, look.heatHeight, heat, heatColor, look);
+
+    // The heat turns red while an overheat locks the arms. Its left end, as
+    // far as the parts' standing heat reaches, is darker: it never cools below.
+    const hot = isOverheated(weapon.heat) ? look.overheatColor : look.heatColor;
+    bar('HEAT', heatShare(weapon.heat, stats.heat), hot);
     const floor = floorShare(stats.heat);
     if (floor > 0) {
       g.fillStyle(toColor(look.heatFloorColor));
-      g.fillRect(look.margin, heatY, look.heatWidth * floor, look.heatHeight);
+      g.fillRect(x, at('HEAT') - look.barHeight / 2, look.barWidth * floor, look.barHeight);
     }
-    // One square for each pip; those lost show only their track, from the right.
-    const pipY = heatY - look.barGap - look.pipSize;
-    const left = pipsLeft(armour, stats.armour);
-    for (let i = 0; i < stats.armour.pips; i++) {
-      const x = look.margin + i * (look.pipSize + look.pipGap);
-      g.fillStyle(toColor(i < left ? look.pipColor : look.trackColor));
-      g.fillRect(x, pipY, look.pipSize, look.pipSize);
+
+    // The bar in as many pieces as there are pips. Those lost show their track, from the right.
+    const { pips } = stats.armour;
+    const whole = pipsLeft(armour, stats.armour);
+    for (let i = 0; i < pips; i++) {
+      g.fillStyle(toColor(i < whole ? look.pipColor : look.trackColor));
+      const pip = pipSpan(tuning, i, pips);
+      g.fillRect(pip.x, at('ARMOUR') - look.pipHeight / 2, pip.width, look.pipHeight);
     }
-    drawSlotMarks(g, pipY - look.barGap - look.slotSize, world.player.build, armour);
+
+    // A mark for each slot, in slot order: lit while its part works, dark
+    // once it is offline, an outline where the slot is empty. The one the
+    // last hit took starts in the hit colour and fades.
+    const size = look.slotSize;
+    const top = at('PARTS') - size / 2;
+    const lost = flashStrength(armour.sinceHit, look.lostFlashMs);
+    SLOT_NAMES.forEach((slot, i) => {
+      const left = markX(tuning, i);
+      if (build[slot] === null) {
+        // Inside the mark's square, so it is no bigger than a lit one.
+        g.lineStyle(1, toColor(look.slotEmptyColor));
+        g.strokeRect(left + 0.5, top + 0.5, size - 1, size - 1);
+        return;
+      }
+      g.fillStyle(toColor(armour.offline[slot] ? look.slotOfflineColor : look.slotColor));
+      g.fillRect(left, top, size, size);
+      if (slot === armour.lastLost && lost > 0) {
+        g.fillStyle(toColor(tuning.mech.hitColor), lost);
+        g.fillRect(left, top, size, size);
+      }
+    });
+  }
+
+  /** Puts the labels beside the rows shown. */
+  private write(rows: readonly HudRow[]): void {
+    const look = tuning.hud;
+    const pixels = this.pixels();
+    // Text is drawn once at a size, so a sharper canvas needs it drawn again.
+    const redraw = pixels !== this.sharpness;
+    this.sharpness = pixels;
+    for (const [row, label] of this.labels) {
+      label.setVisible(rows.includes(row));
+      if (redraw) label.setResolution(pixels);
+      if (!label.visible) continue;
+      if (label.style.fontSize !== `${look.labelSize}px`) label.setFontSize(look.labelSize);
+      if (label.style.color !== look.textColor) label.setColor(look.textColor);
+      label.setPosition(look.margin, rowY(tuning, rows, row));
+    }
   }
 }
 
-/**
- * One mark for each slot, in slot order, with its top at `y`: lit while its
- * part works, dark once the part is offline, an outline where the slot is
- * empty. The part the last hit took starts in the hit colour and fades.
- */
-function drawSlotMarks(g: Phaser.GameObjects.Graphics, y: number, build: Build, armour: Armour) {
-  const look = tuning.hud;
-  const size = look.slotSize;
-  const lost = flashStrength(armour.sinceHit, look.lostFlashMs);
-  SLOT_NAMES.forEach((slot, i) => {
-    const x = look.margin + i * (size + look.slotGap);
-    if (build[slot] === null) {
-      // Inside the mark's square, so it is no bigger than a lit one.
-      g.lineStyle(1, toColor(look.slotEmptyColor));
-      g.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
-      return;
-    }
-    g.fillStyle(toColor(armour.offline[slot] ? look.slotOfflineColor : look.slotColor));
-    g.fillRect(x, y, size, size);
-    if (slot === armour.lastLost && lost > 0) {
-      g.fillStyle(toColor(tuning.mech.hitColor), lost);
-      g.fillRect(x, y, size, size);
-    }
-  });
-}
-
-/** A bar with its top-left corner at (x, y): its track, then `share` of it filled, from 0 to 1. */
-function drawBar(
-  g: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  share: number,
-  color: string,
-  look: Tuning['hud'],
-): void {
-  g.fillStyle(toColor(look.trackColor));
-  g.fillRect(x, y, width, height);
-  g.fillStyle(toColor(color));
-  g.fillRect(x, y, width * share, height);
-}
+const FONT = 'Montserrat, sans-serif';

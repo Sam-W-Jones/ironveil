@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { PLAIN_BULLET, spawnBullet, type BulletStore } from '../../src/sim/bullets';
 import { createEnemy } from '../../src/sim/enemies';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
-import { seatedStep } from '../../src/sim/refit';
 import { dropPart } from '../../src/sim/salvage';
 import { resetRoom, step, type World } from '../../src/sim/world';
 import { makeWorld } from './worlds';
@@ -99,13 +98,10 @@ describe('the tally', () => {
     expect(world.tally.partsFitted).toBe(0);
     step(world, { ...NO_INPUT, interact: true });
     step(world, { ...NO_INPUT, confirm: true });
-    // 450 ms of sliding is 27 steps.
-    const seated = seatedStep(world.tuning.refit);
-    expect(seated).toBe(27);
-    for (let i = 1; i < seated; i++) step(world, NO_INPUT);
-    expect(world.tally.partsFitted).toBe(0);
-    step(world, NO_INPUT);
     expect(world.tally.partsFitted).toBe(1);
+    // Nothing more is counted while the bay stays open, or closes.
+    step(world, { ...NO_INPUT, confirm: true });
+    step(world, { ...NO_INPUT, leave: true });
     while (world.refit) step(world, NO_INPUT);
     expect(world.tally.partsFitted).toBe(1);
   });

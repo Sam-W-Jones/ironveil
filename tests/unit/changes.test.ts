@@ -16,22 +16,22 @@ describe('tuning changes', () => {
 
   it('list only the values that moved, by group', () => {
     const current = defaultTuning();
-    current.room.gridSpacing = 32;
-    current.room.coverColor = '#3a2a50';
+    current.floor.plateSize = 96;
+    current.floor.litColor = '#3a2a50';
     current.loop.snapMs = 2;
     expect(tuningChanges(current, defaultTuning())).toEqual({
-      room: { gridSpacing: 32, coverColor: '#3a2a50' },
+      floor: { plateSize: 96, litColor: '#3a2a50' },
       loop: { snapMs: 2 },
     });
   });
 
   it('reset in place, so code holding the object sees the defaults', () => {
     const current = defaultTuning();
-    const room = current.room;
-    current.room.gridSpacing = 32;
+    const { floor } = current;
+    floor.plateSize = 96;
     current.debug.refreshMs = 900;
     resetTuning(current, defaultTuning());
-    expect(current.room).toBe(room);
+    expect(current.floor).toBe(floor);
     expect(current).toEqual(defaultTuning());
   });
 });
@@ -85,13 +85,13 @@ describe('describeChanges', () => {
 
   it('writes tuning and content changes as one JSON object', () => {
     const tuning = defaultTuning();
-    tuning.room.gridSpacing = 32;
+    tuning.floor.plateSize = 96;
     const content = loadBuiltInContent();
     content.room.cover[2]!.x = 560;
     const text = describeChanges(tuning, defaultTuning(), content, loadBuiltInContent());
     const parsed = JSON.parse(text) as { tuning: unknown; content: Record<string, unknown> };
 
-    expect(parsed.tuning).toEqual({ room: { gridSpacing: 32 } });
+    expect(parsed.tuning).toEqual({ floor: { plateSize: 96 } });
     expect(Object.keys(parsed.content)).toEqual(['room.json']);
     expect(Object.keys(parsed)).toEqual(['tuning', 'content']);
   });

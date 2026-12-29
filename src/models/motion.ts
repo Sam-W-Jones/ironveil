@@ -1,0 +1,147 @@
+import type { Part } from './part';
+
+/** The two arms, or legs, by the mech's own left and right. */
+export const SIDES = ['left', 'right'] as const;
+
+export type Side = (typeof SIDES)[number];
+
+/** The way +x lies for each side: a mech's own left is at +x. */
+export const SIDE_SIGN: Readonly<Record<Side, 1 | -1>> = { left: 1, right: -1 };
+
+/** What one arm is doing. Angles are in radians; the rest run from 0 to 1 unless said. */
+export interface ArmMotion {
+  /** Raises the weapon. At 1 it is level and points exactly where the torso's twist does. */
+  aim: number;
+  /** Brings the arm across the body, as behind a shield. */
+  guard: number;
+  /** Winds the arm back for a blow, and below 0 carries it through. */
+  swing: number;
+  /** Throws the arm back from a shot: about 0.5 for a light gun, 2.5 for a heavy one. */
+  kick: number;
+  /** How far the elbow bends while the weapon hangs. See `carryAngle` for a long one. */
+  carry: number;
+  /** How far the weapon tips out of line with the forearm while it hangs. */
+  droop: number;
+  /** How much of the usual inward turn a hanging weapon has. */
+  roll: number;
+}
+
+/** A walk: one full cycle, a step with each foot, takes the mech `stride` forward. */
+export interface WalkMotion {
+  /**
+   * Where in the cycle it is, in radians: the left foot lands at 0 and the
+   * right at pi. Advance it by `walkPhase` for the ground covered, and a
+   * planted foot stays exactly where it landed.
+   */
+  phase: number;
+  /** The ground one cycle covers, in model units: 0 stands still. No more than `longestStride`. */
+  stride: number;
+  /** Which way it walks, from the way the legs face: 0 forward, pi/2 to its own left, pi backward. */
+  direction: number;
+}
+
+/** Everything `pose` reads. Change the numbers, then pose. */
+export interface Motion {
+  /** Turns the torso from the way the legs face, in radians, toward its own left above 0. */
+  twist: number;
+  /** Turns the head from the way the torso faces, in radians. */
+  look: number;
+  /** Tips the torso forward, in radians, along the legs' facing whatever the twist. */
+  leanForward: number;
+  /** Tips the torso toward the mech's own left, in radians, across the legs' facing. */
+  leanSide: number;
+  /** Bends the knees, 0 to 1: before a jump, or under a heavy blow. */
+  squat: number;
+  /** Raises the whole mech off the ground, in model units, with its feet trailing. */
+  lift: number;
+  readonly walk: WalkMotion;
+  readonly arms: Readonly<Record<Side, ArmMotion>>;
+}
+
+/** How far the elbow of an empty hand bends: the least any weapon is carried at. */
+export const REST_CARRY = 0.34;
+
+const restingArm = (): ArmMotion => ({
+  aim: 0,
+  guard: 0,
+  swing: 0,
+  kick: 0,
+  carry: REST_CARRY,
+  droop: 0,
+  roll: 1,
+});
+
+/** A mech standing idle with nothing in its hands. */
+export const createMotion = (): Motion => ({
+  twist: 0,
+  look: 0,
+  leanForward: 0,
+  leanSide: 0,
+  squat: 0,
+  lift: 0,
+  walk: { phase: 0, stride: 0, direction: 0 },
+  arms: { left: restingArm(), right: restingArm() },
+});
+
+/** How a part's moving pieces are driven beyond idling: what the reference's effects set. */
+export interface PartDrive {
+  /** Spins the barrels and the sensor head fast, as when firing or scanning. */
+  fast?: boolean;
+  /** Lifts a floating piece by this many model units, or tips an aiming one up by this many radians. */
+  raise?: number;
+  /** Holds every piece still, for a picture that must not change. */
+  still?: boolean;
+}
+
+/** How fast the barrels turn, in radians a second, and how fast their speed follows. */
+const BARREL_SPEED = { idle: 0.35, fast: 30, follow: 3 };
+const SPIN_SPEED = { idle: 0.9, fast: 7 };
+
+/** How much of a gap an aiming piece closes each second, as the exponent of its decay. */
+const AIM_FOLLOW = 7;
+
+/** Each part's barrel speed, which carries on from one call to the next. */
+const barrelSpeed = new WeakMap<Part, number>();
+
+/**
+ * Gives a part's moving pieces their idle motion, as the reference page does:
+ * barrels creep round, a sensor head turns, a drone bobs and sways in the
+ * air, a dish pans, and an aiming piece nods and sweeps. Call it once a
+ * frame with the clock in seconds, the time since the last call, and how
+ * awake the part is, 0 to 1: a part on offer idles at 0, and a fitted one
+ * that is chosen at 1. Pieces a part lacks are skipped. It reads nothing
+ * but the part's own pieces, so it may run before or after the rig's pose.
+ */
+export function animateParts(
+  part: Part,
+  time: number,
+  dt: number,
+  activity: number,
+  drive: PartDrive = {},
+): void {
+  const { moving } = part;
+  const t = drive.still ? 0 : time;
+  const step = drive.still ? 0 : dt;
+  const { barrels, spin, float, aim, dish } = moving;
+  if (barrels) {
+    const target = drive.fast ? BARREL_SPEED.fast : BARREL_SPEED.idle * activity;
+    const speed = mix(barrelSpeed.get(part) ?? 0, target, 1 - Math.exp(-dt * BARREL_SPEED.follow));
+    barrelSpeed.set(part, speed);
+    barrels.node.rotation.z += speed * step;
+  }
+  if (spin) spin.node.rotation.y += step * (drive.fast ? SPIN_SPEED.fast : SPIN_SPEED.idle);
+  if (float) {
+    const { node, restPosition } = float;
+    node.position.y = restPosition.y + Math.sin(t * 1.7) * 0.07 + (drive.raise ?? 0);
+    node.rotation.set(Math.sin(t * 1.1) * 0.05, Math.sin(t * 0.6) * 0.35, Math.sin(t * 1.4) * 0.05);
+  }
+  if (aim) {
+    const { node, restRotation } = aim;
+    const goal = restRotation.x + (drive.raise ?? 0);
+    node.rotation.x += (goal - node.rotation.x) * (1 - Math.exp(-dt * AIM_FOLLOW));
+    node.rotation.y = Math.sin(t * 0.5) * 0.05 * activity;
+  }
+  if (dish) dish.node.rotation.y = Math.sin(t * 0.7) * 0.3;
+}
+
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;

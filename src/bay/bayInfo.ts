@@ -1,0 +1,226 @@
+import type { Content } from '../data/content';
+import { TierSchema, type PartDef } from '../data/schemas';
+import {
+  fitRefusal,
+  isRequired,
+  mechStats,
+  SLOT_NAMES,
+  type Build,
+  type SlotName,
+} from '../sim/build';
+import { powerLeft } from '../sim/budget';
+import { partsFor } from '../sim/refit';
+import { salvageById } from '../sim/salvage';
+import type { World } from '../sim/world';
+import { fmt, partRows, type BayRow } from './bayStats';
+import { bayTotals, type BayTotal } from './bayTotals';
+
+/**
+ * Everything the refit bay shows, worked out from the world as plain data
+ * and strings. Nothing here draws: see bayView.ts. Numbers come from the
+ * parts and the sim's own rules, so the bay never disagrees with the game.
+ */
+
+export type { BayRow } from './bayStats';
+export type { BayTotal } from './bayTotals';
+export type { Change } from './bayStats';
+
+/** Each slot's name in the bay. */
+export const SLOT_LABEL: Readonly<Record<SlotName, string>> = {
+  core: 'Core',
+  legs: 'Legs',
+  leftArm: 'Left arm',
+  rightArm: 'Right arm',
+  head: 'Head',
+  back: 'Back',
+};
+
+/** The tiers a part can be, in the order the content lists them. */
+export const TIERS: readonly string[] = TierSchema.options;
+
+/** The word for a tier on the screen. */
+const tierLabel = (tier: string): string => tier.charAt(0).toUpperCase() + tier.slice(1);
+
+/** One slot in the list on the left. */
+export interface BaySlot {
+  readonly slot: SlotName;
+  /** The key that picks it, 1 to 6. */
+  readonly key: number;
+  readonly label: string;
+  /** The fitted part's name, or "Empty". */
+  readonly part: string;
+  /** Whether the fitted part is offline. */
+  readonly offline: boolean;
+  readonly selected: boolean;
+  /** How many parts on the floor could go in it. */
+  readonly onFloor: number;
+}
+
+/** The part the panel shows. */
+export interface BayShown {
+  readonly partId: string;
+  readonly name: string;
+  /** The tier, as the schema names it. */
+  readonly tier: string;
+  readonly offline: boolean;
+  /** One plain line on what it does. */
+  readonly description: string;
+  /** Where it is in the list for the slot, such as "02 / 03". */
+  readonly position: string;
+  /** Its place in that list, from 1. */
+  readonly index: number;
+  readonly total: number;
+  /** Whether it is the part fitted in the slot. */
+  readonly fitted: boolean;
+}
+
+/** The equip button. */
+export interface BayAction {
+  readonly label: 'EQUIP' | 'EQUIPPED';
+  readonly enabled: boolean;
+  /** A short line under the button: why it cannot be done, or what doing it will do. */
+  readonly note: string;
+  /** Whether the note is a refusal, shown louder than an aside. */
+  readonly refused: boolean;
+}
+
+export interface BayModel {
+  readonly slots: readonly BaySlot[];
+  readonly selected: SlotName;
+  readonly selectedLabel: string;
+  /** Every tier the content has, for the tier row. */
+  readonly tiers: readonly { readonly id: string; readonly label: string }[];
+  /** The part shown, or null for an empty slot with nothing on the floor for it. */
+  readonly shown: BayShown | null;
+  readonly rows: readonly BayRow[];
+  readonly action: BayAction;
+  readonly canRemove: boolean;
+  /** Exactly six. */
+  readonly totals: readonly BayTotal[];
+}
+
+/**
+ * Whether the part fitted in `slot` can be taken out: the core and legs must
+ * stay, and an empty slot has nothing to take. This is removePart's rule.
+ */
+export const canRemove = (build: Build, slot: SlotName): boolean =>
+  build[slot] !== null && !isRequired(slot);
+
+const two = (n: number): string => String(n).padStart(2, '0');
+
+/** The bay's picture of the open refit, or null while none is open. */
+export function bayModel(world: World, content: Content): BayModel | null {
+  const { refit } = world;
+  if (!refit) return null;
+  const { build, armour } = world.player;
+  const { selected } = refit;
+  const parts = content.parts;
+  const fittedId = build[selected];
+  const fitted = fittedId === null ? null : (parts.get(fittedId) ?? null);
+  const floor = partsFor(world, selected);
+  const item = refit.salvageId === null ? undefined : salvageById(world.floor, refit.salvageId);
+
+  // The list the bay browses: the fitted part, then those on the floor.
+  const total = floor.length + (fitted ? 1 : 0);
+  const shownPart: PartDef | null = item ? (parts.get(item.partId) ?? null) : fitted;
+  const isFitted = !item && fitted !== null;
+  const offline = item ? item.offline : fitted !== null && armour.offline[selected];
+  const slotIndex = item ? floor.findIndex((it) => it.id === item.id) + (fitted ? 1 : 0) : 0;
+  const index = shownPart ? slotIndex + 1 : 0;
+
+  const slots = SLOT_NAMES.map((slot, i): BaySlot => {
+    const id = build[slot];
+    return {
+      slot,
+      key: i + 1,
+      label: SLOT_LABEL[slot],
+      part: id === null ? 'Empty' : (parts.get(id)?.name ?? id),
+      offline: id !== null && armour.offline[slot],
+      selected: slot === selected,
+      onFloor: partsFor(world, slot).length,
+    };
+  });
+
+  const shown: BayShown | null = shownPart && {
+    partId: shownPart.id,
+    name: shownPart.name,
+    tier: shownPart.tier,
+    offline,
+    description: shownPart.description,
+    position: `${two(index)} / ${two(total)}`,
+    index,
+    total,
+    fitted: isFitted,
+  };
+
+  // The mech with the part shown fitted, even if the power will not allow it, so the bay can show why.
+  const now = mechStats(build, content, world.tuning, armour.offline);
+  const preview =
+    shownPart && !isFitted
+      ? mechStats({ ...build, [selected]: shownPart.id }, content, world.tuning, {
+          ...armour.offline,
+          [selected]: offline,
+        })
+      : null;
+
+  return {
+    slots,
+    selected,
+    selectedLabel: SLOT_LABEL[selected],
+    tiers: TIERS.map((id) => ({ id, label: tierLabel(id) })),
+    shown,
+    rows: shownPart ? partRows(shownPart, fitted, content) : [],
+    action: actionFor(world, content, selected, shownPart, isFitted, offline, fitted),
+    canRemove: canRemove(build, selected),
+    totals: bayTotals(now, preview, content),
+  };
+}
+
+/** The equip button for the part shown. */
+function actionFor(
+  world: World,
+  content: Content,
+  selected: SlotName,
+  shown: PartDef | null,
+  isFitted: boolean,
+  offline: boolean,
+  fitted: PartDef | null,
+): BayAction {
+  if (!shown) {
+    return {
+      label: 'EQUIP',
+      enabled: false,
+      note: 'Nothing on the floor fits here.',
+      refused: false,
+    };
+  }
+  if (isFitted) {
+    const note = offline ? 'Offline until repaired.' : '';
+    return { label: 'EQUIPPED', enabled: false, note, refused: false };
+  }
+  const { build, armour } = world.player;
+  const refusal = fitRefusal(build, selected, shown.id, content);
+  if (refusal === 'power') {
+    const after = mechStats(
+      { ...build, [selected]: shown.id },
+      content,
+      world.tuning,
+      armour.offline,
+    );
+    const short = Math.ceil(-powerLeft(after.budget) - 1e-9);
+    return {
+      label: 'EQUIP',
+      enabled: false,
+      note: `Needs ${fmt(short)} more power`,
+      refused: true,
+    };
+  }
+  if (refusal !== null) {
+    return { label: 'EQUIP', enabled: false, note: 'It does not go in this slot.', refused: true };
+  }
+  const notes = [
+    ...(fitted ? [`Replaces ${fitted.name}`] : []),
+    ...(offline ? ['Fits offline'] : []),
+  ];
+  return { label: 'EQUIP', enabled: true, note: notes.join('  ·  '), refused: false };
+}

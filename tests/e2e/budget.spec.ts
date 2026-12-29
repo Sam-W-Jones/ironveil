@@ -1,30 +1,25 @@
-import { expect, test, type Page } from 'playwright/test';
+import { expect, test } from 'playwright/test';
+import { floorShare } from '../../src/sim/heat';
 import {
-  colourAt,
   freeze,
+  hudColour,
   near,
   openContent,
   quietRoom,
   rgb,
   start,
   state,
+  thickBars,
   tuning,
   unfreeze,
-  viewToPage,
 } from './game';
-
-/** The colour at a point on the heat bar, `along` px from its left end. */
-async function heatBarAt(page: Page, along: number): Promise<number[]> {
-  const { margin, dashHeight, barGap, heatHeight } = tuning.hud;
-  const y = tuning.view.height - margin - dashHeight - barGap - heatHeight / 2;
-  return colourAt(page, await viewToPage(page, margin + along, y));
-}
 
 test('the panel shows the budgets, and a hot part puts a floor on the heat bar', async ({
   page,
 }) => {
   const errors = await start(page, '&debug=1');
   await quietRoom(page);
+  await thickBars(page);
   const status = page.locator('#debug-panel .status');
   await expect(status).toContainText('power 4/10 · heat load 0');
   await expect(status).toContainText('weight 7/12');
@@ -35,8 +30,13 @@ test('the panel shows the budgets, and a hot part puts a floor on the heat bar',
   await expect(status).toContainText('power 7/10 · heat load 8');
   await expect.poll(async () => (await state(page)).weapon.heat).toBe(8);
   await freeze(page);
-  expect(near(await heatBarAt(page, 2), rgb(tuning.hud.heatFloorColor))).toBe(true);
-  expect(near(await heatBarAt(page, 20), rgb(tuning.hud.trackColor))).toBe(true);
+  const floor = floorShare((await state(page)).mech.heat);
+  expect(floor).toBeGreaterThan(0.02);
+  expect(floor).toBeLessThan(0.5);
+  expect(near(await hudColour(page, 'HEAT', floor / 2), rgb(tuning.hud.heatFloorColor))).toBe(true);
+  expect(near(await hudColour(page, 'HEAT', (1 + floor) / 2), rgb(tuning.hud.trackColor))).toBe(
+    true,
+  );
   await unfreeze(page);
 
   // Legs that carry 5 under 11 weight: 6 over, 24% slower.

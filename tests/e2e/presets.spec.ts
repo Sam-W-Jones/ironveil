@@ -48,6 +48,11 @@ for (const [id, want] of Object.entries(PRESETS)) {
     expect(now.mech.speedShare).toBeCloseTo(want.speedShare);
     expect(now.pulse).not.toBeNull();
     expect(now.warnings !== null, 'whether the scanner is on').toBe(want.scanner);
+    // The stage draws every fitted part as working.
+    expect(
+      now.picture.fight.mech.dark.filter((slot) => want.build[slot] !== null),
+      'fitted parts drawn dark',
+    ).toEqual([]);
     // A lit mark for each part fitted, and only an outline for an empty slot.
     for (const [i, slot] of SLOT_NAMES.entries()) {
       const fitted = want.build[slot] !== null;

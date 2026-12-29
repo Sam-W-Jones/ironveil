@@ -16,7 +16,7 @@ test('once the pips are gone, hits take parts offline, and the panel repairs the
     .toBeGreaterThan(0);
   await toggle.check();
   await freeze(page);
-  const { player, build } = await state(page);
+  const { player, build, picture } = await state(page);
   expect(player.pips).toBe(0);
   expect(player.down).toBe(false);
   // The starting build: the core, legs and left arm, and the core goes last.
@@ -31,6 +31,9 @@ test('once the pips are gone, hits take parts offline, and the panel repairs the
     const want = offline ? tuning.hud.slotOfflineColor : tuning.hud.slotColor;
     expect(near(mark, rgb(want)), `${slot} ${offline ? 'offline' : 'working'}`).toBe(true);
   }
+  // The stage draws those parts as offline too, and no others that are fitted.
+  const dark = picture.fight.mech.dark.filter((slot) => build[slot] !== null);
+  expect(dark).toEqual(player.offline);
   await unfreeze(page);
   await expect(page.locator('#debug-panel .status')).toContainText(
     `offline ${player.offline.join(', ')}`,

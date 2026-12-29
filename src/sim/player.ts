@@ -55,13 +55,19 @@ export interface PlayerInput {
   readonly fire: boolean;
   /** Whether the back part's ability (Q) was pressed since the last step. */
   readonly ability: boolean;
-  /** Whether E was pressed since the last step: it opens the refit screen on a part you stand on. */
+  /** Whether E was pressed since the last step: it opens the refit bay on a part you stand on, and closes it. */
   readonly interact: boolean;
-  /** The slot picked on the refit screen (keys 1 to 6, or a click) since the last step, or null for none. */
+  /** The slot picked in the refit bay (keys 1 to 6, or a click) since the last step, or null for none. */
   readonly pickSlot: SlotName | null;
-  /** Whether the refit screen was asked to fit the part in the picked slot (Enter) since the last step. */
+  /** One slot down the bay's list, 1, or up it, -1, or 0 for neither. */
+  readonly slotStep: number;
+  /** The next part for the picked slot, 1, or the last one, -1, or 0 for neither. */
+  readonly browse: number;
+  /** Whether the bay was asked to equip the part it shows (Enter) since the last step. */
   readonly confirm: boolean;
-  /** Whether the refit screen was asked to close (Esc) since the last step. */
+  /** Whether the bay was asked to take out the part fitted in the picked slot since the last step. */
+  readonly remove: boolean;
+  /** Whether the bay was asked to close (Esc) since the last step. */
   readonly leave: boolean;
 }
 
@@ -74,7 +80,10 @@ export const NO_INPUT: PlayerInput = {
   ability: false,
   interact: false,
   pickSlot: null,
+  slotStep: 0,
+  browse: 0,
   confirm: false,
+  remove: false,
   leave: false,
 };
 

@@ -1,0 +1,699 @@
+/*
+ * The refit bay's interface, after the reference page: near-black, white and
+ * grey type, hot orange as the only accent. The background is clear, since
+ * the 3D bay is drawn by a canvas behind it. Sizes follow --u, the smaller of
+ * the bay's width over 1672 and its height over 941, with the reference's
+ * floors under them so nothing gets unreadable in a small window.
+ */
+.bay {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  visibility: hidden;
+  pointer-events: none;
+  opacity: var(--bay-share, 0);
+}
+
+.bay.on {
+  visibility: visible;
+}
+
+.bay-f {
+  --ink: #ecebe8;
+  --dim: #96959a;
+  --line: #2c2c30;
+  --hot: #ff6200;
+  --u: min(calc(100cqw / 1672), calc(100cqh / 941));
+  --slide: calc((1 - var(--bay-share, 0)) * 28px);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font:
+    400 max(13px, calc(var(--u) * 17)) / 1.45 Montserrat,
+    'Gotham',
+    'Avenir Next',
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:where(.bay-f) *,
+:where(.bay-f) *::before,
+:where(.bay-f) *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+:where(.bay-f) button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: inherit;
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: auto;
+}
+
+:where(.bay-f) :is(h1, h2, p) {
+  margin: 0;
+  font-weight: 400;
+}
+
+/* The empty middle: drag here to turn the mech. */
+.bay-drag {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.bay-drag.grab {
+  cursor: grabbing;
+}
+
+/* Where the 3D stage draws the mech. It takes no clicks. */
+.bay-stage {
+  position: absolute;
+  pointer-events: none;
+  left: max(calc(var(--u) * 330), 190px);
+  right: max(calc(var(--u) * 430), 290px);
+  top: 2.5%;
+  bottom: max(calc(var(--u) * 150), 104px);
+}
+
+.bay-head {
+  position: absolute;
+  left: max(calc(var(--u) * 88), 24px);
+  right: max(calc(var(--u) * 88), 24px);
+  top: calc(var(--u) * 62);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  pointer-events: none;
+  transform: translateY(calc(var(--slide) * -0.5));
+}
+
+.bay-head h1 {
+  font-size: max(15px, calc(var(--u) * 22));
+  letter-spacing: 0.16em;
+  white-space: pre;
+}
+
+.bay-close {
+  display: flex;
+  gap: 0.8em;
+  align-items: center;
+  min-height: 44px;
+  color: var(--dim);
+  transition: color 0.2s;
+}
+
+.bay-close:hover {
+  color: var(--ink);
+}
+
+.bay-close b {
+  font-weight: 400;
+  font-size: 0.82em;
+  color: #77767b;
+}
+
+/* The slot list. */
+.bay-slots {
+  position: absolute;
+  left: max(calc(var(--u) * 56), 14px);
+  top: calc(50% - var(--u) * 40);
+  transform: translate(calc(var(--slide) * -1), -50%);
+  display: grid;
+  gap: calc(var(--u) * 5);
+  pointer-events: none;
+}
+
+.bay-slot {
+  display: grid;
+  grid-template-columns: max(18px, calc(var(--u) * 32)) auto;
+  column-gap: max(10px, calc(var(--u) * 17));
+  align-items: center;
+  min-height: max(44px, calc(var(--u) * 62));
+  transition: color 0.25s;
+}
+
+.bay-slot::before {
+  content: '';
+  grid-column: 1;
+  grid-row: 1;
+  height: 3px;
+  background: var(--hot);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+/* The key that picks the slot, in the space the orange line takes when it is picked. */
+.bay-slot i {
+  grid-column: 1;
+  grid-row: 1;
+  font-style: normal;
+  font-size: max(13px, calc(var(--u) * 15));
+  color: #5d5c61;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.2s;
+}
+
+.bay-slot b {
+  grid-column: 2;
+  font-weight: 400;
+  font-size: max(16px, calc(var(--u) * 26));
+  line-height: 1.15;
+}
+
+.bay-slot small {
+  grid-column: 2;
+  font-size: max(13px, calc(var(--u) * 15));
+  line-height: 1.2;
+  color: #77767b;
+  white-space: nowrap;
+}
+
+.bay-slot small em {
+  font-style: normal;
+  color: var(--dim);
+}
+
+.bay-slot small em.off {
+  color: #ff8a4a;
+}
+
+.bay-slot:hover b {
+  color: #ffa364;
+}
+
+.bay-slot[aria-current='true'] b {
+  color: var(--hot);
+}
+
+.bay-slot[aria-current='true']::before {
+  transform: none;
+}
+
+.bay-slot[aria-current='true'] i {
+  opacity: 0;
+}
+
+.bay-hint {
+  position: absolute;
+  left: max(calc(var(--u) * 105), 42px);
+  bottom: max(calc(var(--u) * 168), 112px);
+  color: #77767b;
+  font-size: max(13px, calc(var(--u) * 14));
+  line-height: 1.6;
+  pointer-events: none;
+  transform: translateX(calc(var(--slide) * -1));
+}
+
+/* The part panel. */
+.bay-part {
+  position: absolute;
+  right: max(calc(var(--u) * 78), 24px);
+  top: calc(var(--u) * 112);
+  width: max(calc(var(--u) * 384), 266px);
+  display: grid;
+  gap: calc(var(--u) * 13);
+  pointer-events: none;
+  transform: translateX(var(--slide));
+}
+
+/* Where the 3D stage draws the part close up. */
+.bay-anchor {
+  height: max(96px, calc(var(--u) * 228));
+  pointer-events: none;
+}
+
+.bay-pick {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  text-align: center;
+  margin: 0 -8px;
+}
+
+.bay-count {
+  grid-column: 1 / -1;
+  color: var(--hot);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-size: max(13px, calc(var(--u) * 17));
+  min-height: 1.45em;
+}
+
+.bay-name {
+  font-weight: 300;
+  font-size: max(21px, calc(var(--u) * 35));
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.bay-pick button {
+  height: 44px;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.2s;
+}
+
+.bay-pick button.off {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.bay-pick svg {
+  width: max(14px, calc(var(--u) * 18));
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  transition: transform 0.2s;
+}
+
+.bay-prev:not(.off):hover svg {
+  transform: translateX(-4px);
+}
+
+.bay-next:not(.off):hover svg {
+  transform: translateX(4px);
+}
+
+.bay-tiers {
+  display: flex;
+  justify-content: center;
+  gap: max(16px, calc(var(--u) * 26));
+}
+
+.bay-tiers span {
+  color: #8a898e;
+  padding: 4px 0;
+  min-height: 32px;
+  border-bottom: 1px solid transparent;
+  transition: color 0.2s;
+}
+
+.bay-tiers .now {
+  color: var(--ink);
+  border-color: var(--hot);
+}
+
+.bay-tiers .fit::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hot);
+  margin-left: 7px;
+  vertical-align: 0.12em;
+}
+
+.bay-blurb {
+  text-align: center;
+  color: #a9a8ad;
+  text-wrap: balance;
+  min-height: 2.9em;
+}
+
+.bay-stats {
+  display: grid;
+  gap: max(5px, calc(var(--u) * 9));
+}
+
+.bay-row {
+  display: grid;
+  grid-template-columns: 7.6em 1fr 3.4em 3.6em;
+  align-items: center;
+  column-gap: 10px;
+  white-space: nowrap;
+}
+
+.bay-row[hidden] {
+  display: none;
+}
+
+.bay-row span {
+  color: #a9a8ad;
+}
+
+.bay-row b,
+.bay-t em,
+.bay-row em {
+  font-weight: 500;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.bay-row b,
+.bay-row em {
+  text-align: right;
+}
+
+.bay-f em {
+  color: var(--dim);
+}
+
+.bay-f em.up {
+  color: var(--hot);
+}
+
+.bay-f em.dn {
+  color: #b9b8bd;
+}
+
+.bay-bar {
+  position: relative;
+  height: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.bay-bar i,
+.bay-bar u {
+  position: absolute;
+  inset: 0 auto 0 0;
+  transition:
+    width 0.45s cubic-bezier(0.2, 0.9, 0.2, 1),
+    left 0.45s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.bay-bar i {
+  background: var(--ink);
+}
+
+.bay-bar u {
+  background: var(--hot);
+}
+
+.bay-bar u.dn {
+  background: repeating-linear-gradient(90deg, #77767b 0 3px, transparent 3px 6px);
+}
+
+.bay-act {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 max(14px, calc(var(--u) * 22));
+  align-items: center;
+  margin-top: calc(var(--u) * 8);
+}
+
+.bay-equip {
+  height: max(46px, calc(var(--u) * 57));
+  background: var(--hot);
+  color: #140700;
+  text-align: center;
+  font-weight: 500;
+  letter-spacing: 0.17em;
+  font-size: max(15px, calc(var(--u) * 22));
+  box-shadow: inset 0 0 0 1px var(--hot);
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+
+.bay-equip:hover {
+  background: #ff7d2b;
+}
+
+.bay-equip.done {
+  background: transparent;
+  color: var(--hot);
+  cursor: default;
+}
+
+/* Cannot be fitted: the outline of the button, in grey. */
+.bay-equip.no {
+  background: transparent;
+  color: #77767b;
+  box-shadow: inset 0 0 0 1px #44434a;
+  cursor: default;
+}
+
+.bay-side {
+  display: grid;
+  justify-items: end;
+}
+
+.bay-side button {
+  min-height: max(23px, calc(var(--u) * 28));
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: #55545a;
+  text-underline-offset: 5px;
+}
+
+.bay-side button:hover {
+  text-decoration-color: var(--hot);
+}
+
+.bay-side button[hidden] {
+  display: none;
+}
+
+.bay-note {
+  grid-column: 1 / -1;
+  min-height: 1.45em;
+  margin-top: calc(var(--u) * 10);
+  text-align: center;
+  color: #77767b;
+  font-size: max(13px, calc(var(--u) * 15));
+}
+
+.bay-note.warn {
+  color: #ff8a4a;
+}
+
+/* The totals along the foot. */
+.bay-totals {
+  position: absolute;
+  left: max(calc(var(--u) * 88), 24px);
+  right: max(calc(var(--u) * 78), 24px);
+  bottom: max(18px, calc(var(--u) * 40));
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 1.15fr 1.25fr;
+  gap: max(18px, calc(var(--u) * 36));
+  pointer-events: none;
+  transform: translateY(calc(var(--slide) * 0.6));
+}
+
+.bay-t {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 8px;
+  align-items: baseline;
+}
+
+.bay-t span {
+  grid-column: 1 / -1;
+  color: #a9a8ad;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bay-t b {
+  font-weight: 300;
+  font-size: max(19px, calc(var(--u) * 30));
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bay-t b i {
+  font-style: normal;
+}
+
+.bay-t b small {
+  font-size: max(13px, 0.52em);
+  font-weight: 400;
+  color: var(--dim);
+  margin-left: 0.35em;
+}
+
+.bay-t em {
+  white-space: nowrap;
+}
+
+.bay-t .bay-bar {
+  grid-column: 1 / -1;
+  margin-top: calc(var(--u) * 8);
+}
+
+.bay-t.over span,
+.bay-t.over em {
+  color: #ff8a4a;
+}
+
+.bay-t.over .bay-bar i {
+  background: var(--hot);
+}
+
+.bay-t.over b {
+  color: var(--hot);
+}
+
+/* Narrow: the totals have no room for the change beside the value; the bar still shows it. */
+@container (max-width: 1180px) {
+  .bay-t em {
+    display: none;
+  }
+
+  .bay-t b {
+    font-size: max(16px, calc(var(--u) * 30));
+  }
+
+  .bay-totals {
+    gap: 14px;
+  }
+}
+
+/* A little short: the panel's gaps tighten so its note clears the totals. */
+@container (max-height: 700px) {
+  .bay-part {
+    gap: 7px;
+  }
+
+  .bay-anchor {
+    height: 80px;
+  }
+
+  .bay-pick button {
+    height: 36px;
+  }
+
+  .bay-tiers span {
+    min-height: 26px;
+    padding: 2px 0;
+  }
+
+  .bay-stats {
+    gap: 4px;
+  }
+
+  .bay-act {
+    margin-top: 2px;
+  }
+
+  .bay-equip {
+    height: 40px;
+  }
+
+  .bay-note {
+    margin-top: 4px;
+  }
+}
+
+/* Short: the floors on the sizes would stack the panel into the totals, so they come down. */
+@container (max-height: 600px) {
+  .bay-f {
+    font-size: 12px;
+  }
+
+  .bay-head {
+    top: 26px;
+  }
+
+  .bay-slots {
+    gap: 2px;
+  }
+
+  .bay-slot {
+    min-height: 36px;
+  }
+
+  .bay-slot small,
+  .bay-hint,
+  .bay-note {
+    font-size: 12px;
+  }
+
+  .bay-hint {
+    bottom: 92px;
+  }
+
+  .bay-part {
+    top: 56px;
+    gap: 6px;
+  }
+
+  .bay-anchor {
+    height: 64px;
+  }
+
+  .bay-count {
+    font-size: 12px;
+  }
+
+  .bay-name {
+    font-size: 20px;
+  }
+
+  .bay-pick button {
+    height: 32px;
+  }
+
+  .bay-tiers span {
+    min-height: 22px;
+    padding: 2px 0;
+  }
+
+  .bay-blurb {
+    min-height: 2.9em;
+  }
+
+  .bay-stats {
+    gap: 3px;
+  }
+
+  .bay-act {
+    margin-top: 4px;
+  }
+
+  .bay-equip {
+    height: 36px;
+    font-size: 14px;
+  }
+
+  .bay-side button {
+    min-height: 22px;
+  }
+
+  .bay-note {
+    margin-top: 6px;
+  }
+
+  .bay-totals {
+    bottom: 14px;
+  }
+
+  .bay-t b {
+    font-size: 17px;
+  }
+
+  .bay-t b small {
+    font-size: 11px;
+  }
+
+  .bay-stage {
+    bottom: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bay-f *,
+  .bay-f *::before,
+  .bay-f *::after {
+    transition: none !important;
+  }
+}

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { SLOT_NAMES, type SlotName } from '../sim/build';
+import type { PlayerInput } from '../sim/player';
 
 /**
  * Movement keys by their position on the keyboard (KeyboardEvent.code), not
@@ -19,12 +20,14 @@ const DASH_KEY = 'Space';
 const ABILITY_KEY = 'KeyQ';
 /** Picks up the part you stand on, by position: E on a QWERTY keyboard. */
 const INTERACT_KEY = 'KeyE';
-/** Closes the refit screen. */
+/** Closes the refit bay. */
 const LEAVE_KEY = 'Escape';
-/** Fits the part in the slot picked on the refit screen. */
+/** Equips the part the refit bay shows. */
 const CONFIRM_KEYS: ReadonlySet<string> = new Set(['Enter', 'NumpadEnter']);
+/** Takes out the part fitted in the picked slot, by position: X on a QWERTY keyboard. */
+const REMOVE_KEYS: ReadonlySet<string> = new Set(['KeyX', 'Delete']);
 
-/** Keys 1 to 6, on the top row or the number pad, pick a slot on the refit screen, in slot order. */
+/** Keys 1 to 6, on the top row or the number pad, pick a slot in the refit bay, in slot order. */
 const SLOT_KEYS: ReadonlyMap<string, SlotName> = new Map(
   SLOT_NAMES.flatMap((slot, i) => [
     [`Digit${i + 1}`, slot],
@@ -32,12 +35,38 @@ const SLOT_KEYS: ReadonlyMap<string, SlotName> = new Map(
   ]),
 );
 
+/** The keys that press a button which has the keyboard's focus. */
+const PRESSES: ReadonlySet<string> = new Set([...CONFIRM_KEYS, 'Space']);
+
 /** The refit keys pressed since the game last asked: see PlayerInput. */
-export interface RefitKeys {
-  readonly interact: boolean;
-  readonly pickSlot: SlotName | null;
-  readonly confirm: boolean;
-  readonly leave: boolean;
+export type RefitKeys = Pick<
+  PlayerInput,
+  'interact' | 'pickSlot' | 'slotStep' | 'browse' | 'confirm' | 'remove' | 'leave'
+>;
+
+/** None of them. */
+const NO_REFIT_KEYS: RefitKeys = {
+  interact: false,
+  pickSlot: null,
+  slotStep: 0,
+  browse: 0,
+  confirm: false,
+  remove: false,
+  leave: false,
+};
+
+/** What a key press asks of the refit bay, or null for nothing. */
+function refitKeysFor(code: string): Partial<RefitKeys> | null {
+  if (code === INTERACT_KEY) return { interact: true };
+  if (code === LEAVE_KEY) return { leave: true };
+  if (CONFIRM_KEYS.has(code)) return { confirm: true };
+  if (REMOVE_KEYS.has(code)) return { remove: true };
+  const slot = SLOT_KEYS.get(code);
+  if (slot) return { pickSlot: slot };
+  // The movement keys walk the bay's lists, since the mech stands still in it.
+  const { x, y } = moveFromKeys(new Set([code]));
+  if (x !== 0) return { browse: x };
+  return y !== 0 ? { slotStep: y } : null;
 }
 /** MouseEvent.button for the left button, which fires. */
 const LEFT_BUTTON = 0;
@@ -76,11 +105,8 @@ export class Controls {
   private dashPressed = false;
   /** Whether the ability key was pressed since the game last asked. */
   private abilityPressed = false;
-  /** The refit keys pressed since the game last asked. The last slot key pressed wins. */
-  private interactPressed = false;
-  private slotPressed: SlotName | null = null;
-  private confirmPressed = false;
-  private leavePressed = false;
+  /** The refit keys pressed since the game last asked. Of two that ask for the same thing, the last wins. */
+  private refitKeys = NO_REFIT_KEYS;
   /** Whether the left button is down, after being pressed over the game area. */
   private fireHeld = false;
   /** Whether the left button was pressed over the game area since the game last asked. */
@@ -99,10 +125,7 @@ export class Controls {
         this.held.clear();
         this.dashPressed = false;
         this.abilityPressed = false;
-        this.interactPressed = false;
-        this.slotPressed = null;
-        this.confirmPressed = false;
-        this.leavePressed = false;
+        this.refitKeys = NO_REFIT_KEYS;
         this.fireHeld = false;
         this.firePressed = false;
       },
@@ -161,22 +184,14 @@ export class Controls {
 
   /** The refit keys pressed since this was last asked, and forgets them. */
   takeRefit(): RefitKeys {
-    const keys = {
-      interact: this.interactPressed,
-      pickSlot: this.slotPressed,
-      confirm: this.confirmPressed,
-      leave: this.leavePressed,
-    };
-    this.interactPressed = false;
-    this.slotPressed = null;
-    this.confirmPressed = false;
-    this.leavePressed = false;
+    const keys = this.refitKeys;
+    this.refitKeys = NO_REFIT_KEYS;
     return keys;
   }
 
-  /** Picks a slot on the refit screen, as its number key would: for a click on the slot. */
-  pickSlot(slot: SlotName): void {
-    this.slotPressed = slot;
+  /** Asks something of the refit bay, as its key would: for a click in it. */
+  askRefit(keys: Partial<RefitKeys>): void {
+    this.refitKeys = { ...this.refitKeys, ...keys };
   }
 
   /**
@@ -216,16 +231,14 @@ export class Controls {
   private press(event: KeyboardEvent): void {
     // Keys typed into a box are meant for the box.
     if (takesTyping(event.target)) return;
+    // Enter and Space on a button of the bay's, reached by Tab, press that button.
+    if (event.target instanceof HTMLButtonElement && PRESSES.has(event.code)) return;
     this.held.add(event.code);
     // Holding the dash key dashes once, not again with every key repeat.
     if (event.code === DASH_KEY && !event.repeat) this.dashPressed = true;
     if (event.code === ABILITY_KEY && !event.repeat) this.abilityPressed = true;
-    if (!event.repeat) {
-      if (event.code === INTERACT_KEY) this.interactPressed = true;
-      if (event.code === LEAVE_KEY) this.leavePressed = true;
-      if (CONFIRM_KEYS.has(event.code)) this.confirmPressed = true;
-      this.slotPressed = SLOT_KEYS.get(event.code) ?? this.slotPressed;
-    }
+    const refit = event.repeat ? null : refitKeysFor(event.code);
+    if (refit) this.askRefit(refit);
     // These keys would also scroll the page or the debug panel, and Space
     // would press a focused control.
     if (event.code === DASH_KEY || event.code.startsWith('Arrow')) event.preventDefault();

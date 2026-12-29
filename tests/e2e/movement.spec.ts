@@ -115,7 +115,7 @@ test('keys meant for the debug panel, or let go in the background, do not move t
 
   // Arrow keys in a focused slider move the slider only.
   const before = await state(page);
-  await page.getByLabel('room.gridSpacing').focus();
+  await page.getByLabel('floor.plateSize').focus();
   await page.keyboard.down('ArrowLeft');
   const during = await waitSteps(page, 10);
   await page.keyboard.up('ArrowLeft');
