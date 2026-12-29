@@ -590,3 +590,15 @@ Task 11, browser tests and the presets:
 - **Both stress checks run as before, on the starting build,** so their numbers compare with earlier tasks.
 - **The slot-mark and single-shot helpers moved into `tests/e2e/game.ts`,** shared by the tests that use them.
 - **A public developer handover, `docs/dev-handover.md`, and a progress log, `docs/log.md`, added at the user's request,** with a README that links them. Both are updated in each task's commit, and both hold no story.
+
+## Phase 2b (29 Dec 2026)
+
+Decided by the human before the long build: 3D for both the refit bay and combat, no private docs, `main` moved once per finished phase, and Phase 2 approved with parts as health. See `docs/plans/roadmap.md`.
+
+Before task 1:
+
+- **three.js 0.188.0, pinned exactly,** not the 0.170.0 the reference page loads. The page was rendered on both here and looks the same; the newer one only renames a shadow setting.
+- **`@types/three` comes with it,** as a development dependency. three.js ships no types, and strict TypeScript cannot use it without them, as with `typescript-eslint` in Phase 0. Nothing from it reaches the build.
+- **The fonts are files in the repo,** not a link to Google, so the game works offline and tells no third party who is playing. Both are under the SIL Open Font License, whose text sits beside them.
+- **The phase is called 2b,** so Phases 3 to 6 keep the numbers the earlier plans gave them.
+- **`PW_CHROMIUM` names a Chromium for the browser tests to use** in place of Playwright's own download, for machines where that download is not possible. CI does not set it.

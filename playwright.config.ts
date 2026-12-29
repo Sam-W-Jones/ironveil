@@ -16,7 +16,12 @@ export default defineConfig({
   reporter: process.env.CI
     ? [['list'], ['github'], ['html', { open: 'never' }]]
     : [['list'], ['html', { open: 'never' }]],
-  use: { baseURL: BASE_URL },
+  use: {
+    baseURL: BASE_URL,
+    // A machine that already has a Chromium, but not the build this Playwright
+    // would download, can name it here.
+    launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
+  },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: 'npm run build && npm run preview -- --host 127.0.0.1',

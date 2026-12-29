@@ -16,6 +16,9 @@ Read docs/handover.md and docs/design.md before large changes.
 - Bullets live in typed arrays in src/sim/bullets.ts. Do not use Phaser physics for them.
 - Content is data in src/data, validated with Zod. New content should not need new code.
 - Every tunable number lives in src/config/tuning.ts and shows in the debug panel.
+- three.js draws the room, mechs, salvage and effects (src/stage, src/models) and the
+  refit bay (src/bay). Phaser draws bullets, the hitbox and the HUD over it (src/game).
+- src/stage/space.ts is the only place that maps the simulation to 3D.
 - Use Phaser 4 APIs only. Check the Phaser 4 docs and its skills/ folder when unsure.
 - Use the skills in node_modules/phaser/skills: they match the pinned Phaser version.
 - Ask before adding a dependency.
@@ -32,4 +35,8 @@ Read docs/handover.md and docs/design.md before large changes.
   but must never state either. (The handover and design docs are local only.)
 
 ## Current phase
-- Phase 2: parts. Update this line when a phase is approved as done.
+- Phase 2b: the 3D look (docs/plans/phase-2b.md). Update this line when a phase is done.
+- Phase 2 was approved as done on 29 Dec 2026, with parts as health kept.
+- From 29 Dec 2026 the human has handed over all decisions for a long unattended
+  build: see docs/plans/roadmap.md. Until they are back, plans need no approval,
+  and main moves only when a phase is finished and CI passes on the branch.
