@@ -1,0 +1,41 @@
+import { num } from './spec';
+
+/**
+ * The run's tuning (plan, Phase 3): the doors, the dark between rooms, what
+ * clearing a room gives you, the salvage bay's bench, the lift and the shape
+ * of the maps. tuning.ts takes these in, so they show in the debug panel
+ * with the rest. What belongs to one sector, such as how many fights it has,
+ * is in src/data/sectors.json.
+ */
+export const runSpec = {
+  run: {
+    /** An open door is a strip of floor against the wall: this long, along the wall... */
+    doorWidth: num(96, 40, 160, 4, 'px'),
+    /** ...and this deep. Moving the mech's centre onto it leaves the room. */
+    doorDepth: num(36, 34, 60, 1, 'px'),
+    /** How far inside the opposite wall the mech stands in the next room. */
+    arriveInset: num(72, 40, 100, 2, 'px'),
+    /** Between rooms: the view goes dark over this long, the rooms swap... */
+    darkOutMs: num(180, 0, 1000, 20, 'ms'),
+    /** ...and the next one lights up over this long. The game waits for both. */
+    darkInMs: num(240, 0, 1000, 20, 'ms'),
+    /** How long after you enter a room its fight starts and its doors lock. */
+    fightDelayMs: num(700, 0, 3000, 50, 'ms'),
+    /** The armour pips that clearing a room mends. It never repairs a part. */
+    clearPips: num(1, 0, 6, 1, ''),
+    /** The share of your full pips that clearing a boss room mends instead, rounded up. */
+    bossMendShare: num(0.5, 0, 1, 0.05, ''),
+    /** How many parts a boss drops, all different. */
+    bossDrops: num(2, 0, 6, 1, ''),
+    /** At least one fight in this many leaves a part: if none dropped, the last enemy leaves one. */
+    pityClears: num(2, 1, 10, 1, ''),
+    /** E uses the salvage bay's bench this close to it, from the mech's centre to its edge. */
+    benchReach: num(44, 14, 120, 2, 'px'),
+    /** The lift is a circle this big: E rides it when the mech's centre is on it. */
+    liftRadius: num(48, 16, 120, 2, 'px'),
+    /** The chance that a map's next room grows from any room so far, not the newest: more makes shorter, bushier maps. */
+    mapBranch: num(0.35, 0, 1, 0.05, ''),
+    /** The chance that a room goes where it touches two others, which makes a loop. */
+    mapLoop: num(0.15, 0, 1, 0.05, ''),
+  },
+};

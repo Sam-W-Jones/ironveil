@@ -7,14 +7,16 @@ import { GameScene } from './game/GameScene';
 import { HudScene } from './game/HudScene';
 import { Pictures } from './game/pictures';
 import { rendererName } from './game/rendererName';
-import { seedFromUrl } from './game/seedFromUrl';
+import { newSeed, seedFromUrl } from './game/seedFromUrl';
 import { exposeTestHook } from './game/testHook';
 import { offlineSlots, repairAll } from './sim/armour';
 import { fitPart, type Build, type MechStats, type SlotName } from './sim/build';
 import { statsOf } from './sim/world';
+import { visit } from './sim/run';
 import { parseStress } from './sim/stress';
 import { qualityFromQuery } from './stage/quality';
 import { createDebugPanel } from './ui/debugPanel';
+import { Summary } from './ui/summary';
 
 const seed = seedFromUrl();
 const query = new URLSearchParams(location.search);
@@ -30,6 +32,8 @@ const layers = {
   game: byId('game'),
   bay: byId('bay'),
 };
+// ?mode=sandbox is one room where Husks keep coming, for trying things out.
+const mode = query.get('mode') === 'sandbox' || stress > 0 ? 'sandbox' : 'run';
 const scene = new GameScene(
   (controls) => {
     try {
@@ -39,16 +43,22 @@ const scene = new GameScene(
       throw error;
     }
   },
-  seed,
   content,
-  stress,
-  buildFromUrl(query.get('build'), content),
+  { seed, mode, stress, build: buildFromUrl(query.get('build'), content) },
 );
 const hud = new HudScene(
   () => scene.currentWorld(),
   () => scene.pixelsPerPoint(),
 );
 const audio = new GameAudio(tuning);
+const summary = new Summary(
+  byId('menus'),
+  {
+    again: () => scene.restart(newSeed()),
+    same: () => scene.restart(scene.currentWorld()?.run?.seed ?? seed),
+  },
+  () => tuning.runHud.summaryMs,
+);
 
 /** The mech's numbers now, or null before the game has started. */
 const mechNow = (): MechStats | null => {
@@ -91,13 +101,17 @@ game.events.on(Phaser.Core.Events.POST_RENDER, () => frames.end(performance.now(
 game.events.on(Phaser.Core.Events.VISIBLE, () => frames.forgetLastFrame());
 
 // Sound for what each frame's steps did, silent while the game waits in the background.
-game.events.on(Phaser.Core.Events.POST_STEP, () => audio.update(scene.currentWorld()));
+game.events.on(Phaser.Core.Events.POST_STEP, () => {
+  const world = scene.currentWorld();
+  audio.update(world);
+  if (world) summary.update(world);
+});
 game.events.on(Phaser.Core.Events.BLUR, () => audio.pause());
 game.events.on(Phaser.Core.Events.FOCUS, () => audio.resume());
 
 createDebugPanel(
   {
-    seed,
+    seed: () => scene.currentWorld()?.run?.seed ?? seed,
     tuning,
     content,
     status: () => ({
@@ -139,6 +153,10 @@ createDebugPanel(
     repair: () => {
       const world = scene.currentWorld();
       if (world) repairAll(world.player.armour);
+    },
+    visit: (sector, kind) => {
+      const world = scene.currentWorld();
+      if (world) visit(world, sector, kind);
     },
     spawnEnemy: () => {
       const world = scene.currentWorld();

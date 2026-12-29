@@ -2,10 +2,14 @@ import * as z from 'zod';
 import { budgetOf, powerLeft } from '../sim/budget';
 import { DEFAULT_BUILD_ID, fittedParts, SLOT_KIND, SLOT_NAMES } from '../sim/build';
 import buildsFile from './builds.json';
+import { check, ContentError, indexById } from './checks';
+import encountersFile from './encounters.json';
 import enemiesFile from './enemies.json';
 import partsFile from './parts.json';
 import patternsFile from './patterns.json';
 import roomFile from './room.json';
+import roomsFile from './rooms.json';
+import { parseRunContent, type RunContent, type RunFiles } from './runContent';
 import {
   BuildDefSchema,
   EnemyDefSchema,
@@ -18,28 +22,27 @@ import {
   type PatternDef,
   type RoomDef,
 } from './schemas';
+import sectorsFile from './sectors.json';
+
+export { ContentError } from './checks';
 
 /** Everything the simulation reads from src/data, checked and indexed by id. */
-export interface Content {
+export interface Content extends RunContent {
   readonly patterns: ReadonlyMap<string, PatternDef>;
   readonly enemies: ReadonlyMap<string, EnemyDef>;
+  /** The sandbox's room. A run's rooms are in `rooms`. */
   readonly room: RoomDef;
   readonly parts: ReadonlyMap<string, PartDef>;
   readonly builds: ReadonlyMap<string, BuildDef>;
 }
 
 /** Content files as read from disk, before any checks. */
-export interface ContentFiles {
+export interface ContentFiles extends RunFiles {
   readonly patterns: unknown;
   readonly enemies: unknown;
   readonly room: unknown;
   readonly parts: unknown;
   readonly builds: unknown;
-}
-
-/** Thrown when a content file breaks its schema or points at a missing id. */
-export class ContentError extends Error {
-  override name = 'ContentError';
 }
 
 /** Checks every content file and the ids they use to refer to each other. */
@@ -84,7 +87,7 @@ export function parseContent(files: ContentFiles): Content {
   if (!builds.has(DEFAULT_BUILD_ID)) {
     throw new ContentError(`builds.json: the game starts with a "${DEFAULT_BUILD_ID}" build`);
   }
-  return { patterns, enemies, room, parts, builds };
+  return { patterns, enemies, room, parts, builds, ...parseRunContent(files, enemies) };
 }
 
 /** The content shipped with the game. Throws if any file is invalid. */
@@ -95,26 +98,8 @@ export function loadBuiltInContent(): Content {
     room: roomFile,
     parts: partsFile,
     builds: buildsFile,
+    rooms: roomsFile,
+    encounters: encountersFile,
+    sectors: sectorsFile,
   });
-}
-
-function check<T>(file: string, schema: z.ZodType<T>, value: unknown): T {
-  const result = schema.safeParse(value);
-  if (!result.success) {
-    throw new ContentError(`${file} is invalid:\n${z.prettifyError(result.error)}`);
-  }
-  return result.data;
-}
-
-function indexById<T extends { id: string }>(
-  file: string,
-  schema: z.ZodType<T[]>,
-  value: unknown,
-): Map<string, T> {
-  const byId = new Map<string, T>();
-  for (const item of check(file, schema, value)) {
-    if (byId.has(item.id)) throw new ContentError(`${file}: the id "${item.id}" is used twice`);
-    byId.set(item.id, item);
-  }
-  return byId;
 }

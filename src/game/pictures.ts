@@ -3,6 +3,8 @@ import { BayStage } from '../bay/bayStage';
 import { BayView } from '../bay/bayView';
 import { ease, openShare } from '../bay/motion';
 import type { Tuning } from '../config/tuning';
+import type { Arena } from '../sim/arena';
+import { darkness } from '../sim/runState';
 import type { World } from '../sim/world';
 import type { Burst } from '../stage/effects';
 import { FightStage, type FightReport } from '../stage/fightStage';
@@ -48,6 +50,8 @@ export class Pictures {
   /** Set when the stage must be built again: a new room, a changed look or a new quality. */
   private stale = true;
   private bayOpen = false;
+  /** The room the stage was built for. */
+  private arena: Arena | null = null;
 
   /** `level` fixes the quality. Without it, it is guessed and may step down. */
   constructor(
@@ -118,15 +122,19 @@ export class Pictures {
     canvas: HTMLElement,
     frameMs: number,
   ): void {
-    const { refit } = world;
+    const { refit, run } = world;
     const share = refit ? openShare(refit, this.tuning.refit, now) : 0;
     this.showing = share > 0.5 ? 'bay' : 'fight';
     const bright = ease(Math.abs(2 * share - 1));
-    fade(this.layers.stage, bright);
+    const dark = run ? darkness(run, this.tuning.run, now) : 0;
+    fade(this.layers.stage, bright * (1 - dark));
     fade(this.layers.game, share < 0.5 ? bright : 0);
-    if (this.stale) {
+    // A door led to another room, or the world is a new one.
+    if (this.stale || this.arena !== world.arena) {
       this.fight.build(world);
+      this.arena = world.arena;
       this.stale = false;
+      // The room takes a moment to build, which says nothing of how fast frames are drawn.
       this.guard.restart();
     }
     if (this.showing === 'bay') this.drawBay(world, bright, frameMs / 1000);

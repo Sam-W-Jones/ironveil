@@ -1,0 +1,85 @@
+import * as z from 'zod';
+import { MAX_ENEMIES } from '../sim/limits';
+
+/**
+ * The shapes of a run: the fights its rooms hold (encounters.json) and the
+ * sectors it goes down through (sectors.json). runContent.ts checks them
+ * against each other and against the enemies and rooms. schemas.ts passes
+ * these on, so the rest of the game reads every shape from there.
+ */
+
+const id = z.string().min(1);
+const ids = z.array(id);
+
+/** The kinds of room that hold a fight. */
+export const FightKindSchema = z.enum(['fight', 'elite', 'boss']);
+export type FightKind = z.infer<typeof FightKindSchema>;
+
+/** Enemies that appear together. */
+export const WaveDefSchema = z
+  .strictObject({
+    enemies: z
+      .array(z.strictObject({ enemyId: id, count: z.int().min(1).max(MAX_ENEMIES) }))
+      .min(1),
+    /** The next wave comes once this many enemies are left in the room. 0 when left out. */
+    nextWhenLeft: z.int().min(0).optional(),
+    /** The next wave comes after this long, however many are left. Never by time when left out. */
+    nextAfterMs: z.number().positive().optional(),
+  })
+  .superRefine((wave, ctx) => {
+    const total = wave.enemies.reduce((sum, { count }) => sum + count, 0);
+    if (total > MAX_ENEMIES) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['enemies'],
+        message: `a wave may bring at most ${MAX_ENEMIES} enemies`,
+      });
+    }
+    if (wave.nextWhenLeft !== undefined && wave.nextWhenLeft >= total) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['nextWhenLeft'],
+        message: 'must be fewer than the wave brings, or the next wave would come at once',
+      });
+    }
+  });
+export type WaveDef = z.infer<typeof WaveDefSchema>;
+
+/** One fight: the waves of enemies a room brings in, in order. */
+export const EncounterDefSchema = z
+  .strictObject({
+    id,
+    /** The kinds of room it suits. */
+    kinds: z.array(FightKindSchema).min(1),
+    /** The sectors it suits, by id. */
+    sectors: ids.min(1),
+    waves: z.array(WaveDefSchema).min(1),
+  })
+  .superRefine(({ waves }, ctx) => {
+    const last = waves[waves.length - 1];
+    if (last.nextWhenLeft === undefined && last.nextAfterMs === undefined) return;
+    ctx.addIssue({
+      code: 'custom',
+      path: ['waves', waves.length - 1],
+      message: 'nothing comes after the last wave, so it has no nextWhenLeft or nextAfterMs',
+    });
+  });
+export type EncounterDef = z.infer<typeof EncounterDefSchema>;
+
+/** One sector: a map of rooms with a boss at the far end. The file lists them in the order you go down. */
+export const SectorDefSchema = z.strictObject({
+  id,
+  name: z.string().min(1),
+  /** How many ordinary fights its map has. */
+  fights: z.int().min(2).max(12),
+  /** The chance that it also has an elite room. */
+  eliteChance: z.number().min(0).max(1),
+  /** The room templates it uses, by id. Each serves for the kinds it suits: see rooms.json. */
+  rooms: ids.min(1),
+  /** Its fights, by the kind of room. */
+  encounters: z.strictObject({ fight: ids.min(1), elite: ids }),
+  bossEncounterId: id,
+  /** The colour of its floor. Dark, as #rrggbb. */
+  floorTint: z.string().regex(/^#[0-9a-f]{6}$/, 'must be a colour as #rrggbb'),
+});
+export type SectorDef = z.infer<typeof SectorDefSchema>;

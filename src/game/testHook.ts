@@ -1,11 +1,14 @@
-import type { Rect } from '../data/schemas';
+import type { Point, Rect, RoomKind } from '../data/schemas';
 import { isDown, offlineSlots, pipsLeft } from '../sim/armour';
 import type { BulletStore } from '../sim/bullets';
 import type { Build, MechStats, SlotName } from '../sim/build';
 import { dashCharge, dashShare } from '../sim/dash';
+import { doorZones, type DoorZone } from '../sim/doors';
 import { isActive } from '../sim/enemies';
 import { isOverheated } from '../sim/heat';
+import { actionFor, type Action } from '../sim/interact';
 import { pulseCharge } from '../sim/pulse';
+import { bossOf, currentRoom, waveOf, type RoomPhase, type RunStats } from '../sim/runState';
 import type { Salvage } from '../sim/salvage';
 import { forecast } from '../sim/scanner';
 import { chargeShares } from '../sim/weapon';
@@ -22,6 +25,27 @@ export interface BulletState {
   readonly prevX: number;
   readonly prevY: number;
   readonly radius: number;
+}
+
+/** Where a run is, as the test hook reports it. */
+export interface RunState {
+  readonly seed: number;
+  /** From 0. */
+  readonly sector: number;
+  readonly roomId: number;
+  readonly kind: RoomKind;
+  readonly phase: RoomPhase;
+  readonly doors: readonly DoorZone[];
+  /** Whether the view is dark between two rooms. */
+  readonly moving: boolean;
+  readonly wave: { readonly wave: number; readonly of: number } | null;
+  readonly boss: { readonly id: string; readonly health: number } | null;
+  readonly lift: Point | null;
+  readonly benchUsed: boolean;
+  /** What E would do now. */
+  readonly action: Action | null;
+  readonly ended: 'won' | 'lost' | null;
+  readonly stats: RunStats;
 }
 
 /** One enemy, as the test hook reports it. */
@@ -53,6 +77,8 @@ export interface TestState {
   readonly build: Build;
   /** The mech's numbers, from its parts and tuning.ts: its speed, dash, armour, heat and gun. */
   readonly mech: MechStats;
+  /** Where the run is, or null in the sandbox. */
+  readonly run: RunState | null;
   readonly player: {
     readonly x: number;
     readonly y: number;
@@ -175,6 +201,7 @@ export function testStateOf(
   const stats = statsOf(world);
   return {
     tick,
+    run: runStateOf(world),
     build: { ...player.build },
     mech: structuredClone(stats),
     player: {
@@ -228,6 +255,28 @@ export function testStateOf(
     })),
     bursts,
     camera,
+  };
+}
+
+function runStateOf(world: World): RunState | null {
+  const { run } = world;
+  if (!run) return null;
+  const boss = bossOf(world);
+  return {
+    seed: run.seed,
+    sector: run.sector,
+    roomId: run.roomId,
+    kind: currentRoom(run).kind,
+    phase: run.phase,
+    doors: doorZones(world),
+    moving: run.transition !== null,
+    wave: waveOf(run),
+    boss: boss && { id: boss.def.id, health: boss.def.health - boss.harm },
+    lift: run.lift && { ...run.lift },
+    benchUsed: run.rooms[run.roomId]?.benchUsed ?? false,
+    action: actionFor(world),
+    ended: run.ended,
+    stats: { ...run.stats },
   };
 }
 

@@ -88,14 +88,18 @@ export async function openContent(page: Page, file: string): Promise<void> {
     .evaluate((details: HTMLDetailsElement) => (details.open = true));
 }
 
-/** Opens the game with seed 1, waits for it to run, and collects any errors. */
-export async function start(page: Page, query = ''): Promise<string[]> {
+/** Opens the sandbox with seed 1, waits for it to run, and collects any errors. */
+export const start = (page: Page, query = ''): Promise<string[]> =>
+  open(page, `seed=1&mode=sandbox${query}`);
+
+/** Opens a page of the game, waits for it to run, and collects any errors. */
+export async function open(page: Page, query: string): Promise<string[]> {
   const errors: string[] = [];
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(`console: ${message.text()}`);
   });
   page.on('pageerror', (error) => errors.push(`uncaught: ${error.message}`));
-  await page.goto(`./?seed=1${query}`);
+  await page.goto(`./?${query}`);
   await expect
     .poll(() => page.evaluate(() => window.ironveil?.state()?.tick ?? 0))
     .toBeGreaterThan(0);

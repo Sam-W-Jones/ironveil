@@ -11,6 +11,7 @@ import '../ui/fonts.css';
 import { toColor } from './color';
 import { barX, HUD_ROWS, hudRows, markX, pipSpan, rowY, type HudRow } from './hudLayout';
 import { fitScreen } from './overlay';
+import { RunHud } from './runHud';
 
 /**
  * The HUD, drawn over the game in screen space, in the refit bay's thin bars
@@ -20,6 +21,7 @@ import { fitScreen } from './overlay';
  */
 export class HudScene extends Phaser.Scene {
   private graphics?: Phaser.GameObjects.Graphics;
+  private run?: RunHud;
   private readonly labels = new Map<HudRow, Phaser.GameObjects.Text>();
   /** The canvas's pixels for each of the view's, as the labels were last drawn for. */
   private sharpness = 0;
@@ -39,9 +41,10 @@ export class HudScene extends Phaser.Scene {
     }
     // Text drawn before its font has loaded is in another one, and stays so until drawn again.
     void document.fonts.load(`12px ${FONT}`).then(() => (this.sharpness = 0));
+    this.run = new RunHud(this, FONT);
   }
 
-  update(): void {
+  update(_time: number, frameMs: number): void {
     const world = this.world();
     const g = this.graphics;
     if (!world || !g) return;
@@ -51,7 +54,12 @@ export class HudScene extends Phaser.Scene {
     const stats = statsOf(world);
     g.clear();
     const rows = hudRows(stats.pulse !== null);
-    this.write(rows);
+    const pixels = this.pixels();
+    // Text is drawn once at a size, so a sharper canvas needs it drawn again.
+    const redraw = pixels !== this.sharpness;
+    this.sharpness = pixels;
+    this.write(rows, pixels, redraw);
+    this.run?.draw(g, world, frameMs, pixels, redraw);
     const x = barX(tuning);
     const at = (row: HudRow): number => rowY(tuning, rows, row);
     const bar = (row: HudRow, share: number, colour: string): void => {
@@ -113,12 +121,8 @@ export class HudScene extends Phaser.Scene {
   }
 
   /** Puts the labels beside the rows shown. */
-  private write(rows: readonly HudRow[]): void {
+  private write(rows: readonly HudRow[], pixels: number, redraw: boolean): void {
     const look = tuning.hud;
-    const pixels = this.pixels();
-    // Text is drawn once at a size, so a sharper canvas needs it drawn again.
-    const redraw = pixels !== this.sharpness;
-    this.sharpness = pixels;
     for (const [row, label] of this.labels) {
       label.setVisible(rows.includes(row));
       if (redraw) label.setResolution(pixels);

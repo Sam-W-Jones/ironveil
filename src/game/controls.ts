@@ -123,11 +123,8 @@ export class Controls {
       'blur',
       () => {
         this.held.clear();
-        this.dashPressed = false;
-        this.abilityPressed = false;
-        this.refitKeys = NO_REFIT_KEYS;
         this.fireHeld = false;
-        this.firePressed = false;
+        this.forget();
       },
       options,
     );
@@ -159,6 +156,14 @@ export class Controls {
     );
     // The right button dashes, so it must not open the browser's menu.
     gameArea.addEventListener('contextmenu', (event) => event.preventDefault(), options);
+  }
+
+  /** Drops every press the game has not taken yet. Keys still held stay held. */
+  forget(): void {
+    this.dashPressed = false;
+    this.abilityPressed = false;
+    this.refitKeys = NO_REFIT_KEYS;
+    this.firePressed = false;
   }
 
   move(): Vec {

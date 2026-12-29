@@ -1,4 +1,6 @@
 import { refitSpec } from './refitTuning';
+import { runHudSpec } from './runHudTuning';
+import { runSpec } from './runTuning';
 import { soundSpec } from './soundTuning';
 import { color, fixed, num, valuesOf, type SpecGroups, type Values } from './spec';
 import { stageSpec } from './stageTuning';
@@ -7,7 +9,8 @@ import { stageSpec } from './stageTuning';
  * Every tunable number in the game lives here (handover working rule 7),
  * except content numbers (patterns, enemies, the room), which live in
  * src/data. The 3D picture's numbers are in stageTuning.ts, the sound's in
- * soundTuning.ts and the refit bay's in refitTuning.ts, all taken in below.
+ * soundTuning.ts, the refit bay's in refitTuning.ts, the run's in runTuning.ts
+ * and its part of the HUD's in runHudTuning.ts, all taken in below.
  * Each entry gives its starting value and the range of its slider in the debug
  * panel: num(value, min, max, step, unit).
  *
@@ -96,7 +99,7 @@ export const tuningSpec = {
   armour: {
     /** How long the mech cannot be hit after a hit, counted from the hit. */
     hitInvulnMs: num(1000, 0, 3000, 50, 'ms'),
-    /** How long the room waits after the mech goes down before it resets. */
+    /** How long the room waits after the mech goes down before the sandbox resets, or a run ends. */
     resetDelayMs: num(1000, 0, 5000, 100, 'ms'),
   },
   /** What an offline part can still do. An offline head or back does nothing. */
@@ -116,7 +119,10 @@ export const tuningSpec = {
   salvage: {
     /** The chance each Husk you kill drops a part, picked evenly from every part. */
     dropChance: num(0.3, 0, 1, 0.05, ''),
-    /** E picks up a part whose centre is this close to the mech's. */
+    /**
+     * E opens the bay on a part whose centre is this close to the mech's. In a
+     * run, once the fight is over, any part in the room will do.
+     */
     reach: num(28, 4, 120, 2, 'px'),
     /** The most parts on the floor at once. A new one past this removes the oldest. */
     maxOnFloor: num(24, 1, 100, 1, ''),
@@ -131,11 +137,12 @@ export const tuningSpec = {
   },
   enemies: {
     /**
-     * How many enemies the room keeps alive. Stress mode keeps none. Lowering
-     * it removes none: the extra ones are simply not replaced.
+     * How many enemies the sandbox keeps alive. Stress mode keeps none, and a
+     * run's fights are in encounters.json. Lowering it removes none: the extra
+     * ones are simply not replaced.
      */
     count: num(3, 0, 10, 1, ''),
-    /** How long after one dies, or the room starts, its replacement appears. */
+    /** How long after one dies, or the sandbox starts, its replacement appears. */
     respawnMs: num(1500, 0, 10000, 100, 'ms'),
     /** How long a new enemy takes to appear before it moves, fires, hurts or can be hurt. */
     warmupMs: num(600, 0, 3000, 50, 'ms'),
@@ -280,6 +287,8 @@ export const tuningSpec = {
   },
   ...stageSpec,
   ...refitSpec,
+  ...runSpec,
+  ...runHudSpec,
   ...soundSpec,
   debug: {
     /** How many recent frames the panel's frame times average over. */

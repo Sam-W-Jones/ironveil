@@ -1,4 +1,5 @@
 import { Kit } from '../models/kit';
+import type { Point } from '../models/hull';
 import { B, P, oct } from '../models/shapes';
 
 /** Room pixels for one unit of a block's kit: far more than a mech's, so its panels are large enough to see. */
@@ -15,7 +16,7 @@ export interface BlockSize {
  * How bright each piece of a block is, as a multiple of a mech's plates. The
  * lids lie flat under the key light, so they need less than the fronts.
  */
-const SHADE = { foot: 0.25, body: 0.5, post: 0.5, top: 0.2, trim: 0.17 } as const;
+export const SHADE = { foot: 0.25, body: 0.5, post: 0.5, top: 0.2, trim: 0.17 } as const;
 
 /** A block's lid: its thickness, and how far the body under it is set in. */
 const LID = 0.2;
@@ -75,6 +76,16 @@ function addHatch(kit: Kit, { width: w, height: h, depth: d }: BlockSize): void 
 /** How long a wall runs before it shows a post. */
 const BAY = 4;
 
+/** Makes boxes on a wall that runs along x, or along z: from one point to another along it, `wide` across. */
+export type WallBox = (from: number, to: number, wide: number, y: number, high: number) => Point[];
+export function boxesAlong(long: boolean): WallBox {
+  return (from, to, wide, y, high) => {
+    const middle = (from + to) / 2;
+    const span = to - from;
+    return long ? B(span, high, wide, { x: middle, y }) : B(wide, high, span, { y, z: middle });
+  };
+}
+
 /**
  * A wall: plain slabs between posts, all as deep as the wall and rising to
  * the same height, with a kick plate along the front. The origin is the
@@ -86,11 +97,7 @@ export function addWall(kit: Kit, { width: w, height: h, depth: d }: BlockSize):
   const thick = long ? d : w;
   const bays = Math.max(1, Math.round(length / BAY));
   const step = length / bays;
-  const box = (from: number, to: number, wide: number, y: number, high: number) => {
-    const middle = (from + to) / 2;
-    const span = to - from;
-    return long ? B(span, high, wide, { x: middle, y }) : B(wide, high, span, { y, z: middle });
-  };
+  const box = boxesAlong(long);
   for (let i = 0; i < bays; i++) {
     const from = -length / 2 + i * step;
     kit.hull('base', box(from + 0.16, from + step - 0.16, thick, 0, h), 0.04, {

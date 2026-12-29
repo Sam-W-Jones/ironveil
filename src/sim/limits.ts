@@ -5,6 +5,17 @@
 export const MIN_BLOCK_SIZE = 16;
 
 /**
+ * The floor a room template keeps clear of cover in front of the middle of
+ * every wall, where a door may be: this wide along the wall, and this deep
+ * from it. The door sliders in runTuning.ts stay inside it.
+ */
+export const DOOR_CLEAR_WIDTH = 160;
+export const DOOR_CLEAR_DEPTH = 140;
+
+/** How far cover and walls keep from any other place a mech must stand: the start, the stands, the lift. */
+export const ARRIVAL_CLEARANCE = 40;
+
+/**
  * The farthest anything moves before collision is checked again: half the
  * thinnest block, so a point that lands inside one is still nearer the side
  * it came in by. Round bodies also keep each pass under their radius (see

@@ -14,7 +14,7 @@ function watchErrors(page: Page): string[] {
 }
 
 async function openWithPanel(page: Page) {
-  await page.goto(`./?seed=${SEED}&debug=1`);
+  await page.goto(`./?seed=${SEED}&mode=sandbox&debug=1`);
   const panel = page.getByRole('complementary', { name: 'Debug panel' });
   await expect(panel).toBeVisible();
   return panel;
@@ -218,7 +218,7 @@ test('the panel keeps its keys, clicks and wheel from the game', async ({ page }
 
 test('the debug panel starts closed without ?debug=1 and opens with `', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto(`./?seed=${SEED}`);
+  await page.goto(`./?seed=${SEED}&mode=sandbox`);
   const panel = page.getByRole('complementary', { name: 'Debug panel' });
   await expect(page.locator('#game canvas')).toBeVisible();
   await expect(panel).toBeHidden();

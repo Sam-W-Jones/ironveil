@@ -18,7 +18,11 @@ type SoundGroup =
   | 'killSound'
   | 'pulseSound'
   | 'partLostSound'
-  | 'fitSound';
+  | 'fitSound'
+  | 'lockSound'
+  | 'clearSound'
+  | 'repairSound'
+  | 'liftSound';
 
 /** A sound tuned in soundTuning.ts, with its waveform: the one choice that is not a number. */
 const tuned =
@@ -53,6 +57,10 @@ export const CUES = {
   pulse: { count: (t: Tally) => t.pulses, sound: tuned('pulseSound', 'sine') },
   partLost: { count: (t: Tally) => t.partsLost, sound: tuned('partLostSound', 'square') },
   fit: { count: (t: Tally) => t.partsFitted, sound: tuned('fitSound', 'triangle') },
+  lock: { count: (t: Tally) => t.fightsBegun, sound: tuned('lockSound', 'square') },
+  clear: { count: (t: Tally) => t.roomsCleared, sound: tuned('clearSound', 'triangle') },
+  repair: { count: (t: Tally) => t.repairs, sound: tuned('repairSound', 'triangle') },
+  lift: { count: (t: Tally) => t.liftRides, sound: tuned('liftSound', 'sine') },
 } as const satisfies Record<
   string,
   {

@@ -64,4 +64,12 @@ export const soundSpec = {
   partLostSound: sound(0.3, 640, 420, 0.15, 0.3),
   /** A part at the refit screen as it finishes sliding on. */
   fitSound: sound(0.45, 180, 140, 0.5, 0.5),
+  /** A room's doors locking as its fight begins. */
+  lockSound: sound(0.3, 90, 260, 0.6, 0.6),
+  /** The doors opening again once the fight is won: it slides up in pitch, unlike the rest. */
+  clearSound: sound(0.3, 220, 500, 1.5, 0.05),
+  /** A salvage bay's bench repairing you. */
+  repairSound: sound(0.3, 330, 600, 1.35, 0.2),
+  /** The lift taking you down. */
+  liftSound: sound(0.4, 120, 900, 0.4, 0.4),
 } satisfies SpecGroups;

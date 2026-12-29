@@ -62,8 +62,15 @@ GitHub, and fails locally if the browser draws in software.
 ## Playing and the debug panel
 
 Move with WASD, aim with the mouse, fire with the left button, and dash
-with Space or the right button. Q fires the back part's pulse. E on a part
-lying on the floor opens the refit bay on it. There, 1 to 6, up and down or
+with Space or the right button. Q fires the back part's pulse.
+
+The game opens on a run: three sectors of rooms, each with a boss at its far
+end. A fight locks the doors until it is won. E then opens the refit bay on
+the parts lying in the room, repairs you at a salvage bay's bench, or rides
+the lift once a boss is dead. Going down ends the run. On the summary, Enter
+starts a new one and R plays the same seed again.
+
+In the refit bay, 1 to 6, up and down or
 a click pick a slot; left and right browse the parts on the floor that fit
 it; Enter or the Equip button fits the one shown; X takes a part off; and
 Esc leaves. Drag to turn the mech.
@@ -73,6 +80,8 @@ URL options:
 - `?debug=1` opens the debug panel. The backquote key toggles it. Every
   tuning value and content number is editable there, and "Copy changes"
   gives the edits as JSON.
+- `?mode=sandbox` opens the one room of Phase 1, where Husks keep coming, and E
+  works on any part in reach, mid-fight or not. `?stress` implies it.
 - `?seed=N` fixes the seed. The same seed and inputs replay the same run.
 - `?stress=N` keeps N enemy bullets flying.
 - `?quality=low`, `medium` or `high` fixes how much the 3D picture draws.
@@ -85,7 +94,9 @@ URL options:
 
 - `src/sim`: the simulation. Plain TypeScript: no Phaser, no `Math.random`,
   no `Date`. It steps at a fixed 60 Hz with the seeded generator in
-  `rng.ts`. `world.ts` holds the step order.
+  `rng.ts`. `world.ts` holds the step order. A run is in `run.ts` (what
+  changes it) and `runState.ts` (what others ask about it), its maps in
+  `map.ts`, and its fights in `waves.ts`.
 - `src/game`: Phaser, and what joins the pieces. `GameScene` steps the
   world, and draws the bullets and the hitbox. `HudScene` draws the HUD.
   `pictures.ts` draws the 3D picture under them, and fades between the fight
@@ -99,13 +110,13 @@ URL options:
   `mech.ts` puts a whole mech together, and `machine.ts` an enemy.
   Content picks shapes by the names in `src/data/modelIds.ts`.
 - `dev`: pages for looking at one thing at a time on the dev server:
-  `/dev/viewer.html` (models), `/dev/room.html` (the fight's stage) and
-  `/dev/bay.html` (the bay). They are not in the build.
+  `/dev/viewer.html` (models), `/dev/room.html` (the fight's stage),
+  `/dev/run.html` (any room of a run) and `/dev/bay.html` (the bay). They are not in the build.
 - `src/data`: content as JSON, checked by the Zod schemas in `schemas.ts`.
   New content should not need new code.
 - `src/config`: every tunable number. `tuning.ts` takes in
-  `soundTuning.ts`, `stageTuning.ts` and `refitTuning.ts`. Each shows in the debug panel.
-- `src/ui`: the debug panel.
+  the other files there. Each shows in the debug panel.
+- `src/ui`: the debug panel, and the summary at the end of a run.
 - `tests/unit`, `tests/e2e`: the tests. `tests/e2e/game.ts` has the shared
   browser helpers. The game exposes its state to tests through
   `window.ironveil` (`src/game/testHook.ts`).
@@ -157,7 +168,8 @@ as a run artifact for 14 days.
 - **Phase 0 (setup) and Phase 1 (one room, one enemy, the core feel):** done.
 - **Phase 2 (parts):** done, and approved on 29 Dec 2026.
 - **Phase 2b (the 3D look):** built. The plan is `docs/plans/phase-2b.md`.
-- **Phases 3 to 6:** being built in one long unattended run. See
+- **Phase 3 (a run):** built. The plan is `docs/plans/phase-3.md`.
+- **Phases 4 to 6:** being built in one long unattended run. See
   `docs/plans/roadmap.md` for what each holds and how the work is run while
   the human is away.
 
@@ -167,8 +179,10 @@ as a run artifact for 14 days.
   new sounds' levels (Phase 2, task 10), and the presets' weight (task 11).
 - **Both presets weigh more than their legs carry,** as the plan set them:
   the light build runs at 96% speed, the heavy one at 76%.
-- **The free pause:** standing on a part and pressing E pauses the game
-  mid-fight, because the plan asked for the pause.
+- **Husks can get stuck behind long cover** until you move, since they walk
+  straight at you. Phase 4 teaches enemies the way round.
+- **Parts are plentiful:** about 48 a run, by the test bot's count. Phase 4's
+  loot tables set this.
 - **`tuning.ts`** is 325 lines, over the 300-line guide.
 - **Two close colours:** the Husk's warning and its hit flash, both from
   Phase 1, are only ΔE 19.5 apart. They are never on screen at the same

@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { ContentError, loadBuiltInContent, parseContent } from '../../src/data/content';
 import builds from '../../src/data/builds.json';
+import encounters from '../../src/data/encounters.json';
 import enemies from '../../src/data/enemies.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
 import room from '../../src/data/room.json';
+import rooms from '../../src/data/rooms.json';
+import sectors from '../../src/data/sectors.json';
 
 type Files = ReturnType<typeof files>;
 // Fresh copies, so a test can break one file without touching the others.
-const files = () => structuredClone({ patterns, enemies, room, parts, builds });
+// The run's own files are tested in runContent.test.ts.
+const files = () =>
+  structuredClone({ patterns, enemies, room, parts, builds, rooms, encounters, sectors });
 /** The def with this id in one of the files. */
 const byId = <T extends { id: string }>(defs: T[], id: string): T => defs.find((d) => d.id === id)!;
 const pattern = (f: Files, id: string) => byId(f.patterns, id);
@@ -25,8 +30,13 @@ describe('built-in content', () => {
       'charge-lance',
       'husk-burst',
       'husk-ring',
+      'husk-fan',
+      'husk-double-ring',
+      'prime-fan',
+      'prime-ring',
+      'prime-spiral',
     ]);
-    expect([...content.enemies.keys()]).toEqual(['husk']);
+    expect([...content.enemies.keys()]).toEqual(['husk', 'husk-heavy', 'husk-prime']);
     expect([...content.parts.keys()]).toEqual([
       'fission-core',
       'overclocked-core',

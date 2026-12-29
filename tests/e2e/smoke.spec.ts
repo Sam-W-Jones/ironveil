@@ -13,7 +13,7 @@ test('the game boots without console errors', async ({ page }, testInfo) => {
   });
   page.on('pageerror', (error) => errors.push(`uncaught: ${error.message}`));
 
-  await page.goto(`./?seed=${SEED}`);
+  await page.goto(`./?seed=${SEED}&mode=sandbox`);
   await expect(page.locator('#game canvas')).toBeVisible();
   await page.waitForTimeout(BOOT_WAIT_MS);
 

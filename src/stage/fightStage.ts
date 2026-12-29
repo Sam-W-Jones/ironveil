@@ -2,10 +2,15 @@ import { Color, OrthographicCamera, Scene } from 'three';
 import type { Tuning } from '../config/tuning';
 import { statsOf, type World } from '../sim/world';
 import { STEPS_PER_SECOND } from '../sim/time';
+import type { Arena } from '../sim/arena';
+import { doorZones } from '../sim/doors';
+import { doorwayOf } from './doorways';
 import type { Burst } from './effects';
 import { EnemyActors, type EnemyReport } from './enemyActor';
 import { FightLights } from './fightLights';
 import { FightMarks } from './fightMarks';
+import { Fixtures, type FixtureReport } from './fixtures';
+import { floorLook } from './floorLook';
 import { MechActor, type MechReport } from './mechActor';
 import type { Moment } from './moment';
 import type { Picture } from './picture';
@@ -24,6 +29,7 @@ export interface FightReport {
   readonly enemies: readonly EnemyReport[];
   /** How many parts lie on the floor. */
   readonly salvage: number;
+  readonly fixtures: FixtureReport;
 }
 
 /** The space the tuning asks for. */
@@ -42,8 +48,10 @@ export class FightStage {
   private readonly enemies = new EnemyActors();
   private readonly salvage = new SalvageActors();
   private room: RoomModel | null = null;
+  private fixtures: Fixtures | null = null;
   /** What the room was last built from. */
   private made = '';
+  private arena: Arena | null = null;
   private space: Space;
   /** True for the first few frames, while shapes are still being built ahead of need. */
   preparing = true;
@@ -74,7 +82,7 @@ export class FightStage {
    * since that takes far longer than a frame.
    */
   build(world: World): void {
-    const { stage, floor, view } = world.tuning;
+    const { stage, view } = world.tuning;
     const { shadowMap, pixelRatio } = this.picture.level;
     this.space = spaceOf(stage);
     this.marks.aim(this.space);
@@ -82,13 +90,19 @@ export class FightStage {
     this.scene.environmentIntensity = stage.reflections;
     this.lights.set(stage, shadowMap);
     const scale = Math.max(1, Math.min(2, pixelRatio * (window.devicePixelRatio || 1)));
-    const made = JSON.stringify([world.arena, this.space, floor, scale, shadowMap > 0]);
-    if (this.room && made === this.made) return;
+    const shadow = shadowMap > 0;
+    const look = floorLook(world);
+    const made = JSON.stringify([world.arena, this.space, look, scale, shadow]);
+    if (this.room && made === this.made && this.arena === world.arena) return;
     this.made = made;
+    this.arena = world.arena;
     this.room?.dispose();
     const { renderer } = this.picture;
-    this.room = new RoomModel(renderer, world.arena, this.space, floor, scale, shadowMap > 0);
-    this.scene.add(this.room.root);
+    const holes = doorZones(world).map(({ side, rect }) => doorwayOf(world.arena, side, rect));
+    this.room = new RoomModel(renderer, world.arena, this.space, look, scale, shadow, holes);
+    this.fixtures?.dispose();
+    this.fixtures = new Fixtures(world, this.space, shadow);
+    this.scene.add(this.room.root, this.fixtures.root);
   }
 
   /** Draws the world `alpha` of the way through its last step, as `view` sees it. */
@@ -104,6 +118,7 @@ export class FightStage {
     const stats = statsOf(world);
     const moment: Moment = { world, stats, tuning, space, marks, alpha, time, dt, mesh };
     marks.begin(dt, tuning.sparks);
+    this.fixtures?.draw(moment);
     this.mech.draw(moment);
     this.enemies.draw(moment);
     this.salvage.draw(moment);
@@ -125,7 +140,12 @@ export class FightStage {
 
   /** What the fight shows now, for the browser tests. */
   report(): FightReport {
-    return { mech: this.mech.report(), enemies: this.enemies.report(), salvage: this.salvage.size };
+    return {
+      mech: this.mech.report(),
+      enemies: this.enemies.report(),
+      salvage: this.salvage.size,
+      fixtures: this.fixtures?.report() ?? { doors: [], bench: null, lift: null },
+    };
   }
 
   /** The deaths now showing, for the test hook. */
@@ -135,6 +155,7 @@ export class FightStage {
 
   dispose(): void {
     this.room?.dispose();
+    this.fixtures?.dispose();
     this.mech.dispose();
     this.enemies.dispose();
     this.salvage.dispose();

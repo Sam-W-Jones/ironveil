@@ -3,7 +3,9 @@ import type { PartDef } from '../data/schemas';
 import { LoosePart, type LooseChoice } from '../models/loosePart';
 import { animateParts } from '../models/motion';
 import { salvageInReach } from '../sim/salvage';
+import { BLOCK_SCALE } from './blocks';
 import { SHADOW } from './fightMarks';
+import { STAND_HEIGHT } from './fixtureForms';
 import { closed } from './footwork';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
@@ -63,13 +65,19 @@ export class SalvageActors {
       const shown = this.lying.get(item.id) ?? this.lay(item.id, item.partId, moment);
       if (!shown) continue;
       const { loose } = shown;
-      shown.near += ((item === near ? 1 : 0) - shown.near) * closed(dt, 0.09);
+      // One on a stand is always half awake, and turns for you to see.
+      const rest = item.offer ? 0.45 : 0;
+      shown.near += ((item === near ? 1 : rest) - shown.near) * closed(dt, 0.09);
       const awake = shown.near;
       // Long parts are drawn smaller, so that a rifle and a head take up like room.
       const scale = Math.min(stage.modelScale * look.scale, (look.ringRadius * 1.9) / loose.size);
       const { root, skin } = loose;
       root.scale.setScalar(scale);
-      const height = loose.size * scale * 0.3 + 6 + awake * (10 + 2 * Math.sin(time * 3));
+      const height =
+        loose.size * scale * 0.3 +
+        6 +
+        awake * (10 + 2 * Math.sin(time * 3)) +
+        (item.offer ? STAND_HEIGHT * BLOCK_SCALE : 0);
       place(root.position, space, item.x, item.y, height);
       root.rotation.set(
         0.5 * (1 - awake),

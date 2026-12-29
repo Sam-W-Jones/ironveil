@@ -106,9 +106,7 @@ describe('the reserved colours', () => {
 });
 
 /** The colours drawn in the room itself: not the HUD's, nor the refit screen's, which sit over it. */
-const IN_ROOM = [...colours.keys()].filter(
-  (name) => !name.startsWith('hud.') && !name.startsWith('refit.'),
-);
+const IN_ROOM = [...colours.keys()].filter((name) => !/^(hud|runHud|refit)\./.test(name));
 
 /** Phase 2's marks in the room (plan, task 10): parts on the floor, the scanner's warnings and the pulse's ring. */
 const MARKS = ['salvage.color', 'scanner.color', 'pulse.color'];

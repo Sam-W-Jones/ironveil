@@ -25,10 +25,11 @@
         height: 100%;
         overflow: hidden;
       }
-      /* Three layers: the 3D picture, the bullets and HUD over it, and the refit bay's words. */
+      /* From the bottom: the 3D picture, the bullets and HUD, the refit bay's words, and the menus. */
       #stage,
       #game,
-      #bay {
+      #bay,
+      #menus {
         position: absolute;
         inset: 0;
       }
@@ -36,8 +37,12 @@
         position: absolute;
         display: block;
       }
-      #bay {
+      #bay,
+      #menus {
         pointer-events: none;
+      }
+      #menus > * {
+        pointer-events: auto;
       }
       /* The system cursor is the aim point: it never lags behind the mouse. */
       #game canvas {
@@ -50,6 +55,7 @@
       <div id="stage"></div>
       <div id="game"></div>
       <div id="bay"></div>
+      <div id="menus"></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -14,6 +14,16 @@ NVIDIA RTX 3060, where the check needs at least 59 fps with no more than
 in that run. From task 11 on, the software-drawing CI check's numbers on
 this machine are given too.
 
+## Phase 3: a run
+
+Built like Phase 2b, in one commit. A test bot plays whole runs in the unit
+tests. Over 85 seeds, invulnerable, it always reached the end: about 11.5
+minutes a run, fights of 8 to 41 seconds and bosses of 43 to 88.
+
+| Date        | Commit | Task                                                                                                                                                                                                                                                                                                                          | Checks                                                                                                                                      |
+| ----------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 29 Dec 2026 | latest | **A run.** Three sectors of rooms grown from the seed, from 17 room templates and 20 encounters. Doors that lock for a fight, waves, the salvage bay with its bench and three offers, a stand-in boss, the lift, the end. Doors, bench, stands and lift on the stage. The map, wave and boss bar in the HUD, and the summary. | 1241 unit tests and 56 browser tests, lint and build, all on the build machine. Not checked there: the frame rate, and how any of it feels. |
+
 ## Phase 2b: the 3D look
 
 Built in one go by an orchestrating session and its helpers, so it has one
@@ -22,7 +32,7 @@ has no graphics card: there are no RTX 3060 numbers for it yet.
 
 | Date        | Commit    | Task                                                                                                                                                                                                                                                                                          | Checks                                                                                                                                                                  |
 | ----------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 29 Dec 2026 | latest    | **The 3D look.** Two canvases, three.js below and Phaser above. The reference page's model kit, bodies and fifteen part shapes ported to TypeScript. The room, mechs, Husks, salvage and effects on the stage. The refit bay, browsed from inside. The HUD in the bay's type. Quality levels. | 995 unit tests and 52 browser tests, lint and build, all on the build machine. Not checked there: the frame rate, which needs a graphics card, and how any of it feels. |
+| 29 Dec 2026 | `d73980b` | **The 3D look.** Two canvases, three.js below and Phaser above. The reference page's model kit, bodies and fifteen part shapes ported to TypeScript. The room, mechs, Husks, salvage and effects on the stage. The refit bay, browsed from inside. The HUD in the bay's type. Quality levels. | 995 unit tests and 52 browser tests, lint and build, all on the build machine. Not checked there: the frame rate, which needs a graphics card, and how any of it feels. |
 | 29 Dec 2026 | `4ae2221` | The roadmap to Phase 6, this phase's plan, three.js and the two fonts.                                                                                                                                                                                                                        |                                                                                                                                                                         |
 
 ## Phase 2: parts

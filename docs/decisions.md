@@ -638,3 +638,30 @@ After an independent review of the phase:
 - **A mech with no back part dashes on flames from its calves.** Without them, a dash with no booster showed nothing.
 - **Tab reaches the bay's buttons,** and Enter or Space then presses the one in focus. A mouse click never takes the focus, so Enter still fits the part.
 - **A browser without WebGL 2 gets a sentence saying so,** in place of a black page.
+
+## Phase 3 (29 Dec 2026)
+
+The run itself:
+
+- **A fight starts 0.7 s after you enter,** and its doors lock then. Until it does you can still step back out.
+- **You leave by a strip of floor 96 px wide against the wall,** and arrive 72 px inside the opposite one. A door you are already standing in when it opens does nothing until you step off it, so you never bounce between two rooms.
+- **The boss drops two parts where it dies,** and does not also roll for a random one. The mend and the lift come when the whole room is clear.
+- **An elite room always leaves a part.** So does any fight after two in a row that left none; that part falls where the last enemy died.
+- **Going down ends the run even if the last enemy dies in the same step.**
+- **The bench is solid,** and E does nothing there while nothing needs repair, so its one use cannot be wasted.
+- **Where a part, the bench and the lift are all in reach, E takes the nearest,** and the bench or the lift on a tie. The HUD says which.
+- **The bay's three parts do not count toward the most that may lie on a floor.** They come from random numbers of their own, so the same seed offers the same parts whatever you did on the way.
+- **The last lift ends the run at once,** with no dark first.
+- **Enemies have a rank:** common, elite or boss. The sandbox and the panel's button only bring common ones.
+- **Encounters and sectors name each other, and both directions are checked** as content loads, so none can be left out by mistake.
+
+How it looks and sounds:
+
+- **A door is a gap cut in the wall's model, with a frame, two leaves and a light on the floor.** The wall in the simulation stays whole. An open door throws a warm light with an arrow in it, as if a lamp were on in the next room; the one you came by is dimmer. A locked one shows shut, with its orange lit.
+- **Open doors were pale blue at first, like salvage.** The readability test caught it: a mark for a part must look unlike everything else in the room.
+- **The map shows only rooms you have been in and those next door to them.** It marks the boss and the bay once they are next door.
+- **The map, the wave and the boss's bar are drawn by Phaser with the rest of the HUD.** The summary is HTML, as the bay is.
+- **The summary waits 1.3 s after the end,** so you see what happened, and so that a key held in the fight does not press its button.
+- **Four new sounds:** doors locking, a room cleared, the bench, the lift. The cleared room's and the bench's rise in pitch, where every other sound falls.
+- **The debug panel's "Go to room" list** puts you in the first room of a kind in any sector. It is how the browser tests reach a boss.
+- **The browser tests from before this phase run in `?mode=sandbox`,** unchanged.

@@ -5,10 +5,13 @@ import { MAX_ENEMIES } from './limits';
 import { stepsIn } from './time';
 
 /**
- * Keeps the room's enemies coming (plan): it holds `enemies.count` alive, and
- * each one that dies is replaced respawnMs later, at a seeded spot away from
- * you. The room's first enemies wait respawnMs too. The debug panel's button
- * adds one at once, above the count, and those extra ones are not replaced.
+ * Keeps the sandbox's enemies coming (plan): it holds `enemies.count` alive,
+ * and each one that dies is replaced respawnMs later, at a seeded spot away
+ * from you. The room's first enemies wait respawnMs too. The debug panel's
+ * button adds one at once, above the count, and those extra ones are not
+ * replaced.
+ * In a run only the button's part is used: the room's fight, in waves.ts,
+ * brings in the rest, through addEnemy.
  */
 export interface Spawner {
   /**
@@ -60,14 +63,31 @@ export function clearSpawner(spawner: Spawner): void {
 }
 
 /**
- * Adds an enemy of a random type, facing you, unless the room is full or has
- * no spot for it. Returns whether it did.
+ * Adds an enemy of a random common type: the elites and bosses come only
+ * where a run's fights name them. Returns whether it did: see addEnemy.
  */
 function spawnEnemy(spawner: Spawner, enemies: Enemy[], context: EnemyContext): boolean {
-  const defs = [...context.content.enemies.values()];
+  const defs = [...context.content.enemies.values()].filter((def) => def.rank === 'common');
   if (enemies.length >= MAX_ENEMIES || defs.length === 0) return false;
+  return addEnemy(spawner, defs[context.rng.int(0, defs.length - 1)].id, enemies, context);
+}
+
+/**
+ * Adds an enemy of the type with this id, facing you, at a seeded spot away
+ * from you, unless the room is full or has no spot for it. Returns whether
+ * it did.
+ */
+export function addEnemy(
+  spawner: Spawner,
+  enemyId: string,
+  enemies: Enemy[],
+  context: EnemyContext,
+): boolean {
+  if (enemies.length >= MAX_ENEMIES) return false;
   const { rng, target } = context;
-  const def = defs[rng.int(0, defs.length - 1)];
+  const def = context.content.enemies.get(enemyId);
+  // parseContent refuses fights that name a missing enemy.
+  if (!def) throw new Error(`no "${enemyId}" enemy`);
   const at = findSpot(def.radius, enemies, context);
   if (!at) return false;
   const facing = Math.atan2(target.y - at.y, target.x - at.x);

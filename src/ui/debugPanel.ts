@@ -5,6 +5,7 @@ import type { FrameSummary } from '../game/frameStats';
 import type { PictureReport } from '../game/pictures';
 import { powerLeft } from '../sim/budget';
 import type { MechStats, SlotName } from '../sim/build';
+import { visitPicker, type VisitKind } from './visitPicker';
 import { buildControls, type BuildControls, type BuildHost } from './buildControls';
 import { describeChanges, resetContent, resetTuning } from './changes';
 import { contentControls } from './contentControls';
@@ -34,7 +35,8 @@ export interface PanelStatus {
 
 /** What the panel needs from the game. */
 export interface DebugPanelHost extends BuildHost {
-  readonly seed: number;
+  /** The seed of the world now. */
+  seed(): number;
   /** The live tuning values, which the panel edits in place. */
   readonly tuning: Tuning;
   /** The live content, which the panel edits in place. */
@@ -50,6 +52,8 @@ export interface DebugPanelHost extends BuildHost {
   spawnEnemy(): void;
   /** Drops a random part at the mech's feet in the next step. */
   dropPart(): void;
+  /** Puts the mech in the first room of a kind, in a sector counted from 0. */
+  visit(sector: number, kind: VisitKind): void;
   /** Called after any value changes, so the game can redraw what depends on it. */
   onChange(): void;
   /** Called after the panel opens or closes, so the game can refit its canvas. */
@@ -88,6 +92,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
     title: 'Drops a random part at your feet. Stand on it and press E to refit.',
   });
   drop.addEventListener('click', () => host.dropPart());
+  const goTo = visitPicker(host.content.sectors, (sector, kind) => host.visit(sector, kind));
   const output = el('textarea', { readOnly: true, hidden: true, rows: 10 });
   const invulnerable = el('input', { type: 'checkbox', checked: host.invulnerable() });
   invulnerable.setAttribute('aria-label', 'invulnerable');
@@ -101,7 +106,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
     'aside',
     { id: 'debug-panel', hidden: true },
     status,
-    el('div', { className: 'actions' }, copy, reset, spawn, drop),
+    el('div', { className: 'actions' }, copy, reset, spawn, drop, goTo),
     output,
     el(
       'label',
@@ -194,7 +199,7 @@ function statusText(host: DebugPanelHost): string {
     host.status();
   const ms = (value: number): string => value.toFixed(2).padStart(6);
   return [
-    `seed ${host.seed}`,
+    `seed ${host.seed()}`,
     `${Math.round(fps)} fps · ${renderer}`,
     picture
       ? `3D: ${picture.quality} · ${picture.calls} calls · ${Math.round(picture.triangles / 1000)}k triangles`

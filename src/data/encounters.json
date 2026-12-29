@@ -1,0 +1,208 @@
+[
+  {
+    "id": "two-then-three",
+    "kinds": ["fight"],
+    "sectors": ["upper-yards"],
+    "waves": [
+      { "enemies": [{ "enemyId": "husk", "count": 2 }] },
+      { "enemies": [{ "enemyId": "husk", "count": 3 }] }
+    ]
+  },
+  {
+    "id": "two-threes",
+    "kinds": ["fight"],
+    "sectors": ["upper-yards", "middle-halls"],
+    "waves": [
+      { "enemies": [{ "enemyId": "husk", "count": 3 }], "nextWhenLeft": 1 },
+      { "enemies": [{ "enemyId": "husk", "count": 3 }] }
+    ]
+  },
+  {
+    "id": "all-at-once",
+    "kinds": ["fight"],
+    "sectors": ["upper-yards"],
+    "waves": [{ "enemies": [{ "enemyId": "husk", "count": 5 }] }]
+  },
+  {
+    "id": "three-pairs",
+    "kinds": ["fight"],
+    "sectors": ["upper-yards"],
+    "waves": [
+      { "enemies": [{ "enemyId": "husk", "count": 2 }], "nextWhenLeft": 1, "nextAfterMs": 8000 },
+      { "enemies": [{ "enemyId": "husk", "count": 2 }], "nextWhenLeft": 1, "nextAfterMs": 8000 },
+      { "enemies": [{ "enemyId": "husk", "count": 2 }] }
+    ]
+  },
+  {
+    "id": "two-then-four",
+    "kinds": ["fight"],
+    "sectors": ["upper-yards"],
+    "waves": [
+      { "enemies": [{ "enemyId": "husk", "count": 2 }], "nextWhenLeft": 1 },
+      { "enemies": [{ "enemyId": "husk", "count": 4 }] }
+    ]
+  },
+  {
+    "id": "two-three-four",
+    "kinds": ["fight"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      { "enemies": [{ "enemyId": "husk", "count": 2 }], "nextWhenLeft": 1 },
+      { "enemies": [{ "enemyId": "husk", "count": 3 }], "nextWhenLeft": 1 },
+      { "enemies": [{ "enemyId": "husk", "count": 4 }] }
+    ]
+  },
+  {
+    "id": "two-fours",
+    "kinds": ["fight"],
+    "sectors": ["middle-halls", "deep-floor"],
+    "waves": [
+      { "enemies": [{ "enemyId": "husk", "count": 4 }], "nextWhenLeft": 1 },
+      { "enemies": [{ "enemyId": "husk", "count": 4 }] }
+    ]
+  },
+  {
+    "id": "six-at-once",
+    "kinds": ["fight"],
+    "sectors": ["middle-halls"],
+    "waves": [{ "enemies": [{ "enemyId": "husk", "count": 6 }] }]
+  },
+  {
+    "id": "quick-threes",
+    "kinds": ["fight"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      { "enemies": [{ "enemyId": "husk", "count": 3 }], "nextWhenLeft": 1, "nextAfterMs": 9000 },
+      { "enemies": [{ "enemyId": "husk", "count": 3 }], "nextWhenLeft": 1, "nextAfterMs": 9000 },
+      { "enemies": [{ "enemyId": "husk", "count": 3 }] }
+    ]
+  },
+  {
+    "id": "late-heavy",
+    "kinds": ["fight"],
+    "sectors": ["middle-halls", "deep-floor"],
+    "waves": [
+      { "enemies": [{ "enemyId": "husk", "count": 4 }], "nextWhenLeft": 1 },
+      {
+        "enemies": [
+          { "enemyId": "husk-heavy", "count": 1 },
+          { "enemyId": "husk", "count": 1 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heavy-first",
+    "kinds": ["fight"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          { "enemyId": "husk-heavy", "count": 1 },
+          { "enemyId": "husk", "count": 2 }
+        ],
+        "nextWhenLeft": 1
+      },
+      { "enemies": [{ "enemyId": "husk", "count": 4 }] }
+    ]
+  },
+  {
+    "id": "three-four-five",
+    "kinds": ["fight"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      { "enemies": [{ "enemyId": "husk", "count": 3 }], "nextWhenLeft": 1 },
+      { "enemies": [{ "enemyId": "husk", "count": 4 }], "nextWhenLeft": 1 },
+      { "enemies": [{ "enemyId": "husk", "count": 5 }] }
+    ]
+  },
+  {
+    "id": "quick-fours",
+    "kinds": ["fight"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      { "enemies": [{ "enemyId": "husk", "count": 4 }], "nextWhenLeft": 2, "nextAfterMs": 10000 },
+      { "enemies": [{ "enemyId": "husk", "count": 4 }], "nextWhenLeft": 2, "nextAfterMs": 10000 },
+      { "enemies": [{ "enemyId": "husk", "count": 4 }] }
+    ]
+  },
+  {
+    "id": "crowd",
+    "kinds": ["fight"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      { "enemies": [{ "enemyId": "husk", "count": 6 }], "nextWhenLeft": 2 },
+      { "enemies": [{ "enemyId": "husk", "count": 5 }] }
+    ]
+  },
+  {
+    "id": "lone-heavy",
+    "kinds": ["elite"],
+    "sectors": ["upper-yards"],
+    "waves": [
+      {
+        "enemies": [
+          { "enemyId": "husk-heavy", "count": 1 },
+          { "enemyId": "husk", "count": 1 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heavy-escort",
+    "kinds": ["elite"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          { "enemyId": "husk-heavy", "count": 1 },
+          { "enemyId": "husk", "count": 3 }
+        ],
+        "nextWhenLeft": 1
+      },
+      { "enemies": [{ "enemyId": "husk", "count": 3 }] }
+    ]
+  },
+  {
+    "id": "two-heavies",
+    "kinds": ["elite"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      { "enemies": [{ "enemyId": "husk-heavy", "count": 2 }], "nextWhenLeft": 1 },
+      { "enemies": [{ "enemyId": "husk", "count": 4 }] }
+    ]
+  },
+  {
+    "id": "prime",
+    "kinds": ["boss"],
+    "sectors": ["upper-yards"],
+    "waves": [{ "enemies": [{ "enemyId": "husk-prime", "count": 1 }] }]
+  },
+  {
+    "id": "prime-and-two",
+    "kinds": ["boss"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          { "enemyId": "husk-prime", "count": 1 },
+          { "enemyId": "husk", "count": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "prime-and-heavy",
+    "kinds": ["boss"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          { "enemyId": "husk-prime", "count": 1 },
+          { "enemyId": "husk-heavy", "count": 1 },
+          { "enemyId": "husk", "count": 2 }
+        ]
+      }
+    ]
+  }
+]

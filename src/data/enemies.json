@@ -9,9 +9,79 @@
     "preferredRange": 240,
     "contactDamage": 1,
     "patterns": [
-      { "patternId": "husk-burst", "cooldownMs": 1200 },
-      { "patternId": "husk-ring", "cooldownMs": 1600 }
+      {
+        "patternId": "husk-burst",
+        "cooldownMs": 1200
+      },
+      {
+        "patternId": "husk-ring",
+        "cooldownMs": 1600
+      }
     ],
-    "model": { "machine": "husk", "scale": 1, "tint": "#d8a27c" }
+    "model": {
+      "machine": "husk",
+      "scale": 1,
+      "tint": "#d8a27c"
+    }
+  },
+  {
+    "id": "husk-heavy",
+    "name": "Heavy Husk",
+    "rank": "elite",
+    "health": 45,
+    "radius": 20,
+    "moveSpeed": 70,
+    "behaviour": "chase",
+    "preferredRange": 260,
+    "contactDamage": 1,
+    "patterns": [
+      {
+        "patternId": "husk-fan",
+        "cooldownMs": 1300
+      },
+      {
+        "patternId": "husk-double-ring",
+        "cooldownMs": 1700
+      }
+    ],
+    "model": {
+      "machine": "husk",
+      "scale": 1.35,
+      "tint": "#b98a78"
+    }
+  },
+  {
+    "id": "husk-prime",
+    "name": "Husk Prime",
+    "rank": "boss",
+    "health": 300,
+    "radius": 32,
+    "moveSpeed": 60,
+    "behaviour": "chase",
+    "preferredRange": 300,
+    "contactDamage": 1,
+    "patterns": [
+      {
+        "patternId": "prime-fan",
+        "cooldownMs": 1000
+      },
+      {
+        "patternId": "prime-ring",
+        "cooldownMs": 1300
+      },
+      {
+        "patternId": "husk-burst",
+        "cooldownMs": 700
+      },
+      {
+        "patternId": "prime-spiral",
+        "cooldownMs": 1600
+      }
+    ],
+    "model": {
+      "machine": "husk",
+      "scale": 2.2,
+      "tint": "#c98f5e"
+    }
   }
 ]

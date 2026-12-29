@@ -61,5 +61,58 @@
     "volleyIntervalMs": 0,
     "aim": "fixed",
     "bulletRadius": 5
+  },
+  {
+    "id": "husk-fan",
+    "bulletsPerVolley": 5,
+    "spreadDeg": 50,
+    "speed": 190,
+    "volleys": 2,
+    "volleyIntervalMs": 250,
+    "aim": "player",
+    "bulletRadius": 5
+  },
+  {
+    "id": "husk-double-ring",
+    "bulletsPerVolley": 16,
+    "spreadDeg": 360,
+    "speed": 130,
+    "spinDegPerSec": 32,
+    "volleys": 2,
+    "volleyIntervalMs": 350,
+    "aim": "fixed",
+    "bulletRadius": 5
+  },
+  {
+    "id": "prime-fan",
+    "bulletsPerVolley": 7,
+    "spreadDeg": 70,
+    "speed": 200,
+    "volleys": 3,
+    "volleyIntervalMs": 300,
+    "aim": "player",
+    "bulletRadius": 5
+  },
+  {
+    "id": "prime-ring",
+    "bulletsPerVolley": 24,
+    "spreadDeg": 360,
+    "speed": 130,
+    "spinDegPerSec": 18.75,
+    "volleys": 3,
+    "volleyIntervalMs": 400,
+    "aim": "fixed",
+    "bulletRadius": 5
+  },
+  {
+    "id": "prime-spiral",
+    "bulletsPerVolley": 4,
+    "spreadDeg": 360,
+    "speed": 140,
+    "spinDegPerSec": 110,
+    "volleys": 30,
+    "volleyIntervalMs": 100,
+    "aim": "fixed",
+    "bulletRadius": 5
   }
 ]

@@ -1,0 +1,125 @@
+import type { Tuning } from '../config/tuning';
+import type { Point, SectorDef } from '../data/schemas';
+import type { Enemy } from './enemies';
+import type { MapRoom, RoomId, SectorMap, Side } from './map';
+import type { Salvage } from './salvage';
+import { stepsIn } from './time';
+import type { Waves } from './waves';
+import type { World } from './world';
+
+/**
+ * Where a run is (plan, Phase 3), and the questions the stage, the HUD and
+ * the summary ask about it. A world is one run: a new run is a new world with
+ * a new seed. What changes any of this is in run.ts.
+ */
+
+/**
+ * What the current room is doing:
+ * - `quiet`: it has no fight, as the start and the salvage bay;
+ * - `arriving`: its fight is about to start, and its doors are still open;
+ * - `fighting`: its doors are locked;
+ * - `cleared`: its fight is won.
+ */
+export type RoomPhase = 'quiet' | 'arriving' | 'fighting' | 'cleared';
+
+/** What is remembered of each room until the sector ends. */
+export interface RoomState {
+  visited: boolean;
+  /** Whether its fight has been won. Never true of a room without one. */
+  cleared: boolean;
+  /** What lay on its floor when you left. The current room's is in world.floor instead. */
+  floor: readonly Salvage[];
+  /** Whether a salvage bay's bench has done its one repair. */
+  benchUsed: boolean;
+  /** The parts a salvage bay offered, in the order of its stands. Empty until you first enter it. */
+  offers: readonly string[];
+}
+
+/**
+ * On the way to another room. The view goes dark, the rooms swap, and the
+ * next lights up. Nothing else happens meanwhile.
+ */
+export interface Transition {
+  /** Steps since it began: 0 in the step it does. */
+  age: number;
+  /** The room it leads to: in the next sector's map when it goes by the lift. */
+  readonly to: RoomId;
+  /** The wall you leave by, or null by the lift. */
+  readonly side: Side | null;
+  /** Whether the rooms have swapped, so the view is lighting up again. */
+  swapped: boolean;
+}
+
+/** What the summary shows, with the seed. */
+export interface RunStats {
+  /** Steps played, not counting the refit bay or the dark between rooms: 60 a second. */
+  steps: number;
+  roomsCleared: number;
+  kills: number;
+  partsFitted: number;
+  /** The damage of every hit you took, added up. */
+  damageTaken: number;
+}
+
+export interface Run {
+  readonly seed: number;
+  /** Which of content.sectors this is, from 0. */
+  sector: number;
+  map: SectorMap;
+  /** What is remembered of each of the map's rooms, by id. */
+  rooms: RoomState[];
+  /** The room you are in. */
+  roomId: RoomId;
+  phase: RoomPhase;
+  /** Steps since the phase began, in this visit: 0 in the step it did. */
+  phaseAge: number;
+  /** The wall you came in by, or null by the lift. */
+  cameBy: Side | null;
+  /**
+   * A door you were already standing in when you arrived or when it opened.
+   * It does nothing until you have stepped off it.
+   */
+  heldDoor: Side | null;
+  readonly waves: Waves;
+  /** The lift, once the boss room's fight is won. Null before, and in every other room. */
+  lift: Point | null;
+  transition: Transition | null;
+  /** How the run ended, or null while it goes on. Nothing moves once it has. */
+  ended: 'won' | 'lost' | null;
+  readonly stats: RunStats;
+  /** Fights won in a row that left no part. */
+  dryClears: number;
+  /** The id the next part to drop had when the fight began, so its end can tell whether one did. */
+  firstDropId: number;
+}
+
+/** The room you are in, on the map. */
+export const currentRoom = (run: Run): MapRoom => run.map.rooms[run.roomId];
+
+/** The sector you are in: its name, its floor's colour and the rest. */
+export const currentSector = (world: World, run: Run): SectorDef =>
+  world.content.sectors[run.sector];
+
+/** The boss of the current fight, for its health bar, or null when there is none. It may still be warming up. */
+export const bossOf = (world: World): Enemy | null =>
+  world.enemies.find((enemy) => enemy.def.rank === 'boss') ?? null;
+
+/** Which wave has come, from 1, of how many. Null outside a fight. */
+export function waveOf({ phase, waves }: Run): { wave: number; of: number } | null {
+  if (phase !== 'fighting' || !waves.encounter) return null;
+  return { wave: Math.max(1, waves.sent), of: waves.encounter.waves.length };
+}
+
+/**
+ * How dark the view is, from 0 to 1. Pass how far the present is between the
+ * last two steps, 0 to 1, for a smooth fade.
+ */
+export function darkness(run: Run, settings: Tuning['run'], fraction = 0): number {
+  const { transition } = run;
+  if (!transition) return 0;
+  const age = transition.age + fraction;
+  const out = stepsIn(settings.darkOutMs);
+  const back = stepsIn(settings.darkInMs);
+  if (!transition.swapped) return out > 0 ? Math.min(1, age / out) : 1;
+  return back > 0 ? Math.min(1, Math.max(0, 1 - (age - out) / back)) : 0;
+}

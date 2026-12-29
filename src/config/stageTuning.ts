@@ -70,6 +70,16 @@ export const stageSpec = {
     /** How long a thruster's flame is in a dash. */
     flamePx: num(46, 0, 160, 2, 'px'),
   },
+  /** Doors and the rest of what stands in a run's rooms. */
+  fixtures: {
+    /** The light in an open doorway, as if from a lamp in the next room. */
+    openColor: color('#cdb88a'),
+    openLight: num(1.1, 0, 4, 0.1, ''),
+    /** How quickly doors rise and sink: the time to cover about two thirds of the way. */
+    doorMs: num(90, 0, 600, 10, 'ms'),
+    /** How much of a sector's own colour its floor takes. */
+    sectorTint: num(0.6, 0, 1, 0.05, ''),
+  },
   /** The floor and walls. All darker than any mech, so the bullets and mechs stand out. */
   floor: {
     baseColor: color('#101013'),

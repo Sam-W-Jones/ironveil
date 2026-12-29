@@ -1,11 +1,19 @@
 import Phaser from 'phaser';
 import { tuning } from '../config/tuning';
 import type { Content } from '../data/content';
-import type { Build } from '../sim/build';
+import type { Arena } from '../sim/arena';
 import { isDown } from '../sim/armour';
 import { NO_INPUT, type PlayerInput } from '../sim/player';
+import { darkness } from '../sim/runState';
 import { STEP_MS } from '../sim/time';
-import { createWorld, rebuildArena, statsOf, step, type World } from '../sim/world';
+import {
+  createWorld,
+  rebuildArena,
+  statsOf,
+  step,
+  type World,
+  type WorldOptions,
+} from '../sim/world';
 import { AbilityView } from './abilityView';
 import { BulletView } from './bulletView';
 import { easeToward, leanTarget } from './cameraLean';
@@ -17,6 +25,9 @@ import { aimOverlay, overlayScale, viewOf } from './overlay';
 import type { Pictures } from './pictures';
 import { testStateOf, type TestState } from './testHook';
 
+/** What a world starts from, besides its content: see createWorld. */
+export type Start = Pick<WorldOptions, 'seed' | 'mode' | 'stress' | 'build'>;
+
 /**
  * The scene that plays. It owns the simulation world, steps it at a fixed
  * 60 Hz from the time between drawn frames, and draws the bullets and the
@@ -24,10 +35,6 @@ import { testStateOf, type TestState } from './testHook';
  * same moment.
  */
 export class GameScene extends Phaser.Scene {
-  private readonly seed: number;
-  private readonly content: Content;
-  /** Stress mode's bullet count, from the URL; 0 is off. */
-  private readonly stress: number;
   private readonly clock = new FixedStepClock(STEP_MS);
   private world?: World;
   private controls?: Controls;
@@ -45,32 +52,20 @@ export class GameScene extends Phaser.Scene {
   /** True while the window is in the background: the game waits for you. */
   private paused = false;
 
-  /** The build to start with, from ?build=; undefined starts with the default. */
-  private readonly build: Build | undefined;
+  /** The room the camera's bounds were last set for. */
+  private arena: Arena | null = null;
 
   /** `makePictures` makes the 3D picture, once there is something to ask of its bay. */
   constructor(
     private readonly makePictures: (controls: Controls) => Pictures,
-    seed: number,
-    content: Content,
-    stress = 0,
-    build?: Build,
+    private readonly content: Content,
+    private readonly start: Start,
   ) {
     super('Game');
-    this.seed = seed;
-    this.content = content;
-    this.stress = stress;
-    this.build = build;
   }
 
   create(): void {
-    this.world = createWorld({
-      seed: this.seed,
-      tuning,
-      content: this.content,
-      stress: this.stress,
-      build: this.build,
-    });
+    this.world = createWorld({ ...this.start, tuning, content: this.content });
     this.controls = new Controls(this.game.canvas.parentElement ?? this.game.canvas);
     this.pictures = this.makePictures(this.controls);
     this.abilityView = new AbilityView(this);
@@ -125,6 +120,16 @@ export class GameScene extends Phaser.Scene {
     this.draw(frameMs, pointer);
   }
 
+  /** Begins again on `seed`, in a new world. Whatever the debug panel had switched on stays on. */
+  restart(seed: number): void {
+    if (!this.world) return;
+    const { invulnerable } = this.world;
+    this.world = createWorld({ ...this.start, seed, tuning, content: this.content, invulnerable });
+    this.lean = { x: 0, y: 0 };
+    this.clock.reset();
+    this.controls?.forget();
+  }
+
   /** The world, for the HUD and the debug panel. Undefined until the scene has started. */
   currentWorld(): World | undefined {
     return this.world;
@@ -170,7 +175,6 @@ export class GameScene extends Phaser.Scene {
   applyTuning(): void {
     if (!this.world) return;
     rebuildArena(this.world);
-    const { arena } = this.world;
     this.pictures?.rebuild();
     this.hitbox?.bake(tuning);
     const shots = tuning.bullets;
@@ -184,8 +188,6 @@ export class GameScene extends Phaser.Scene {
       glowSize: shots.enemyGlowSize,
       glowAlpha: shots.enemyGlowAlpha,
     });
-
-    this.cameras.main.setBounds(0, 0, arena.width, arena.height);
     if (this.paused) this.draw(0, null);
   }
 
@@ -209,7 +211,14 @@ export class GameScene extends Phaser.Scene {
     const { world, pictures } = this;
     if (!world || !pictures) return;
     if (pictures.pace(frameMs)) this.sizeCanvas();
-    const { player, refit } = world;
+    const { player, refit, arena, run } = world;
+    const camera = this.cameras.main;
+    if (this.arena !== arena) {
+      this.arena = arena;
+      camera.setBounds(0, 0, arena.width, arena.height);
+    }
+    // The bullets go dark with the room between two rooms. The HUD stays.
+    camera.setAlpha(run ? 1 - darkness(run, tuning.run, this.clock.alpha) : 1);
     // While the refit bay is open nothing moves, so everything is drawn
     // where its last step left it.
     const alpha = refit ? 1 : this.clock.alpha;
@@ -226,7 +235,6 @@ export class GameScene extends Phaser.Scene {
     const look = tuning.camera;
     const target = leanTarget(refit ? null : pointer, tuning.view, look);
     this.lean = easeToward(this.lean, target, frameMs, look.leanSmoothMs);
-    const camera = this.cameras.main;
     const zoom = pictures.zoomOf(world, this.clock.alpha);
     aimOverlay(camera, x + this.lean.x, y + this.lean.y, zoom, this.pixels);
     // Phaser holds the view inside the room only as it draws, and the stage

@@ -10,14 +10,22 @@ import {
   type SlotName,
 } from './build';
 import type { PlayerInput } from './player';
-import { dropPart, salvageById, salvageInReach, takeSalvage, type Salvage } from './salvage';
+import {
+  clearOffers,
+  dropPart,
+  salvageById,
+  salvageInReach,
+  takeSalvage,
+  type Salvage,
+} from './salvage';
 import { stepsIn } from './time';
 import type { World } from './world';
 
 /**
- * The refit (plan, Phase 2, reworked in Phase 2b for the bay): standing on a
- * part and pressing E opens the refit bay, and the game waits while it is
- * open.
+ * The refit (plan, Phase 2, reworked in Phase 2b for the bay): E opens the
+ * refit bay on a part lying in the room, and the game waits while it is
+ * open. In a run that needs the room's fight to be over, and any part in the
+ * room will do. In the sandbox it needs a part in reach, at any time.
  *
  * One slot is always picked. The bay shows one part for it: the part fitted
  * there, or one of the parts of its kind lying in the room, which you browse
@@ -61,11 +69,21 @@ export function partsFor(world: World, slot: SlotName): Salvage[] {
 }
 
 /**
- * Opens the bay on the part nearest the mech within the salvage's reach, if
- * there is one. Returns whether it opened.
+ * The part E would open the bay on now: the nearest to the mech. Null if it
+ * would not open. In a run it opens only while nothing is alive or on its
+ * way (plan, Phase 3, decision 7), so it is no pause from a fight, and the
+ * part may lie anywhere in the room.
  */
+export function partToOpenOn(world: World): Salvage | null {
+  const { run, floor, player, enemies, tuning } = world;
+  if (!run) return salvageInReach(floor, player, tuning.salvage.reach);
+  const over = run.phase === 'quiet' || run.phase === 'cleared';
+  return over && enemies.length === 0 ? salvageInReach(floor, player, Infinity) : null;
+}
+
+/** Opens the bay, if there is a part to open it on: see partToOpenOn. Returns whether it opened. */
 export function openRefit(world: World): boolean {
-  const item = salvageInReach(world.floor, world.player, world.tuning.salvage.reach);
+  const item = partToOpenOn(world);
   if (!item) return false;
   world.refit = {
     selected: firstPick(world.player.build, item.partId, world.content),
@@ -116,6 +134,7 @@ export function stepRefit(world: World, refit: Refit, input: PlayerInput): void 
     if (fitSalvage(world, refit.salvageId, refit.selected)) {
       refit.salvageId = null;
       world.tally.partsFitted += 1;
+      if (world.run) world.run.stats.partsFitted += 1;
     }
   }
 }
@@ -144,7 +163,8 @@ function browse(world: World, refit: Refit, by: number): void {
  * refuses: a slot of the wrong kind, or not enough power. The part comes
  * off the floor and works, unless it was offline when it was dropped. The
  * part it replaces, if any, drops where the mech stands, still offline if
- * it was. Returns whether it fitted.
+ * it was. Fitting one of a salvage bay's offers takes the others away.
+ * Returns whether it fitted.
  */
 export function fitSalvage(world: World, id: number, slot: SlotName): boolean {
   const item = salvageById(world.floor, id);
@@ -155,6 +175,7 @@ export function fitSalvage(world: World, id: number, slot: SlotName): boolean {
   const replaced = build[slot];
   const wasOffline = armour.offline[slot];
   takeSalvage(world.floor, id);
+  if (item.offer) clearOffers(world.floor);
   putPart(build, slot, item.partId);
   armour.offline[slot] = item.offline;
   if (replaced !== null) {

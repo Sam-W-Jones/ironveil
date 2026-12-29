@@ -25,6 +25,16 @@ export interface Tally {
   partsLost: number;
   /** Parts fitted at the refit screen, counted as each one finishes sliding on. */
   partsFitted: number;
+  /** Doors you have gone through, in a run. */
+  doorsOpened: number;
+  /** Fights that have begun: the moment their doors lock. */
+  fightsBegun: number;
+  /** Rooms whose fight you have won: the moment their doors open. */
+  roomsCleared: number;
+  /** Times a salvage bay's bench has repaired you. */
+  repairs: number;
+  /** Rides on a lift, the one that wins the run included. */
+  liftRides: number;
 }
 
 export function createTally(): Tally {
@@ -38,5 +48,10 @@ export function createTally(): Tally {
     pulses: 0,
     partsLost: 0,
     partsFitted: 0,
+    doorsOpened: 0,
+    fightsBegun: 0,
+    roomsCleared: 0,
+    repairs: 0,
+    liftRides: 0,
   };
 }

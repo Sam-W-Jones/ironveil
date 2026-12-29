@@ -41,6 +41,25 @@ export function createRng(seed: number): Rng {
 }
 
 /**
+ * What a run's own generators are for. The world's main generator is used by
+ * everything in a fight, so how you fight changes what it gives next. What
+ * must not depend on that, such as the next sector's map, gets a generator of
+ * its own from streamRng.
+ */
+export const STREAM = { map: 1, offers: 2 } as const;
+
+/**
+ * A separate generator for one purpose in a run, such as the map of sector
+ * `index`. It depends on the run's seed, the purpose and the index only.
+ */
+export function streamRng(seed: number, stream: number, index: number): Rng {
+  // Three generators' worth of mixing, so neighbouring seeds and indexes
+  // start far apart.
+  const mix = (value: number): number => new Rng(value).int(0, MAX_SEED);
+  return new Rng(mix(mix(mix(seed) ^ stream) ^ index));
+}
+
+/**
  * Reads a seed typed by a person, for example from the URL.
  * Returns null unless the text is a whole number from 0 to MAX_SEED.
  */

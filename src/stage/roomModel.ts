@@ -7,6 +7,7 @@ import { occlude } from '../models/occlusion';
 import { Skin } from '../models/skin';
 import type { Arena } from '../sim/arena';
 import { addCover, addWall, BLOCK_SCALE, type BlockSize } from './blocks';
+import { cutWall } from './doorways';
 import { Floor } from './floor';
 import { depthOf, type Space } from './space';
 
@@ -35,8 +36,11 @@ export class RoomModel {
     look: Tuning['floor'],
     floorScale: number,
     shadow: boolean,
+    /** Holes in the walls, where the doors are. */
+    doorways: readonly Rect[] = [],
   ) {
-    this.floor = new Floor(renderer, arena, space, look, floorScale);
+    const walls = arena.walls.flatMap((wall) => cutWall(wall, doorways));
+    this.floor = new Floor(renderer, { ...arena, walls }, space, look, floorScale);
     this.root.add(this.floor.mesh);
     if (shadow) {
       // The floor is a picture, which takes no light, so a clear sheet over it holds the shadows.
@@ -47,8 +51,11 @@ export class RoomModel {
     }
 
     const kit = new Kit(SEED);
-    for (const rect of arena.walls) this.stand(kit, rect, space, addWall);
-    for (const rect of arena.cover) this.stand(kit, rect, space, addCover);
+    for (const rect of walls) this.stand(kit, rect, space, addWall);
+    for (const rect of arena.cover) {
+      // The bench is solid like cover, but is drawn with the bay's other fixtures.
+      if (rect !== arena.bench) this.stand(kit, rect, space, addCover);
+    }
     const blocks = bake(kit);
     occlude([{ geometry: blocks.geometry, place: new Matrix4() }], SHADE_CELL, 0.7);
     const holder = new Group();

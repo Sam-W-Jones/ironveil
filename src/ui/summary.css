@@ -1,0 +1,110 @@
+/* The end of a run, in the refit bay's type and colours. */
+.summary {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 45%, rgb(5 5 6 / 72%), rgb(5 5 6 / 94%));
+  color: #ecebe8;
+  font:
+    400 clamp(13px, 1.9vh, 18px) / 1.5 Montserrat,
+    system-ui,
+    sans-serif;
+  animation: summary-in 500ms ease-out;
+  -webkit-font-smoothing: antialiased;
+}
+
+.summary[hidden] {
+  display: none;
+}
+
+.summary-panel {
+  width: min(88%, 27em);
+}
+
+.summary h2 {
+  margin: 0;
+  font-size: 2.5em;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1.15;
+}
+
+.summary.won h2 {
+  color: #ff6200;
+}
+
+.summary p {
+  margin: 0.35em 0 1.7em;
+  color: #96959a;
+}
+
+.summary dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0 0 2em;
+  border-top: 1px solid #2c2c30;
+}
+
+.summary dt,
+.summary dd {
+  margin: 0;
+  padding: 0.5em 0;
+  border-bottom: 1px solid #2c2c30;
+}
+
+.summary dt {
+  color: #96959a;
+}
+
+.summary dd {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: text;
+}
+
+.summary-keys {
+  display: flex;
+  gap: 0.9em;
+}
+
+.summary button {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75em 1em;
+  border: 1px solid #3a3a3f;
+  background: rgb(20 20 22 / 70%);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.summary button:first-child {
+  border-color: #ff6200;
+}
+
+.summary button:is(:hover, :focus-visible) {
+  background: #ff6200;
+  color: #0a0a0b;
+  outline: none;
+}
+
+.summary kbd {
+  font: inherit;
+  font-size: 0.8em;
+  opacity: 0.65;
+}
+
+@keyframes summary-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summary {
+    animation: none;
+  }
+}

@@ -1,0 +1,87 @@
+[
+  {
+    "id": "upper-yards",
+    "name": "Upper Yards",
+    "fights": 5,
+    "eliteChance": 0.5,
+    "floorTint": "#0e1519",
+    "rooms": [
+      "four-blocks",
+      "two-screens",
+      "staggered-pillars",
+      "scattered-crates",
+      "corners",
+      "broken-lines",
+      "four-pillars",
+      "bench-hall",
+      "wide-floor"
+    ],
+    "encounters": {
+      "fight": ["two-then-three", "two-threes", "all-at-once", "three-pairs", "two-then-four"],
+      "elite": ["lone-heavy"]
+    },
+    "bossEncounterId": "prime"
+  },
+  {
+    "id": "middle-halls",
+    "name": "Middle Halls",
+    "fights": 6,
+    "eliteChance": 0.6,
+    "floorTint": "#19120c",
+    "rooms": [
+      "two-screens",
+      "long-gallery",
+      "side-rooms",
+      "crossing",
+      "broken-lines",
+      "corners",
+      "staggered-pillars",
+      "bench-alcove",
+      "pillared-floor"
+    ],
+    "encounters": {
+      "fight": [
+        "two-threes",
+        "two-three-four",
+        "two-fours",
+        "six-at-once",
+        "quick-threes",
+        "late-heavy"
+      ],
+      "elite": ["heavy-escort"]
+    },
+    "bossEncounterId": "prime-and-two"
+  },
+  {
+    "id": "deep-floor",
+    "name": "Deep Floor",
+    "fights": 6,
+    "eliteChance": 0.7,
+    "floorTint": "#140f1a",
+    "rooms": [
+      "four-blocks",
+      "broken-ring",
+      "steps",
+      "crossing",
+      "long-gallery",
+      "scattered-crates",
+      "four-pillars",
+      "side-rooms",
+      "bench-hall",
+      "bench-alcove",
+      "low-walls"
+    ],
+    "encounters": {
+      "fight": [
+        "two-fours",
+        "late-heavy",
+        "heavy-first",
+        "three-four-five",
+        "quick-fours",
+        "crowd"
+      ],
+      "elite": ["two-heavies"]
+    },
+    "bossEncounterId": "prime-and-heavy"
+  }
+]

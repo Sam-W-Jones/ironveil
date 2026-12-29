@@ -7,8 +7,8 @@ import type { Rng } from './rng';
  * Salvage (plan, Phase 2, decision 5): parts lying on the floor. A Husk you
  * kill sometimes drops one, picked evenly from every part, and a part you
  * replace in a refit drops where you stand, so you can change your mind.
- * Salvage lies where it fell until the room resets. Standing on a part and
- * pressing E opens the refit screen on it: see refit.ts.
+ * Salvage lies where it fell until the room resets, or in a run until the
+ * sector ends. Pressing E opens the refit bay on it: see refit.ts.
  */
 
 /** One part on the floor. */
@@ -21,6 +21,8 @@ export interface Salvage {
   readonly y: number;
   /** A part replaced while it was offline is still offline. */
   readonly offline: boolean;
+  /** One of a salvage bay's three offers: fitting it takes the others away. Left out for every other part. */
+  readonly offer?: true;
 }
 
 /** Everything on the floor. */
@@ -43,7 +45,8 @@ export function clearFloor(floor: Floor): void {
 
 /**
  * Puts a part on the floor at `at`. With `maxOnFloor` already there, the
- * oldest goes first, so a long fight never piles up parts without end.
+ * oldest goes first, so a long fight never piles up parts without end. An
+ * offer does not count, and never goes to make room.
  */
 export function dropPart(
   floor: Floor,
@@ -54,9 +57,45 @@ export function dropPart(
 ): Salvage {
   const item: Salvage = { id: floor.nextId, partId, x: at.x, y: at.y, offline };
   floor.nextId += 1;
-  while (floor.items.length >= Math.max(1, settings.maxOnFloor)) floor.items.shift();
-  floor.items.push(item);
+  const { items } = floor;
+  let loose = 0;
+  for (const { offer } of items) if (!offer) loose += 1;
+  for (; loose >= Math.max(1, settings.maxOnFloor); loose--) {
+    items.splice(
+      items.findIndex(({ offer }) => !offer),
+      1,
+    );
+  }
+  items.push(item);
   return item;
+}
+
+/** Puts one of a salvage bay's offers on its stand. */
+export function placeOffer(floor: Floor, partId: string, at: Point): void {
+  floor.items.push({ id: floor.nextId, partId, x: at.x, y: at.y, offline: false, offer: true });
+  floor.nextId += 1;
+}
+
+/** Takes every offer off the floor, once one of them has been fitted. */
+export function clearOffers(floor: Floor): void {
+  for (let i = floor.items.length - 1; i >= 0; i--) {
+    if (floor.items[i].offer) floor.items.splice(i, 1);
+  }
+}
+
+/** Up to `count` different parts picked evenly by `rng` from those `suits` allows. Fewer when there are not enough. */
+export function randomParts(
+  content: Content,
+  rng: Rng,
+  count: number,
+  suits: (partId: string) => boolean = () => true,
+): string[] {
+  const left = [...content.parts.keys()].filter(suits);
+  const picked: string[] = [];
+  while (picked.length < count && left.length > 0) {
+    picked.push(...left.splice(rng.int(0, left.length - 1), 1));
+  }
+  return picked;
 }
 
 /** A part picked evenly from every part in parts.json, by `rng`. */

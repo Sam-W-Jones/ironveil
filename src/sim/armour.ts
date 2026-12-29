@@ -95,6 +95,17 @@ export function repairAll(armour: Armour): void {
   armour.lastLost = null;
 }
 
+/**
+ * Mends up to `count` of the pips lost, as clearing a room does, never past
+ * the full count. It never repairs a part, and a mech that is down stays down.
+ */
+export function mendPips(armour: Armour, count: number, settings: ArmourSettings): void {
+  if (isDown(armour)) return;
+  // A hit can take more than was left, and another core can hold fewer, so
+  // the count lost may be past the full one. That is not owed first.
+  armour.lost = Math.max(0, Math.min(armour.lost, settings.pips) - count);
+}
+
 /** The slots whose parts are offline, in slot order. */
 export function offlineSlots(armour: Armour): SlotName[] {
   return SLOT_NAMES.filter((slot) => armour.offline[slot]);

@@ -1,5 +1,6 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
+import type { RoomDef } from '../data/schemas';
 import { buildArena, type Arena } from './arena';
 import { fireArms } from './arms';
 import { isDown, isResetDue, stepArmour, takeHit } from './armour';
@@ -11,7 +12,10 @@ import { findHit, moversMeet } from './hits';
 import { MAX_ENEMY_BULLETS, MAX_PLAYER_BULLETS } from './limits';
 import { createPlayer, isInvulnerable, stepPlayer, type Player, type PlayerInput } from './player';
 import { Rng } from './rng';
-import { clearSpawner, createSpawner, stepSpawner, type Spawner } from './spawning';
+import { emptyRoom, rebuildArena } from './room';
+import { beginRun, dropBossParts, endRun, stepExits, stepFight, stepPause } from './run';
+import type { Run } from './runState';
+import { createSpawner, stepSpawner, type Spawner } from './spawning';
 import { topUpStress } from './stress';
 import { clearBullets, stepPulse } from './pulse';
 import { openRefit, stepRefit, type Refit } from './refit';
@@ -19,12 +23,14 @@ import { clearFloor, createFloor, dropPart, randomPartId, rollDrop, type Floor }
 import { createTally, type Tally } from './tally';
 import { dropCharges } from './weapon';
 
+export { rebuildArena } from './room';
+
 /**
- * The whole state of one run. Everything the game draws is read from here,
- * and only step() changes it, apart from the debug panel's toggle. Tuning and
- * content are passed in rather than imported, so tests can use their own
- * values and the debug panel can change the live ones without affecting any
- * other world.
+ * The whole state of one run, or of the sandbox. Everything the game draws is
+ * read from here, and only step() changes it, apart from the debug panel's
+ * toggle. Tuning and content are passed in rather than imported, so tests can
+ * use their own values and the debug panel can change the live ones without
+ * affecting any other world.
  */
 export interface World {
   /** Steps taken since the world was made. A room reset does not restart it. */
@@ -32,10 +38,14 @@ export interface World {
   readonly rng: Rng;
   readonly tuning: Tuning;
   readonly content: Content;
+  /** The room the mech is in: the sandbox's own, or the current room's template in a run. */
+  room: RoomDef;
   arena: Arena;
-  /** Replaced with a fresh mech when the room resets. */
+  /** The run, or null in the sandbox: see runState.ts. */
+  run: Run | null;
+  /** Replaced with a fresh mech when the sandbox resets. A run keeps the same one throughout. */
   player: Player;
-  /** The build the mech starts with, and gets back whenever the room resets. */
+  /** The build the mech starts with, and gets back whenever the sandbox resets. */
   readonly startBuild: Build;
   readonly enemyBullets: BulletStore;
   readonly playerBullets: BulletStore;
@@ -50,7 +60,7 @@ export interface World {
   invulnerable: boolean;
   /** Scratch space for searching the grid, as long as the enemy store. */
   readonly found: Int32Array;
-  /** Counts of shots, hits and kills so far, for the sound. */
+  /** Counts of shots, hits, kills and the like so far, for the sound and the stage. */
   readonly tally: Tally;
   /** Parts on the floor: see salvage.ts. */
   readonly floor: Floor;
@@ -64,7 +74,12 @@ export interface WorldOptions {
   readonly seed: number;
   readonly tuning: Tuning;
   readonly content: Content;
-  /** See stress.ts. Off when left out. */
+  /**
+   * A run of sectors and rooms, or the sandbox: one room, room.json, where
+   * enemies keep coming. The sandbox when left out.
+   */
+  readonly mode?: 'run' | 'sandbox';
+  /** See stress.ts. Off when left out. It is for the sandbox. */
   readonly stress?: number;
   /** The debug toggle's starting state: on in stress mode, off otherwise. */
   readonly invulnerable?: boolean;
@@ -76,18 +91,21 @@ export function createWorld({
   seed,
   tuning,
   content,
+  mode = 'sandbox',
   stress = 0,
   invulnerable = stress > 0,
   build,
 }: WorldOptions): World {
   const arena = buildArena(content.room);
   const startBuild = { ...(build ?? defaultBuild(content)) };
-  return {
+  const world: World = {
     tick: 0,
     rng: new Rng(seed),
     tuning,
     content,
+    room: content.room,
     arena,
+    run: null,
     player: createPlayer(content.room.playerStart, startBuild),
     startBuild,
     enemyBullets: createBulletStore(MAX_ENEMY_BULLETS),
@@ -103,6 +121,8 @@ export function createWorld({
     refit: null,
     dead: [],
   };
+  if (mode === 'run') beginRun(world, seed);
+  return world;
 }
 
 /** The content's default build. parseContent makes sure it exists. */
@@ -118,34 +138,20 @@ export function statsOf(world: World): MechStats {
   return mechStats(build, world.content, world.tuning, armour.offline);
 }
 
-/** Rebuilds the arena from the room's data, after the debug panel changed it. */
-export function rebuildArena(world: World): void {
-  world.arena = buildArena(world.content.room);
-  const { width, height } = world.arena;
-  const grid = world.enemyGrid;
-  if (grid.cols * grid.cellSize < width || grid.rows * grid.cellSize < height) {
-    world.enemyGrid = createBulletGrid(width, height, MAX_ENEMY_BULLETS);
-    buildBulletGrid(world.enemyGrid, world.enemyBullets);
-  }
-}
-
 /**
- * Starts the room again: the room rebuilt from its data, a fresh mech at its
- * start with the starting build, no bullets, no salvage and no enemies,
- * which arrive again respawnMs later. The tuning, the content, the debug
- * toggle, the step count and the random generator carry on, so a whole
- * session still replays from its seed and inputs.
+ * Starts the sandbox's room again: the room rebuilt from its data, a fresh
+ * mech at its start with the starting build, no bullets, no salvage and no
+ * enemies, which arrive again respawnMs later. The tuning, the content, the
+ * debug toggle, the step count and the random generator carry on, so a whole
+ * session still replays from its seed and inputs. A run is never reset: going
+ * down ends it.
  */
 export function resetRoom(world: World): void {
   rebuildArena(world);
-  world.player = createPlayer(world.content.room.playerStart, world.startBuild);
-  world.enemyBullets.count = 0;
-  world.playerBullets.count = 0;
-  world.enemies.length = 0;
+  emptyRoom(world);
+  world.player = createPlayer(world.room.playerStart, world.startBuild);
   clearFloor(world.floor);
   world.refit = null;
-  clearSpawner(world.spawner);
-  buildBulletGrid(world.enemyGrid, world.enemyBullets);
 }
 
 /** Whether enemy bullets pass through the player: by the debug toggle, or the mech's own state. */
@@ -155,7 +161,8 @@ export function isPlayerInvulnerable(world: World, stats = statsOf(world)): bool
 
 /**
  * Advances the world by one fixed step (see time.ts), given what the player
- * asks for during it. While the refit screen is open, only the screen runs.
+ * asks for during it. While the refit screen is open, only the screen runs,
+ * and between a run's rooms and after its end nothing does.
  */
 export function step(world: World, input: PlayerInput): void {
   if (world.refit) {
@@ -163,8 +170,20 @@ export function step(world: World, input: PlayerInput): void {
     world.tick += 1;
     return;
   }
+  const { run } = world;
+  if (run && stepPause(world, run)) {
+    world.tick += 1;
+    return;
+  }
   stepArmour(world.player.armour);
-  if (isResetDue(world.player.armour, statsOf(world).armour)) resetRoom(world);
+  if (isResetDue(world.player.armour, statsOf(world).armour)) {
+    if (run) {
+      endRun(world, run, 'lost');
+      world.tick += 1;
+      return;
+    }
+    resetRoom(world);
+  }
   const { player } = world;
   const stats = statsOf(world);
   // A mech that is down stays where it is and holds its fire. A charge it
@@ -201,11 +220,18 @@ export function step(world: World, input: PlayerInput): void {
   tally.enemyHits += hits;
   tally.kills += kills;
   const salvage = world.tuning.salvage;
-  for (const enemy of dead) rollDrop(floor, enemy, content, salvage, rng);
+  for (const enemy of dead) {
+    if (run && enemy.def.rank === 'boss') dropBossParts(world, enemy);
+    else rollDrop(floor, enemy, content, salvage, rng);
+  }
   for (; floor.requests > 0; floor.requests--) {
     dropPart(floor, randomPartId(content, rng), player, false, salvage);
   }
-  stepSpawner(world.spawner, world.enemies, context, world.stress === 0);
+  stepSpawner(world.spawner, world.enemies, context, world.stress === 0 && !run);
+  if (run) {
+    run.stats.kills += kills;
+    stepFight(world, run, context, stats);
+  }
   if (world.stress > 0) {
     topUpStress(world.enemyBullets, world.stress, world.arena, world.rng, world.tuning.stress);
   }
@@ -216,9 +242,10 @@ export function step(world: World, input: PlayerInput): void {
   }
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
   takeHits(world, stats);
-  // E on a part opens the refit screen once this step is over, unless the
-  // mech went down.
-  if (input.interact && !isDown(player.armour)) openRefit(world);
+  // Once this step is over, a run's doors, lift and bench work, and E on a
+  // part opens the refit bay, unless the mech went down.
+  if (run) stepExits(world, run, input);
+  else if (input.interact && !isDown(player.armour)) openRefit(world);
   world.tick += 1;
 }
 
@@ -267,5 +294,6 @@ function hurt(world: World, damage: number, stats: MechStats): void {
   const { player, tally } = world;
   takeHit(player.armour, damage, stats.armour, player.build, world.rng);
   tally.playerHits += 1;
+  if (world.run) world.run.stats.damageTaken += damage;
   if (player.armour.lastLost !== null) tally.partsLost += 1;
 }
