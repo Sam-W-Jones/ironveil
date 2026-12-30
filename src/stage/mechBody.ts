@@ -6,8 +6,9 @@ import { inTurn, type Outlet } from '../models/part';
 import type { Skin } from '../models/skin';
 import type { EnemyBody, Standing } from './enemyBody';
 import { closed, Footwork } from './footwork';
-import { MechFlight } from './mechFlight';
+import { hangBelow, MechFlight } from './mechFlight';
 import type { Moment } from './moment';
+import { depthOf } from './space';
 
 /** How far a mech sinks onto its knees as it comes apart, and how far it tips over. */
 const LAST_SQUAT = 2.6;
@@ -30,6 +31,8 @@ export class MechBody implements EnemyBody {
   /** The time it was last posed at, and how it stood when it began to sag. */
   private time = 0;
   private stood: { squat: number; forward: number; side: number; air: number } | null = null;
+  /** The room it flies in, if it does. */
+  private sky: Standing['flight'];
 
   constructor(private readonly mech: Mech) {
     const { rig, parts } = mech;
@@ -48,10 +51,13 @@ export class MechBody implements EnemyBody {
     this.z = z;
     this.feet.yaw = yaw;
     this.stood = null;
+    this.sky = flight;
     const { motion } = this.mech.rig;
     Object.assign(motion, { squat: 0, leanForward: 0, leanSide: 0 });
-    if (flight) this.flight.settle(this.mech, true, flight, flight.stage.modelScale);
-    else motion.flight.air = 0;
+    if (flight) {
+      const { tuning } = flight;
+      this.flight.settle(this.mech, true, tuning, tuning.stage.modelScale);
+    } else motion.flight.air = 0;
     this.stand();
   }
 
@@ -60,7 +66,7 @@ export class MechBody implements EnemyBody {
     const { rig } = mech;
     const { motion } = rig;
     const { flight } = at;
-    const turnMs = flight ? flight.flight.turnMs : walk.turnMs;
+    const turnMs = flight ? flight.tuning.flight.turnMs : walk.turnMs;
     feet.step(
       motion,
       at.x - this.x,
@@ -79,10 +85,12 @@ export class MechBody implements EnemyBody {
     if (flight && dt > 0) {
       const [vx, vz] = [(at.x - this.x) / dt, (at.z - this.z) / dt];
       const going = { vx, vz, yaw: feet.yaw, dashing: false, up: true, wounded: null };
-      this.flight.step(mech, going, time, dt, flight, flight.stage.modelScale);
+      const { tuning } = flight;
+      this.flight.step(mech, going, time, dt, tuning, tuning.stage.modelScale);
     }
     this.x = at.x;
     this.z = at.z;
+    this.sky = flight;
     motion.squat += (at.crouch * 0.5 - motion.squat) * closed(dt, 0.06);
     for (const side of SIDES) motion.arms[side].aim = mech.holds(side) ? 1 : 0;
     this.time = time;
@@ -114,7 +122,12 @@ export class MechBody implements EnemyBody {
   }
 
   private stand(): void {
-    this.root.position.set(this.x, 0, this.z);
+    const { sky, mech } = this;
+    // It is seen where the simulation has it, however high it hangs.
+    const below = sky
+      ? depthOf(sky.space, hangBelow(mech, sky.tuning, sky.space)) / sky.tuning.stage.modelScale
+      : 0;
+    this.root.position.set(this.x, 0, this.z + below);
     this.root.rotation.y = this.feet.yaw;
   }
 

@@ -123,8 +123,8 @@ export const soleJets = (k: Kit, h: number, jets: LegJets): void => {
   });
   k.flame(at, [0, -1, 0], r);
   if (!needle) return;
-  // The heel carries a second pair, pointing back.
-  k.both(() => jet(k, [0.2, -0.3 * h, -0.5], [0.04, -0.75, -0.66], 0.15, 0.6, 4));
+  // The heel carries a second pair, pointing a little back.
+  k.both(() => jet(k, [0.2, -0.3 * h, -0.5], [0.04, -0.92, -0.39], 0.15, 0.6, 4));
 };
 
 /** The skirt some legs ride on instead of a boot: a wide lid, and soft jets all round under its rim. */

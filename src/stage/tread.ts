@@ -127,14 +127,14 @@ export class Tread {
     if (foot) {
       // Half way out along the leg.
       const [x, z] = [(foot.x + motion.x) / 2, (foot.z + motion.z) / 2];
-      this.dust.blow(moment, 8, 'smoke', x * scale, SMOKE_HEIGHT * scale, z * scale, 0, 0, 0.5);
+      this.dust.blow(moment, 8, 'smoke', x * scale, SMOKE_HEIGHT * scale, z * scale, 0, 0, 0.8);
       return;
     }
     tracks?.all.forEach((track, i) => {
       if (Math.sign(track.x) !== tracks.seized) return;
       const x = (motion.x + track.x * cos + track.z * sin) * scale;
       const z = (motion.z + track.z * cos - track.x * sin) * scale;
-      this.dust.blow(moment, 8 + i, 'smoke', x, SMOKE_HEIGHT * scale, z, 0, 0, 0.3);
+      this.dust.blow(moment, 8 + i, 'smoke', x, SMOKE_HEIGHT * scale, z, 0, 0, 0.5);
     });
   }
 }

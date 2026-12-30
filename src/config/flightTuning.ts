@@ -52,7 +52,7 @@ export const flightSpec = {
   downwash: {
     /** Its colour, plain so that it is never taken for a light, and how much of the floor a puff hides. */
     color: color('#78756f'),
-    alpha: num(0.28, 0, 1, 0.01, ''),
+    alpha: num(0.34, 0, 1, 0.01, ''),
     /** How many puffs a second one foot drives out at full push. */
     rate: num(34, 0, 120, 1, '/s'),
     /** How far one runs, how large it grows, and how long it lasts. */

@@ -180,7 +180,7 @@ export class MechActor {
     }
     rig.root.scale.setScalar(scale);
     rig.root.rotation.y = this.feet.yaw;
-    place(rig.root.position, space, this.x, this.y, 0);
+    place(rig.root.position, space, this.x, this.legs.footing(mech, moment, this.y), 0);
     const depth = depthOf(space, this.y) / scale;
     mech.pose(time, dt, { x: this.x / scale, z: depth, yaw: this.feet.yaw });
   }

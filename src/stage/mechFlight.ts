@@ -5,6 +5,7 @@ import { SHADOW, type FightMarks } from './fightMarks';
 import { flightSettings } from './flightSettings';
 import { Flightwork } from './flightwork';
 import type { Moment } from './moment';
+import { standBelow, type Space } from './space';
 import { Thrusters } from './thrusters';
 
 /** How one moment moved a mech, in model units a second along the stage. */
@@ -57,6 +58,17 @@ export class MechFlight {
     this.thrusters.draw(rig.jets, rig.jetKind, demand, moment);
   }
 }
+
+/**
+ * How much further down the room a mech is drawn while it is in the air, in
+ * pixels of the room. It hangs over the spot where it would stand, so that on
+ * the screen its waist stays on the hitbox and its barrels on their shots.
+ */
+export const hangBelow = (
+  { rig }: Mech,
+  { flight }: Pick<Tuning, 'flight'>,
+  space: Space,
+): number => standBelow(space, flight.risePx * rig.motion.flight.air);
 
 /** The soft shadow under a mech at room point (x, y). In the air it is a small dark one, under it and apart from its feet, in a faint wide one. */
 export function shadeMech(

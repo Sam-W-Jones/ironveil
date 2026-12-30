@@ -1,4 +1,5 @@
 import { expect, test, type Page } from 'playwright/test';
+import { fit } from './foes';
 import { freeze, openContent, quietRoom, start, state, tuning, unfreeze, waitSteps } from './game';
 
 const poll = <T>(read: () => Promise<T>) => expect.poll(read, { intervals: [50] });
@@ -118,5 +119,47 @@ test('a hit that takes a part offline is heard', async ({ page }) => {
   await page.getByRole('checkbox', { name: 'invulnerable' }).uncheck();
   await expect.poll(async () => (await sound(page)).played.partLost).toBeGreaterThan(0);
   expect((await state(page)).player.offline.length).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('thrusters are heard for as long as they burn, and tracks and heavy feet in place of them', async ({
+  page,
+}) => {
+  const errors = await start(page, '&debug=1');
+  await quietRoom(page);
+  // A key the game does not use.
+  await page.keyboard.press('KeyG');
+  await poll(async () => (await sound(page)).context).toBe('running');
+  const legs = async () => (await sound(page)).legs;
+  await poll(async () => (await legs()).rush).toBeGreaterThan(0);
+  const rest = (await legs()).rush;
+  await page.keyboard.down('KeyS');
+  await poll(async () => (await legs()).rush).toBeGreaterThan(rest * 1.3);
+  await page.keyboard.up('KeyS');
+
+  // The world waits while the bay is open, and so do they.
+  const panel = page.getByRole('complementary', { name: 'Debug panel' });
+  await panel.getByRole('button', { name: 'Drop part' }).click();
+  await page.keyboard.press('KeyE');
+  await poll(async () => (await state(page)).refit).not.toBeNull();
+  await poll(async () => (await legs()).rush).toBe(0);
+  await page.keyboard.press('Escape');
+  await poll(async () => (await legs()).rush).toBeGreaterThan(0);
+
+  // Six legs are heard as they come down.
+  await fit(page, { legs: 'siege-legs' });
+  await poll(async () => (await legs()).rush).toBe(0);
+  const { steps } = await sound(page);
+  await page.keyboard.down('KeyW');
+  await poll(async () => (await sound(page)).steps).toBeGreaterThan(steps);
+  await page.keyboard.up('KeyW');
+
+  // Tracks clatter while they run, and not after.
+  await fit(page, { legs: 'crawler-legs' });
+  expect((await legs()).rush).toBe(0);
+  await page.keyboard.down('KeyS');
+  await poll(async () => (await legs()).tracks).toBeGreaterThan(0);
+  await page.keyboard.up('KeyS');
+  await poll(async () => (await legs()).tracks).toBe(0);
   expect(errors).toEqual([]);
 });

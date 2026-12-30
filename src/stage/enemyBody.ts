@@ -28,8 +28,8 @@ export interface Standing {
   readonly crouch: number;
   /** Which of its stances it is in, for one whose arms move: see stances.ts. The first, 0, unless given. */
   readonly stance?: number;
-  /** The look of its flight, for a mech that is to be in the air. Left out, it stands on its feet, as in the codex. */
-  readonly flight?: Pick<Tuning, 'flight' | 'stage'>;
+  /** The room it flies in, for a mech that is to be in the air. Left out, it stands on its feet, as in the codex. */
+  readonly flight?: Pick<Moment, 'tuning' | 'space'>;
 }
 
 /** What an enemy is drawn as, whether a machine or a mech: the actor tells it where to be and what to show. */

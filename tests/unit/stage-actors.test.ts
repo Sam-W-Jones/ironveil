@@ -45,6 +45,24 @@ describe('what a build looks like', () => {
     }
   });
 
+  it('flies on thrusters of its own kind on every pair of legs, and stands on the rest', () => {
+    const { content, player } = makeWorld(1, 0);
+    const carried = [...content.parts.values()].flatMap((part) => {
+      if (part.slot !== 'legs' || part.base) return [];
+      const { jets, under } = wearOf({ ...player.build, legs: part.id }, content).body;
+      return [[part.id, jets ?? under]];
+    });
+    expect(Object.fromEntries(carried)).toEqual({
+      'biped-legs': 'bell',
+      'hover-legs': 'skirt',
+      'sprint-legs': 'needle',
+      'slip-legs': 'slip',
+      'quad-legs': 'quad',
+      'siege-legs': 'six',
+      'crawler-legs': 'tracks',
+    });
+  });
+
   it('stands on four legs for the quad’s, whose skin is the legs’ own', () => {
     const slots = { ...content.builds.get('start')!.slots, legs: 'quad-legs' };
     const wear = wearOf(slots, content);

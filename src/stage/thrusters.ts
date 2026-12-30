@@ -38,8 +38,12 @@ const HOLDS = { foot: 1, shin: 0.5, pelvis: 0.3 } as const;
 /** How far below a sole its light still shows on the floor, in pixels, for a mech as large as yours. */
 const POOL_HEIGHT = 46;
 
-/** How far a nozzle turns by itself toward the way the push has to come from. */
+/** How far a nozzle turns by itself toward the way the push has to come from, and how much of that it does toward the floor at rest. */
 const GIMBAL = 0.45;
+const REST_GIMBAL = 0.7;
+
+/** The furthest from under a foot that its blast is taken to meet the floor, in pixels: beyond that, its light would seem to be something else's. */
+const FARTHEST = 18;
 
 const from = new Vector3();
 const way = new Vector3();
@@ -116,7 +120,7 @@ export class Thrusters {
       total += now;
       const side = sideOf(jet);
       if (flight.legs[side].dead > 0.5 && !jet.piece.endsWith('Foot'))
-        this.downwash.blow(moment, 10 + i, 'smoke', from.x, from.y, from.z, 0, 0, flight.air * 0.3);
+        this.downwash.blow(moment, 10 + i, 'smoke', from.x, from.y, from.z, 0, 0, flight.air * 0.5);
       if (now < 0.02) return;
       const flicker = 0.88 + 0.12 * Math.sin(time * 71 + i * 2.4) * Math.sin(time * 43 + i);
       this.gimbal(demand.work);
@@ -153,8 +157,7 @@ export class Thrusters {
 
   /** Turns `way` toward where the blast is wanted: against the push, and down. */
   private gimbal({ pushX, pushZ }: Flightwork): void {
-    const push = Math.min(1, Math.hypot(pushX, pushZ));
-    if (push < 0.05) return;
+    const push = Math.max(REST_GIMBAL, Math.min(1, Math.hypot(pushX, pushZ)));
     blast.set(-pushX, -0.75, -pushZ).normalize();
     way.lerp(blast, GIMBAL * push).normalize();
   }
@@ -163,7 +166,7 @@ export class Thrusters {
   private gather(under: Under, effort: number, large: number): void {
     const height = Math.max(0, from.y);
     // Leaning far over, it blows along the floor rather than at it.
-    const run = Math.min(30 * large, height / Math.max(0.35, -way.y));
+    const run = Math.min(FARTHEST * large, height / Math.max(0.35, -way.y));
     under.x += from.x + way.x * run;
     under.z += from.z + way.z * run;
     under.wayX += way.x;

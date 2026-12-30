@@ -8,6 +8,9 @@ import { roomYOf } from './space';
 /** The most puffs there can be at once. */
 const MOST = 110;
 
+/** How much of the floor's dimness dust shares: at 1 a dark floor would hide it. */
+const DIMS = 0.35;
+
 const at = new Vector3();
 
 /** What a puff is: dust along the floor, dust that is drawn in instead, or smoke that rises. */
@@ -127,10 +130,10 @@ export class Downwash {
     return puff;
   }
 
-  /** Moves every puff on, and draws it. `light` is how brightly the floor is lit, which dust shares. */
+  /** Moves every puff on, and draws it. `light` is how brightly the floor is lit. */
   draw(moment: Moment, light: number): void {
     const { tuning, marks, space, dt } = moment;
-    const looks = this.looks(tuning.downwash.color, light);
+    const looks = this.looks(tuning.downwash.color, light ** DIMS);
     const { alpha } = tuning.downwash;
     let kept = 0;
     for (const puff of this.puffs) {
@@ -148,7 +151,8 @@ export class Downwash {
       if (puff.kind === 'smoke') {
         puff.y += dt * 26;
         at.set(puff.x, puff.y, puff.z);
-        marks.inAir(at, puff.size * (0.35 + 0.75 * t), looks.smoke, shown * 0.7);
+        // Large and thin, so that they run into one trail rather than show as spots.
+        marks.inAir(at, puff.size * (0.5 + 1.2 * t), looks.smoke, shown * 0.5);
         continue;
       }
       const grown = puff.kind === 'in' ? 1 - 0.6 * t : 0.45 + 0.75 * Math.sqrt(t);
@@ -169,7 +173,7 @@ export class Downwash {
       this.look = {
         key,
         out: { colour: markColour(colour, light), alpha: 1, soft: 1 },
-        smoke: { colour: markColour('#17161a', 1), alpha: 1, soft: 1 },
+        smoke: { colour: markColour('#1d1b1c', 1), alpha: 1, soft: 1 },
       };
     }
     return this.look;

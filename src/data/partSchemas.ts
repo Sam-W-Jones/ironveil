@@ -64,7 +64,7 @@ export const LegsPartSchema = z.strictObject({
       slowDownMs: z.number().min(0),
     })
     .optional(),
-  /** The legs they are drawn as, and whether they step or float. */
+  /** The legs they are drawn as, and how those carry the mech: on thrusters, or on the floor. */
   model: z.strictObject({ frame: z.enum(FRAME_IDS), gait: GaitSchema }),
   dash: z.strictObject({
     /** How far a dash goes, in pixels. */

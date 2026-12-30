@@ -7,7 +7,9 @@ import { createMotion, SIDES, type Motion, type Side } from '../../src/models/mo
 import { MechRig } from '../../src/models/rig';
 import { Flightwork } from '../../src/stage/flightwork';
 import { flightSettings } from '../../src/stage/flightSettings';
+import { spaceOf } from '../../src/stage/fightStage';
 import type { MarkLook } from '../../src/stage/marks';
+import { seenAt } from '../../src/stage/space';
 import { show } from './stages';
 import { makeWorld } from './worlds';
 
@@ -258,6 +260,24 @@ describe('what thrusters do on the stage', () => {
     world.refit = null;
     stage.play(60);
     expect(stage.mech.noise().rush).toBeGreaterThan(0.1);
+  });
+
+  it('hold it over the spot where it would stand, so that what is raised is still seen where the simulation has it', () => {
+    const space = spaceOf(tuning.stage);
+    const world = makeWorld(1, 0);
+    const stage = show(world);
+    /** Where a point `height` up in the mech is seen, against the middle of its hitbox. */
+    const above = (height: number): number => {
+      const { x, y, z } = stage.mech.root.children[0]!.position;
+      return seenAt(space, { x, y: y + height, z }).y - world.player.y;
+    };
+    stage.play(120, { moveY: 1 });
+    const flying = above(space.plane + tuning.flight.risePx);
+    world.refit = { salvageId: 0, selected: 'core', closing: null } as never;
+    for (let i = 0; i < 240; i++) stage.draw();
+    const standing = above(space.plane);
+    expect(standing).toBeCloseTo(0, 6);
+    expect(flying).toBeCloseTo(standing, 1);
   });
 
   it('are not there under legs that stand on the floor', () => {

@@ -57,6 +57,9 @@ export function place<P extends StagePoint>(
   return out;
 }
 
+/** How much further down the room a thing has to stand, once it is raised by `height`, to be seen where it was. */
+export const standBelow = (space: Space, height: number): number => height * Math.sin(space.tilt);
+
 /** Where a stage point appears, as the room point Phaser would draw at the same pixel. */
 export function seenAt(space: Space, point: StagePoint): { x: number; y: number } {
   const rise = (point.y - space.plane) * Math.sin(space.tilt);

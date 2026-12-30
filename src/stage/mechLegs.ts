@@ -1,6 +1,6 @@
 import type { Tuning } from '../config/tuning';
 import type { Mech } from '../models/mech';
-import { MechFlight, shadeMech, type Going } from './mechFlight';
+import { hangBelow, MechFlight, shadeMech, type Going } from './mechFlight';
 import type { MechNoise } from './mechNoise';
 import type { Moment } from './moment';
 import { DEAD_SIDE } from './thrusters';
@@ -57,9 +57,16 @@ export class MechLegs {
     else this.flight.draw(mech, moment, modelScale);
   }
 
-  /** The shadow under it at room point (x, y). */
-  shade(mech: Mech, { marks, tuning }: Moment, x: number, y: number): void {
-    shadeMech(marks, x, y, tuning.stage.modelScale, mech.rig.motion.flight.air);
+  /** The room's y of the floor under it, for a mech the simulation has at `y`. */
+  footing(mech: Mech, { tuning, space }: Moment, y: number): number {
+    return y + hangBelow(mech, tuning, space);
+  }
+
+  /** The shadow under it, for a mech the simulation has at (x, y). */
+  shade(mech: Mech, moment: Moment, x: number, y: number): void {
+    const { modelScale } = moment.tuning.stage;
+    const { air } = mech.rig.motion.flight;
+    shadeMech(moment.marks, x, this.footing(mech, moment, y), modelScale, air);
   }
 
   /** What can be heard of them now: nothing while the fight stands still, but for the count of steps. */
