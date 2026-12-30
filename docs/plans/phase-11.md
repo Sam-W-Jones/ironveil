@@ -1,8 +1,8 @@
 # Phase 11 plan: arrivals
 
-Asked for by the human on 30 Dec 2026, and approved under the standing approval in [roadmap-2.md](roadmap-2.md). It takes the place of the finishing phase, which is now Phase 14.
+Asked for by the human on 30 Dec 2026, and approved under the standing approval in [roadmap-2.md](roadmap-2.md). It takes the place of the finishing phase, which is now Phase 15.
 
-**Done when** your mech flies on its thrusters, or stands on four legs, six or tracks; when you see your mech land in each new sector, never the same way twice running; when a run begins aboard the ship, with a few words that depend on how the last one went; and when all six bosses have an entrance and an end of their own. All of it can be skipped with one press, and turned off.
+**Done when** your mech flies on its thrusters, or stands on four legs, six or tracks; when you see it land in each new sector, never the same way twice running; when a run begins aboard the ship, with a few words that depend on how the last one went; and when all six bosses have an entrance and an end of their own. All of it can be skipped with one press, and turned off.
 
 ## 1. What a cutscene is
 

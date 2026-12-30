@@ -79,6 +79,7 @@ The six Veil-touched parts so far bend one rule each. These change what you are.
 | Weightless     | Legs | Nothing slows you but walls. The faster you go, the harder you hit, with your shots and with yourself                                 |
 | Mouth          | Head | Hold your fire, and it swallows the bullets in front of you. Fire, and they come back out                                             |
 | Wrong hands    | Head | Your bullets go where you point, all the time they are in the air                                                                     |
+| Borrowed hand  | Arm  | A hand that is not attached to you strikes where you point, anywhere in the room. It counts as melee                                  |
 | Other self     | Back | A second you, on the far side of the room's middle, does all that you do. It can be hit, and it is still you                          |
 | Exchange       | Back | Q puts you where the enemy you point at is, and it where you were                                                                     |
 
@@ -87,7 +88,47 @@ The six Veil-touched parts so far bend one rule each. These change what you are.
 - **They combine,** with each other, with modifiers and with upgrades, and nothing guards against a strong pair except the balance runs.
 - Each is drawn as itself: an arm on the back is an arm on the back.
 
-## 3. What the simulation needs
+## 3. Fighting up close
+
+Added by the human on 30 Dec 2026: there should be more melee weapons, and they need some armour of their own, or nobody would live long enough to use them. The Arc blade is the only one so far.
+
+### Guard
+
+- **Guard is armour that only melee arms give,** and only to those who use them. It lies over your pips, in segments, and one segment takes one hit whole: no pip lost, no part lost.
+- **You begin each fight with one segment for each melee arm fitted,** which is what gets you across the room.
+- **Every melee hit that lands gives some back:** about three hits to a segment (a saw's bite counts by time), up to two segments for each melee arm. So two melee arms hold four at most.
+- **It does not last without them.** Four seconds with nothing hit, and it drains, a segment every two seconds. Standing off with a blade in your hand protects nobody.
+- **Small enemies stagger** when a melee hit lands, and lose what they were about to do. Elites and bosses do not.
+- It is drawn as plates of light that close round the mech, one for each segment, and as segments over the pips on the HUD. Each has a sound as it comes and as it breaks.
+- Whatever goes through an Aegis goes through guard too.
+
+### Melee arms
+
+| Part          | Tier      | What it does                                                                                                                                  |
+| ------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arc blade     | Civil     | As now: a wide cut in front                                                                                                                   |
+| Wrecking ball | Civil     | A weight on a chain. Hold fire and it swings round you, wider and harder the longer it goes. Let go, and it flies where you point and returns |
+| Rip saw       | Military  | It cuts for as long as you hold it against something, hurts more the longer it bites, and drags you along with what it is in                  |
+| Pile driver   | Military  | Hold to draw back, let go to strike one enemy very hard. It throws what it hits, and a wall or cover behind that hurts it again               |
+| Grapple       | Prototype | A hook. It pulls small enemies to you, and pulls you to large ones and to walls. What it pulls together, it strikes                           |
+| Shock maul    | Prototype | Slow. It comes down where you point, close by, and the ring it makes clears bullets and staggers                                              |
+
+And a back part to go with them: **Rush pack,** military. Q throws you at the enemy you point at. Nothing hurts you on the way, and your melee arms strike as you arrive.
+
+### Their upgrades
+
+| Part          | One                                                                           | Or the other                                                                       |
+| ------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Wrecking ball | **Second weight.** Two of them, on opposite sides                             | **Demolition.** It breaks crates, and bursts on what it is thrown at               |
+| Rip saw       | **Kickback.** Its teeth turn away bullets from in front while it bites        | **Feeder.** A kill with it keeps it at full bite for the next enemy                |
+| Pile driver   | **Through and through.** The strike goes on through a line of enemies         | **Counterweight.** The wind-up can be held for ever, and a hit you take adds to it |
+| Grapple       | **Tether.** What it has caught stays on the line, between you and the bullets | **Slingshot.** Let go in the middle of a pull and you keep its speed               |
+| Shock maul    | **Aftershock.** A second ring follows, wider                                  | **Anvil.** Staggered enemies take double from everything                           |
+| Rush pack     | **Follow through.** You come out behind it, turned to face it                 | **Chain.** A kill on arrival gives it straight back                                |
+
+One of the stranger parts is a melee arm too: **Borrowed hand.** It is not attached to you. It strikes where you point, anywhere in the room.
+
+## 4. What the simulation needs
 
 Upgrades and strange parts share one set of new abilities, each a field a part or a pattern may have, so that both tables above are data as far as they can be:
 
@@ -97,14 +138,15 @@ Upgrades and strange parts share one set of new abilities, each a field a part o
 - **Bullets that change sides,** by blade, shield, pulse, aegis or mouth: one rule for all of them.
 - **A pace for the enemy side of the room,** which already exists for bullets, for everything there.
 - **More places a gun can sit** than two arms.
+- **Guard,** stagger, being pulled and being thrown.
 
-## 4. In the bay
+## 5. In the bay
 
 The bay shows, for the part picked: what it is, its two upgrades in words, what one costs and the scrap you have. One key strips the part shown, and one makes an upgrade, with a second press to be sure. The mech in the bay shows the change at once. The codex lists both upgrades of every part you have fitted.
 
-## 5. How it is tested
+## 6. How it is tested
 
 - Unit tests for each new ability alone, and for each upgrade and strange part: what it changes, and that it does.
 - **Pairs:** every strange part with every other, with every upgrade, for a minute each, watching for a machine that cannot hurt anything, one that cannot be hurt, a frame that takes too long, and numbers that are not numbers.
-- The pilot of Phase 14 plays with each upgrade against its plain part. An upgrade that is worse in every fight, or better in all of them by more than a third, is changed.
+- The pilot of Phase 15 plays with each upgrade against its plain part. An upgrade that is worse in every fight, or better in all of them by more than a third, is changed.
 - A run is saved and taken up again with each strange part fitted, in the middle of what it does.
