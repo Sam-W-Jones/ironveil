@@ -59,12 +59,13 @@ function stepEnemy(enemy: Enemy, bullets: BulletStore, context: EnemyContext): n
 }
 
 /** Aims at you and faces you, unless its aim is locked. One with a plate turns only so fast, and some turn by themselves. */
-function look(enemy: Enemy, { target }: EnemyContext): void {
+function look(enemy: Enemy, { target, tally }: EnemyContext): void {
   if (isLocked(enemy)) return;
   enemy.aimX = target.x;
   enemy.aimY = target.y;
   if (turnsItself(enemy)) {
-    turnBody(enemy);
+    // Its sign is a warning like any other, and is heard as one.
+    if (turnBody(enemy)) tally.warnings += 1;
     return;
   }
   const dx = target.x - enemy.x;

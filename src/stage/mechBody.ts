@@ -17,6 +17,7 @@ export class MechBody implements EnemyBody {
   readonly skins: readonly Skin[];
   readonly plate = null;
   readonly shed = null;
+  readonly deep = 1;
   readonly tall = 13;
   readonly nozzles: readonly Outlet[];
   private readonly guns: readonly Outlet[];

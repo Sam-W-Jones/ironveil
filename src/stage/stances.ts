@@ -3,7 +3,7 @@ import type { EnemyDef } from '../data/schemas';
 import type { Enemy } from '../sim/enemies';
 import type { Standing } from './enemyBody';
 import type { Moment } from './moment';
-import { depthOf, yawOf } from './space';
+import { depthOf, roundYawOf, yawOf } from './space';
 
 /**
  * How an enemy stands: where it is and which way it faces, and, for those
@@ -46,25 +46,36 @@ export function standingOf(
   moment: Moment,
 ): Standing {
   return {
-    ...standingAt(x, y, yawOf(moment.space, enemy.facing), unit, moment),
+    ...standingAt(enemy.def, x, y, enemy.facing, unit, moment),
     stance,
     rooted: enemy.def.move.kind === 'stand',
     crouch: enemy.pause > 0 ? 0.8 : (enemy.warning?.share ?? 0) * 0.7,
   };
 }
 
-/** Standing still at (x, y), turned by `yaw`. */
-export const standingAt = (
+/**
+ * Standing still at (x, y) and facing one way. One that is fixed to the floor
+ * fires all round it, so it is stretched as the room is: turned as a whole,
+ * its side arms would point as much as 17 degrees off their own shots.
+ */
+export function standingAt(
+  { model }: EnemyDef,
   x: number,
   y: number,
-  yaw: number,
+  facing: number,
   unit: number,
   { space }: Moment,
-): Standing => ({
-  x: x / unit,
-  z: depthOf(space, y) / unit,
-  yaw,
-  aim: yaw,
-  rooted: false,
-  crouch: 0,
-});
+): Standing {
+  const machine = machineOf(model);
+  const fixed = machine !== null && MACHINES[machine].fixed === true;
+  const yaw = fixed ? roundYawOf(facing) : yawOf(space, facing);
+  return {
+    x: x / unit,
+    z: depthOf(space, y) / unit,
+    yaw,
+    aim: yaw,
+    rooted: false,
+    crouch: 0,
+    deep: fixed ? depthOf(space, 1) : 1,
+  };
+}

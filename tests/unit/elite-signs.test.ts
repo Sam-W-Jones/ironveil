@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SIGN_IDS } from '../../src/data/modelIds';
 import { createEnemy, type Enemy } from '../../src/sim/enemies';
+import { mayPair } from '../../src/sim/elites';
 import { healthOf } from '../../src/sim/enemy';
 import type { World } from '../../src/sim/world';
 import { show } from './stages';
@@ -18,7 +19,7 @@ interface Mark {
 
 /** An empty room with one enemy, and the marks of its sign in each frame. */
 function signed(
-  trait: string | undefined,
+  trait: string | readonly string[] | undefined,
   prepare: (enemy: Enemy, world: World) => void = () => {},
 ) {
   const world = makeWorld(1, 0);
@@ -27,7 +28,7 @@ function signed(
   const { content, player } = world;
   Object.assign(player, { x: 200, y: 400, prevX: 200, prevY: 400 });
   const enemy = createEnemy(900, content.enemies.get('husk')!, { x: 700, y: 400 }, 0, world.rng, {
-    traits: trait === undefined ? [] : [content.elites.get(trait)!],
+    traits: [trait ?? []].flat().map((id) => content.elites.get(id)!),
   });
   enemy.age = 10_000;
   world.enemies.push(enemy);
@@ -129,5 +130,26 @@ describe('an elite’s sign', () => {
     expect(dying).toBeGreaterThan(hurt);
     // Three a second at the most, so that it is no strobe.
     expect(dying).toBeLessThanOrEqual(30);
+  });
+
+  it('are two for one with two traits, laid the same whichever came first', () => {
+    const traits = [...makeWorld(1, 0).content.elites.values()];
+    const twos = traits.flatMap((a, i) =>
+      traits
+        .slice(i + 1)
+        .filter((b) => mayPair(a, b))
+        .map((b) => [a.id, b.id]),
+    );
+    expect(twos.length).toBeGreaterThan(3);
+    const sorted = (frame: readonly Mark[]): string[] =>
+      frame.map((mark) => JSON.stringify(mark)).sort();
+    const looks = twos.map((two) => {
+      const [one, other] = [signed(two), signed([...two].reverse())].map(({ frames }) =>
+        frames(20),
+      );
+      expect(other!.map(sorted), two.join()).toEqual(one!.map(sorted));
+      return shape(one!.flat());
+    });
+    expect(new Set(looks).size).toBe(twos.length);
   });
 });

@@ -71,6 +71,13 @@ export function seenAt(space: Space, point: StagePoint): { x: number; y: number 
 export const yawOf = (space: Space, aim: number): number =>
   Math.atan2(Math.cos(aim), Math.sin(aim) / Math.cos(space.tilt));
 
+/**
+ * The turn of a model that is itself stretched along z as the room is, by
+ * `depthOf`. Every way round it is then true, not only the one it faces: for
+ * one that fires all round it.
+ */
+export const roundYawOf = (aim: number): number => Math.atan2(Math.cos(aim), Math.sin(aim));
+
 /** The camera's direction of view. */
 export const viewDirection = (space: Space): StagePoint => ({
   x: 0,

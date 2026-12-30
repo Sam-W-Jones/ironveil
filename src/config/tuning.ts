@@ -319,6 +319,14 @@ export const tuningSpec = {
      * thirds of the way. 0 follows at once.
      */
     leanSmoothMs: num(80, 0, 500, 10, 'ms'),
+    /**
+     * A boss that wakes out of sight draws the view to it: with this much floor
+     * round it, but the mech at least this far inside the view's edge. The time
+     * is to cover about two thirds of the way, there and back.
+     */
+    bossLookPad: num(60, 0, 160, 5, 'px'),
+    bossLookKeep: num(40, 0, 200, 5, 'px'),
+    bossLookMs: num(260, 0, 1000, 10, 'ms'),
     /** How far a hit on you throws the view, and how long it takes to settle. The settings can turn it off. */
     shake: num(5, 0, 30, 0.5, 'px'),
     shakeMs: num(260, 0, 1000, 10, 'ms'),
