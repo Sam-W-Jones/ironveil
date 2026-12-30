@@ -39,6 +39,8 @@ export const runSpec = {
     mapBranch: num(0.8, 0, 1, 0.05, ''),
     /** The chance that a room goes where it touches two others, which makes a loop. */
     mapLoop: num(0.15, 0, 1, 0.05, ''),
+    /** The chance that a fight or an elite room's layout is turned over left to right, and the same again top to bottom. */
+    turnChance: num(0.5, 0, 1, 0.05, ''),
   },
   /** How often each prize comes up, against the others: see prizes.ts. */
   prizes: {

@@ -15,7 +15,7 @@ import { visit } from '../../src/sim/run';
 import { resumeRun, takeSnapshot, type RunSnapshot } from '../../src/sim/snapshot';
 import { step, type World } from '../../src/sim/world';
 import { playRun } from './runBot';
-import { makeRun, wait } from './runWorlds';
+import { makeRun, setLoot, wait } from './runWorlds';
 import { memory } from './shelves';
 
 /** What the browser's storage does to a snapshot. */
@@ -28,6 +28,8 @@ const resume = (snapshot: RunSnapshot, invulnerable = true): World => {
     stored(snapshot),
   );
   world.tuning.salvage.dropChance = 0;
+  // As makeRun does for the world it was taken from: a win or a kill would otherwise roll a part the first never had.
+  setLoot(world, 0);
   return world;
 };
 

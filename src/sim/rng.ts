@@ -46,7 +46,15 @@ export function createRng(seed: number): Rng {
  * must not depend on that, such as the next sector's map, gets a generator of
  * its own from streamRng.
  */
-export const STREAM = { map: 1, offers: 2, loot: 3, phantoms: 4, fights: 5, prizes: 6 } as const;
+export const STREAM = {
+  map: 1,
+  offers: 2,
+  loot: 3,
+  phantoms: 4,
+  fights: 5,
+  prizes: 6,
+  turns: 7,
+} as const;
 
 /**
  * A separate generator for one purpose in a run, such as the map of sector
