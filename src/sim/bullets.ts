@@ -7,6 +7,7 @@ import { MAX_MOVE_PER_PASS } from './limits';
 /** How bullets move. What they are, and how they are kept, is in bulletStore.ts. */
 
 export * from './bulletStore';
+export * from './makers';
 
 /**
  * Carries bullet i (dx, dy) further at once, checking for walls and cover on

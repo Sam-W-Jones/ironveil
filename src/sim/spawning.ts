@@ -1,5 +1,6 @@
 import type { EnemyDef, Point, TraitDef } from '../data/schemas';
 import { bodyFits } from './body';
+import { findBossSpot } from './bossSpot';
 import { suits } from './elites';
 import { createEnemy, type Enemy, type EnemyContext, type EnemyExtras } from './enemy';
 import { MAX_ENEMIES } from './limits';
@@ -87,7 +88,10 @@ export function addEnemy(
 ): boolean {
   if (enemies.length >= MAX_ENEMIES) return false;
   const def = defOf(enemyId, context);
-  const at = findSpot(def.radius, enemies, context);
+  // A boss arrives in view if the room has a place for it, else like any other.
+  const at =
+    (def.rank === 'boss' && findBossSpot(def.radius, context)) ||
+    findSpot(def.radius, enemies, context);
   if (!at) return false;
   add(spawner, def, at, enemies, context, { trait: traitFor(def, elite, context) });
   return true;
@@ -128,11 +132,14 @@ function add(
   def: EnemyDef,
   at: Point,
   enemies: Enemy[],
-  { target, rng }: EnemyContext,
+  { target, rng, settings }: EnemyContext,
   extras: EnemyExtras,
 ): void {
   const facing = Math.atan2(target.y - at.y, target.x - at.x);
-  enemies.push(createEnemy(spawner.nextId, def, at, facing, rng, extras));
+  const enemy = createEnemy(spawner.nextId, def, at, facing, rng, extras);
+  // Idle counts up to its first attack, so a boss starts below nought to wait that bit longer.
+  if (def.rank === 'boss') enemy.idle -= Math.ceil(stepsIn(settings.bossGraceMs));
+  enemies.push(enemy);
   spawner.nextId += 1;
 }
 

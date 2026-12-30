@@ -1,5 +1,5 @@
 import type { MechStats } from './build';
-import { stepBullets } from './bullets';
+import { setMaker, stepBullets } from './bullets';
 import { fireBurst, fireBursts } from './bursts';
 import { isTarget, type Enemy } from './enemy';
 import { hurtNear } from './enemyHits';
@@ -28,27 +28,34 @@ export function stepBallistics(world: World, stats: MechStats): void {
   stepShells(shells, pace);
   for (const shell of shells) {
     if (!isLanding(shell)) continue;
-    const { side, x1, y1, damage, burst } = shell;
+    const { side, x1, y1, damage, burst, maker } = shell;
     const yours = side === 'player';
     tally.shellLandings += 1;
     if (yours) tally.enemyHits += hurtNear(foes, x1, y1, shell.radius, damage, shell.pierces);
     if (burst === null) continue;
     const heading = Math.atan2(y1 - shell.y0, x1 - shell.x0);
     if (yours) fireBurst(playerBullets, burst, x1, y1, heading, foes, arena, rng);
-    else fireBurst(enemyBullets, burst, x1, y1, heading, you, arena, rng, phantoms);
+    else {
+      setMaker(enemyBullets, maker);
+      fireBurst(enemyBullets, burst, x1, y1, heading, you, arena, rng, phantoms);
+      setMaker(enemyBullets, null);
+    }
   }
 }
 
 /** Fires what a volatile elite leaves where it dies. */
 export function lastBurst(
   world: World,
-  { trait, x, y, facing }: Enemy,
+  { def, trait, x, y, facing }: Enemy,
   { exposure }: MechStats,
 ): void {
   if (!trait?.burst) return;
   const { enemyBullets, player, arena, rng } = world;
   const phantoms = phantomsOf(world, exposure);
+  // What a volatile elite leaves is its own.
+  setMaker(enemyBullets, def.id);
   fireBurst(enemyBullets, trait.burst, x, y, facing, [player], arena, rng, phantoms);
+  setMaker(enemyBullets, null);
 }
 
 /** An enemy shell landing on you in this step, or undefined. `radius` is your hitbox's. */

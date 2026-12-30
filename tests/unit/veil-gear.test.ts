@@ -183,7 +183,7 @@ describe('stillness', () => {
       const world = roomWith(still);
       const from = { x0: 900, y0: 450, x1: 600, y1: 450, age: 0, prevAge: 0, steps: 60 };
       const shell = { side: 'enemy', ...from, radius: 30, damage: 1, pierces: false } as const;
-      world.shells.push({ ...shell, burst: null });
+      world.shells.push({ ...shell, burst: null, maker: null });
       if (slowed) step(world, q(world));
       let n = slowed ? 1 : 0;
       for (; n < 400 && world.tally.shellLandings === 0; n++) step(world, NO_INPUT);

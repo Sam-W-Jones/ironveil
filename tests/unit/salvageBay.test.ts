@@ -4,6 +4,7 @@ import { healthOf } from '../../src/sim/enemies';
 import { actionFor } from '../../src/sim/interact';
 import { bossOf, currentRoom, type Run } from '../../src/sim/runState';
 import { dropPart } from '../../src/sim/salvage';
+import { stepsIn } from '../../src/sim/time';
 import {
   arrive,
   goTo,
@@ -236,6 +237,10 @@ describe('the boss room', () => {
     world.player.armour.lost = 3;
     boss.harm = boss.def.health;
     press(world);
+    // It comes apart first: the fight is not won until its fall is over.
+    expect(run.phase).toBe('fighting');
+    expect(world.floor.items).toHaveLength(0);
+    wait(world, Math.ceil(stepsIn(world.tuning.run.bossFallMs)));
     expect(run.phase).toBe('cleared');
     expect(world.player.armour.lost).toBe(1);
     expect(run.lift).toEqual(world.room.lift);

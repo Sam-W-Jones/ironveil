@@ -2,10 +2,11 @@ import { takeOnAegis } from './aegis';
 import { isDown, takeBurn, takeHit } from './armour';
 import { shellOnPlayer } from './ballistics';
 import type { MechStats } from './build';
-import { endBullet } from './bullets';
+import { endBullet, makerOf } from './bullets';
 import { contactOf, isActive } from './enemy';
 import { buildBulletGrid } from './grid';
 import { findHit, moversMeet } from './hits';
+import type { HitCause } from './runState';
 import type { World } from './world';
 
 /**
@@ -22,7 +23,10 @@ export function takeHits(world: World, stats: MechStats): void {
   const radius = stats.player.hitboxRadius;
   const hit = findHit(world.enemyGrid, enemyBullets, player, radius, world.found);
   if (hit >= 0) {
-    hurt(world, enemyBullets.damage[hit], stats);
+    hurt(world, enemyBullets.damage[hit], stats, {
+      kind: 'bullet',
+      enemyId: makerOf(enemyBullets, hit),
+    });
     endBullet(enemyBullets, hit, true);
     // The removal moved a bullet, so the grid no longer matches the store.
     buildBulletGrid(world.enemyGrid, enemyBullets);
@@ -30,7 +34,7 @@ export function takeHits(world: World, stats: MechStats): void {
   }
   const shell = shellOnPlayer(world, radius);
   if (shell) {
-    hurt(world, shell.damage, stats);
+    hurt(world, shell.damage, stats, { kind: 'shell', enemyId: shell.maker });
     return;
   }
   const body = world.enemies.find(
@@ -39,7 +43,7 @@ export function takeHits(world: World, stats: MechStats): void {
       isActive(enemy, tuning.enemies) &&
       moversMeet(player, enemy, radius + enemy.def.radius),
   );
-  if (body) hurt(world, contactOf(body), stats);
+  if (body) hurt(world, contactOf(body), stats, { kind: 'body', enemyId: body.def.id });
 }
 
 /**
@@ -53,10 +57,14 @@ export function takeHeat(world: World, stats: MechStats): void {
   const { heat } = player.weapon;
   if (!heat.burns) return;
   heat.burns = false;
-  if (world.invulnerable || isDown(player.armour)) return;
+  // Nothing can hurt you while a boss comes apart.
+  if (world.invulnerable || isDown(player.armour) || run?.fall) return;
   takeBurn(player.armour, stats.armour, player.build, world.rng);
   tally.burns += 1;
-  if (run) run.stats.damageTaken += 1;
+  if (run) {
+    run.stats.damageTaken += 1;
+    run.stats.lastHit = { kind: 'heat', enemyId: null };
+  }
   if (player.armour.lastLost !== null) tally.partsLost += 1;
 }
 
@@ -64,7 +72,7 @@ export function takeHeat(world: World, stats: MechStats): void {
  * One hit on the player: a raised aegis takes it whole, or else it takes pips
  * or a part (see armour.ts). The tally counts it either way.
  */
-function hurt(world: World, damage: number, stats: MechStats): void {
+function hurt(world: World, damage: number, stats: MechStats, cause: HitCause): void {
   const { player, tally } = world;
   if (takeOnAegis(player.aegis)) {
     tally.aegisBroken += 1;
@@ -72,6 +80,9 @@ function hurt(world: World, damage: number, stats: MechStats): void {
   }
   takeHit(player.armour, damage, stats.armour, player.build, world.rng);
   tally.playerHits += 1;
-  if (world.run) world.run.stats.damageTaken += damage;
+  if (world.run) {
+    world.run.stats.damageTaken += damage;
+    world.run.stats.lastHit = cause;
+  }
   if (player.armour.lastLost !== null) tally.partsLost += 1;
 }

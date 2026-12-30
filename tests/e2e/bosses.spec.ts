@@ -138,11 +138,34 @@ for (const [sector, id] of BOSSES) {
     // Shoot it dead: its parts lie on the floor and the lift opens.
     await page.mouse.down();
     const floorBefore = (await state(page)).salvage.length;
+    // It falls first: once it is dead the fight is still unwon, with nothing in
+    // the air and no parts yet, until its fall is over.
+    const falling = await page.evaluateHandle((before) => {
+      const seen = { done: false, frames: 0, bad: [] as string[] };
+      const look = (): void => {
+        const now = window.ironveil?.state();
+        if (now?.run && now.run.boss === null && now.run.phase === 'fighting') {
+          seen.frames += 1;
+          if (now.bullets.enemy > 0) seen.bad.push('bullets in the air');
+          if (now.salvage.length > before) seen.bad.push('parts before the fall was over');
+          if (now.run.lift !== null) seen.bad.push('the lift before the fall was over');
+        }
+        if (!seen.done) requestAnimationFrame(look);
+      };
+      look();
+      return seen;
+    }, floorBefore);
     await poll(async () => {
       await aimAtBoss();
       return (await runState(page)).phase;
     }).toBe('cleared');
     await page.mouse.up();
+    const fell = await falling.evaluate((seen) => {
+      seen.done = true;
+      return { frames: seen.frames, bad: seen.bad };
+    });
+    expect(fell.bad).toEqual([]);
+    expect(fell.frames, 'frames in which it was dead and the fight not won').toBeGreaterThan(0);
     const won = await state(page);
     expect(won.run!.boss).toBeNull();
     expect(won.run!.lift).not.toBeNull();

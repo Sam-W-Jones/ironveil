@@ -2,17 +2,19 @@ import type { Tuning } from '../config/tuning';
 import type { RoomKind, RoomTemplate } from '../data/schemas';
 import { isDown, mendPips } from './armour';
 import type { MechStats } from './build';
+import { endFall, isFallOver } from './bossFall';
 import { arrivalAt, sideAt } from './doors';
-import type { Enemy, EnemyContext } from './enemies';
+import type { EnemyContext } from './enemies';
 import { actionFor } from './interact';
 import { growSectorMap, OPPOSITE, OUTWARD, type RoomId, type Side } from './map';
-import { leaveFrom, lootOf, pays, pickFrom } from './loot';
+import { leaveFrom, lootOf, pays } from './loot';
 import type { PlayerInput } from './player';
+export { dropBossParts } from './bossFall';
 import { openRefit } from './refit';
 import { STREAM, streamRng } from './rng';
 import { clearAllBullets, emptyRoom, holdStill, rebuildArena } from './room';
 import { currentRoom, type Run, type RoomPhase, type Transition } from './runState';
-import { clearFloor, dropPart } from './salvage';
+import { clearFloor } from './salvage';
 import { setOutOffers, useBench } from './salvageBay';
 import { stepsIn } from './time';
 import { createWaves, startWaves, stepWaves } from './waves';
@@ -87,6 +89,11 @@ export function stepFight(world: World, run: Run, context: EnemyContext, stats: 
     world.tally.fightsBegun += 1;
   }
   if (run.phase !== 'fighting') return;
+  // Until the boss has come apart the fight is not won, whatever is left in it.
+  if (run.fall) {
+    if (!isFallOver(world, run)) return;
+    endFall(world, run, stats);
+  }
   if (stepWaves(run.waves, world.spawner, world.enemies, context)) winFight(world, run, stats);
 }
 
@@ -123,32 +130,6 @@ function pushedThrough(run: Run, { moveX, moveY }: PlayerInput, tuning: Tuning):
 export function endRun(world: World, run: Run, how: 'won' | 'lost'): void {
   run.ended = how;
   holdStill(world);
-}
-
-/**
- * Drops a boss's parts, all different, round the edge of where it stood, so
- * none is inside cover. The first is of the tier loot.json promises.
- */
-export function dropBossParts(world: World, run: Run, boss: Enemy, { luck }: MechStats): void {
-  const { tuning, floor } = world;
-  const { boss: odds } = lootOf(world, run);
-  const parts: string[] = [];
-  for (let i = 0; i < tuning.run.bossDrops; i++) {
-    if (!pays(odds, luck, run.loot)) continue;
-    const id = pickFrom(world, run, 'boss', luck, {
-      suits: (part) => !parts.includes(part.id),
-      tier: parts.length === 0 ? odds.first : undefined,
-    });
-    if (id !== null) parts.push(id);
-  }
-  parts.forEach((partId, i) => {
-    const angle = (2 * Math.PI * i) / parts.length;
-    const at = {
-      x: boss.x + Math.cos(angle) * boss.def.radius,
-      y: boss.y + Math.sin(angle) * boss.def.radius,
-    };
-    dropPart(floor, partId, at, false, tuning.salvage);
-  });
 }
 
 /** What E does in a run: see interact.ts. */

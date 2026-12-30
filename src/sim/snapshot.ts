@@ -43,6 +43,7 @@ export function isCalm({ run, refit, enemies, enemyBullets, shells }: World): bo
     run !== null &&
     run.ended === null &&
     run.transition === null &&
+    run.fall === null &&
     run.phase !== 'fighting' &&
     refit === null &&
     enemies.length === 0 &&
