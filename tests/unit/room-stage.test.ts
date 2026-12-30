@@ -381,6 +381,23 @@ describe('your mech’s lights', () => {
     }
   });
 
+  it('grows no rounder in a dash at the knees of four legs with no back part over them', () => {
+    const world = makeWorld(1, 0);
+    world.player.build.legs = 'quad-legs';
+    world.player.build.back = null;
+    const stage = show(world);
+    const drawn = glows(stage);
+    // A round glow larger than at a walk could be taken for a bullet.
+    const { thrusterWalkPx, thrusterDashPx } = tuning.mechLights;
+    expect(thrusterDashPx).toBeGreaterThan(thrusterWalkPx);
+    for (let i = 0; i < 8; i++) {
+      stage.play(1, { moveX: 1, dash: i === 0 });
+      drawn.length = 0;
+      stage.draw(1);
+      expect(Math.max(...drawn.map((it) => it.radius))).toBeLessThanOrEqual(thrusterWalkPx);
+    }
+  });
+
   it('grows at the thrusters on your back as you move and flares in a dash', () => {
     const world = makeWorld(1, 0);
     world.player.build.back = 'vector-jets';

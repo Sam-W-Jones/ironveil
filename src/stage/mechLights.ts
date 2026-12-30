@@ -86,10 +86,12 @@ export class MechLights {
       marks.jet(from, way, flamePx * flame * flicker, width, looks.flame, 0.9);
     }
     if (!back && mech.choice.body.under === 'quad') {
-      // Four legs with no back part over them vent from their hips, and in a dash trail flames.
+      // Four legs with no back part over them vent from their knees, and in a dash trail flames.
+      // The glow itself grows no more for it: a round one that large could be taken for a bullet.
+      const vent = Math.min(radius, look.thrusterWalkPx) * 0.8 * (0.9 + 0.1 * flicker);
       for (const shin of ['leftShin', 'rightShin'] as const) {
         mech.rig.nodes[shin].getWorldPosition(from);
-        marks.inAir(from, radius * 0.8 * (0.9 + 0.1 * flicker), glow, 0.8);
+        marks.inAir(from, vent, glow, 0.8);
         if (going.dashing) this.heel(moment, going, flamePx * flicker * 0.8);
       }
     }
