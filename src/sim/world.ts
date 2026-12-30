@@ -289,8 +289,9 @@ export function step(world: World, input: PlayerInput): void {
   guard(world, input.ability, !down, stats);
   takeHeat(world, stats);
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
-  if (!run?.fall && !isPlayerInvulnerable(world, stats)) takeHits(world, stats);
-  stepGrazes(world);
+  const open = !run?.fall && !down && !isPlayerInvulnerable(world, stats);
+  const struck = open && takeHits(world, stats);
+  stepGrazes(world, stats, open && !struck);
   ageCrates(world);
   ageImpacts(world);
   // Once this step is over, a run's doors, lift and bench work, and E on a

@@ -1,6 +1,7 @@
 import type { Tuning } from '../config/tuning';
-import type { RoomKind } from '../data/schemas';
-import type { Run } from '../sim/runState';
+import type { MapRoom } from '../sim/map';
+import type { Run, RoomState } from '../sim/runState';
+import { signOf, type SignId } from './signs';
 
 /** The map in the HUD's corner, worked out free of Phaser so that it can be tested. */
 
@@ -11,8 +12,8 @@ export interface MapCell {
   readonly width: number;
   readonly height: number;
   readonly state: 'here' | 'been' | 'unknown';
-  /** What to mark it with, or null for a plain room. */
-  readonly mark: 'boss' | 'elite' | 'bay' | null;
+  /** The sign to mark it with, or null for none: see signs.ts. */
+  readonly mark: SignId | null;
 }
 
 /** A door between two rooms on the map, as a short line. */
@@ -30,13 +31,19 @@ export interface MapPicture {
   readonly bottom: number;
 }
 
-const MARKS: Readonly<Record<RoomKind, MapCell['mark']>> = {
-  start: null,
-  fight: null,
-  elite: 'elite',
-  bay: 'bay',
-  boss: 'boss',
-};
+/** How large a sign is in one of the map's rooms, clear of its edge. */
+export const signSize = ({ runHud: { roomWidth, roomHeight } }: Tuning): number =>
+  Math.min(roomWidth, roomHeight) - 3;
+
+/**
+ * What to mark a room with. The boss's and the bay's stay, as you may want to
+ * find your way back. What a fight pays goes once it is won.
+ */
+function markOf(room: MapRoom, state: RoomState | undefined): SignId | null {
+  if (room.kind === 'boss' || room.kind === 'bay') return room.kind;
+  const sign = signOf(room, state);
+  return sign === 'been' ? null : sign;
+}
 
 /**
  * The rooms you have been in and those behind their doors. The rest of the
@@ -70,7 +77,7 @@ export function mapPicture(
       width: look.roomWidth,
       height: look.roomHeight,
       state: room.id === roomId ? 'here' : been ? 'been' : 'unknown',
-      mark: MARKS[room.kind],
+      mark: markOf(room, rooms[room.id]),
     };
   });
   const links: MapLink[] = [];

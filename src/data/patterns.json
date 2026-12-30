@@ -11,7 +11,7 @@
   },
   {
     "id": "scattergun",
-    "bulletsPerVolley": 6,
+    "bulletsPerVolley": 8,
     "spreadDeg": 30,
     "speed": 600,
     "volleys": 1,
@@ -390,8 +390,7 @@
     "volleys": 1,
     "volleyIntervalMs": 0,
     "aim": "fixed",
-    "bulletRadius": 7,
-    "damage": 2
+    "bulletRadius": 7
   },
   {
     "id": "paragon-cut",

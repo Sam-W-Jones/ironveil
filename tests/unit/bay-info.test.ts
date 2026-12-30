@@ -247,11 +247,11 @@ describe('the stat rows', () => {
       };
     };
     expect(gunDps(gun('autocannon'), content)).toBe(8);
-    // Six pellets a shot, two shots a second.
-    expect(gunDps(gun('scattergun'), content)).toBe(12);
+    // Eight pellets a shot, two shots a second.
+    expect(gunDps(gun('scattergun'), content)).toBe(16);
     expect(gunDps(gun('scattergun', true), content)).toBe(2);
     // One bolt of full damage, at the most shots a second.
-    expect(gunDps(gun('charge-lance'), content)).toBe(15);
+    expect(gunDps(gun('charge-lance'), content)).toBe(21);
   });
 });
 
@@ -440,7 +440,7 @@ describe('the totals', () => {
     pick(world, 'rightArm');
     const made = model(world);
     // A second arm: damage up, power and weight and load used up.
-    expect(total(made, 'damage')).toMatchObject({ text: '20', change: 'better', delta: '+12' });
+    expect(total(made, 'damage')).toMatchObject({ text: '24', change: 'better', delta: '+16' });
     expect(total(made, 'damage').afterShare).toBeGreaterThan(total(made, 'damage').share);
     expect(total(made, 'power')).toMatchObject({
       text: '7',
@@ -550,6 +550,22 @@ describe('what the bay explains', () => {
     pick(world, 'head');
     press(world, { confirm: true });
     expect(model(world).offers).toBe('');
+  });
+
+  it('says what goes with an offer by how many there are: an elite room has two', () => {
+    const seen = (ids: readonly string[]) => {
+      const world = makeWorld(1, 0);
+      const { x, y } = world.player;
+      ids.forEach((id, i) => placeOffer(world.floor, id, { x: x + i * 60, y }));
+      const { offers, action } = model(bayOn(world));
+      return [offers, action.note];
+    };
+    expect(seen(['scanner', 'pulse', 'beam-cutter'])).toEqual([
+      'Take one of three',
+      'The other offers go',
+    ]);
+    expect(seen(['scanner', 'pulse'])).toEqual(['Take one of two', 'The other offer goes']);
+    expect(seen(['scanner'])).toEqual(['Take the part on offer', '']);
   });
 });
 

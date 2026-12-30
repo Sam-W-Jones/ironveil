@@ -226,7 +226,7 @@ describe("the bay's words", () => {
     expect(dps('missile-pod')).toBeCloseTo(0.8 * 4 * 2);
     expect(dps('siege-mortar')).toBeCloseTo(0.6 * (4 + 8));
     expect(dps('arc-blade')).toBeCloseTo(1.6 * 6);
-    expect(dps('spotter-drone')).toBe(3);
+    expect(dps('spotter-drone')).toBe(5);
     // Each volley comes twice.
     expect(dps('echo-carbine')).toBe(2 * 5);
     expect(dps('bulwark-shield')).toBe(0);

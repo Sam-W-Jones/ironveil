@@ -31,7 +31,6 @@ interface Files {
   sectors: {
     id: string;
     fights: number;
-    eliteChance: number;
     rooms: string[];
     encounters: { fight: string[]; elite: string[] };
     bossEncounterId: string;
@@ -185,14 +184,12 @@ describe('parseContent rejects a sector', () => {
     expect(() => load(oneFight)).toThrow(/needs at least 2 .* kind "fight"/);
   });
 
-  it('that may have an elite room but has no fight for one', () => {
+  it('that has no fight for its elite room', () => {
     const bad = (f: Files) => {
       first(f).encounters.elite = [];
       f.encounters = f.encounters.filter(({ id }) => !/elite-(husks|ram)\b/.test(id));
     };
     expect(() => load(bad)).toThrow(/no elite fight/);
-    // With no chance of an elite room, it needs neither.
-    expect(() => load((f) => (bad(f), (first(f).eliteChance = 0)))).not.toThrow();
   });
 
   it('that uses a fight for a kind of room it does not suit, or that does not name it back', () => {

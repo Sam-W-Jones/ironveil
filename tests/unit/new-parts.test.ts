@@ -46,7 +46,8 @@ describe('the cores', () => {
       return world.player.weapon.heat.value;
     };
     expect(heatAfter('fission-core')).toBe(40);
-    expect(heatAfter('cold-core')).toBe(40);
+    // It cools more than the gun adds, so ten shots leave it cold.
+    expect(heatAfter('cold-core')).toBeLessThan(10);
     expect(heatAfter('skirmish-core')).toBeLessThan(25);
   });
 
@@ -144,17 +145,21 @@ describe('the legs', () => {
     expect(statsOf(fitted({ ...load, legs: 'siege-legs' })).speedShare).toBe(1);
   });
 
-  it('dash through nothing on quad legs', () => {
-    for (const [legs, hits] of [
-      ['quad-legs', 1],
-      ['biped-legs', 0],
+  it('shield only the start of the dash on quad legs, and all of it on biped legs', () => {
+    // A bullet at rest that many pixels along the dash. The dash goes 130 px in 200 ms, and quad legs
+    // are safe for the first 100 of those.
+    for (const [legs, along, hits] of [
+      ['quad-legs', 30, 0],
+      ['quad-legs', 120, 1],
+      ['biped-legs', 30, 0],
+      ['biped-legs', 120, 0],
     ] as const) {
       const world = fitted({ legs });
       const { x, y } = world.player;
-      spawnBullet(world.enemyBullets, x + 40, y, 0, 0, 5);
+      spawnBullet(world.enemyBullets, x + along, y, 0, 0, 5);
       step(world, { ...NO_INPUT, dash: true, moveX: 1 });
-      rest(world, 5);
-      expect(world.tally.playerHits, legs).toBe(hits);
+      rest(world, 20);
+      expect(world.tally.playerHits, `${legs} at ${along}`).toBe(hits);
     }
   });
 

@@ -34,5 +34,7 @@ export const inputSpec = {
     liftNear: num(150, 20, 400, 10, 'px'),
     /** How long a line stays once it no longer matters. */
     lingerMs: num(1800, 0, 10000, 100, 'ms'),
+    /** A line that only tells you something, and asks nothing of you, stays up this long in all and is not said again. */
+    tellMs: num(5500, 0, 20000, 100, 'ms'),
   },
 };

@@ -16,7 +16,6 @@ import {
   place,
   press,
   roomOf,
-  setLoot,
   standInDoor,
   startFight,
   wait,
@@ -90,7 +89,7 @@ describe('a fight', () => {
     expect(run).toMatchObject({ roomId: there, transition: null });
 
     win(world);
-    expect(run).toMatchObject({ phase: 'cleared', dryClears: 1 });
+    expect(run).toMatchObject({ phase: 'cleared' });
     expect(run.rooms[there]!.cleared).toBe(true);
     expect(run.stats.roomsCleared).toBe(1);
     expect(world.tally.roomsCleared).toBe(1);
@@ -190,40 +189,6 @@ describe('a fight', () => {
     press(world);
     expect(run.stats.damageTaken).toBe(2);
     expect(world.tally.playerHits).toBe(1);
-  });
-});
-
-describe('parts from fights', () => {
-  it('come from at least every second fight, by the pity count', () => {
-    const { world, run } = makeRun(1);
-    const left: number[] = [];
-    for (const { id, kind } of run.map.rooms) {
-      if (kind !== 'fight') continue;
-      goTo(world, id);
-      const before = world.floor.nextId;
-      win(world);
-      left.push(world.floor.nextId - before);
-    }
-    expect(left).toEqual(left.map((_, i) => i % 2));
-  });
-
-  it('start the count again whenever one drops by itself', () => {
-    const { world, run } = atFight();
-    startFight(world);
-    setLoot(world, 1);
-    win(world);
-    expect(run.dryClears).toBe(0);
-    // One from every kill, and one more for winning.
-    expect(world.floor.items).toHaveLength(run.stats.kills + 1);
-  });
-
-  it('always come from an elite room', () => {
-    let seed = 1;
-    while (roomOf(makeRun(seed).run, 'elite') === undefined) seed += 1;
-    const { world, run } = makeRun(seed);
-    goTo(world, roomOf(run, 'elite')!);
-    win(world);
-    expect(world.floor.items).toHaveLength(1);
   });
 });
 

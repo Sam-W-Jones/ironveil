@@ -9,7 +9,6 @@ import {
   type EncounterDef,
   type EnemyDef,
   type FightKind,
-  type RoomKind,
   type RoomTemplate,
   type SectorDef,
   type TraitDef,
@@ -129,9 +128,7 @@ function checkSectorRooms(sector: SectorDef, rooms: ReadonlyMap<string, RoomTemp
       throw new ContentError(`sectors.json: ${sector.id} uses unknown room "${id}"`);
     }
   }
-  const kinds: RoomKind[] = ['start', 'fight', 'bay', 'boss'];
-  if (sector.eliteChance > 0) kinds.push('elite');
-  for (const kind of kinds) {
+  for (const kind of ['start', 'fight', 'bay', 'boss', 'elite'] as const) {
     // Two rooms with a door between them never share a template.
     const needed = kind === 'fight' ? 2 : 1;
     if (new Set(templatesFor(sector, kind, rooms)).size < needed) {
@@ -159,7 +156,7 @@ function checkSectorFights(sector: SectorDef, encounters: ReadonlyMap<string, En
       );
     }
   }
-  if (sector.eliteChance > 0 && sector.encounters.elite.length === 0) {
-    throw new ContentError(`sectors.json: ${sector.id} may have an elite room, but no elite fight`);
+  if (sector.encounters.elite.length === 0) {
+    throw new ContentError(`sectors.json: ${sector.id} has an elite room, but no elite fight`);
   }
 }

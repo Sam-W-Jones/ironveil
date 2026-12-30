@@ -115,7 +115,7 @@ export interface BayModel {
   readonly rows: readonly BayRow[];
   readonly action: BayAction;
   readonly canRemove: boolean;
-  /** "Take one of three" in a salvage bay that still has its offers, else empty. */
+  /** "Take one of three" in a room that still has its offers, else empty. */
   readonly offers: string;
   /** Exactly six. */
   readonly totals: readonly BayTotal[];
@@ -140,9 +140,11 @@ function isUnarmed(stats: MechStats, content: Content): boolean {
 
 const COUNT_WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six'];
 
-/** What a salvage bay says of its offers, by how many are left. They are all taken away when one is fitted. */
-const offersLine = (count: number): string =>
-  count === 0 ? '' : `Take one of ${COUNT_WORDS[count] ?? count}`;
+/** What is said of a room's offers, by how many are left. They are all taken away when one is fitted. */
+const offersLine = (count: number): string => {
+  if (count < 2) return count === 0 ? '' : 'Take the part on offer';
+  return `Take one of ${COUNT_WORDS[count] ?? count}`;
+};
 
 const two = (n: number): string => String(n).padStart(2, '0');
 
@@ -220,7 +222,7 @@ export function bayModel(world: World, content: Content): BayModel | null {
         isFitted,
         offline,
         fitted,
-        item?.offer === true,
+        item?.offer ? world.floor.items.filter((it) => it.offer).length : 0,
       ),
       isUnarmed(now, content),
       preview && isUnarmed(preview, content),
@@ -252,7 +254,8 @@ function actionFor(
   isFitted: boolean,
   offline: boolean,
   fitted: PartDef | null,
-  offer: boolean,
+  /** How many offers there are, itself included, if it is one of a choice. */
+  offers: number,
 ): BayAction {
   if (!shown) {
     return {
@@ -292,7 +295,7 @@ function actionFor(
   const notes = [
     ...(fitted ? [`Replaces ${fitted.name}`] : []),
     ...(offline ? ['Fits offline'] : []),
-    ...(offer ? ['The other offers go'] : []),
+    ...(offers > 1 ? [offers > 2 ? 'The other offers go' : 'The other offer goes'] : []),
   ];
   const note = notes.join('  ·  ');
   return { label: 'EQUIP', enabled: true, note, refused: false, refusal: '' };

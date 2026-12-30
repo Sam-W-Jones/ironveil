@@ -75,6 +75,25 @@ describe('the sound cues', () => {
     expect(CUES.rightShot.sound(tuning, world)?.look).toBe(lance.sound);
   });
 
+  it('tick for near misses, more quietly than anything that hurts, and no more than about twelve a second', () => {
+    const reader = new CueReader();
+    const tally = createTally();
+    reader.read(tally);
+    tally.grazes += 4;
+    expect(reader.read(tally)).toEqual(['graze']);
+    const { look, gapMs } = CUES.graze.sound(tuning);
+    expect(look.volume).toBeLessThan(tuning.hurtSound.volume / 2);
+    expect(look.volume).toBeLessThan(tuning.enemyShotSound.volume);
+    // One every step for a second, which is more than any fight could give.
+    const limit = new VoiceLimit();
+    let ticks = 0;
+    for (let ms = 0; ms < 1000; ms += 1000 / 60) {
+      if (limit.allow('graze', ms, look.ms, { ...tuning.sound, minGapMs: gapMs })) ticks += 1;
+    }
+    expect(ticks).toBeGreaterThan(5);
+    expect(ticks).toBeLessThanOrEqual(13);
+  });
+
   it('give every weapon a sound of its own', () => {
     const world = makeWorld(1, 0);
     const arms = [...world.content.parts.values()].filter((part) => part.slot === 'arm');

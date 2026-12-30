@@ -94,7 +94,7 @@ export function moversMeet(a: Mover, b: Mover, touch: number): boolean {
 }
 
 /** The smallest squared length of (x, y) + t × (dx, dy) for t from 0 to 1. */
-function closestSquared(x: number, y: number, dx: number, dy: number): number {
+export function closestSquared(x: number, y: number, dx: number, dy: number): number {
   const length = dx * dx + dy * dy;
   const t = length > 0 ? Math.min(1, Math.max(0, -(x * dx + y * dy) / length)) : 0;
   const cx = x + dx * t;

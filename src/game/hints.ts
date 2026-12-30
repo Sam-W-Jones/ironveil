@@ -4,12 +4,16 @@ import { abilityOf } from '../sim/abilities';
 import { offlineSlots } from '../sim/armour';
 import { dashesLeft, type DashSettings } from '../sim/dash';
 import { actionFor } from '../sim/interact';
+import { currentRoom } from '../sim/runState';
 import type { Tally } from '../sim/tally';
 import { statsOf, type World } from '../sim/world';
+import { signsShown } from './doorSigns';
+import { isPaid, signOf, type SignId } from './signs';
 
 /**
- * Eight short lines for someone new (plans, Phases 6 and 7), each shown when
- * it first matters and gone for good once you have done what it says. There
+ * Ten short lines for someone new (plans, Phases 6 to 8), each shown when
+ * it first matters and gone for good once you have done what it says, or for
+ * one that only tells you something, once you have had time to read it. There
  * is no room to learn in: the first fight is one. A hint whose thing never
  * comes up is passed over, so it never holds back the rest.
  */
@@ -20,8 +24,8 @@ export interface Hint {
   due(world: World, look: Tuning['hints']): boolean;
   /** Whether it would be wrong to show it now: it goes at once, however recently it was due. */
   barred?(world: World, look: Tuning['hints']): boolean;
-  /** How often you have done it, in this world. */
-  count(tally: Tally, world: World): number;
+  /** How often you have done it, in this world. Left out for one that only tells you something. */
+  count?(tally: Tally, world: World): number;
 }
 
 export const HINTS: readonly Hint[] = [
@@ -63,7 +67,7 @@ export const HINTS: readonly Hint[] = [
   },
   {
     id: 'offline',
-    text: () => 'A part is offline. A salvage bay can repair it',
+    text: () => 'A part is offline. A repair prize or a salvage bay can mend it',
     due: ({ player }) => offlineSlots(player.armour).some((slot) => player.build[slot] !== null),
     count: ({ repairs }) => repairs,
   },
@@ -77,13 +81,39 @@ export const HINTS: readonly Hint[] = [
     count: ({ liftRides }) => liftRides,
   },
   {
+    id: 'signs',
+    text: () => 'The sign at each door shows what its fight pays',
+    // The first open doors with a fight behind them that pays, most often those of the first room.
+    due: (world) => signsUp(world) && doorsOut(world).some(isPaid),
+    barred: (world) => !signsUp(world),
+  },
+  {
     id: 'aim',
     text: () => 'Clear a room to open its doors. The boss is at the far end',
     // The start room of the first sector, until you have cleared a room.
     due: ({ run }) => run !== null && run.sector === 0 && run.roomId === 0 && !run.ended,
     count: ({ roomsCleared }) => roomsCleared,
   },
+  {
+    id: 'graze',
+    text: (_names, world) =>
+      abilityOf(world.player, statsOf(world))
+        ? 'A near miss cools your arms and speeds up your back part'
+        : 'A near miss cools your arms',
+    due: ({ grazes }) => grazes.length > 0,
+  },
 ];
+
+/** Whether the doors are open and their signs show. */
+const signsUp = (world: World): boolean => signsShown(world, world.tuning.runHud) > 0;
+
+/** The signs of the rooms behind this room's doors. */
+function doorsOut({ run }: World): (SignId | null)[] {
+  if (!run) return [];
+  return Object.values(currentRoom(run).doors).map((id) =>
+    signOf(run.map.rooms[id]!, run.rooms[id]),
+  );
+}
 
 /** What the dash does for you, by what is so of the legs fitted. */
 function dashCover({ invulnMs, durationMs }: DashSettings): string {
@@ -113,6 +143,9 @@ export class Hints {
   /** How often each had been done when it was first looked at in this world. */
   private readonly before = new Map<string, number>();
   private shown: { readonly hint: Hint; left: number } | null = null;
+  /** How long each that only tells you something has been up, in ms. */
+  private readonly told = new Map<Hint, number>();
+  private tick = 0;
 
   /** `learnt` are those done before, and `keep` is called with them all when there is another. */
   constructor(
@@ -131,7 +164,7 @@ export class Hints {
     }
     if (this.learnt.size >= HINTS.length) return '';
     for (const hint of HINTS) {
-      if (this.learnt.has(hint.id)) continue;
+      if (this.learnt.has(hint.id) || !hint.count) continue;
       const count = hint.count(world.tally, world);
       const before = this.before.get(hint.id);
       if (before === undefined) this.before.set(hint.id, count);
@@ -139,8 +172,16 @@ export class Hints {
       else this.before.set(hint.id, count);
     }
     if (this.shown?.hint.barred?.(world, look)) this.shown = null;
+    // Under a menu no time passes, and you cannot read it.
+    if (world.tick !== this.tick) this.tell(ms, look);
+    this.tick = world.tick;
+    // One that only tells you something stays until it is told, though what brought it up has passed.
+    const telling = this.shown?.hint.count ? null : this.shown?.hint;
     const due = HINTS.find(
-      (hint) => !this.learnt.has(hint.id) && !hint.barred?.(world, look) && hint.due(world, look),
+      (hint) =>
+        !this.learnt.has(hint.id) &&
+        !hint.barred?.(world, look) &&
+        (hint === telling || hint.due(world, look)),
     );
     const { shown } = this;
     // It lingers, so that a bullet flying past does not make its line flicker.
@@ -149,6 +190,15 @@ export class Hints {
       this.shown = { hint: due, left: look.lingerMs };
     } else if (shown && shown.left <= 0) this.shown = null;
     return this.shown?.hint.text(names, world) ?? '';
+  }
+
+  /** Counts the time a line that only tells you something has been up, and is done with it once it is enough. */
+  private tell(ms: number, { tellMs }: Tuning['hints']): void {
+    const hint = this.shown?.hint;
+    if (!hint || hint.count) return;
+    const told = (this.told.get(hint) ?? 0) + ms;
+    this.told.set(hint, told);
+    if (told >= tellMs) this.learn(hint);
   }
 
   private learn(hint: Hint): void {

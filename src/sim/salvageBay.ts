@@ -1,8 +1,8 @@
-import type { PartDef, Rect } from '../data/schemas';
+import type { PartDef, Point, Rect } from '../data/schemas';
 import { offlineSlots, repairAll } from './armour';
 import { fittedParts, mechStats } from './build';
 import { lootOf, pays, pickFrom } from './loot';
-import { STREAM, streamRng } from './rng';
+import { STREAM, streamRng, type Rng } from './rng';
 import type { Run } from './runState';
 import { placeOffer } from './salvage';
 import type { World } from './world';
@@ -13,33 +13,58 @@ import type { World } from './world';
  * fitting one takes the others away (see fitSalvage in refit.ts).
  */
 
+/** Where and how a set of offers is laid out: see layOffers. */
+export interface OfferRules {
+  /** Whose odds the parts come from. */
+  readonly source: 'bay' | 'elite';
+  readonly rng: Rng;
+  /** How many places there are for an offer. */
+  readonly places: number;
+  /** Where the next offer goes, from 0. */
+  readonly spot: (n: number) => Point;
+  /** Whether each offer is certain. Otherwise the source's chance is rolled for each place. */
+  readonly sure: boolean;
+}
+
 /**
- * Sets out the bay's three parts, the first time you enter it: each for a
- * different kind of slot, by the odds in loot.json, and none of them on your
- * mech. They come from a generator of their own, so for the same mech they
- * depend on the run's seed and sector alone.
+ * Lays out parts to choose between, as a salvage bay's stands do: each for a
+ * different kind of slot, by the source's odds, and none of them on your
+ * mech. Fitting one takes the others away (see fitSalvage in refit.ts). The
+ * room remembers which. They come from the generator in `rules`, so for the
+ * same mech they depend on the run's seed and sector alone.
  */
-export function setOutOffers(world: World, run: Run): void {
-  const { bay } = world.room;
-  if (!bay) return;
+export function layOffers(world: World, run: Run, rules: OfferRules): void {
   const { content, tuning, player } = world;
   const { build, armour } = player;
   const { luck } = mechStats(build, content, tuning, armour.offline);
-  const rng = streamRng(run.seed, STREAM.offers, run.sector);
+  const { source, rng, places, spot, sure } = rules;
   const fitted = fittedParts(build, content.parts);
   const kinds = new Set<PartDef['slot']>();
   const suits = (part: PartDef) => !kinds.has(part.slot) && !fitted.includes(part);
   const offers: string[] = [];
-  for (let i = 0; i < bay.stands.length; i++) {
-    if (!pays(lootOf(world, run).bay, luck, rng)) continue;
-    const id = pickFrom(world, run, 'bay', luck, { suits, rng });
+  for (let i = 0; i < places; i++) {
+    if (!sure && !pays(lootOf(world, run)[source], luck, rng)) continue;
+    const id = pickFrom(world, run, source, luck, { suits, rng });
     const part = id === null ? undefined : content.parts.get(id);
     if (!part) continue;
     kinds.add(part.slot);
-    placeOffer(world.floor, part.id, bay.stands[offers.length]);
+    placeOffer(world.floor, part.id, spot(offers.length));
     offers.push(part.id);
   }
   run.rooms[run.roomId].offers = offers;
+}
+
+/** Sets out the bay's three parts on its stands, the first time you enter it. */
+export function setOutOffers(world: World, run: Run): void {
+  const { bay } = world.room;
+  if (!bay) return;
+  layOffers(world, run, {
+    source: 'bay',
+    rng: streamRng(run.seed, STREAM.offers, run.sector),
+    places: bay.stands.length,
+    spot: (n) => bay.stands[n],
+    sure: false,
+  });
 }
 
 /**

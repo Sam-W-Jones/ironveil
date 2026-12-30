@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadBuiltInContent, type Content } from '../../src/data/content';
-import { LOOT_SOURCES, type LootOdds, type Tier } from '../../src/data/schemas';
+import { LOOT_SOURCES, type LootOdds, type LootTiers, type Tier } from '../../src/data/schemas';
 import { createEnemy } from '../../src/sim/enemies';
 import { lootOf, pays, pickPart, type PickRules } from '../../src/sim/loot';
 import { Rng } from '../../src/sim/rng';
@@ -16,7 +16,7 @@ const tierOf = (id: string): Tier => content.parts.get(id)!.tier;
 const kindOf = (id: string): string => content.parts.get(id)!.slot;
 
 /** How often each part comes up in this many picks. */
-function picks(odds: LootOdds, rules: PickRules, count = 6000, from: Content = content) {
+function picks(odds: LootTiers, rules: PickRules, count = 6000, from: Content = content) {
   const rng = new Rng(11);
   const found = new Map<string, number>();
   for (let i = 0; i < count; i++) {
@@ -62,7 +62,7 @@ describe('pickWeighted', () => {
 describe('the shipped loot', () => {
   it('gets better as the run goes down, for every source', () => {
     /** The average rank of a source's tier, from 0 for civil to 3. */
-    const rank = ({ tiers }: LootOdds): number => {
+    const rank = ({ tiers }: LootTiers): number => {
       const total = TIERS.reduce((sum, tier) => sum + tiers[tier], 0);
       return TIERS.reduce((sum, tier, i) => sum + (i * tiers[tier]) / total, 0);
     };
@@ -177,7 +177,7 @@ describe('picking a part', () => {
 const lying = (world: World): string[] => world.floor.items.map(({ partId }) => partId);
 
 describe('loot in a run', () => {
-  it('comes from an elite room at military or better, and one part for certain', () => {
+  it('comes from an elite room as two parts at military or better, for certain', () => {
     let rooms = 0;
     for (let seed = 1; rooms < 12; seed++) {
       const { world, run } = makeRun(seed);
@@ -186,8 +186,8 @@ describe('loot in a run', () => {
       rooms += 1;
       goTo(world, elite);
       win(world);
-      expect(lying(world), `seed ${seed}`).toHaveLength(1);
-      expect(tierOf(lying(world)[0]!), `seed ${seed}`).not.toBe('civil');
+      expect(lying(world), `seed ${seed}`).toHaveLength(2);
+      for (const id of lying(world)) expect(tierOf(id), `seed ${seed}`).not.toBe('civil');
     }
   });
 

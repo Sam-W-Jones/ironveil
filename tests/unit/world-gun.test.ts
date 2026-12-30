@@ -50,9 +50,9 @@ describe('the gun', () => {
     const aim = input.aimAt!;
     step(world, input);
     const { player, playerBullets: shots } = world;
-    // One autocannon round from the left, six pellets from the right.
-    expect(shots.count).toBe(7);
-    const above = [...Array(7).keys()].filter((i) => shots.y[i]! < player.y);
+    // One autocannon round from the left, eight pellets from the right.
+    expect(shots.count).toBe(9);
+    const above = [...Array(9).keys()].filter((i) => shots.y[i]! < player.y);
     expect(above).toEqual([0]);
     step(world, NO_INPUT);
     // The autocannon round and the middle pellets fly straight at the aim
@@ -66,11 +66,11 @@ describe('the gun', () => {
       );
     };
     expect(missBy(0)).toBeLessThan(1e-9);
-    // Six pellets over 30°: the middle two are 3° either side of the centre.
-    const pellets = [1, 2, 3, 4, 5, 6].map((i) =>
+    // Eight pellets over 30°: the middle two are about 2° either side of the centre.
+    const pellets = [1, 2, 3, 4, 5, 6, 7, 8].map((i) =>
       Math.atan2(shots.y[i]! - shots.prevY[i]!, shots.x[i]! - shots.prevX[i]!),
     );
-    const centre = (pellets[2]! + pellets[3]!) / 2;
+    const centre = (pellets[3]! + pellets[4]!) / 2;
     const mount = { x: player.x, y: player.y + world.tuning.arms.spread };
     expect(centre).toBeCloseTo(Math.atan2(aim.y - mount.y, aim.x - mount.x), 9);
   });

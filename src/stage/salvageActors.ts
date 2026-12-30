@@ -107,9 +107,11 @@ export class SalvageActors {
       shown.near += ((item === near ? 1 : rest) - shown.near) * closed(dt, 0.09);
       const awake = shown.near;
       shown.spin += (look.turn + (look.reachTurn - look.turn) * awake) * dt;
+      // Only a salvage bay has stands: an elite room's offers lie on the floor like any part.
+      const stand = item.offer === true && world.room.bay !== undefined;
       // Long parts are drawn smaller, so that a rifle and a head take up like room.
-      const size = item.offer ? look.standScale : look.scale;
-      const fit = item.offer ? look.standFit : look.fit;
+      const size = stand ? look.standScale : look.scale;
+      const fit = stand ? look.standFit : look.fit;
       const scale = Math.min(stage.modelScale * size, (look.ringRadius * fit) / loose.size);
       const { root, skin } = loose;
       root.scale.setScalar(scale);
@@ -124,7 +126,7 @@ export class SalvageActors {
         loose.size * scale * 0.3 +
         6 +
         awake * (10 + 2 * Math.sin(time * 3)) +
-        (item.offer ? STAND_HEIGHT * BLOCK_SCALE : 0) +
+        (stand ? STAND_HEIGHT * BLOCK_SCALE : 0) +
         look.throwHeight * 4 * flown * left;
       place(root.position, space, x, y, height);
       root.rotation.set(
@@ -138,14 +140,14 @@ export class SalvageActors {
       marks.onFloor(
         x,
         y,
-        look.ringRadius * 1.15 * (item.offer ? 1 : look.looseRing),
+        look.ringRadius * 1.15 * (stand ? 1 : look.looseRing),
         SHADOW,
         0.8 * (0.4 + 0.6 * flown),
       );
       // A part on a stand has a plinth with its own lit rim: it keeps the plain ring.
       const strength = (look.ringAlpha + (look.reachAlpha - look.ringAlpha) * awake) * flown;
-      const tier = item.offer ? 'civil' : shown.tier;
-      const ringed = look.ringRadius * (item.offer ? 1 : look.looseRing);
+      const tier = stand ? 'civil' : shown.tier;
+      const ringed = look.ringRadius * (stand ? 1 : look.looseRing);
       drawRing(marks, tier, item, ringed, looks, strength, angle, time, look);
       drawColumn(marks, tier, space, item, ringed, looks, flown, look);
     }

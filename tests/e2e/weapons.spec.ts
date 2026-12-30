@@ -37,10 +37,10 @@ test('each weapon fires its own pattern from the right arm, and each shot is hea
   await page.getByLabel('build.leftArm').selectOption('');
   const heard = async () => (await state(page)).sound.played.rightShot;
 
-  // One round, six pellets, one beam.
+  // One round, eight pellets, one beam.
   for (const [weapon, bullets] of [
     ['autocannon', 1],
-    ['scattergun', 6],
+    ['scattergun', 8],
     ['beam-cutter', 1],
   ] as const) {
     await page.getByLabel('build.rightArm').selectOption(weapon);
