@@ -94,6 +94,7 @@ test('the spawn button adds one at once, and your bullets flash it and wear it d
   // slow machine. A hit soon after another starts no flash of its own, so the
   // one there is may be a while old.
   await page.getByLabel('husk.hitFlashMs').fill('1500');
+  await expect(page.getByLabel('husk.hitFlashMs')).toHaveValue('1500');
   await page.getByLabel('husk.deathMs').fill('2000');
   await page.getByRole('button', { name: 'Spawn enemy' }).click();
   await poll(async () => (await state(page)).enemies.length).toBe(1);
