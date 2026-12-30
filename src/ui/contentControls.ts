@@ -8,6 +8,7 @@ import {
   PartDefSchema,
   PatternDefSchema,
   RoomDefSchema,
+  ThreatDefSchema,
   TraitDefSchema,
 } from '../data/schemas';
 import { el, row } from './dom';
@@ -56,6 +57,7 @@ export function contentControls(
     ['parts.json', own(content.parts.values()), own(original.parts.values()), PartDefSchema],
     ['mods.json', [...content.mods.values()], [...original.mods.values()], ModDefSchema],
     ['loot.json', [...content.loot.values()], [...original.loot.values()], LootDefSchema],
+    ['threats.json', content.threats, original.threats, ThreatDefSchema],
   ];
   return files.map(([file, defs, originals, schema]) =>
     el(

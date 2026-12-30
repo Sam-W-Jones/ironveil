@@ -336,13 +336,18 @@ test('new run: a level is chosen by the arrow keys, remembered, and begins the r
   // Left and right on the build, or on the row, change the level, and no further than the open ones.
   const standard = screen.getByRole('button', { name: /^Standard/ });
   await standard.focus();
+  // The note is one node that changes, which a screen reader reads out; a new one would not be.
+  const note = await screen.locator('.menu-threat-note').elementHandle();
   await page.keyboard.press('ArrowLeft');
   await expect(row).toContainText('0');
   for (const level of [1, 2, 3, 3]) {
     await page.keyboard.press('ArrowRight');
     await expect(row).toContainText(String(level));
   }
-  await expect(screen).toContainText('Adds: Only every second room you clear mends your armour');
+  await expect(screen).toContainText(
+    'New rule: only every second room you clear mends your armour',
+  );
+  expect(await note!.evaluate((node) => node.isConnected)).toBe(true);
   // Enter on the row would turn it on again; Down goes to it, and Left steps it back.
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');

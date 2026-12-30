@@ -37,7 +37,11 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     // PW_BUILT: test the build already in dist, as GitHub does.
-    command: `${process.env.PW_BUILT ? '' : 'npm run build && '}npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+    // Vite lets one preview run for each node_modules, which copies made with
+    // git worktree may share. One with a port of its own is in nobody's way.
+    command:
+      `${process.env.PW_BUILT ? '' : 'npm run build && '}npx vite preview --host 127.0.0.1` +
+      ` --port ${PORT} --strictPort${process.env.PW_PORT ? ' --bypass-lock' : ''}`,
     url: BASE_URL,
     reuseExistingServer: false,
     timeout: 120_000,

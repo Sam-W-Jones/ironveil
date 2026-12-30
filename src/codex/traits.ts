@@ -65,7 +65,7 @@ export function lateEliteNote(content: Content): string {
   const level = content.threats.findIndex(({ adds }) => (adds.eliteTraits ?? 1) > 1) + 1;
   const where = [
     ...(places.length > 0 ? [`in ${places.join(' and ')}`] : []),
-    ...(level > 0 ? [`from threat level ${level} on, anywhere`] : []),
+    ...(level > 0 ? [`anywhere from threat level ${level} on`] : []),
   ];
-  return where.length > 0 ? `Late elites have two of these, ${where.join(', and ')}.` : '';
+  return where.length > 0 ? `Elites have two of these ${where.join(', and ')}.` : '';
 }
