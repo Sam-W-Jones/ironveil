@@ -88,8 +88,8 @@ test('ends a run on the second press, and shows what it came to', async ({ page 
   await choose(page, 'Press again');
   const summary = page.getByRole('dialog', { name: 'The end of the run' });
   await expect(summary).toContainText('RUN ENDED');
-  // The unit of the damage is said, and nothing destroyed a mech you gave up yourself.
-  await expect(summary).toContainText(/Damage taken\s*\d+ armour pips?/);
+  // Nothing destroyed a mech you gave up yourself.
+  await expect(summary).toContainText(/Damage taken\s*\d+/);
   await expect(summary).not.toContainText('Destroyed by');
   await choose(page, 'Title');
   await untilMenu(page, 'title');

@@ -214,6 +214,12 @@ describe('the elite traits on an enemy page', () => {
     expect(pageOf('enemies', 'husk', nothing).traits).toEqual([]);
   });
 
+  it('say nothing of speed for an enemy that never moves', () => {
+    const told = Object.fromEntries(traitsOf('sentry').map(({ label, text }) => [label, text]));
+    expect(told.Plated).toBe('A thick double ring. 2 times the health.');
+    for (const { text } of traitsOf('sentry')) expect(text).not.toMatch(/of the speed|% faster/);
+  });
+
   it('say what each tier of a part means, for a part you have fitted', () => {
     const page = pageOf('parts', 'fission-core', everything);
     expect(page.tier).toBe('Civil');

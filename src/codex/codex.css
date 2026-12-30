@@ -74,7 +74,7 @@
 
 .codex-tab small {
   margin-left: 0.7em;
-  font-size: 0.82em;
+  font-size: max(12px, 0.82em);
   color: #77767b;
   font-variant-numeric: tabular-nums;
 }
