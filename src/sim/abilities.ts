@@ -4,6 +4,8 @@ import type { MechStats } from './build';
 import { landDash } from './dashLand';
 import { ramThrough } from './dashRam';
 import { burn } from './fires';
+import { grindBullets } from './grind';
+import { ramWithShield } from './shieldRam';
 import type { Player } from './player';
 import type { BackStats } from './partStats';
 import { clearBullets, pulseCharge, stepPulse } from './pulse';
@@ -44,6 +46,7 @@ export function strike(world: World, ability: boolean, up: boolean, stats: MechS
     tally.enemyHits += stepVent(world, slot, ability && up, stats);
   }
   if (up) tally.enemyHits += ramThrough(world, stats) + landDash(world, stats);
+  if (up) tally.enemyHits += ramWithShield(world, stats);
   tally.enemyHits += burn(world);
 }
 
@@ -67,6 +70,7 @@ export function guard(world: World, ability: boolean, up: boolean, stats: MechSt
     if (stepAegis(back.aegis, pressed, up ? aegis : null)) tally.aegisRaised += 1;
   }
   if (up) stepShields(world, stats);
+  if (up) grindBullets(world, stats);
 }
 
 /** What Q does now, and how ready it is, for the HUD. */

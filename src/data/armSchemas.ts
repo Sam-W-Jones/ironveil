@@ -61,6 +61,8 @@ export const ArmPartSchema = z
         minMs: z.number().min(0),
         /** Each bullet's damage at full charge. Less charge does its share, at least 1. */
         fullDamage: z.int().min(1),
+        /** Added in Phase 12: a full charge fires this other pattern, which gets its damage. */
+        full: z.string().min(1).optional(),
       })
       .optional(),
     /**
@@ -73,6 +75,10 @@ export const ArmPartSchema = z
       .strictObject({
         /** How far it can see, from its mount to the enemy's edge, in pixels. */
         range: z.number().positive(),
+        /** Added in Phase 12: how many drones there are, each with a target of its own. */
+        count: z.int().min(1).max(2).default(1),
+        /** Added in Phase 12: it flies to where you aim instead, this far from you at most, and shoots from there. */
+        sent: z.strictObject({ leash: z.number().positive() }).optional(),
       })
       .optional(),
     /**
@@ -105,6 +111,16 @@ export const ArmPartSchema = z
         speedShare: z.number().min(0).max(1),
         /** Added in Phase 12: the bullets it stops go back the way they came, as yours. */
         turns: z.boolean().default(false),
+        /** Added in Phase 12: a dash with it up strikes and shoves what is in front. */
+        ram: z
+          .strictObject({
+            damage: z.int().min(1),
+            /** How far it throws each enemy, in pixels. */
+            shove: z.number().min(0),
+            /** How far past the shield's own reach it strikes. */
+            reach: z.number().min(0),
+          })
+          .optional(),
       })
       .optional(),
     /**
@@ -132,6 +148,34 @@ export const ArmPartSchema = z
      * charged arm has its full charge for as long as the dash lasts.
      */
     onDash: z.enum(['fire', 'charge']).optional(),
+    /** Added in Phase 12: nothing hurts you for this long after each shot or sweep. */
+    untouchedMs: z.number().positive().optional(),
+    /**
+     * Added in Phase 12: at full spin the barrels cut the enemy bullets in an
+     * arc in front of you, for a little heat each. It needs a spinUpMs.
+     */
+    grind: z
+      .strictObject({
+        radius: z.number().positive(),
+        arcDeg: z.number().positive().max(360),
+        /** How far up its spin the arm must be, from 0 to 1. */
+        spinShare: z.number().min(0).max(1),
+        heatPerBullet: z.number().min(0),
+      })
+      .optional(),
+    /**
+     * Added in Phase 12: it does not fire while the trigger is held. Held, it
+     * marks the enemy under your aim, one every `markMs`, up to `max`. Let go,
+     * and a shot of its pattern flies at each.
+     */
+    paint: z
+      .strictObject({
+        max: z.int().min(1).max(12),
+        markMs: z.number().positive(),
+        /** How far from the aim point an enemy's edge may be and still be marked. */
+        reach: z.number().min(0),
+      })
+      .optional(),
   })
   .superRefine((arm, ctx) => {
     const refuse = (path: string, message: string): void =>
@@ -149,11 +193,22 @@ export const ArmPartSchema = z
     if (arm.shield === undefined && arm.fireRate === 0) {
       refuse('fireRate', 'must be above 0, or the arm would never fire');
     }
-    const { shield, kick, every, ramp, onDash } = arm;
+    const { shield, kick, every, ramp, onDash, patternId } = arm;
     if (shield && (kick !== undefined || ramp || onDash)) {
       refuse('shield', 'a shield never fires, so it has no kick, ramp or onDash');
     }
     if (every && arm.patternId === undefined) refuse('every', 'only a gun has another pattern');
+    const { untouchedMs, grind, paint } = arm;
+    if (untouchedMs && (shield || arm.fireRate === 0))
+      refuse('untouchedMs', 'needs an arm that fires or cuts');
+    if (grind && spinUpMs === undefined) refuse('grind', 'needs a spinUpMs: it works at full spin');
+    if (paint && (patternId === undefined || twists.length > 0 || every || ramp || onDash)) {
+      refuse(
+        'paint',
+        'is for a plain gun: no charge, spinUpMs, auto, echoMs, every, ramp or onDash',
+      );
+    }
+    if (arm.auto?.sent && arm.auto.count > 1) refuse('auto', 'a drone sent out is one, not a pair');
     if (ramp && charge) refuse('ramp', 'a charged arm fires when you let go, so it has no ramp');
     if (onDash && (onDash === 'charge') !== (charge !== undefined)) {
       refuse('onDash', "is 'charge' for an arm with a charge, and 'fire' for any other");

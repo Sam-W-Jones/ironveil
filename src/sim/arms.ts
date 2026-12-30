@@ -5,9 +5,12 @@ import type { MechStats } from './build';
 import { addEcho } from './echoes';
 import { patternOf } from './everyNth';
 import type { Enemy } from './enemies';
+import { droneMount, flyDrones } from './drones';
 import { kickBack } from './kick';
+import { armMount, type ArmPlaces } from './mounts';
 import { dashNow } from './onDash';
-import { singleShot, startPattern, stepEmitter, type Muzzle } from './patterns';
+import { paintShots } from './paint';
+import { fireVolley, singleShot, startPattern, stepEmitter, type Muzzle } from './patterns';
 import type { Player } from './player';
 import type { Sky } from './shells';
 import { nearestInSight } from './sight';
@@ -29,22 +32,7 @@ import type { World } from './world';
  * the aim point, so the streams meet where you point.
  */
 
-/** How far from the mech's centre the arms are, in each of the slots one may be in. */
-export type ArmPlaces = Pick<Tuning['arms'], 'spread' | 'headAhead' | 'backBehind'>;
-
-/**
- * Where an arm's barrel starts: `spread` to the side of the mech's centre,
- * square to its aim, or on its centre line for one in place of the head or on
- * the back. With y pointing down, the left arm is the one on the left when
- * looking along the aim.
- */
-export function armMount(player: Player, slot: ArmSlot, places: ArmPlaces): Point {
-  const side = slot === 'leftArm' ? -places.spread : slot === 'rightArm' ? places.spread : 0;
-  const ahead = slot === 'head' ? places.headAhead : slot === 'back' ? -places.backBehind : 0;
-  const cos = Math.cos(player.aim);
-  const sin = Math.sin(player.aim);
-  return { x: player.x - side * sin + ahead * cos, y: player.y + side * cos + ahead * sin };
-}
+export { armMount, type ArmPlaces };
 
 /**
  * Where an arm's shots come from and which way they go. They head from the
@@ -57,8 +45,8 @@ export function armMuzzle(
   aimAt: Point | null,
   gun: GunSettings,
   arms: Tuning['arms'],
+  mount: Point = armMount(player, slot, arms),
 ): Muzzle {
-  const mount = armMount(player, slot, arms);
   const far =
     aimAt !== null && Math.hypot(aimAt.x - player.x, aimAt.y - player.y) >= arms.convergeMin;
   const facing = far ? Math.atan2(aimAt.y - mount.y, aimAt.x - mount.x) : player.aim;
@@ -72,15 +60,23 @@ function autoMuzzle(
   target: Point | null,
   gun: GunSettings,
   arms: Tuning['arms'],
+  mount: Point,
 ): Muzzle {
-  const muzzle = armMuzzle(player, slot, target, gun, arms);
+  const muzzle = armMuzzle(player, slot, target, gun, arms, mount);
   if (!target) return muzzle;
   return { ...muzzle, facing: Math.atan2(target.y - muzzle.y, target.x - muzzle.x) };
 }
 
 /** The pattern an arm's next shot fires: cut down for an offline arm, and homing by as much as the tracker adds. */
-function shotOf({ content }: World, gun: Gun, settings: GunSettings, homing: number): PatternDef {
-  const id = patternOf(gun, settings);
+function shotOf(
+  { content }: World,
+  gun: Gun,
+  settings: GunSettings,
+  homing: number,
+  charge: number,
+): PatternDef {
+  // A full charge may be a shot of its own.
+  const id = charge >= 1 && settings.charge?.full ? settings.charge.full : patternOf(gun, settings);
   const pattern = content.patterns.get(id ?? '');
   // parseContent refuses a gun whose pattern does not exist.
   if (!pattern) throw new Error(`no "${id}" pattern`);
@@ -89,12 +85,19 @@ function shotOf({ content }: World, gun: Gun, settings: GunSettings, homing: num
 }
 
 /** What an arm that aims itself shoots at: the nearest enemy in its range with a clear line. Null for any other arm. */
-function targetOf(world: World, slot: ArmSlot, gun: GunSettings | null): Enemy | null {
+function targetOf(
+  world: World,
+  slot: ArmSlot,
+  gun: GunSettings | null,
+  k = 0,
+  not: Enemy | null = null,
+): Enemy | null {
   if (!gun?.auto || isDown(world.player.armour)) return null;
   const { player, enemies, arena, content, tuning } = world;
-  const from = armMount(player, slot, tuning.arms);
+  const from = droneMount(player, slot, gun, k, tuning.arms, tuning.drones);
   const width = content.patterns.get(gun.patternId ?? '')?.bulletRadius ?? 0;
-  return nearestInSight(enemies, from, gun.auto.range, width, arena, tuning.enemies);
+  const others = not ? enemies.filter((enemy) => enemy !== not) : enemies;
+  return nearestInSight(others, from, gun.auto.range, width, arena, tuning.enemies);
 }
 
 /**
@@ -113,6 +116,7 @@ export function fireArms(
 ): number {
   const { player } = world;
   const { weapon } = player;
+  flyDrones(world, aimAt, stats);
   const targets = perSlot((slot) => targetOf(world, slot, stats.guns[slot]));
   const found = perSlot((slot) => targets[slot] !== null);
   const dash = dashNow(player.dash, stats.dash);
@@ -134,24 +138,7 @@ export function fireArms(
       world.tally.sweeps += 1;
       count = 1;
     } else if (settings.patternId !== undefined) {
-      const muzzle = settings.auto
-        ? autoMuzzle(player, slot, targets[slot], settings, world.tuning.arms)
-        : armMuzzle(player, slot, aimAt, settings, world.tuning.arms);
-      if (shots[slot] > 0) {
-        const shot = shotOf(world, gun, settings, stats.homing);
-        startPattern(gun.emitter, shot, shotDamage(settings, shot.damage, shots[slot]));
-        kickBack(world, muzzle.facing, (settings.kick ?? 0) * shots[slot]);
-      }
-      const { playerBullets, arena, rng, shells } = world;
-      const sky: Sky = { shells, side: 'player' };
-      const { pattern, fired: first, damage } = gun.emitter;
-      count = stepEmitter(gun.emitter, muzzle, playerBullets, arena, rng, sky);
-      if (count > 0) gun.shotAngle = muzzle.facing;
-      if (pattern && settings.echoMs !== undefined) {
-        for (let volley = first; volley < first + count; volley++) {
-          addEcho(world.echoes, { slot, pattern, volley, damage }, muzzle, settings.echoMs);
-        }
-      }
+      count = fireGun(world, slot, settings, shots[slot], trigger, aimAt, targets[slot], stats);
     }
     if (count === 0) continue;
     gun.sinceShot = 0;
@@ -159,4 +146,50 @@ export function fireArms(
     if (perArm) perArm[slot] += count;
   }
   return fired;
+}
+
+/** One gun's step: starts its pattern if a shot is due, and fires what is due. Returns how many volleys fired. */
+function fireGun(
+  world: World,
+  slot: ArmSlot,
+  settings: GunSettings,
+  charge: number,
+  trigger: boolean,
+  aimAt: Point | null,
+  target: Enemy | null,
+  stats: MechStats,
+): number {
+  const { player, playerBullets, arena, rng, shells, tuning } = world;
+  const gun = player.weapon.guns[slot];
+  const { arms, drones } = tuning;
+  const mount = droneMount(player, slot, settings, 0, arms, drones);
+  const muzzle = settings.auto
+    ? autoMuzzle(player, slot, target, settings, arms, mount)
+    : armMuzzle(player, slot, aimAt, settings, arms);
+  if (settings.paint) {
+    const shot = shotOf(world, gun, settings, stats.homing, 0);
+    return paintShots(world, slot, settings.paint, trigger, muzzle, aimAt, shot, stats);
+  }
+  if (charge > 0) {
+    const shot = shotOf(world, gun, settings, stats.homing, charge);
+    startPattern(gun.emitter, shot, shotDamage(settings, shot.damage, charge));
+    kickBack(world, muzzle.facing, (settings.kick ?? 0) * charge);
+  }
+  const sky: Sky = { shells, side: 'player' };
+  const { pattern, fired: first, damage } = gun.emitter;
+  const count = stepEmitter(gun.emitter, muzzle, playerBullets, arena, rng, sky);
+  if (count > 0) gun.shotAngle = muzzle.facing;
+  if (pattern && settings.echoMs !== undefined) {
+    for (let volley = first; volley < first + count; volley++) {
+      addEcho(world.echoes, { slot, pattern, volley, damage }, muzzle, settings.echoMs);
+    }
+  }
+  if (count === 0 || !settings.auto || settings.auto.count < 2 || !pattern) return count;
+  // The second drone of a pair fires its own volley, at a target of its own.
+  const second = targetOf(world, slot, settings, 1, target);
+  const own = second ?? target;
+  const there = droneMount(player, slot, settings, 1, arms, drones);
+  const aimed = autoMuzzle(player, slot, own, settings, arms, there);
+  fireVolley(pattern, first, damage, aimed, playerBullets, arena, rng, sky);
+  return count + 1;
 }

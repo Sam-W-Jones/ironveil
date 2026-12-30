@@ -118,6 +118,14 @@ export type Target = Point & {
   readonly pair?: { readonly id: number } | null;
 };
 
+/** The target whose id is `id`, or null when it is gone. */
+function lockedOn(targets: readonly Target[], id: number): Target | null {
+  for (let k = 0; k < targets.length; k++) {
+    if ((targets[k].pair?.id ?? targets[k].id) === id) return targets[k];
+  }
+  return null;
+}
+
 /** The target nearest (x, y) that is not to be passed over, or null when there is none. */
 export function nearestTarget(
   targets: readonly Target[],
@@ -168,8 +176,14 @@ export function bulletAfter(
  * next, and does not turn back to the one it can no longer hit.
  */
 function steer(store: BulletStore, i: number, targets: readonly Target[], pace: number): void {
+  if (store.wander[i] > 0) {
+    drift(store, i, pace);
+    return;
+  }
   const passed = store.hits[i] > 0 ? (id: number): boolean => hasHit(store, i, id) : undefined;
-  const target = nearestTarget(targets, store.x[i], store.y[i], passed);
+  const target =
+    (store.lock[i] > 0 ? lockedOn(targets, store.lock[i] - 1) : null) ??
+    nearestTarget(targets, store.x[i], store.y[i], passed);
   if (!target) return;
   const vx = store.vx[i];
   const vy = store.vy[i];
@@ -181,6 +195,18 @@ function steer(store: BulletStore, i: number, targets: readonly Target[], pace: 
   const turn = Math.min(most, Math.max(-most, off));
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
+  store.vx[i] = vx * cos - vy * sin;
+  store.vy[i] = vx * sin + vy * cos;
+}
+
+/** Turns a wandering bullet along its curve, and counts down the steps it has left. Its speed stays the same. */
+function drift(store: BulletStore, i: number, pace: number): void {
+  store.wander[i] -= pace;
+  const turn = store.curl[i] * pace;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const vx = store.vx[i];
+  const vy = store.vy[i];
   store.vx[i] = vx * cos - vy * sin;
   store.vy[i] = vx * sin + vy * cos;
 }

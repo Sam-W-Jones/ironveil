@@ -18,17 +18,8 @@ export const STILL_LACKING: readonly string[] = [
   'quad-legs',
 
   // Arms.
-  'scattergun',
-  'beam-cutter',
-  'charge-lance',
-  'rotary-cannon',
 
   // More arms.
-  'missile-pod',
-  'siege-mortar',
-  'arc-blade',
-  'bulwark-shield',
-  'spotter-drone',
 
   // Heads.
   'scanner',

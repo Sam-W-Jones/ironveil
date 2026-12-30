@@ -145,6 +145,8 @@ const traitsOf = (pattern: PatternDef, damage: number, range: number): BulletTra
   returns: pattern.returns,
   hang: pattern.hangMs === undefined ? 0 : Math.max(1, stepsIn(pattern.hangMs)),
   eats: pattern.eats,
+  wander: pattern.wanderMs === undefined ? 0 : Math.max(1, stepsIn(pattern.wanderMs)),
+  burns: pattern.burns,
 });
 
 /** Fires volley `volley` of a pattern: all its bullets or shells, at once. */
@@ -180,10 +182,12 @@ export function fireVolley(
       if (!start) continue;
       const own = { ...traits, range: Math.min(traits.range, start.range) };
       if (!spawnBullet(bullets, start.x, start.y, start.angle, speed, bulletRadius, own)) return;
+      curlBullet(pattern, bullets, rng);
       continue;
     }
     // A full store fires nothing more until bullets leave it.
     if (!spawnBullet(bullets, muzzle.x, muzzle.y, angle, speed, bulletRadius, traits)) return;
+    curlBullet(pattern, bullets, rng);
     const reach = muzzle.reach;
     carryBullet(
       bullets,
@@ -193,6 +197,14 @@ export function fireVolley(
       arena,
     );
   }
+}
+
+/** Sets the newest bullet of a pattern that wanders curving to one side or the other, as far as chance says. */
+function curlBullet({ curlDeg }: PatternDef, bullets: BulletStore, rng: Rng): void {
+  if (curlDeg === undefined) return;
+  const side = rng.next() < 0.5 ? -1 : 1;
+  bullets.curl[bullets.count - 1] =
+    (side * radians(curlDeg) * (0.5 + 0.5 * rng.next())) / STEPS_PER_SECOND;
 }
 
 /**
@@ -264,7 +276,9 @@ function lobVolley(
 ): void {
   const { x, y, reach, target } = muzzle;
   const range = pattern.range ?? 0;
-  const distance = target ? Math.min(range, Math.hypot(target.x - x, target.y - y)) : range;
+  const { reach: fixed } = pattern.lob ?? {};
+  const aimed = target ? Math.min(range, Math.hypot(target.x - x, target.y - y)) : range;
+  const distance = fixed ?? aimed;
   for (let i = 0; i < pattern.bulletsPerVolley; i++) {
     const angle = centre + spreadOffset(pattern, i);
     const cos = Math.cos(angle);

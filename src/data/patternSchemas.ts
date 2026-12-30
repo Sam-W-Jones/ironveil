@@ -14,13 +14,17 @@ const usesFlight = (p: {
   endsAtAim: boolean;
   eats: number;
   begins?: object;
+  wanderMs?: number;
+  burns: number;
 }): boolean =>
   p.bounces > 0 ||
   p.returns ||
   p.hangMs !== undefined ||
   p.endsAtAim ||
   p.eats > 0 ||
-  p.begins !== undefined;
+  p.begins !== undefined ||
+  p.wanderMs !== undefined ||
+  p.burns > 0;
 
 /** A bullet pattern: one emitter firing volleys (the handover's PatternDef). */
 export const PatternDefSchema = z
@@ -91,6 +95,19 @@ export const PatternDefSchema = z
     /** Added in Phase 12: how many enemy bullets each of yours takes out on its way. Enemy bullets ignore it. */
     eats: z.int().min(0).default(0),
     /**
+     * Added in Phase 12: each drifts along a curve, to one side or the other
+     * by chance, for this long before its homing takes hold. `curlDeg` is how
+     * fast it turns while it does, in degrees a second.
+     */
+    wanderMs: z.number().positive().optional(),
+    curlDeg: z.number().positive().optional(),
+    /**
+     * Added in Phase 12: each of your bullets that hits an enemy which was hit
+     * again and again by yours in the last moment does this much more, for each
+     * hit before it, up to `burn.most` in partTuning.ts.
+     */
+    burns: z.number().min(0).default(0),
+    /**
      * Added in Phase 12: where each bullet starts in place of the barrel. At
      * the `wall` it would have reached, and it flies back to where it was
      * fired from. Or on a `ring` this far round the shooter, a volley spread
@@ -114,6 +131,11 @@ export const PatternDefSchema = z
         landRadius: z.number().positive(),
         /** 0 hurts nothing: the burst does the work. */
         landDamage: z.int().min(0).default(0),
+        /**
+         * Added in Phase 12: each lands this far from where it was fired,
+         * whatever the shooter aims at. It is how a burst throws shells.
+         */
+        reach: z.number().positive().optional(),
       })
       .optional(),
   })
@@ -150,12 +172,18 @@ export const PatternDefSchema = z
   .refine((p) => p.bounces === 0 || !p.hollow, {
     message: 'a hollow bullet goes through what others bounce off',
   })
+  .refine((p) => (p.wanderMs === undefined) === (p.curlDeg === undefined), {
+    message: 'wanderMs and curlDeg go together',
+  })
+  .refine((p) => p.wanderMs === undefined || p.homing > 0, {
+    message: 'a bullet wanders before it homes, so it needs a homing',
+  })
   .refine((p) => p.wall === undefined || p.begins === undefined, {
     message: 'the bullets of a wall start side by side, so it has no begins',
   })
   .refine((p) => !p.lob || !usesFlight(p), {
     message:
-      'a lobbed shell flies over everything to where it lands, so it has no bounces, returns, hangMs, endsAtAim, eats or begins',
+      'a lobbed shell flies over everything to where it lands, so it has no bounces, returns, hangMs, endsAtAim, eats, wander, burns or begins',
   });
 
 export type PatternDef = z.infer<typeof PatternDefSchema>;
