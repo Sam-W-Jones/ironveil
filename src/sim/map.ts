@@ -235,7 +235,10 @@ function furnish(rng: Rng, cells: readonly Cell[], sector: SectorDef, content: C
       encounterId:
         kind === 'start' || kind === 'bay'
           ? null
-          : pickLeastUsed(rng, encountersFor(sector, kind, grade, content), fightUses),
+          : // A new fight of the next grade is better than one of this grade again.
+            pickLeastUsed(rng, encountersFor(sector, kind), fightUses, (fresh) =>
+              grade === null ? fresh : nearestGrade(fresh, grade, content),
+            ),
       grade,
       prize: null,
       doors,
@@ -254,20 +257,12 @@ export function gradeAt(doors: number, toBoss: number): Grade {
   return Math.min(3, Math.max(1, Math.ceil((3 * doors) / toBoss))) as Grade;
 }
 
-/**
- * The fights a room may have. A plain fight takes its sector's fights of its
- * grade, or where there are none of it, those of the nearest grade, the lower
- * one first.
- */
-function encountersFor(
-  sector: SectorDef,
-  kind: FightKind,
-  grade: Grade | null,
-  content: Content,
-): readonly string[] {
-  if (kind === 'boss') return [sector.bossEncounterId];
-  const ids = sector.encounters[kind];
-  if (grade === null) return ids;
+/** The fights a room of this kind may have. */
+const encountersFor = (sector: SectorDef, kind: FightKind): readonly string[] =>
+  kind === 'boss' ? [sector.bossEncounterId] : sector.encounters[kind];
+
+/** Those of the fights nearest a grade, and the lower of two as near. */
+function nearestGrade(ids: readonly string[], grade: Grade, content: Content): string[] {
   const gradeOf = (id: string): number => content.encounters.get(id)?.grade ?? 1;
   const gap = Math.min(...ids.map((id) => Math.abs(gradeOf(id) - grade)));
   const near = ids.filter((id) => Math.abs(gradeOf(id) - grade) === gap);
@@ -275,11 +270,19 @@ function encountersFor(
   return near.filter((id) => gradeOf(id) === lowest);
 }
 
-/** One of the ids used least so far in this map, so nothing comes twice until everything has come once. */
-function pickLeastUsed(rng: Rng, ids: readonly string[], uses: Map<string, number>): string {
+/**
+ * One of the ids used least so far in this map, so nothing comes twice until
+ * everything has come once. `among` narrows those down to the ones that suit.
+ */
+function pickLeastUsed(
+  rng: Rng,
+  ids: readonly string[],
+  uses: Map<string, number>,
+  among = (fresh: readonly string[]): readonly string[] => fresh,
+): string {
   const used = (id: string): number => uses.get(id) ?? 0;
   const least = Math.min(...ids.map(used));
-  const fresh = ids.filter((id) => used(id) === least);
+  const fresh = among(ids.filter((id) => used(id) === least));
   const id = fresh[rng.int(0, fresh.length - 1)];
   uses.set(id, least + 1);
   return id;

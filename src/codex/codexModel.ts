@@ -1,7 +1,7 @@
 import { tierLabel, tierLine } from '../bay/bayInfo';
 import { partRows } from '../bay/bayStats';
 import type { Content } from '../data/content';
-import type { EnemyDef, PartDef, SectorDef } from '../data/schemas';
+import { kindsOf, type EnemyDef, type PartDef, type SectorDef } from '../data/schemas';
 import type { Counts } from '../save/runKeeper';
 import { enemyRows, type CodexRow } from './enemyStats';
 import { traitNotes, type TraitNote } from './traits';
@@ -92,7 +92,10 @@ function enemiesOf({ encounters, bossEncounterId }: SectorDef, content: Content)
   const fights = [...encounters.fight, ...encounters.elite, bossEncounterId];
   const found = new Set<string>();
   for (const { waves } of fights.flatMap((id) => content.encounters.get(id) ?? [])) {
-    for (const { enemyId } of waves.flatMap(({ enemies }) => enemies)) found.add(enemyId);
+    // Every kind a wave may bring, so the codex shows what a run could meet.
+    for (const entry of waves.flatMap(({ enemies }) => enemies)) {
+      for (const name of kindsOf(entry)) found.add(name);
+    }
   }
   // A set takes in what is added while it is walked through.
   for (const id of found) {

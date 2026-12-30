@@ -3,6 +3,7 @@ import type { Enemy, EnemyContext } from './enemy';
 import type { Rng } from './rng';
 import { addEnemy, type Spawner } from './spawning';
 import { stepsIn } from './time';
+import { MAX_KINDS } from './limits';
 
 /** An enemy on its way in. */
 export interface Due {
@@ -42,10 +43,29 @@ export function drawFight(encounter: EncounterDef, rng: Rng, longer: boolean): E
   if (!longer) return { ...encounter, waves: drawn };
   // Its last wave comes again, drawn afresh, once the first of the two is nearly gone.
   const last = drawn[drawn.length - 1];
-  const nextWhenLeft = last.enemies.reduce((sum, { count }) => sum + count, 0) > 1 ? 1 : 0;
-  const again = drawWave(encounter.waves[encounter.waves.length - 1], rng);
+  const template = encounter.waves[encounter.waves.length - 1];
+  const total = last.enemies.reduce((sum, { count }) => sum + count, 0);
+  const kindsOf = (wave: WaveDef): string[] => wave.enemies.map(({ enemyId }) => enemyId);
+  // The two may stand together, so draw again until they show no more kinds than a room may hold.
+  let again = drawWave(template, rng);
+  for (
+    let tries = 0;
+    tries < MAX_REDRAWS && mixed(kindsOf(last), kindsOf(again)) > MAX_KINDS;
+    tries++
+  ) {
+    again = drawWave(template, rng);
+  }
+  // Failing that, the second waits for the first to be gone.
+  const together = mixed(kindsOf(last), kindsOf(again)) <= MAX_KINDS;
+  const nextWhenLeft = together && total > 1 ? 1 : 0;
   return { ...encounter, waves: [...drawn.slice(0, -1), { ...last, nextWhenLeft }, again] };
 }
+
+/** How many kinds there are among these. */
+const mixed = (a: readonly string[], b: readonly string[]): number => new Set([...a, ...b]).size;
+
+/** How often a cache's second last wave is drawn again if it mixes too many kinds with the first. */
+const MAX_REDRAWS = 8;
 
 /** One wave with its choices made. It draws twice for each entry, whatever the entry leaves open. */
 function drawWave(wave: WaveDef, rng: Rng): WaveDef {

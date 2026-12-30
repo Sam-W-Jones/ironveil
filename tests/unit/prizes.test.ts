@@ -135,13 +135,21 @@ describe('fights by grade', () => {
     1 | 2 | 3
   >;
 
-  it('come from the fights of the room grade', () => {
+  /** Whether every fight of a grade has a room of the map. */
+  const allUsed = (map: SectorMap, grades: Record<string, 1 | 2 | 3>, grade: number): boolean =>
+    all.every((id) => grades[id] !== grade || map.rooms.some((room) => room.encounterId === id));
+
+  it('come from the fights of the room grade, until those are used up', () => {
+    let own = 0;
     for (let seed = 0; seed < 100; seed++) {
-      for (const room of gradedMap(spread, seed).rooms) {
+      const map = gradedMap(spread, seed);
+      for (const room of map.rooms) {
         if (room.kind !== 'fight') continue;
-        expect(spread[room.encounterId!], `${seed} room ${room.id}`).toBe(room.grade);
+        if (spread[room.encounterId!] === room.grade) own += 1;
+        else expect(allUsed(map, spread, room.grade!), `${seed} room ${room.id}`).toBe(true);
       }
     }
+    expect(own).toBeGreaterThan(400);
   });
 
   it('take the nearest grade, the lower first, where a grade has none', () => {
@@ -151,10 +159,11 @@ describe('fights by grade', () => {
     >;
     let middles = 0;
     for (let seed = 0; seed < 100; seed++) {
-      for (const room of gradedMap(noMiddle, seed).rooms) {
+      const map = gradedMap(noMiddle, seed);
+      for (const room of map.rooms) {
         if (room.grade !== 2) continue;
         middles += 1;
-        expect(noMiddle[room.encounterId!]).toBe(1);
+        if (noMiddle[room.encounterId!] !== 1) expect(allUsed(map, noMiddle, 1)).toBe(true);
       }
     }
     expect(middles).toBeGreaterThan(0);
@@ -164,16 +173,12 @@ describe('fights by grade', () => {
     }
   });
 
-  it('use the least used of the grade first', () => {
+  it('never come twice while the sector has one that has not come', () => {
     for (let seed = 0; seed < 100; seed++) {
-      const map = gradedMap(spread, seed);
-      for (const grade of [1, 2, 3] as const) {
-        const used = map.rooms.filter((room) => room.grade === grade).map((r) => r.encounterId);
-        const own = all.filter((id) => spread[id] === grade);
-        expect(new Set(used).size, `${seed} grade ${grade}`).toBe(
-          Math.min(used.length, own.length),
-        );
-      }
+      const fights = gradedMap(spread, seed).rooms.flatMap(({ kind, encounterId }) =>
+        kind === 'fight' ? [encounterId] : [],
+      );
+      expect(new Set(fights).size, `${seed}`).toBe(fights.length);
     }
   });
 });

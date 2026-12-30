@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { suits } from '../sim/elites';
+import { MAX_KINDS } from '../sim/limits';
 import { templatesFor } from '../sim/map';
 import { ContentError, indexById } from './checks';
 import {
@@ -12,10 +13,9 @@ import {
   type RoomTemplate,
   type SectorDef,
   type TraitDef,
+  type WaveDef,
+  kindsOf,
 } from './schemas';
-
-/** The most kinds of enemy one fight may mix (plan, Phase 4). */
-const MAX_KINDS = 3;
 
 /** What a run is made of: its room templates, fights and sectors. */
 export interface RunContent {
@@ -57,18 +57,28 @@ function checkEncounter(
   enemies: ReadonlyMap<string, EnemyDef>,
   sectors: ReadonlyMap<string, SectorDef>,
 ): void {
-  const names = waves.flatMap((wave) => wave.enemies.map(({ enemyId }) => enemyId));
-  for (const name of names) {
-    if (!enemies.has(name)) {
-      throw new ContentError(`encounters.json: ${id} uses unknown enemy "${name}"`);
+  for (const [w, wave] of waves.entries()) {
+    for (const [n, entry] of wave.enemies.entries()) {
+      const where = `${id}, wave ${w + 1}, entry ${n + 1}`;
+      for (const name of kindsOf(entry)) {
+        if (!enemies.has(name)) {
+          throw new ContentError(`encounters.json: ${where} uses unknown enemy "${name}"`);
+        }
+      }
+      if (entry.or?.some((name) => enemies.get(name)?.rank === 'boss')) {
+        throw new ContentError(`encounters.json: ${where} may be a boss, which "or" never allows`);
+      }
+    }
+    // What stands in the room at once: the wave, and what may still be left of the one before.
+    const before = w > 0 && mayOverlap(waves[w - 1]) ? waves[w - 1].enemies : [];
+    if (mostKinds([...before, ...wave.enemies]) > MAX_KINDS) {
+      throw new ContentError(
+        `encounters.json: ${id}, wave ${w + 1} may mix more than ${MAX_KINDS} kinds of enemy, too many to read at once`,
+      );
     }
   }
-  if (new Set(names).size > MAX_KINDS) {
-    throw new ContentError(
-      `encounters.json: ${id} mixes more than ${MAX_KINDS} kinds of enemy, too many to read at once`,
-    );
-  }
   // The boss's death is what drops parts and opens the lift.
+  const names = waves.flatMap((wave) => wave.enemies.map(({ enemyId }) => enemyId));
   if (kinds.includes('boss') && !names.some((name) => enemies.get(name)?.rank === 'boss')) {
     throw new ContentError(`encounters.json: ${id} is a boss fight with no enemy of rank "boss"`);
   }
@@ -85,6 +95,24 @@ function checkEncounter(
   }
 }
 
+/** Whether some of a wave may still be there when the next one comes. */
+const mayOverlap = ({ nextWhenLeft = 0, nextAfterMs }: WaveDef): boolean =>
+  nextWhenLeft > 0 || nextAfterMs !== undefined;
+
+/** The most kinds of enemy these entries can bring together, by any draw. */
+function mostKinds(entries: readonly WaveDef['enemies'][number][]): number {
+  let best = 0;
+  const walk = (i: number, chosen: readonly string[]): void => {
+    if (i === entries.length) {
+      best = Math.max(best, new Set(chosen).size);
+      return;
+    }
+    for (const name of kindsOf(entries[i])) walk(i + 1, [...chosen, name]);
+  };
+  walk(0, []);
+  return best;
+}
+
 /** Checks a fight's elites: each trait exists and changes something, and an elite room has one at least. */
 function checkElites(
   { id, kinds, waves }: EncounterDef,
@@ -92,20 +120,24 @@ function checkElites(
   elites: ReadonlyMap<string, TraitDef>,
 ): void {
   let count = 0;
-  for (const { enemyId, elite } of waves.flatMap((wave) => wave.enemies)) {
+  for (const entry of waves.flatMap((wave) => wave.enemies)) {
+    const { elite } = entry;
     if (elite === undefined) continue;
     count += 1;
-    const enemy = enemies.get(enemyId);
-    if (enemy?.rank === 'boss') {
-      throw new ContentError(`encounters.json: ${id} makes an elite of "${enemyId}", a boss`);
-    }
-    if (elite === 'any') continue;
-    const trait = elites.get(elite);
-    if (!trait) throw new ContentError(`encounters.json: ${id} uses unknown trait "${elite}"`);
-    if (enemy && !suits(trait, enemy)) {
-      throw new ContentError(
-        `encounters.json: ${id} makes "${enemyId}" ${elite}, which changes nothing about it`,
-      );
+    // Whichever kind it turns out to be must take the trait.
+    for (const name of kindsOf(entry)) {
+      const enemy = enemies.get(name);
+      if (enemy?.rank === 'boss') {
+        throw new ContentError(`encounters.json: ${id} makes an elite of "${name}", a boss`);
+      }
+      if (elite === 'any') continue;
+      const trait = elites.get(elite);
+      if (!trait) throw new ContentError(`encounters.json: ${id} uses unknown trait "${elite}"`);
+      if (enemy && !suits(trait, enemy)) {
+        throw new ContentError(
+          `encounters.json: ${id} makes "${name}" ${elite}, which changes nothing about it`,
+        );
+      }
     }
   }
   if (kinds.includes('elite') && count === 0) {
@@ -154,6 +186,12 @@ function checkSectorFights(sector: SectorDef, encounters: ReadonlyMap<string, En
       throw new ContentError(
         `sectors.json: ${sector.id} lists "${id}", which does not say it suits it`,
       );
+    }
+  }
+  // A map hands out its fights by grade, so one with none of a grade has nothing for those rooms.
+  for (const grade of [1, 2, 3] as const) {
+    if (!sector.encounters.fight.some((id) => encounters.get(id)?.grade === grade)) {
+      throw new ContentError(`sectors.json: ${sector.id} has no fight of grade ${grade}`);
     }
   }
   if (sector.encounters.elite.length === 0) {

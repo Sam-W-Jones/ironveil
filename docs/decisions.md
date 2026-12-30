@@ -866,3 +866,42 @@ What the review of the joined phase changed:
 - **A wreck belongs to its run, sector and room.** It used to go by the arena, which is built again when a setting or a tuning value changes, so the wreck vanished.
 - **The heart of a muzzle's flash is about a third smaller.** It was a pale disc wider than your hitbox, which should be the only white dot.
 - **"Damage taken" is a plain number again.** It had been called armour pips, but once the pips are gone a hit costs a part.
+
+## Phase 8 (30 Dec 2026)
+
+Prizes, maps and elite rooms:
+
+- **Prizes come from a generator of their own,** dealt once the map is grown, so the map of a seed does not depend on them.
+- **Rooms that share a neighbour hold different prizes where they can.** Two rooms next door to each other may hold the same: only the doors you choose between must differ.
+- **A prize part is first drawn from those you neither wear nor have lying in the room.** If its kind has none left, it can be one you know.
+- **A repair prize with parts offline picks one of them by the seed,** and mends two pips more. With nothing offline it mends every pip.
+- **A room's grade is how far along the way to the boss it stands, in thirds.** When all of that grade have come, one of the nearest grade that has not comes before any comes again.
+- **An elite room's two parts lie where its last enemy fell,** and are offers just as a salvage bay's are: fitting one takes the other away, also after you leave, come back or play on from a save.
+- **The bot now finds about 41 parts a run and not 27,** as every fight pays. Runs of every room are longer by some two and a half minutes, and one straight for the bosses takes 6 to 8 minutes. Whether that is too much salvage is for a playtest.
+
+Fights:
+
+- **A fight's grade was measured, not guessed.** The bot played each one 30 times over up to ten of its draws, in its sector's rooms with a middling build, and was mended every step. The score is the seconds taken plus ten for each hit. `npm run balance:fights` does it again.
+- **No two draws of one fight differ by more than a third** in that score.
+- **Each sector has 11 or 12 plain fights and 3 elite ones.** Every elite fight now scores higher than its sector's hardest plain one: 52 to 61 against 36 in the first sector. They had scored lower.
+- **"No more than three kinds at once" is held for each wave with the one before it,** where that one may still be there. It used to be held for the whole fight, which would have ruled out most of the new ones.
+- **An elite fight's elites are always the same two.** Only plain fights vary.
+- **One old fight was made easier:** the Bulwark and Warden together in the Deep Floor took the bot 45 seconds and 5 hits, twice what any other did.
+
+What you see:
+
+- **Signs are drawn on the HUD, not in the room.** From the middle of most rooms no door is in view. A sign waits at the edge of the view with an arrow, and stands beside its door once that shows.
+- **A sign is the room's cell from the map, twice as large,** so a shape learnt in one place is known in the other. Any two differ by more than half their area at 12 pixels.
+- **While a fight is on, no sign shows.** You choose once you have won.
+- **A room you have been in has a smaller sign with a tick,** and says what is left there.
+- **A near miss is three short, dull strokes,** as bullets are discs, salvage has rings and hits are hot. With flashes off it is fainter, not gone.
+- **The near-miss tick sounds at most once in 80 ms.**
+- **The two new hints end by themselves,** as nothing you can do would show that you have read them.
+
+Grazing and heat:
+
+- **A gun that has not fired for 0.52 s cools 12 times as fast** (`heat.restMs`, `heat.restCool`). Cooling alone could not make easing off pay: the lock drains a full bar in 1.5 s, which no core comes near. A held trigger is as it was, since no gun waits that long between shots. 520 ms and not 500, because the scattergun fires every 500.
+- **What easing off is worth was measured with a perfect hand over 30 s:** 10 to 20% more damage with the cores that lock, 13 to 35% with the starting builds. The Skirmish core gains only 5 to 12%, as it cools while it fires, and the Cold core nothing with the guns that never fill it.
+- **A bullet counts as a near miss once,** in the step it begins to move away. In a step in which something hits you, none count.
+- **The bot has 12 to 20 near misses a minute of fighting,** which is 49 to 79 heat, and it is not trying.
+- **No part is worse than another of its own or a lower tier in every number.** A test now holds that for cores, legs and arms, and for heads and backs that do the same thing.

@@ -29,6 +29,15 @@ export type PrizeId = (typeof PRIZE_IDS)[number];
 const GradeSchema = z.literal([1, 2, 3]);
 export type Grade = z.infer<typeof GradeSchema>;
 
+/** An entry's kinds of enemy: the one it names, and any it may be instead. */
+export const kindsOf = ({
+  enemyId,
+  or = [],
+}: {
+  enemyId: string;
+  or?: readonly string[];
+}): string[] => [enemyId, ...or];
+
 /** Enemies that appear together. */
 export const WaveDefSchema = z
   .strictObject({
@@ -55,7 +64,15 @@ export const WaveDefSchema = z
   .superRefine((wave, ctx) => {
     const total = wave.enemies.reduce((sum, { count }) => sum + count, 0);
     const most = wave.enemies.reduce((sum, { count, upTo }) => sum + (upTo ?? count), 0);
-    for (const [i, { count, upTo }] of wave.enemies.entries()) {
+    for (const [i, entry] of wave.enemies.entries()) {
+      const { count, upTo } = entry;
+      if (new Set(kindsOf(entry)).size < kindsOf(entry).length) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['enemies', i, 'or'],
+          message: 'must not repeat a kind, or the draw would favour it',
+        });
+      }
       if (upTo === undefined || upTo > count) continue;
       ctx.addIssue({
         code: 'custom',

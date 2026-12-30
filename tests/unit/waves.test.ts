@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { EncounterDef, WaveDef } from '../../src/data/schemas';
+import { loadBuiltInContent } from '../../src/data/content';
+import { kindsOf } from '../../src/data/schemas';
 import { isActive } from '../../src/sim/enemies';
+import { MAX_KINDS } from '../../src/sim/limits';
 import { Rng } from '../../src/sim/rng';
 import { createWaves, drawFight, startWaves, stepWaves } from '../../src/sim/waves';
 import { enemyContext } from '../../src/sim/world';
@@ -143,5 +146,60 @@ describe('a drawn fight', () => {
     // One enemy has to die before the wave after it, or both would come at once.
     expect(waves[1].nextWhenLeft).toBe(0);
     expect(waves[2]).toEqual({ enemies: [{ enemyId: 'ram', count: 1 }] });
+  });
+
+  it('never has its last wave twice with more kinds than a room may hold', () => {
+    const open: EncounterDef = {
+      ...encounter,
+      waves: [
+        {
+          enemies: [
+            { enemyId: 'husk', or: ['gnat'], count: 1 },
+            { enemyId: 'ram', or: ['sentry'], count: 1 },
+            { enemyId: 'lancer', or: ['mortar'], count: 2 },
+          ],
+        },
+      ],
+    };
+    const separate = new Set<number>();
+    for (let seed = 0; seed < 60; seed++) {
+      const { waves } = drawFight(open, new Rng(seed), true);
+      const kinds = new Set(waves.flatMap(({ enemies }) => enemies.map(({ enemyId }) => enemyId)));
+      // Either they may stand together within the limit, or the second waits for the first.
+      if (kinds.size > MAX_KINDS) expect(waves[0].nextWhenLeft).toBe(0);
+      else separate.add(waves[0].nextWhenLeft ?? 0);
+    }
+    expect(separate).toEqual(new Set([1]));
+  });
+});
+
+describe('the shipped fights, drawn', () => {
+  const content = loadBuiltInContent();
+
+  it('stay within their counts and their kinds, and never show a wave more than three kinds', () => {
+    for (const fight of content.encounters.values()) {
+      for (let seed = 0; seed < 40; seed++) {
+        const drawn = drawFight(fight, new Rng(seed), seed % 2 === 0);
+        // A cache has its last wave twice.
+        expect(drawn.waves.length).toBe(fight.waves.length + (seed % 2 === 0 ? 1 : 0));
+        for (const [w, wave] of drawn.waves.entries()) {
+          const own = fight.waves[Math.min(w, fight.waves.length - 1)];
+          for (const [n, { enemyId, count }] of wave.enemies.entries()) {
+            expect(kindsOf(own.enemies[n]), fight.id).toContain(enemyId);
+            expect(count, fight.id).toBeGreaterThanOrEqual(own.enemies[n].count);
+            expect(count, fight.id).toBeLessThanOrEqual(
+              own.enemies[n].upTo ?? own.enemies[n].count,
+            );
+          }
+          const last = drawn.waves[w - 1];
+          const mayStay = w > 0 && ((last.nextWhenLeft ?? 0) > 0 || last.nextAfterMs !== undefined);
+          const before = mayStay ? last : null;
+          const kinds = new Set(
+            [...(before?.enemies ?? []), ...wave.enemies].map(({ enemyId }) => enemyId),
+          );
+          expect(kinds.size, `${fight.id} wave ${w + 1}`).toBeLessThanOrEqual(MAX_KINDS);
+        }
+      }
+    }
   });
 });
