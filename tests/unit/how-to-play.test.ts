@@ -51,6 +51,19 @@ describe('the How to play page', () => {
     expect(everything()).toContain('Stop firing for 0.52 s and it drains 12 times');
   });
 
+  it('says how to strip and upgrade a part, by the keys and the cost', () => {
+    const tuning = defaultTuning();
+    tuning.scrap.upgradeCost = 7;
+    const words = howToPlay(tuning, DEFAULT_BINDINGS, 3)
+      .columns.flat()
+      .flatMap(({ lines }) => lines)
+      .join(' ');
+    expect(words).toContain('Press Z twice there to strip a part');
+    expect(words).toContain(
+      'For 7 scrap a part takes one of its two upgrades: press R or T twice.',
+    );
+  });
+
   it('says what a repair prize and a near miss do, by their numbers in the tuning', () => {
     const tuning = defaultTuning();
     tuning.prizes.repairPips = 3;

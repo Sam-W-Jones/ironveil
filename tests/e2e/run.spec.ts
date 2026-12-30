@@ -35,7 +35,7 @@ test('gives a plain fight a prize and a grade, and no other room', async ({ page
   const errors = await open(page, 'seed=7&debug=1');
   expect(await runState(page)).toMatchObject({ kind: 'start', prize: null, grade: null });
   const fight = await goTo(page, 0, 'fight');
-  expect(['arms', 'frame', 'systems', 'repair', 'cache']).toContain(fight.prize);
+  expect(['arms', 'frame', 'systems', 'repair', 'cache', 'scrap']).toContain(fight.prize);
   expect([1, 2, 3]).toContain(fight.grade);
   for (const kind of ['elite', 'bay', 'boss']) {
     expect(await goTo(page, 0, kind)).toMatchObject({ prize: null, grade: null });

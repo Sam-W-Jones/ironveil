@@ -24,10 +24,18 @@ test('the panel fits a part in each slot, and each arm fires its own gun', async
   await expect(panel.getByLabel('build.leftArm')).toHaveValue('autocannon');
   await expect(panel.getByLabel('build.rightArm')).toHaveValue('');
   // The core and legs cannot be emptied, and every part of a kind can be fitted:
-  // those in parts.json, then the ones made from them with a modifier.
+  // those in parts.json, then the ones made from them with a modifier. The
+  // upgraded ones of each follow it.
   const idsOf = (slot: string) => parts.filter((part) => part.slot === slot).map(({ id }) => id);
   const optionsOf = async (label: string, plain: string[]) => {
-    const all = await panel.getByLabel(label).locator('option').allTextContents();
+    const listed = await panel.getByLabel(label).locator('option').allTextContents();
+    const all = listed.filter((id) => !id.includes('^'));
+    let last = '';
+    for (const id of listed) {
+      const [from, upgrade] = id.split('^');
+      if (upgrade) expect(from).toBe(last);
+      else last = id;
+    }
     expect(all.slice(0, plain.length)).toEqual(plain);
     const made = all.slice(plain.length);
     expect(made.length).toBeGreaterThan(0);

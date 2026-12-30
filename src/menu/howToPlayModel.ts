@@ -92,7 +92,7 @@ export function howToPlay(
   sectors: number,
   layout?: KeyLayout | null,
 ): HowToPlay {
-  const { offline, heat, weight, run, armour, prizes, graze } = tuning;
+  const { offline, heat, weight, run, armour, prizes, graze, scrap } = tuning;
   const mine = inputNames('keys', keys, layout);
   const pips = (n: number): string => `${word(n)} ${n === 1 ? 'pip' : 'pips'}`;
   const left: Passage[] = [
@@ -125,6 +125,7 @@ export function howToPlay(
       lines: [
         `When a fight is over, ${mine.interact} opens the refit bay on a part on the floor. Pick a slot, browse its parts and fit one with Enter. The part it replaces goes on the floor.`,
         `A part needs power, and weight over what your legs carry slows you by ${percent(weight.slowPerUnit)} a point. In a salvage bay or an elite room take one of the offers: the others go.`,
+        `Press ${mine.strip} twice there to strip a part from the floor for scrap. For ${num(scrap.upgradeCost)} scrap a part takes one of its two upgrades: press ${mine.upgrade.join(' or ')} twice.`,
       ],
     },
     {

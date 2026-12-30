@@ -1,0 +1,43 @@
+import type { BulletStore } from '../../src/sim/bullets';
+import type { PlayerInput } from '../../src/sim/player';
+import type { World } from '../../src/sim/world';
+import type { RunBot } from './runBot';
+
+/** Shared by the tests that play whole rooms with odd parts: what the bot does, and whether the world still makes sense. */
+
+/** What the bot does, dashing and pressing Q often, which it never does by itself. It leaves the bay's parts alone. */
+export function inputOf(bot: RunBot, world: World): PlayerInput {
+  const input = bot.input();
+  if (world.refit) return { ...input, confirm: false };
+  if (world.enemies.length === 0) return input;
+  return { ...input, dash: world.tick % 41 === 0, ability: world.tick % 61 === 0 };
+}
+
+const COLUMNS = ['x', 'y', 'vx', 'vy', 'damage', 'radius', 'bounces', 'hang', 'eats'] as const;
+
+/** Fails on the first number that is not one, or bullet that is nowhere. */
+export function checkSound({
+  player,
+  enemies,
+  playerBullets,
+  enemyBullets,
+  arena,
+  fires,
+}: World): void {
+  const finite = (value: number) => Number.isFinite(value);
+  const { side, kick, dash } = player;
+  const mech = [player.x, player.y, player.aim, side.now, side.owed, kick.x, kick.y];
+  if (![...mech, dash.dirX, dash.dirY].every(finite)) throw new Error('the mech is nowhere');
+  for (const { def, x, y, harm } of enemies) {
+    if (![x, y, harm].every(finite)) throw new Error(`the ${def.id} is nowhere`);
+  }
+  const lost = (store: BulletStore, i: number): boolean =>
+    COLUMNS.some((column) => !finite(store[column][i]!)) ||
+    Math.abs(store.x[i]! - arena.width / 2) > arena.width ||
+    Math.abs(store.y[i]! - arena.height / 2) > arena.height;
+  for (const store of [playerBullets, enemyBullets]) {
+    for (let i = 0; i < store.count; i++)
+      if (lost(store, i)) throw new Error('a bullet is nowhere');
+  }
+  if (fires.some(({ x, y }) => !finite(x) || !finite(y))) throw new Error('a fire is nowhere');
+}

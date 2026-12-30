@@ -34,5 +34,9 @@ export const UpgradeDefSchema = z
   .refine(({ set, pattern }) => Object.keys(set).length + Object.keys(pattern).length > 0, {
     path: ['set'],
     message: 'an upgrade sets something',
+  })
+  .refine(({ set }) => !('takes' in set) && !('tier' in set), {
+    path: ['set'],
+    message: 'an upgrade leaves the tier, and what each slot takes, as they are',
   });
 export type UpgradeDef = z.infer<typeof UpgradeDefSchema>;

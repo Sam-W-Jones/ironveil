@@ -178,8 +178,13 @@ describe('the files in src/data/upgrades', () => {
     refused({ part: 'null-core' }, /no Veil-touched part/);
   });
 
-  it('refuses one that sets nothing, a second of the same id, and a third for a part', () => {
+  it('refuses one that sets nothing or too much, a second of the same id, and a third for a part', () => {
     refused({ set: {}, pattern: {} }, /sets something/);
+    refused({ part: 'cold-core', set: { takes: { head: 'arm' } }, pattern: {} }, /leaves the tier/);
+    refused({ set: { tier: 'civil' } }, /leaves the tier/);
+    // The bay has no room for more words than this in a small window.
+    refused({ line: 'It does so much. '.repeat(6) }, /line/);
+    refused({ name: 'A name that is too long' }, /name/);
     expect(() => withUpgrades(SLUG, SLUG)).toThrow(/"testslug" is used twice/);
     const [b, c] = ['testb', 'testc'].map((id) => ({ ...SLUG, id }));
     expect(() => withUpgrades(SLUG, b!, c!)).toThrow(/missile-pod has more than 2/);
