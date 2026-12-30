@@ -21,9 +21,10 @@ Written 30 Dec 2026. The human asked for the build to go on, with every decision
 | 10    | Reasons to return: threat levels after a win, parts with modifiers, a second boss for each sector             | written when it starts     |
 | 11    | Arrivals: landings, a launch from the ship, and entrances and ends for the bosses                             | [phase-11.md](phase-11.md) |
 | 12    | Strange machines: upgrades that change a part, and Veil-touched parts that change the mech                    | [phase-12.md](phase-12.md) |
-| 13    | Finish: the balance measured again, loading, tidying, and a review of the whole                               | written when it starts     |
+| 13    | The ways down: sealed routes, a hidden boss in each sector, and questions that take many runs                 | [phase-13.md](phase-13.md) |
+| 14    | Finish: the balance measured again, loading, tidying, and a review of the whole                               | written when it starts     |
 
-The human asked for phases 11 and 12 on 30 Dec 2026, while Phase 10 was being reviewed. The finishing phase moved from 11 to 13 to make room.
+The human asked for phases 11, 12 and 13 on 30 Dec 2026, while Phase 10 was being reviewed. The finishing phase moved from 11 to 14 to make room.
 
 Each phase ends on `main`, so the live site always holds a complete game.
 

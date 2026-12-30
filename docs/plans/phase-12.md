@@ -25,13 +25,14 @@ Asked for by the human on 30 Dec 2026, and approved under the standing approval 
 
 ### Legs
 
-| Part   | One                                                                                         | Or the other                                                                      |
-| ------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Biped  | **Stomp.** A dash ends in a stamp that clears bullets and shoves enemies back               | **Kick-off.** A dash that meets a wall or cover springs off it, and costs nothing |
-| Hover  | **Wake.** A dash leaves the floor burning behind it                                         | **Skate.** Hold dash and it does not end: it runs on heat instead of charges      |
-| Siege  | **Planted.** Stand still and your arms fire much faster, until you move                     | **Breaker.** A dash goes through crates, and hits what it runs into               |
-| Sprint | **Afterimage.** Each dash leaves a mech of light behind, which enemies shoot at for a while | **Cutting pass.** A dash through an enemy hurts it, and gives its charge back     |
-| Quad   | **Leap.** The dash becomes a jump, over cover and bullets, that lands where you point       | **Turntable.** Every volley is fired behind you as well                           |
+| Part    | One                                                                                         | Or the other                                                                            |
+| ------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Biped   | **Stomp.** A dash ends in a stamp that clears bullets and shoves enemies back               | **Kick-off.** A dash that meets a wall or cover springs off it, and costs nothing       |
+| Hover   | **Wake.** A dash leaves the floor burning behind it                                         | **Skate.** Hold dash and it does not end: it runs on heat instead of charges            |
+| Siege   | **Planted.** Stand still and your arms fire much faster, until you move                     | **Breaker.** A dash goes through crates, and hits what it runs into                     |
+| Sprint  | **Afterimage.** Each dash leaves a mech of light behind, which enemies shoot at for a while | **Cutting pass.** A dash through an enemy hurts it, and gives its charge back           |
+| Quad    | **Leap.** The dash becomes a jump, over cover and bullets, that lands where you point       | **Turntable.** Every volley is fired behind you as well                                 |
+| Crawler | **Grinder.** You drive over small enemies, and hurt what is under your tracks               | **Smoke screen.** A dash leaves smoke behind it, and enemies shoot at where you went in |
 
 ### Arms
 
@@ -105,5 +106,5 @@ The bay shows, for the part picked: what it is, its two upgrades in words, what 
 
 - Unit tests for each new ability alone, and for each upgrade and strange part: what it changes, and that it does.
 - **Pairs:** every strange part with every other, with every upgrade, for a minute each, watching for a machine that cannot hurt anything, one that cannot be hurt, a frame that takes too long, and numbers that are not numbers.
-- The pilot of Phase 13 plays with each upgrade against its plain part. An upgrade that is worse in every fight, or better in all of them by more than a third, is changed.
+- The pilot of Phase 14 plays with each upgrade against its plain part. An upgrade that is worse in every fight, or better in all of them by more than a third, is changed.
 - A run is saved and taken up again with each strange part fitted, in the middle of what it does.

@@ -1,8 +1,8 @@
 # Phase 11 plan: arrivals
 
-Asked for by the human on 30 Dec 2026, and approved under the standing approval in [roadmap-2.md](roadmap-2.md). It takes the place of the finishing phase, which is now Phase 13.
+Asked for by the human on 30 Dec 2026, and approved under the standing approval in [roadmap-2.md](roadmap-2.md). It takes the place of the finishing phase, which is now Phase 14.
 
-**Done when** you see your mech land in each new sector, never the same way twice running; when a run begins aboard the ship, with a few words that depend on how the last one went; and when all six bosses have an entrance and an end of their own. All of it can be skipped with one press, and turned off.
+**Done when** your mech flies on its thrusters, or stands on four legs, six or tracks; when you see your mech land in each new sector, never the same way twice running; when a run begins aboard the ship, with a few words that depend on how the last one went; and when all six bosses have an entrance and an end of their own. All of it can be skipped with one press, and turned off.
 
 ## 1. What a cutscene is
 
@@ -60,7 +60,28 @@ Each of the six gets an entrance and an end that only it could have.
 
 New sounds, made with the synth as all of them are: the hatch, the fall, five kinds of impact, a pod's bolts, and one sound for each boss. The music ducks under a launch, and stops before a boss's entrance.
 
-## 6. How it is tested
+## 6. How your mech moves
+
+Added by the human on 30 Dec 2026: your mech should look as if it floats on thrusters, not as if it walks, and heavy legs should be something other than two legs.
+
+- **On two legs it flies, just off the floor.** Its feet never step. Thrusters in its feet, calves and back hold it up and push it: they burn harder on the side away from where it is going, flare for a dash, and settle to a low flame at rest. It leans into a move, its legs trail behind and swing through as it turns back, and it dips and rises a little when still. Its shadow lies apart from it, dust runs out beneath it, and its lamps and flames light the floor.
+- **How it plays does not change:** it still starts and stops at once. Only the picture has weight.
+- **Heavy legs stay on the floor,** and there you see and hear every step:
+
+| Legs         | What they are              | How they play                                                                                           |
+| ------------ | -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Quad legs    | Four legs, as now          | As now: weight never slows them                                                                         |
+| Siege legs   | **Six legs,** low and wide | As now: they carry a great deal                                                                         |
+| Crawler legs | **Tracks.** New, military  | They carry the most of all and are never slowed by weight, but are the slowest, with a short, hard dash |
+
+- **The other two-legged kinds are told apart by how they fly:** hover legs on a skirt of wide, soft jets, gliding as they do; sprint legs on narrow, bright ones; slip legs on something that gives no light on the floor.
+- **A part that is offline shows it:** one side's jets cough and go out, and it hangs low on that side.
+- The Breaker, the heavy starting build, begins on six legs. Its weight has slowed it by a quarter until now.
+- The Paragon is a machine like yours, and moves as yours does. Every other enemy walks, rolls or flies as before.
+- A landing ends with the feet on the floor. Then the thrusters light and lift it off.
+- In the bay, and on the title, it stands.
+
+## 7. How it is tested
 
 - Unit tests: every scene's data, its times and what it names; which landing is drawn, and that it varies; which launch is drawn, for each way the last run went, and how often an odd one is.
 - Browser tests: a scene plays and hands the game back where it was; a press skips it and does nothing else; off means off; no step runs meanwhile.
