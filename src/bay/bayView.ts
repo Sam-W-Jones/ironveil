@@ -6,6 +6,7 @@ import { TotalsView } from './totalsView';
 import { bindDrag, type Turn } from './bayDrag';
 import type { BayModel, BayRow } from './bayInfo';
 import { MAX_ROWS } from './bayStats';
+import { WorksView } from './worksView';
 import './bay.css';
 
 /**
@@ -58,6 +59,7 @@ export class BayView {
   private readonly slots: SlotEls[] = [];
   private readonly rows: RowEls[] = [];
   private readonly totals: TotalsView;
+  private readonly works: WorksView;
   private readonly tiers = new Map<string, HTMLElement>();
   private readonly tierRow: HTMLElement;
   private readonly leaveKey: HTMLElement;
@@ -111,6 +113,10 @@ export class BayView {
 
     const head = el('header', 'bay-head', {}, f);
     el('h1', '', {}, head).textContent = 'REFIT  /  01';
+    this.offers = el('p', 'bay-offers', {}, head);
+    const hint = el('p', 'bay-hint', {}, head);
+    el('span', 'bay-turn', {}, hint).textContent = 'Drag to turn the mech. ';
+    this.hint = el('span', '', {}, hint);
     const close = button('bay-close', 'Close the bay', head);
     close.append('Close');
     this.leaveKey = el('b', '', {}, close);
@@ -119,13 +125,10 @@ export class BayView {
     const nav = el('nav', 'bay-slots', { 'aria-label': 'Part slots' }, f);
     for (let i = 0; i < 6; i++) this.slots.push(this.buildSlot(nav));
 
-    // Over the keys' hint: what the bay offers, and what being over a limit costs.
+    // Under the slots: what scrap can do for the part shown, and what being over a limit costs.
     const aside = el('div', 'bay-aside', {}, f);
-    this.offers = el('p', 'bay-offers', {}, aside);
+    this.works = new WorksView(aside, this.w, ask, signal);
     this.cost = el('p', 'bay-cost', { 'aria-live': 'polite' }, aside);
-    const hint = el('p', 'bay-hint', {}, aside);
-    hint.append('Drag to turn the mech.', document.createElement('br'));
-    this.hint = el('span', '', {}, hint);
 
     this.part = el('section', 'bay-part', { 'aria-label': 'Selected part' }, f);
     this.anchor = el('div', 'bay-anchor', {}, this.part);
@@ -197,6 +200,7 @@ export class BayView {
     this.w.text(this.offers, model.offers);
     this.showSlots(model);
     this.showPart(model);
+    this.works.show(model.works, names);
     this.totals.show(model.totals);
     this.w.text(
       this.cost,
@@ -283,6 +287,7 @@ export class BayView {
       this.w.text(els.label, slot.label);
       this.w.text(els.part, slot.part);
       this.w.flag(els.part, 'mod', slot.modified);
+      this.w.flag(els.part, 'upgraded', slot.upgraded);
       this.w.text(els.floor, slot.onFloor > 0 ? `  ·  ${slot.onFloor} on the floor` : '');
       this.w.text(els.offline, slot.offline ? '  ·  offline' : '');
       this.w.text(els.offered, slot.offered > 0 ? `  ·  ${slot.offered} offered` : '');
@@ -299,6 +304,7 @@ export class BayView {
     this.w.flag(this.name, 'long', (shown?.name.length ?? 0) > LONG_NAME);
     this.w.flag(this.name, 'longer', (shown?.name.length ?? 0) > LONGER_NAME);
     this.w.flag(this.name, 'mod', shown?.mod != null);
+    this.w.flag(this.name, 'upgraded', shown?.upgraded === true);
     this.w.text(this.tierLine, shown ? shown.tierLine : '');
     this.modLine.hidden = !shown?.mod;
     this.w.text(this.modName, shown?.mod?.name ?? '');

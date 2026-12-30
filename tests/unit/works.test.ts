@@ -1,48 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../../src/config/tuning';
-import { parseContent } from '../../src/data/content';
 import { worthRefit } from '../../src/sim/interact';
 import type { PlayerInput } from '../../src/sim/player';
-import { dropPart, placeOffer, type Salvage } from '../../src/sim/salvage';
+import { dropPart, placeOffer } from '../../src/sim/salvage';
 import { resumeRun, takeSnapshot } from '../../src/sim/snapshot';
-import { createWorld, statsOf, type World } from '../../src/sim/world';
+import { statsOf, type World } from '../../src/sim/world';
 import { scrapIn } from '../../src/sim/works';
-import { ModFiles } from './modFiles';
 import { press, wait } from './runWorlds';
+import { openOn, quietRoom } from './worksRoom';
 import { makeWorld } from './worlds';
 
 /** Stripping a part for scrap, and spending it on an upgrade (Phase 12). */
 
 const tuning = defaultTuning();
 const { scrap: rules } = tuning;
-
-/** A quiet room of a run, with two upgrades for the autocannon and one for the fission core, and this much scrap. */
-function quietRoom(scrap = 0): World {
-  const files = new ModFiles();
-  const plain = { name: 'Test', line: 'A test.' };
-  files.upgrades.splice(
-    0,
-    files.upgrades.length,
-    { ...plain, id: 'testa', part: 'autocannon', set: { fireRate: 3 } },
-    { ...plain, id: 'testb', part: 'autocannon', pattern: { damage: 4 } },
-    { ...plain, id: 'testc', part: 'fission-core', set: { pips: 4 } },
-    { ...plain, id: 'testd', part: 'tracker', set: { powerDraw: 40 } },
-  );
-  const world = createWorld({
-    ...{ seed: 5, tuning: defaultTuning(), content: parseContent(files.all()) },
-    ...{ mode: 'run' as const, invulnerable: true },
-  });
-  world.run!.scrap = scrap;
-  return world;
-}
-
-/** Puts a part on the floor and opens the bay on it. */
-function openOn(world: World, partId: string): Salvage {
-  const item = dropPart(world.floor, partId, world.player, false, world.tuning.salvage);
-  press(world, { interact: true });
-  expect(world.refit?.salvageId).toBe(item.id);
-  return item;
-}
 
 const twice = (world: World, keys: Partial<PlayerInput>): void => {
   press(world, keys);

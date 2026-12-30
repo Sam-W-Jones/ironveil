@@ -1,7 +1,6 @@
 import type { Content } from '../data/content';
 import { TierSchema, type PartDef } from '../data/schemas';
 import {
-  buildWith,
   fitRefusal,
   isRequired,
   mechStats,
@@ -10,13 +9,13 @@ import {
   type Build,
   type SlotName,
 } from '../sim/build';
-import { powerLeft } from '../sim/budget';
 import { partsFor } from '../sim/refit';
 import { salvageById } from '../sim/salvage';
 import type { World } from '../sim/world';
-import { fmt, partRows, type BayRow } from './bayStats';
+import { partRows, type BayRow } from './bayStats';
 import { GEAR_SLOTS } from '../sim/slots';
 import { bayTotals, damageOf, type BayTotal } from './bayTotals';
+import { askedPart, bayName, bayWorks, needsPower, statsWith, type BayWorks } from './worksInfo';
 
 /**
  * Everything the refit bay shows, worked out from the world as plain data
@@ -65,6 +64,8 @@ export interface BaySlot {
   readonly part: string;
   /** Whether the fitted part has a modifier. */
   readonly modified: boolean;
+  /** Whether it has an upgrade. */
+  readonly upgraded: boolean;
   /** Whether the fitted part is offline. */
   readonly offline: boolean;
   readonly selected: boolean;
@@ -96,6 +97,8 @@ export interface BayShown {
   readonly tierLine: string;
   /** Its modifier's name and what it does, or null for a part that has none. */
   readonly mod: { readonly name: string; readonly line: string } | null;
+  /** Whether it has an upgrade. The works say which. */
+  readonly upgraded: boolean;
   /**
    * What the modifier changes, against the plain part it was made from, when
    * that is not the part fitted (which the rows already compare it with).
@@ -126,6 +129,8 @@ export interface BayModel {
   readonly rows: readonly BayRow[];
   readonly action: BayAction;
   readonly canRemove: boolean;
+  /** The scrap you have and what it can do for the part shown, or null outside a run. */
+  readonly works: BayWorks | null;
   /** "Take one of three" in a room that still has its offers, else empty. */
   readonly offers: string;
   /** Exactly six. */
@@ -204,12 +209,14 @@ export function bayModel(world: World, content: Content): BayModel | null {
 
   const slots = SLOT_NAMES.map((slot, i): BaySlot => {
     const id = build[slot];
+    const part = parts.get(id ?? '');
     return {
       slot,
       key: i + 1,
       label: SLOT_LABEL[slot],
-      part: id === null ? 'Empty' : (parts.get(id)?.name ?? id),
-      modified: id !== null && parts.get(id)?.mod !== undefined,
+      part: part ? bayName(part, world) : (id ?? 'Empty'),
+      modified: part?.mod !== undefined,
+      upgraded: part?.upgrade !== undefined,
       offline: id !== null && armour.offline[slot],
       selected: slot === selected,
       onFloor: partsFor(world, slot).length,
@@ -219,7 +226,7 @@ export function bayModel(world: World, content: Content): BayModel | null {
 
   const shown: BayShown | null = shownPart && {
     partId: shownPart.id,
-    name: shownPart.name,
+    name: bayName(shownPart, world),
     tier: shownPart.tier,
     offline,
     description: shownPart.description,
@@ -230,18 +237,16 @@ export function bayModel(world: World, content: Content): BayModel | null {
     offer: item?.offer === true,
     tierLine: tierLine(shownPart.tier),
     mod: modOf(shownPart, content),
+    upgraded: shownPart.upgrade !== undefined,
     vsPlain: shownPart.id === fitted?.id ? '' : againstPlain(shownPart, fitted, content),
   };
 
   // The mech with the part shown fitted, even if the power will not allow it, so the bay can show why.
+  // Once an upgrade is asked for, the numbers are what it would make of them.
+  const asked = askedPart(world, refit);
   const now = mechStats(build, content, world.tuning, armour.offline);
-  const preview =
-    shownPart && !isFitted
-      ? mechStats(buildWith(build, selected, shownPart.id, content), content, world.tuning, {
-          ...armour.offline,
-          [selected]: offline,
-        })
-      : null;
+  const next = asked ?? (isFitted ? null : shownPart);
+  const preview = next && statsWith(world, selected, next.id, offline);
 
   return {
     slots,
@@ -249,7 +254,11 @@ export function bayModel(world: World, content: Content): BayModel | null {
     selectedLabel: SLOT_LABEL[selected],
     tiers: TIERS.map((id) => ({ id, label: tierLabel(id) })),
     shown,
-    rows: shownPart ? partRows(shownPart, fitted, content) : [],
+    rows: asked
+      ? partRows(asked, shownPart, content)
+      : shownPart
+        ? partRows(shownPart, fitted, content)
+        : [],
     action: noteUnarmed(
       actionFor(
         world,
@@ -266,6 +275,7 @@ export function bayModel(world: World, content: Content): BayModel | null {
     ),
     // The simulation takes it off only while it is the part shown.
     canRemove: isFitted && canRemove(build, selected),
+    works: bayWorks(world, refit),
     offers: offersLine(world.floor.items.filter((it) => it.offer).length),
     totals: bayTotals(now, preview, content),
   };
@@ -307,30 +317,17 @@ function actionFor(
     const note = offline ? 'Offline until repaired.' : '';
     return { label: 'EQUIPPED', enabled: false, note, refused: false, refusal: '' };
   }
-  const { build, armour } = world.player;
-  const refusal = fitRefusal(build, selected, shown.id, content);
+  const refusal = fitRefusal(world.player.build, selected, shown.id, content);
   if (refusal === 'power') {
-    const after = mechStats(
-      buildWith(build, selected, shown.id, content),
-      content,
-      world.tuning,
-      armour.offline,
-    );
-    const short = Math.ceil(-powerLeft(after.budget) - 1e-9);
-    return {
-      label: 'EQUIP',
-      enabled: false,
-      note: '',
-      refused: true,
-      refusal: `Needs ${fmt(short)} more power`,
-    };
+    const refusal = needsPower(world, selected, shown.id);
+    return { label: 'EQUIP', enabled: false, note: '', refused: true, refusal };
   }
   if (refusal !== null) {
     const refusal = 'It does not go in this slot.';
     return { label: 'EQUIP', enabled: false, note: '', refused: true, refusal };
   }
   const notes = [
-    ...(fitted ? [`Replaces ${fitted.name}`] : []),
+    ...(fitted ? [`Replaces ${bayName(fitted, world)}`] : []),
     ...(offline ? ['Fits offline'] : []),
     ...(offers > 1 ? [offers > 2 ? 'The other offers go' : 'The other offer goes'] : []),
   ];

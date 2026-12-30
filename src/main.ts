@@ -28,6 +28,7 @@ import { statsOf } from './sim/world';
 import { visit } from './sim/run';
 import { isSafe } from './sim/snapshot';
 import { parseStress } from './sim/stress';
+import { gainScrap } from './sim/works';
 import { qualityFromQuery, type QualityLevel } from './stage/quality';
 import { createDebugPanel } from './ui/debugPanel';
 
@@ -261,6 +262,10 @@ const startPanel = (): void =>
       dropPart: () => {
         const world = scene.currentWorld();
         if (world) world.floor.requests += 1;
+      },
+      giveScrap: () => {
+        const world = scene.currentWorld();
+        if (world) gainScrap(world, tuning.scrap.upgradeCost);
       },
       onReset: () => settings.restore(),
       settled: () => {

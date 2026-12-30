@@ -38,6 +38,22 @@ describe('the codex', () => {
     expect(codexPage(list, 'scattergun', content, record).mods).toEqual([]);
   });
 
+  it('counts an upgraded part, and its modifier, and says what both upgrades of a part do', () => {
+    const record = only({ 'autocannon+twin^flakbelt': 1, 'null-core': 1 });
+    const list = codexList('parts', content, record);
+    const page = codexPage(list, 'autocannon', content, record);
+    expect(page).toMatchObject({ known: true, count: 'Fitted once' });
+    expect(page.mods.map(({ label }) => label)).toEqual(['Twin']);
+    const lines = content.upgradesOf.get('autocannon')!.map(({ line }) => line);
+    expect(page.upgrades.map(({ text }) => text)).toEqual(lines);
+    expect(lines).toHaveLength(2);
+    // None of the Veil's has any, and a part you have not fitted keeps them to itself.
+    expect(codexPage(list, 'null-core', content, record).upgrades).toEqual([]);
+    expect(
+      codexPage(codexList('parts', content, none), 'autocannon', content, none).upgrades,
+    ).toEqual([]);
+  });
+
   it('reads an older record, which has plain parts only, as it always did', () => {
     const record = only({ autocannon: 3, scattergun: 1 });
     const list = codexList('parts', content, record);

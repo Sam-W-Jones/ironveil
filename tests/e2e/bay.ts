@@ -27,11 +27,12 @@ const PLAIN = new Map(parts.map((part) => [part.id, part]));
 /**
  * A part by id. One with a modifier is worked out from its plain part and the
  * modifier, as `base+mod`: the same slot, a name led by the modifier's, and
- * its power changed by what the modifier adds to it.
+ * its power changed by what the modifier adds to it. One with an upgrade, as
+ * `base+mod^upgrade`, has the name the bay gives it, which leaves that out.
  */
 const PART = {
   get(id: string): { slot: string; name: string; powerDraw: number } | undefined {
-    const [baseId, modId] = id.split('+');
+    const [baseId, modId] = id.split('^')[0]!.split('+');
     const base = PLAIN.get(baseId!);
     if (!base) return undefined;
     const draw = 'powerDraw' in base ? (base.powerDraw ?? 0) : 0;

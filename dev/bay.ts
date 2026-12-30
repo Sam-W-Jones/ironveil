@@ -1,3 +1,4 @@
+import '../src/ui/fonts.css';
 import { tuning } from '../src/config/tuning';
 import { DEFAULT_BINDINGS } from '../src/input/bindings';
 import { inputNames } from '../src/input/names';
@@ -8,7 +9,7 @@ import { BayStage } from '../src/bay/bayStage';
 import { Studio } from '../src/bay/studio';
 import { BayView, type Box } from '../src/bay/bayView';
 import { Controls } from '../src/game/controls';
-import { putPart } from '../src/sim/build';
+import { putPart, type SlotName } from '../src/sim/build';
 import { NO_INPUT } from '../src/sim/player';
 import { openRefit } from '../src/sim/refit';
 import { dropPart } from '../src/sim/salvage';
@@ -21,7 +22,9 @@ import { qualityFromQuery } from '../src/stage/quality';
  * A page for the refit bay's interface alone: the real sim, a few parts on
  * the floor and the bay open over a dark background. Keys and clicks reach
  * the sim as they do in the game. ?scene= picks what it opens on, and
- * ?boxes=1 outlines the areas the 3D stage will draw into.
+ * ?boxes=1 outlines the areas the 3D stage will draw into. ?scrap=14 plays a
+ * run with that much, ?fit.leftArm= fits a part by its id, upgraded or not,
+ * and ?ask=0 presses the first upgrade's key once.
  */
 
 const query = new URLSearchParams(location.search);
@@ -30,7 +33,11 @@ const host = document.getElementById('host') as HTMLElement;
 
 const own = structuredClone(tuning);
 own.enemies.count = 0;
-const world: World = createWorld({ seed: 7, tuning: own, content: loadBuiltInContent() });
+const world: World = createWorld({
+  ...{ seed: 7, tuning: own, content: loadBuiltInContent() },
+  mode: query.has('scrap') ? 'run' : 'sandbox',
+});
+if (world.run) world.run.scrap = Number(query.get('scrap'));
 
 const drop = (id: string, offline = false): void => {
   dropPart(world.floor, id, world.player, offline, world.tuning.salvage);
@@ -50,6 +57,9 @@ function open(slot: Parameters<typeof putPart>[1], browse: boolean): void {
 
 function setup(): void {
   const { build } = world.player;
+  for (const [name, id] of query) {
+    if (name.startsWith('fit.')) putPart(build, name.slice(4) as SlotName, id === '' ? null : id);
+  }
   if (scene === 'better') {
     // Faster legs that carry less: some rows up, some down.
     drop('hover-legs');
@@ -74,6 +84,8 @@ function setup(): void {
   }
 }
 setup();
+const ask = query.get('ask');
+if (ask !== null) step(world, { ...NO_INPUT, upgrade: Number(ask) });
 
 const controls = new Controls(
   { gameArea: host, screens: host, keys: () => DEFAULT_BINDINGS, pads: () => [] },

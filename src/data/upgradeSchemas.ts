@@ -16,10 +16,16 @@ export const UpgradeDefSchema = z
     id: z.string().regex(/^[a-z]+$/),
     /** The plain part it is for. */
     part: z.string().min(1),
-    /** What it is called, as a sentence begins. */
-    name: z.string().regex(/^[A-Z][a-z -]+$/),
-    /** What it does, in one line the bay and the codex show. Its numbers must be true of the fields. */
-    line: z.string().min(1),
+    /** What it is called, as a sentence begins: short enough to stand beside its price in the bay. */
+    name: z
+      .string()
+      .regex(/^[A-Z][a-z -]+$/)
+      .max(18),
+    /**
+     * What it does, in one line the bay and the codex show. Its numbers must be
+     * true of the fields, and it may take two rows of a small window at most.
+     */
+    line: z.string().min(1).max(90),
     /** What it sets on the part. */
     set: FieldsSchema.default({}),
     /** What it sets on the pattern the part fires, for a gun. */

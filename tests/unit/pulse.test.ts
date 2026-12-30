@@ -75,7 +75,11 @@ describe('Q in the world', () => {
     expect(world.enemyBullets.y[0]).toBe(world.player.y - 300);
     expect(world.playerBullets.count).toBe(1);
     expect(world.tally.pulses).toBe(1);
-    expect(statsOf(world).backs.back.pulse).toEqual({ radius: 130, cooldownMs: 8000 });
+    expect(statsOf(world).backs.back.pulse).toEqual({
+      radius: 130,
+      cooldownMs: 8000,
+      turns: false,
+    });
   });
 
   it('does nothing without a back part', () => {

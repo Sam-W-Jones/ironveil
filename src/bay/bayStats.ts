@@ -172,7 +172,9 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
   ],
   arm: [
     stat('arm', 'Damage / s', true, (p, content) => (p.shield ? null : armDps(p, content))),
-    stat('arm', 'Heat / s', false, (p) => (p.shield ? null : p.fireRate * p.heatPerShot)),
+    stat('arm', 'Heat / s', false, (p) =>
+      p.shield ? null : p.fireRate * (p.ramp?.rate ?? 1) * p.heatPerShot,
+    ),
     stat('arm', 'Charge, s', false, (p) => seconds(p.charge?.fullMs)),
     stat('arm', 'Spin-up, s', false, (p) => seconds(p.spinUpMs)),
     stat('arm', 'Echo, s', false, (p) => seconds(p.echoMs)),

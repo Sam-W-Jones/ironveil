@@ -61,7 +61,7 @@ describe('the starting build', () => {
       budget: { powerSupply: 10, powerDraw: 4, weight: 7, carry: 12, heatLoad: 0 },
       speedShare: 1,
       exposure: 0,
-      ...{ scanner: null, homing: 0, luck: null, heatPerKill: 0, sight: null },
+      ...{ scanner: null, homing: 0, luck: null, heatPerKill: 0, sight: null, held: null },
       backs: { leftArm: none, rightArm: none, head: none, back: none },
     });
   });

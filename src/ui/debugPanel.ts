@@ -52,6 +52,8 @@ export interface DebugPanelHost extends BuildHost {
   spawnEnemy(): void;
   /** Drops a random part at the mech's feet in the next step. */
   dropPart(): void;
+  /** Adds scrap to the run, enough for one upgrade. Outside a run it does nothing. */
+  giveScrap(): void;
   /** Puts the mech in a room of a kind, the `nth` from 0, in a sector counted from 0. */
   visit(sector: number, kind: VisitKind, nth: number): void;
   /** Called after every value has gone back to its default, for what the settings screen has set. */
@@ -96,6 +98,12 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
     title: 'Drops a random part at your feet. Stand on it and press E to refit.',
   });
   drop.addEventListener('click', () => host.dropPart());
+  const scrap = el('button', {
+    type: 'button',
+    textContent: 'Give scrap',
+    title: 'Enough for one upgrade. Press E in a quiet room to spend it.',
+  });
+  scrap.addEventListener('click', () => host.giveScrap());
   const goTo = visitPicker(host.content.sectors, (sector, kind, nth) =>
     host.visit(sector, kind, nth),
   );
@@ -112,7 +120,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
     'aside',
     { id: 'debug-panel', hidden: true },
     status,
-    el('div', { className: 'actions' }, copy, reset, spawn, drop, goTo),
+    el('div', { className: 'actions' }, copy, reset, spawn, drop, scrap, goTo),
     output,
     el(
       'label',

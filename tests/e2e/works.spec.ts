@@ -1,0 +1,119 @@
+import { expect, test, type Page } from 'playwright/test';
+import { bayOf, bayUp, dropAtFeet } from './bay';
+import { readLayout, wordProblems } from './bayLayout';
+import { open, state } from './game';
+import { runState } from './run';
+
+/** Scrap and upgrades in the refit bay (Phase 12): by key, by mouse and in words. */
+
+const poll = <T>(read: () => Promise<T>) => expect.poll(read, { intervals: [50] });
+const scrap = async (page: Page): Promise<number> => (await runState(page)).scrap;
+const works = (page: Page) => page.getByRole('region', { name: 'Scrap and upgrades' });
+
+/** A run's first room, with scrap for this many upgrades. */
+async function runWith(page: Page, upgrades: number): Promise<string[]> {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const errors = await open(page, 'seed=7&debug=1&quality=low');
+  for (let i = 0; i < upgrades; i++) await page.getByRole('button', { name: 'Give scrap' }).click();
+  await poll(() => scrap(page)).toBeGreaterThanOrEqual(upgrades);
+  return errors;
+}
+
+test('two presses of a key upgrade the part you wear, and the bay shows it at once', async ({
+  page,
+}) => {
+  const errors = await runWith(page, 1);
+  const had = await scrap(page);
+  await page.locator('#game').click();
+  // Nothing lies about, so it opens on the first part that could be upgraded.
+  await page.keyboard.press('KeyE');
+  await bayUp(page);
+  const bay = bayOf(page);
+  await expect(bay.current).toContainText('Left arm');
+  const [first, second] = [
+    works(page).getByRole('button').nth(0),
+    works(page).getByRole('button').nth(1),
+  ];
+  await expect(first).toContainText(/^RFlak belt4 scrap.*bursts into eight/);
+  await expect(second).toContainText(/^TWalking fire/);
+  // Any other key takes the first press back.
+  await page.keyboard.press('KeyR');
+  await expect(first).toContainText('Press again');
+  await expect(works(page).getByRole('status')).toHaveText(
+    `Press again to make Flak belt for ${had} scrap.`,
+  );
+  await page.keyboard.press('KeyT');
+  await expect(first).not.toContainText('Press again');
+  await expect(second).toContainText('Press again');
+  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyR');
+  await poll(async () => (await state(page)).build.leftArm).toBe('autocannon^flakbelt');
+  expect(await scrap(page)).toBe(0);
+  await expect(works(page).getByRole('button')).toHaveCount(0);
+  await expect(works(page)).toContainText('Flak belt');
+  await expect(bay.name).toHaveText('Autocannon');
+  await expect(bay.name).toHaveClass(/\bupgraded\b/);
+  await expect(works(page).getByRole('status')).toHaveText('Autocannon has Flak belt.');
+  expect(errors).toEqual([]);
+});
+
+test('two clicks strip a part from the floor, or upgrade it where it lies', async ({ page }) => {
+  const errors = await runWith(page, 1);
+  await page.getByLabel('build.rightArm').selectOption('autocannon');
+  await poll(async () => (await state(page)).build.rightArm).toBe('autocannon');
+  await dropAtFeet(page);
+  await page.locator('#game').click();
+  await page.keyboard.press('KeyE');
+  await bayUp(page);
+  const strip = works(page).getByRole('button', { name: /^Strip for \d scrap$/ });
+  const worth = Number((await strip.textContent())!.match(/(\d) scrap/)![1]);
+  const had = await scrap(page);
+  await strip.click();
+  expect(await scrap(page)).toBe(had);
+  await works(page)
+    .getByRole('button', { name: `Press again: ${worth} scrap` })
+    .click();
+  await poll(() => scrap(page)).toBe(had + worth);
+  expect((await state(page)).salvage).toHaveLength(0);
+  // A part taken off lies on the floor, and can be upgraded there as well.
+  await bayOf(page).slot(3).click();
+  await bayOf(page).remove.click();
+  await poll(async () => (await state(page)).salvage.length).toBe(1);
+  await works(page)
+    .getByRole('button', { name: /^Walking fire/ })
+    .click();
+  await works(page)
+    .getByRole('button', { name: /^Walking fire.*Press again/ })
+    .click();
+  await poll(async () => (await state(page)).salvage[0]!.partId).toBe('autocannon^walkingfire');
+  expect(errors).toEqual([]);
+});
+
+test('what it says fits beside everything else, in a small window too', async ({ page }) => {
+  const errors = await runWith(page, 0);
+  // The most there can be to say: a modifier, two upgrades out of reach, and the legs over their limit.
+  for (const [label, id] of [
+    ['build.leftArm', 'autocannon+twin'],
+    ['build.rightArm', 'missile-pod'],
+    ['build.back', 'aegis-projector'],
+  ] as const) {
+    await page.getByLabel(label).selectOption(id);
+  }
+  await page.locator('#game').click();
+  await page.keyboard.press('KeyE');
+  await bayUp(page);
+  await page.keyboard.press('Backquote');
+  await page.keyboard.press('Digit3');
+  await expect(works(page)).toContainText('4 scrap, 4 short');
+  await expect(page.locator('.bay-cost')).toContainText('Load over the limit');
+  for (const [width, height] of [
+    [1280, 720],
+    [960, 540],
+    [1024, 768],
+    [1920, 1080],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await poll(async () => wordProblems(await readLayout(page))).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});

@@ -39,7 +39,9 @@ export function readLayout(page: Page): Promise<Layout> {
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const words = node.textContent?.trim() ?? '';
       const parent = node.parentElement;
-      if (!words || !parent || parent.closest('[hidden], [aria-hidden="true"]')) continue;
+      // `.bay-said` is for a screen reader alone, and is not drawn.
+      if (!words || !parent || parent.closest('[hidden], [aria-hidden="true"], .bay-said'))
+        continue;
       const style = getComputedStyle(parent);
       if (style.visibility === 'hidden' || style.display === 'none') continue;
       if (style.textOverflow === 'ellipsis' || parent.scrollWidth > parent.clientWidth + 1) {

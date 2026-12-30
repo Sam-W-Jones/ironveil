@@ -209,6 +209,10 @@
   letter-spacing: 0.06em;
 }
 
+.codex-traits dl + h3 {
+  margin-top: 1.1em;
+}
+
 .codex-traits dl {
   display: grid;
   gap: 0.5em;

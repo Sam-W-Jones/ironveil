@@ -4,6 +4,7 @@ import type { Content } from '../data/content';
 import { isPlain } from '../data/mods';
 import { everyAttack, kindsOf, type EnemyDef, type PartDef, type SectorDef } from '../data/schemas';
 import type { Counts } from '../save/runKeeper';
+import { madeOf } from '../sim/madeParts';
 import { enemyRows, type CodexRow } from './enemyStats';
 import { lateEliteNote, traitNotes, type TraitNote } from './traits';
 
@@ -60,6 +61,8 @@ export interface CodexPage extends CodexEntry {
   readonly traits: readonly TraitNote[];
   /** Where an elite has two of them, or '' for none. */
   readonly traitsNote: string;
+  /** The upgrades a part has a choice of, each with what it does. */
+  readonly upgrades: readonly TraitNote[];
   /** The modifiers you have met a part with, each with what it does. */
   readonly mods: readonly TraitNote[];
   /** How often you have met it, in words. */
@@ -111,11 +114,19 @@ function metParts(counts: Counts, { parts }: Content): Counts {
 
 /** The modifiers a plain part has been fitted with, in the order of mods.json. */
 function modsMet(id: string, content: Content, counts: Counts): TraitNote[] {
+  const met = Object.keys(counts.parts)
+    .filter((key) => counts.parts[key]! > 0)
+    .map(madeOf);
   return (content.variants.get(id) ?? [])
-    .filter((part) => (counts.parts[part.id] ?? 0) > 0)
+    .filter(({ mod }) => met.some((of) => of.plain === id && of.mod === mod))
     .flatMap(({ mod }) => content.mods.get(mod ?? '') ?? [])
-    .map(({ name, line }) => ({ label: name, text: line }));
+    .map(noteOf);
 }
+
+const noteOf = ({ name, line }: { name: string; line: string }): TraitNote => ({
+  label: name,
+  text: line,
+});
 
 /** Every enemy a sector's fights bring in, and those they call in themselves. */
 function enemiesOf({ encounters, bosses }: SectorDef, content: Content): Set<string> {
@@ -204,7 +215,7 @@ export function codexPage(
     position: `${two(at + 1)} / ${two(total)}`,
     count: timesText(kind, counts[kind][id] ?? 0),
   };
-  const bare = { tierLine: '', traits: [], traitsNote: '', mods: [] };
+  const bare = { tierLine: '', traits: [], traitsNote: '', upgrades: [], mods: [] };
   if (!place.known) return { ...place, ...bare, tier: UNKNOWN, description: UNKNOWN, rows: [] };
   const part = kind === 'parts' ? content.parts.get(id) : undefined;
   if (part) {
@@ -217,6 +228,7 @@ export function codexPage(
       description,
       rows,
       tierLine: tierLine(tier),
+      upgrades: (content.upgradesOf.get(id) ?? []).map(noteOf),
       mods: modsMet(id, content, record),
     };
   }

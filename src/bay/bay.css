@@ -81,9 +81,10 @@
 .bay-stage {
   position: absolute;
   pointer-events: none;
-  left: max(calc(var(--u) * 330), 190px);
+  left: max(calc(var(--u) * 410), 262px);
   right: max(calc(var(--u) * 430), 290px);
-  top: 2.5%;
+  /* What a shoulder carries stands clear of the hint along the top. */
+  top: 5%;
   bottom: max(calc(var(--u) * 150), 104px);
 }
 
@@ -93,7 +94,6 @@
   right: max(calc(var(--u) * 88), 24px);
   top: calc(var(--u) * 62);
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 24px;
   pointer-events: none;
@@ -129,8 +129,8 @@
 .bay-slots {
   position: absolute;
   left: max(calc(var(--u) * 56), 14px);
-  top: calc(50% - var(--u) * 40);
-  transform: translate(calc(var(--slide) * -1), -50%);
+  top: calc(var(--u) * 146);
+  transform: translateX(calc(var(--slide) * -1));
   display: grid;
   gap: calc(var(--u) * 5);
   pointer-events: none;
@@ -211,21 +211,130 @@
   opacity: 0;
 }
 
-/* Bottom left, over the keys' hint: the offers, and what being over a limit costs. */
+/* Under the slots: scrap and upgrades, and what being over a limit costs. */
 .bay-aside {
   position: absolute;
   left: max(calc(var(--u) * 105), 42px);
-  bottom: max(calc(var(--u) * 168), 112px);
-  width: max(calc(var(--u) * 340), 220px);
+  top: calc(var(--u) * 192 + 6 * max(44px, calc(var(--u) * 62)));
+  width: max(calc(var(--u) * 440), 262px);
   display: grid;
   gap: 0.5em;
   pointer-events: none;
   transform: translateX(calc(var(--slide) * -1));
 }
 
+.bay-works {
+  display: grid;
+  gap: max(5px, calc(var(--u) * 9));
+  font-size: max(12px, calc(var(--u) * 14.5));
+  line-height: 1.32;
+}
+
+.bay-works :is(button, p)[hidden],
+.bay-works[hidden],
+.bay-none:empty {
+  display: none;
+}
+
+.bay-scrap {
+  display: flex;
+  align-items: baseline;
+  gap: max(22px, calc(var(--u) * 34));
+  color: var(--dim);
+}
+
+.bay-scrap b {
+  margin-left: 0.25em;
+  font-weight: 500;
+  font-size: max(15px, calc(var(--u) * 20));
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The key that does it, before the words of each. */
+.bay-works i {
+  margin-right: 0.7em;
+  font-style: normal;
+  color: #77767b;
+}
+
+.bay-strip span {
+  text-decoration: underline;
+  text-decoration-color: #55545a;
+  text-underline-offset: 4px;
+}
+
+.bay-strip:hover span {
+  text-decoration-color: var(--hot);
+}
+
+/* An upgrade: its key, its name and its price on one line, and what it does under them. */
+.bay-choice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+}
+
+.bay-choice b,
+.bay-made b {
+  font-weight: 500;
+  font-size: max(13px, calc(var(--u) * 17));
+  color: var(--ink);
+}
+
+.bay-choice em {
+  font-style: normal;
+  color: var(--hot);
+}
+
+.bay-choice > span,
+.bay-made span {
+  grid-column: 1 / -1;
+  color: #a9a8ad;
+}
+
+.bay-choice:hover b {
+  color: #ffa364;
+}
+
+.bay-choice.no {
+  cursor: default;
+}
+
+.bay-choice.no b,
+.bay-choice.no em {
+  color: var(--dim);
+}
+
+/* Pressed once: the next press does it. */
+.bay-choice.asked :is(b, em, i),
+.bay-strip.asked :is(span, i) {
+  color: var(--hot);
+}
+
+/* The upgrade a part has. */
+.bay-made {
+  display: grid;
+}
+
+.bay-none {
+  color: #77767b;
+}
+
+/* For a screen reader alone. */
+.bay-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .bay-offers {
   color: var(--hot);
   font-size: max(13px, calc(var(--u) * 17));
+  white-space: nowrap;
 }
 
 .bay-cost {
@@ -238,10 +347,14 @@
   display: none;
 }
 
+/* The keys, along the top. */
 .bay-hint {
+  flex: 1;
+  text-align: center;
+  text-wrap: balance;
   color: #77767b;
   font-size: max(13px, calc(var(--u) * 14));
-  line-height: 1.6;
+  line-height: 1.4;
 }
 
 /* The part panel. */
@@ -365,6 +478,21 @@
   background: var(--hot);
   transform: rotate(45deg);
   vertical-align: 0.18em;
+}
+
+/* An upgraded part's name ends in a small arrowhead pointing up, and so does its upgrade's. */
+.bay-name.upgraded::after,
+.bay-made b::after,
+.bay-slot small .upgraded::after {
+  content: '';
+  display: inline-block;
+  width: 0.34em;
+  height: 0.34em;
+  margin: 0 0.2em 0 0.5em;
+  border: solid var(--hot);
+  border-width: 0.11em 0 0 0.11em;
+  transform: translateY(0.12em) rotate(45deg);
+  vertical-align: 0.12em;
 }
 
 .bay-modline {
@@ -595,7 +723,7 @@
 .bay-t {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0 8px;
+  gap: 2px 8px;
   align-items: baseline;
 }
 
@@ -660,10 +788,15 @@
   .bay-totals {
     gap: 14px;
   }
+
+  /* That it can be dragged is the first thing you find out by yourself. */
+  .bay-turn {
+    display: none;
+  }
 }
 
 /* A little short: the panel's gaps tighten so its note clears the totals. */
-@container (max-height: 760px) {
+@container (max-height: 800px) {
   .bay-part {
     gap: 7px;
   }
@@ -699,7 +832,7 @@
 }
 
 /* Short: the floors on the sizes would stack the panel into the totals, so they come down. */
-@container (max-height: 600px) {
+@container (max-height: 680px) {
   .bay-f {
     font-size: 12px;
   }
@@ -709,21 +842,22 @@
   }
 
   .bay-slots {
-    gap: 2px;
+    top: 76px;
+    gap: 1px;
+  }
+
+  .bay-aside {
+    top: calc(88px + 6 * max(36px, calc(var(--u) * 62)));
   }
 
   .bay-slot {
-    min-height: 36px;
+    min-height: max(36px, calc(var(--u) * 62));
   }
 
   .bay-slot small,
   .bay-hint,
   .bay-note {
     font-size: 12px;
-  }
-
-  .bay-hint {
-    bottom: 92px;
   }
 
   .bay-part {

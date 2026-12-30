@@ -274,27 +274,30 @@ export class CodexView {
   }
 
   /**
-   * The elite traits an enemy may have, each with its sign, or the modifiers
-   * a part has been met with, each with what it does: a heading, then a name
-   * and its words.
+   * The elite traits an enemy may have, each with its sign, or the upgrades a
+   * part may have and the modifiers it has been met with, each with what it
+   * does: under a heading, a name and its words.
    */
-  private writeTraits({ traits, traitsNote, mods }: CodexPage): void {
-    const notes = traits.length > 0 ? traits : mods;
-    const same = notes.map(({ label, text }) => `${label}|${text}`).join('\n') + traitsNote;
+  private writeTraits({ traits, traitsNote, upgrades, mods }: CodexPage): void {
+    const lists = [
+      { title: 'As an elite', notes: traits },
+      { title: 'Upgrades', notes: upgrades },
+      { title: 'Met with', notes: mods },
+    ].filter(({ notes }) => notes.length > 0);
+    const same = JSON.stringify([lists, traitsNote]);
     if (this.traits.dataset.written === same) return;
     this.traits.dataset.written = same;
-    this.traits.hidden = notes.length === 0;
-    if (notes.length === 0) return this.traits.replaceChildren();
-    const list = el('dl', '');
-    for (const { label, text } of notes) {
-      el('dt', '', {}, list).textContent = label;
-      el('dd', '', {}, list).textContent = text;
+    this.traits.hidden = lists.length === 0;
+    this.traits.replaceChildren();
+    for (const { title, notes } of lists) {
+      el('h3', '', {}, this.traits).textContent = title;
+      const list = el('dl', '', {}, this.traits);
+      for (const { label, text } of notes) {
+        el('dt', '', {}, list).textContent = label;
+        el('dd', '', {}, list).textContent = text;
+      }
     }
-    const heading = el('h3', '');
-    heading.textContent = traits.length > 0 ? 'As an elite' : 'Met with';
-    const note = el('p', 'codex-late');
-    note.textContent = traitsNote;
-    this.traits.replaceChildren(heading, list, ...(traitsNote ? [note] : []));
+    if (traitsNote) el('p', 'codex-late', {}, this.traits).textContent = traitsNote;
   }
 
   private buildRow(): RowEls {
