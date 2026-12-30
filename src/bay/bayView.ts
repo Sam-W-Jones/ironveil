@@ -6,6 +6,7 @@ import { TotalsView } from './totalsView';
 import { bindDrag, type Turn } from './bayDrag';
 import type { BayModel, BayRow } from './bayInfo';
 import { MAX_ROWS } from './bayStats';
+import { PairsView } from './pairsView';
 import { WorksView } from './worksView';
 import './bay.css';
 
@@ -60,6 +61,7 @@ export class BayView {
   private readonly rows: RowEls[] = [];
   private readonly totals: TotalsView;
   private readonly works: WorksView;
+  private readonly pairs: PairsView;
   private readonly tiers = new Map<string, HTMLElement>();
   private readonly tierRow: HTMLElement;
   private readonly leaveKey: HTMLElement;
@@ -76,6 +78,8 @@ export class BayView {
   private readonly offers: HTMLElement;
   private readonly cost: HTMLElement;
   private readonly blurb: HTMLElement;
+  /** What the part shown goes with. */
+  private readonly goes: HTMLElement;
   private readonly equip: HTMLButtonElement;
   private readonly refusal: HTMLElement;
   private readonly note: HTMLElement;
@@ -148,6 +152,7 @@ export class BayView {
     this.modWords = el('span', '', {}, this.modLine);
     this.vs = el('p', 'bay-vs', {}, this.part);
     this.blurb = el('p', 'bay-blurb', {}, this.part);
+    this.goes = el('p', 'bay-goes', {}, this.part);
     const stats = el('div', 'bay-stats', {}, this.part);
     for (let i = 0; i < MAX_ROWS; i++) this.rows.push(this.buildRow(stats));
     const act = el('div', 'bay-act', {}, this.part);
@@ -162,6 +167,7 @@ export class BayView {
     this.refusal = el('p', 'bay-refusal', { 'aria-live': 'polite' }, act);
     this.note = el('p', 'bay-note', { 'aria-live': 'polite' }, act);
 
+    this.pairs = new PairsView(f, this.w);
     this.totals = new TotalsView(f, this.w);
 
     this.observer = new ResizeObserver(() => this.measure());
@@ -202,6 +208,9 @@ export class BayView {
     this.showPart(model);
     this.works.show(model.works, names);
     this.totals.show(model.totals);
+    this.pairs.show(model.pairs.held);
+    this.goes.hidden = !model.pairs.works;
+    this.w.text(this.goes, model.pairs.works);
     this.w.text(
       this.cost,
       model.totals

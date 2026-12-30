@@ -78,6 +78,8 @@ export class Pictures {
   private chosen = false;
   private stale = true;
   private bayOpen = false;
+  /** The couplings you had made before the bay opened. */
+  private known: ReadonlySet<string> = new Set();
   /** The walls of the room the stage was built for: a crate that breaks leaves them, a new room does not. */
   private walls: Arena['walls'] | null = null;
 
@@ -89,6 +91,8 @@ export class Pictures {
     ask: (keys: Partial<RefitKeys>) => void,
     /** What the keys or buttons in use are called. */
     names: () => InputNames,
+    /** The couplings in the record, by id. */
+    private readonly couplings: () => Readonly<Record<string, number>> = () => ({}),
   ) {
     this.picture = new Picture(layers.stage, level ?? 'medium');
     if (!level) this.picture.setLevel(guessQuality(this.picture.driver));
@@ -244,7 +248,8 @@ export class Pictures {
   }
 
   private drawBay(world: World, share: number, dt: number): void {
-    const model = bayModel(world, world.content);
+    if (!this.bayOpen) this.known = new Set(Object.keys(this.couplings()));
+    const model = bayModel(world, world.content, this.known);
     if (!model) return;
     if (!this.bayOpen) {
       this.words.resetTurn();
@@ -267,6 +272,7 @@ export class Pictures {
         width,
         height,
         turn: this.words.turn,
+        joins: model.pairs.joins,
       },
       this.tuning,
       Math.min(0.1, dt),

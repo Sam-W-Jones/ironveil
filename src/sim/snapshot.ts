@@ -64,8 +64,8 @@ export function isSafe({ run, refit, enemies, enemyBullets, shells }: World): bo
 export function isCalm(world: World): boolean {
   const { crates, playerBullets, shells, echoes, field } = world;
   if (!isSafe(world)) return false;
-  // What a part has put in the room is not saved, so it has to be over.
-  if (field.wards.length + field.beams.length + field.flares.length > 0) return false;
+  // What a part has put in the room is not saved, so it has to be over. Its flares change nothing.
+  if (field.wards.length + field.beams.length > 0) return false;
   return (
     crates.every(isBroken) ||
     (playerBullets.count === 0 && shells.length === 0 && echoes.length === 0)

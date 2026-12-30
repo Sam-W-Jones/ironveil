@@ -14,6 +14,7 @@ import { salvageById } from '../sim/salvage';
 import type { World } from '../sim/world';
 import { partRows, type BayRow } from './bayStats';
 import { GEAR_SLOTS } from '../sim/slots';
+import { bayPairs, type BayPairs } from './pairsInfo';
 import { bayTotals, damageOf, type BayTotal } from './bayTotals';
 import { askedPart, bayName, bayWorks, needsPower, statsWith, type BayWorks } from './worksInfo';
 
@@ -131,6 +132,8 @@ export interface BayModel {
   readonly canRemove: boolean;
   /** The scrap you have and what it can do for the part shown, or null outside a run. */
   readonly works: BayWorks | null;
+  /** What goes with what: see pairsInfo.ts. */
+  readonly pairs: BayPairs;
   /** "Take one of three" in a room that still has its offers, else empty. */
   readonly offers: string;
   /** Exactly six. */
@@ -154,6 +157,8 @@ function isUnarmed(stats: MechStats, content: Content): boolean {
     GEAR_SLOTS.some((slot) => stats.guns[slot]?.shield !== undefined);
   return damageOf(stats, content) === 0 && !vents;
 }
+
+const NONE: ReadonlySet<string> = new Set();
 
 const COUNT_WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six'];
 
@@ -187,8 +192,15 @@ function againstPlain(shown: PartDef, fitted: PartDef | null, content: Content):
     : `Against the plain ${plain.name.toLowerCase()}: ${changes.join('  ·  ')}`;
 }
 
-/** The bay's picture of the open refit, or null while none is open. */
-export function bayModel(world: World, content: Content): BayModel | null {
+/**
+ * The bay's picture of the open refit, or null while none is open. `known` is
+ * the couplings you had made before this visit.
+ */
+export function bayModel(
+  world: World,
+  content: Content,
+  known: ReadonlySet<string> = NONE,
+): BayModel | null {
   const { refit } = world;
   if (!refit) return null;
   const { build, armour } = world.player;
@@ -276,6 +288,7 @@ export function bayModel(world: World, content: Content): BayModel | null {
     // The simulation takes it off only while it is the part shown.
     canRemove: isFitted && canRemove(build, selected),
     works: bayWorks(world, refit),
+    pairs: bayPairs(world, refit, asked ?? shownPart, now, known),
     offers: offersLine(world.floor.items.filter((it) => it.offer).length),
     totals: bayTotals(now, preview, content),
   };

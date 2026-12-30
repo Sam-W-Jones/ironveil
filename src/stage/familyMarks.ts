@@ -41,6 +41,7 @@ export class FamilyMarks {
     this.enemies(moment);
     if (!mech || isDown(world.player.armour)) return;
     if (headAs(stats, 'laser') && !isLifted(world.player)) this.lines(x, y, moment);
+    if (headAs(stats, 'near')) this.reach(x, y, moment);
     for (const slot of GEAR_SLOTS) {
       this.rack(slot, mech, moment);
       this.bank(slot, x, y, moment);
@@ -78,6 +79,28 @@ export class FamilyMarks {
     }
     // Four corners that close on what it has picked.
     for (const target of seen) this.corners(target, 24, 0.95, time * 0.6, moment);
+  }
+
+  /** With a near sight, the edge of where an arm will strike by itself, on the side something is coming from. */
+  private reach(x: number, y: number, { world, stats, marks, tuning }: Moment): void {
+    const { edge, fill } = this.looks(tuning);
+    const near = headAs(stats, 'near')!;
+    const foes = world.enemies.filter((enemy) => isTarget(enemy, tuning.enemies));
+    const one = nearestTo(foes, world.player);
+    if (!one) return;
+    const gap = Math.hypot(one.x - x, one.y - y) - one.def.radius;
+    const angle = Math.atan2(one.y - y, one.x - x);
+    for (const slot of servedBy(near, stats)) {
+      const gun = stats.guns[slot]!;
+      const radius = gun.sweep?.radius;
+      if (radius === undefined || !gun.auto) continue;
+      // It comes up as they come near, and fills once they are inside.
+      const share = 1 - (gap - radius) / (radius * 1.6);
+      if (share <= 0) continue;
+      const strength = Math.min(1, share);
+      marks.arc(x, y, angle, 0.75, radius, ringOf(edge, 3, radius), 0.95 * strength);
+      if (gap < radius) marks.arc(x, y, angle, 0.75, radius, fill, 0.3);
+    }
   }
 
   /** Four short arcs round a place: the sign that an arm of yours has it. */

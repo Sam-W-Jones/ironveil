@@ -2,6 +2,7 @@ import type { PartDef } from '../data/schemas';
 import { buildWith, mechStats, type MechStats, type SlotName } from '../sim/build';
 import { powerLeft } from '../sim/budget';
 import { upgradedId, UPGRADE_MARK } from '../sim/madeParts';
+import { assayOf } from '../sim/heaps';
 import type { Refit } from '../sim/refit';
 import {
   scrapIn,
@@ -88,7 +89,9 @@ export function bayWorks(world: World, refit: Refit): BayWorks | null {
   const { part } = shown;
   const { asked } = refit;
   const name = bayName(part, world);
-  const worth = scrapWord(scrapIn(part, tuning));
+  const stats = mechStats(world.player.build, content, tuning, world.player.armour.offline);
+  // A prospector may make the first part stripped in a room worth more.
+  const worth = scrapWord(scrapIn(part, tuning) * assayOf(world, stats));
   const cost = scrapWord(tuning.scrap.upgradeCost);
   const defs = upgradesFor(world, part);
   const made = part.upgrade === undefined ? undefined : content.upgrades.get(part.upgrade);

@@ -148,6 +148,7 @@ function frame(now: number): void {
         offline: shown?.offline ?? false,
         mechBox: view.mechBox(),
         partBox: view.partBox(),
+        joins: model.pairs.joins,
         width,
         height,
         turn: view.turn,

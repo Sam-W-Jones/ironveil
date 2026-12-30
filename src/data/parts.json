@@ -650,9 +650,7 @@
     "powerDraw": 2,
     "weight": 1,
     "heatLoad": 2,
-    "serves": [
-      "beam"
-    ],
+    "serves": ["beam"],
     "behaviour": "laser",
     "range": 520,
     "model": {
@@ -669,10 +667,7 @@
     "powerDraw": 2,
     "weight": 2,
     "heatLoad": 2,
-    "serves": [
-      "missile",
-      "shell"
-    ],
+    "serves": ["missile", "shell"],
     "behaviour": "director",
     "markMs": 4000,
     "homing": 420,
@@ -690,9 +685,7 @@
     "powerDraw": 1,
     "weight": 1,
     "heatLoad": 0,
-    "serves": [
-      "melee"
-    ],
+    "serves": ["melee"],
     "behaviour": "near",
     "seesPx": 280,
     "model": {
@@ -708,13 +701,7 @@
     "powerDraw": 2,
     "weight": 1,
     "heatLoad": 2,
-    "serves": [
-      "gun",
-      "beam",
-      "missile",
-      "shell",
-      "melee"
-    ],
+    "serves": ["gun", "beam", "missile", "shell", "melee"],
     "behaviour": "pyrometer",
     "steps": [
       {
@@ -831,9 +818,7 @@
     "powerDraw": 3,
     "weight": 4,
     "heatLoad": 2,
-    "serves": [
-      "missile"
-    ],
+    "serves": ["missile"],
     "behaviour": "rack",
     "rounds": 24,
     "reloadMs": 2600,
@@ -858,9 +843,7 @@
     "powerDraw": 3,
     "weight": 4,
     "heatLoad": 2,
-    "serves": [
-      "beam"
-    ],
+    "serves": ["beam"],
     "behaviour": "bank",
     "fullMs": 1800,
     "gain": 1.5,
@@ -882,9 +865,7 @@
     "powerDraw": 2,
     "weight": 3,
     "heatLoad": 2,
-    "serves": [
-      "gun"
-    ],
+    "serves": ["gun"],
     "behaviour": "feed",
     "model": {
       "form": "cross-feed"
@@ -900,9 +881,7 @@
     "powerDraw": 3,
     "weight": 3,
     "heatLoad": 2,
-    "serves": [
-      "drone"
-    ],
+    "serves": ["drone"],
     "behaviour": "cradle",
     "drone": {
       "patternId": "cradle-round",

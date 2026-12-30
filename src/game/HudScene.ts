@@ -11,6 +11,7 @@ import type { StageView } from '../stage/space';
 import { toColor } from './color';
 import { DoorSignView } from './doorSignView';
 import { clearOf, edgeMark } from './edgeMarks';
+import { drawHeatSteps } from './gearHud';
 import {
   barX,
   blockBox,
@@ -140,6 +141,7 @@ export class HudScene extends Phaser.Scene {
       g.fillStyle(toColor(look.heatFloorColor));
       g.fillRect(x, at('HEAT') - look.barHeight / 2, look.barWidth * floor, look.barHeight);
     }
+    drawHeatSteps(g, x, at('HEAT'), heatShare(weapon.heat, stats.heat), stats, tuning);
 
     // The bar in as many pieces as there are pips. Those lost show their track, from the right.
     const { pips } = stats.armour;

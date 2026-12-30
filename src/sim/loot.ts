@@ -53,6 +53,8 @@ export interface PickRules {
   readonly strangeShare?: number;
   /** Which parts may come up at all. Every one when left out. */
   readonly suits?: (part: PartDef) => boolean;
+  /** How many times as likely a part is as others of its tier: 1 for each when left out. */
+  readonly leans?: (part: PartDef) => number;
   /** Take a part of this tier, if any suits, whatever the odds. */
   readonly tier?: Tier;
 }
@@ -67,8 +69,10 @@ export function pickPart(
   content: Content,
   { tiers }: LootTiers,
   rng: Rng,
-  { luck, around, repeatShare, strangeShare = 1, suits = () => true, tier: wanted }: PickRules,
+  rules: PickRules,
 ): string | null {
+  const { luck, around, repeatShare, strangeShare = 1, tier: wanted } = rules;
+  const { suits = () => true, leans = () => 1 } = rules;
   const parts = [...content.parts.values()].filter((part) => isPlain(part) && suits(part));
   const withMod = new Set([...around].map((id) => content.parts.get(id)?.base));
   const has = (tier: Tier) => parts.some((part) => part.tier === tier);
@@ -83,8 +87,10 @@ export function pickPart(
   const at = pickWeighted(
     rng,
     choice.map(
-      ({ id, strange }) =>
-        weightOf(id, around, withMod, repeatShare) * (strange ? strangeShare : 1),
+      (part) =>
+        weightOf(part.id, around, withMod, repeatShare) *
+        (part.strange ? strangeShare : 1) *
+        leans(part),
     ),
   );
   // With repeats turned off and nothing else in the tier, a repeat it is.
@@ -171,7 +177,7 @@ export function pickFrom(
     anyKind = false,
     suits = () => true,
     ...rules
-  }: Pick<PickRules, 'suits' | 'tier'> & {
+  }: Pick<PickRules, 'suits' | 'tier' | 'leans'> & {
     readonly rng?: Rng;
     readonly avoid?: ReadonlySet<string>;
     readonly anyKind?: boolean;

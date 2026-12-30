@@ -216,6 +216,12 @@ describe("the bay's words", () => {
     expect(labels('prospector').slice(0, 2)).toEqual(['Finds, ×', 'Tier odds, ×']);
     expect(labels('coolant-head')).toContain('Heat a kill');
     expect(labels('second-sight')).toContain('Path, s');
+    expect(labels('laser-sight')).toContain('Sight, px');
+    expect(labels('fire-director').slice(0, 2)).toEqual(['Homing, °/s', 'Mark, s']);
+    expect(labels('pyrometer')).toContain('Hottest, ×');
+    expect(labels('missile-rack').slice(0, 2)).toEqual(['Rounds', 'Reload, s']);
+    expect(labels('capacitor-bank').slice(0, 2)).toEqual(['Gain, ×', 'Fills in, s']);
+    expect(labels('drone-cradle')).toContain('Drones, %');
     expect(labels('vector-jets')).toContain('Extra dashes');
     expect(labels('razor-fins').slice(0, 2)).toEqual(['Reach, px', 'Damage']);
     expect(labels('aegis-projector').slice(0, 2)).toEqual(['Lasts, s', 'Recharge, s']);

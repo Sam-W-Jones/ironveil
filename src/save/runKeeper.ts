@@ -41,6 +41,7 @@ export class RunKeeper {
   /** The tally's counts that are in the record already. */
   private fits: Record<string, number> = {};
   private kills: Record<string, number> = {};
+  private pairs: Record<string, number> = {};
   /** The id the run is saved under. */
   private id = 0;
   /** The id of the run it takes the place of, or null for none. */
@@ -156,8 +157,16 @@ export class RunKeeper {
     return { parts, enemies };
   }
 
+  /** The couplings you have found, counted the same way. */
+  couplings(): Readonly<Record<string, number>> {
+    const { world, keeping, store, pairs } = this;
+    const found = { ...store.save.couplings };
+    if (world && keeping !== 'nothing') addCounts(found, world.tally.couplingsOf, pairs);
+    return found;
+  }
+
   private count(world: World): void {
-    Object.assign(this.store.save, this.counts());
+    Object.assign(this.store.save, this.counts(), { couplings: this.couplings() });
     this.setCounted(world);
     this.due = true;
   }
@@ -165,6 +174,7 @@ export class RunKeeper {
   private setCounted({ tally }: World): void {
     this.fits = { ...tally.fitsOf };
     this.kills = { ...tally.killsOf };
+    this.pairs = { ...tally.couplingsOf };
   }
 }
 

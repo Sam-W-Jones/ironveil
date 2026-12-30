@@ -199,7 +199,15 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
   ],
   head: [
     stat('head', 'Warning, ms', true, (p) => (p.behaviour === 'scanner' ? p.warnMs : null)),
-    stat('head', 'Homing, °/s', true, (p) => (p.behaviour === 'tracker' ? p.homing : null)),
+    stat('head', 'Homing, °/s', true, (p) => ('homing' in p ? p.homing : null)),
+    stat('head', 'Mark, s', true, (p) => (p.behaviour === 'director' ? p.markMs / 1000 : null)),
+    stat('head', 'Sight, px', true, (p) => {
+      if (p.behaviour === 'laser') return p.range;
+      return p.behaviour === 'near' ? p.seesPx : null;
+    }),
+    stat('head', 'Hottest, ×', true, (p) =>
+      p.behaviour === 'pyrometer' ? (p.steps.at(-1)?.size ?? 1) : null,
+    ),
     stat('head', 'Finds, ×', true, (p) => (p.behaviour === 'prospector' ? p.dropScale : null)),
     stat('head', 'Tier odds, ×', true, (p) => (p.behaviour === 'prospector' ? p.tierScale : null)),
     stat('head', 'Heat a kill', true, (p) => (p.behaviour === 'coolant' ? p.heatPerKill : null)),
@@ -221,6 +229,12 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
       return p.behaviour === 'aegis' ? p.upMs / 1000 : null;
     }),
     stat('back', 'Recharge, s', false, (p) => ('cooldownMs' in p ? p.cooldownMs / 1000 : null)),
+    stat('back', 'Rounds', true, (p) => (p.behaviour === 'rack' ? p.rounds : null)),
+    stat('back', 'Reload, s', false, (p) => (p.behaviour === 'rack' ? p.reloadMs / 1000 : null)),
+    stat('back', 'Gain, ×', true, (p) => (p.behaviour === 'bank' ? p.gain : null)),
+    stat('back', 'Fills in, s', false, (p) => (p.behaviour === 'bank' ? p.fullMs / 1000 : null)),
+    stat('back', 'Rounds added', true, (p) => (p.behaviour === 'feed' ? 1 : null)),
+    stat('back', 'Drones, %', true, (p) => (p.behaviour === 'cradle' ? percent(p.share) : null)),
     POWER_DRAW,
     WEIGHT,
     EXPOSURE,

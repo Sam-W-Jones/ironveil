@@ -137,6 +137,8 @@ export interface TestState {
     /** How many times it has fired since the game started. */
     readonly fired: number;
   } | null;
+  /** What your heads, back parts and couplings have done, by what it was: see src/sim/gear.ts. */
+  readonly moments: Readonly<Record<string, number>>;
   /** What Q does now and how ready it is, or null when it does nothing. */
   readonly ability: AbilityState | null;
   /** Everything Q uses: more than one with a core that takes more back parts. */
@@ -268,6 +270,7 @@ export function testStateOf(
       charge: pulseCharge(player.backs.back.pulse, stats.backs.back.pulse),
       fired: world.tally.pulses,
     },
+    moments: { ...world.tally.moments },
     ability: abilities[0] ?? null,
     abilities,
     warnings: stats.scanner ? warningsOf(world, stats.scanner.warnMs) : null,

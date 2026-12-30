@@ -2,6 +2,7 @@ import type { MechStats } from './build';
 import { stepBeams } from './beams';
 import { coolBanks } from './bank';
 import { stepCradles, stepScreen } from './cradle';
+import { noteCouplings } from './couplings';
 import { burnCrossing } from './crossing';
 import { giveCharge } from './dash';
 import { noteDash } from './dashPlaces';
@@ -14,7 +15,6 @@ import type { PlayerInput } from './player';
 import { hotStep, stepBloom } from './pyrometer';
 import { stepRacks } from './rack';
 import { relayMarks } from './struck';
-import { countOne } from './tally';
 import { stepsIn } from './time';
 import { openWeakSpots } from './weakSpot';
 import { stepWards } from './wards';
@@ -36,9 +36,7 @@ export function stepGear(world: World, input: PlayerInput, up: boolean, stats: M
   gear.cold = Math.max(0, gear.cold - 1);
   if (gear.follow && --gear.follow.left <= 0) gear.follow = null;
   ageFlares(world.field);
-  for (const { def } of stats.couplings) {
-    if (tally.couplingsOf[def.id] === undefined) countOne(tally.couplingsOf, def.id);
-  }
+  noteCouplings(tally, stats.couplings);
   noteDash(world, stats);
   stepRacks(world, input.ability && up, up, stats);
   stepCradles(world, input.ability && up, stats);

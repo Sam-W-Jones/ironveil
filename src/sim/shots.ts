@@ -1,5 +1,6 @@
 import type { PatternDef } from '../data/schemas';
 import type { Aimed } from './aiming';
+import { armMount } from './arms';
 import type { MechStats } from './build';
 import type { BulletTraits } from './bullets';
 import { setMaker } from './bullets';
@@ -90,6 +91,13 @@ export function fedMuzzle(
   return { ...muzzle, ...rackMuzzle(world, now.fed, muzzle.target) };
 }
 
+/** Shows a round going from one arm to the other, across your back. */
+function handOver(world: World, from: GearSlot, to: Muzzle): void {
+  const { x, y } = armMount(world.player, from, world.tuning.arms);
+  const [dx, dy] = [to.x - x, to.y - y];
+  flare(world, 'handOver', { x, y }, Math.hypot(dx, dy), Math.atan2(dy, dx));
+}
+
 /** A cross feed's rounds beside a shot: one of the other gun's, or all of its shot, or one behind you. */
 export function fireFed(
   world: World,
@@ -105,7 +113,7 @@ export function fireFed(
   const pattern = content.patterns.get(from?.patternId ?? '');
   if (!from || !pattern) return;
   const shot = feeds?.whole ? pattern : singleShot(pattern);
-  if (feeds?.whole) flare(world, 'handOver', muzzle);
+  if (feeds) handOver(world, feeds.slot, muzzle);
   setMaker(playerBullets, slot);
   const sky = { shells, side: 'player' as const };
   // One behind you leaves from the drum on your back, straight away from where you point.

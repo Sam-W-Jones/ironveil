@@ -190,6 +190,11 @@ export class Saves {
     return this.keeper.counts();
   }
 
+  /** The couplings you have found, and in how many runs you made each. */
+  couplings(): Readonly<Record<string, number>> {
+    return this.keeper.couplings();
+  }
+
   /** The settings, read through their own schema. What it refuses, or was never saved, is as the schema has it from nothing. */
   settings<T>(schema: z.ZodType<T>): T {
     const kept = schema.safeParse(this.store.save.settings);

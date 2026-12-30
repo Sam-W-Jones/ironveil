@@ -124,7 +124,7 @@ const FLARES: Readonly<Record<FlareKind, readonly [steps: number, draw: Draw]>> 
   catch: [16, onYou((flare, pen) => ring()({ ...flare, size: 34 }, pen))],
   edge: [14, onYou(flash(24))],
   hotStart: [22, onYou(flash(24, true))],
-  handOver: [10, flash(15)],
+  handOver: [9, streak],
   lift: [26, dust],
   settle: [26, dust],
 };

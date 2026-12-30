@@ -42,7 +42,10 @@
     "id": "rollcall",
     "name": "Roll call",
     "line": "The second volley comes from every place you have dashed from in the last few seconds.",
-    "parts": [{ "part": "echo-carbine", "set": { "echoesFromMs": 3000 } }, { "part": "vector-jets" }]
+    "parts": [
+      { "part": "echo-carbine", "set": { "echoesFromMs": 3000 } },
+      { "part": "vector-jets" }
+    ]
   },
   {
     "id": "reprisal",

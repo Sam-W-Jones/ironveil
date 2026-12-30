@@ -2,6 +2,7 @@ import type { Content } from '../data/content';
 import type { CouplingDef, CouplingSide, PartDef } from '../data/schemas';
 import { layOn, type Loose } from './lay';
 import { SLOT_NAMES, type SlotName } from './slots';
+import { countOne, type Tally } from './tally';
 
 /**
  * Couplings (Phase 12): two parts that do something together. One holds while
@@ -28,6 +29,13 @@ export function withSide<T extends PartDef>(part: T, { set }: CouplingSide): T {
 }
 
 type Parts = Readonly<Record<SlotName, PartDef | null>>;
+
+/** Notes the couplings a mech has, once each in a run, for the record. */
+export function noteCouplings(tally: Tally, held: readonly Coupled[]): void {
+  for (const { def } of held) {
+    if (tally.couplingsOf[def.id] === undefined) countOne(tally.couplingsOf, def.id);
+  }
+}
 
 /** The parts of a build, slot by slot, with those that work and those that do not told apart by the caller. */
 export function couplingsAmong(parts: Parts, { couplings }: Pick<Content, 'couplings'>): Coupled[] {
