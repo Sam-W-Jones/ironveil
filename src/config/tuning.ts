@@ -7,6 +7,7 @@ import { offlinePartSpec, partSpec } from './partTuning';
 import { refitSpec } from './refitTuning';
 import { runHudSpec } from './runHudTuning';
 import { runSpec } from './runTuning';
+import { scarSpec } from './scarTuning';
 import { soundSpec } from './soundTuning';
 import { color, fixed, num, valuesOf, type SpecGroups, type Values } from './spec';
 import { stageSpec } from './stageTuning';
@@ -323,6 +324,7 @@ export const tuningSpec = {
     shakeMs: num(260, 0, 1000, 10, 'ms'),
   },
   ...stageSpec,
+  ...scarSpec,
   ...telegraphSpec,
   ...lightSpec,
   ...inputSpec,

@@ -1,0 +1,270 @@
+import { Color, Vector3 } from 'three';
+import type { Tuning } from '../config/tuning';
+import { circleTouchesRect } from '../sim/collision';
+import type { Arena } from '../sim/arena';
+import type { World } from '../sim/world';
+import { hashOf } from './effects';
+import { ScarBatch, NEVER, type ScarWrite } from './scarBatch';
+import { KIND } from './scarShader';
+import { depthOf, place, type Space } from './space';
+
+/** Marks a ring keeps beyond its limit, so that the oldest can fade out before their places are used again. */
+const SPARE = 24;
+/** Room for every mark there can be: the most the tuning allows, and the spare of both rings. */
+const SLOTS = 700;
+/** The height a mark lies at over the floor, under the rings and shadows that are drawn on it. */
+const LEVEL = 0.4;
+/** How far a scorch's dark middle reaches, as a share of its square's half width. */
+const BODY = 0.65;
+
+const at = new Vector3();
+const across = new Vector3();
+const along = new Vector3();
+const factor = new Color();
+
+/** The places one kind of mark may take, used round and round, oldest first. */
+class Ring {
+  private head = 0;
+  private live = 0;
+
+  constructor(
+    readonly first: number,
+    readonly slots: number,
+    readonly cap: number,
+  ) {}
+
+  get size(): number {
+    return this.live;
+  }
+
+  /** The slot for the next mark, and the slot of the one it pushes out of the limit, or -1. */
+  next(): { slot: number; pushed: number } {
+    const slot = this.first + this.head;
+    const pushed =
+      this.live >= this.cap ? this.first + ((this.head - this.cap + this.slots) % this.slots) : -1;
+    this.head = (this.head + 1) % this.slots;
+    this.live = Math.min(this.cap, this.live + 1);
+    return { slot, pushed };
+  }
+}
+
+/** What the browser tests may ask of the marks. */
+export interface ScarReport {
+  /** How many are on the floor, not counting those fading out. */
+  readonly live: number;
+  /** The most there may be. */
+  readonly most: number;
+}
+
+/**
+ * What a fight leaves on the floor (plan, Phase 9, task 4): scorches where
+ * shells land and machines die, the pieces of what died, and pocks where
+ * shots struck cover. All of it is one draw, with a limit; the oldest fade
+ * out, and a new room starts clean. It reads the world and never changes it.
+ *
+ * What each mark looks like is in scarShader.ts, and what makes one is in
+ * scarWatch.ts. Every mark is turned, sized and shaped by a hash of where it
+ * lies, never by chance, so the same fight leaves the same marks.
+ */
+export class Scars {
+  readonly mesh;
+  private readonly batch = new ScarBatch(SLOTS);
+  private clock = 0;
+  private look: Tuning['scars'] | null = null;
+  private space: Space | null = null;
+  private arena: Arena | null = null;
+  private big = new Ring(0, 1, 1);
+  private small = new Ring(1, 1, 1);
+  private made = '';
+  /** What the marks belong to: the room, as the world has it. */
+  private room: readonly unknown[] = [];
+  private tick = 0;
+  /** Whether the first draw is still to come: see `warm`. */
+  private warming = false;
+
+  constructor() {
+    this.mesh = this.batch.mesh;
+    // Under every light, shadow and mark that is drawn on the floor.
+    this.mesh.renderOrder = 0.3;
+  }
+
+  /** How many there are and may be, for the tests. */
+  report(): ScarReport {
+    return { live: this.big.size + this.small.size, most: this.big.cap + this.small.cap };
+  }
+
+  /**
+   * Starts a frame, `dt` seconds on. A room that is not the one the marks
+   * were made in, or a world that began again, wipes them.
+   */
+  begin(world: World, space: Space, dt: number): void {
+    const { run, arena } = world;
+    const room = [run, run?.roomId, arena.walls];
+    if (world.tick < this.tick || room.some((part, i) => part !== this.room[i])) this.clear();
+    this.tick = world.tick;
+    this.room = room;
+    this.arena = arena;
+    this.look = world.tuning.scars;
+    if (this.space && this.space.tilt !== space.tilt) this.clear();
+    this.space = space;
+    this.layout(this.look);
+    this.clock += dt;
+  }
+
+  /** Ends a frame: what was added since `begin` goes to the graphics. */
+  end(): void {
+    const fade = (this.look?.fadeMs ?? 1000) / 1000;
+    this.batch.flush(this.clock, fade, this.warming);
+    this.warming = false;
+  }
+
+  /** Makes the first draw happen with the first frame, so that no scorch waits to have its shader built. */
+  warm(): void {
+    this.warming = true;
+  }
+
+  /** Wipes every mark. */
+  clear(): void {
+    this.batch.clear();
+    this.big = new Ring(this.big.first, this.big.slots, this.big.cap);
+    this.small = new Ring(this.small.first, this.small.slots, this.small.cap);
+  }
+
+  dispose(): void {
+    this.batch.dispose();
+  }
+
+  /** Whether a circle at (x, y) lies on open floor: clear of the walls and everything on it. */
+  open(x: number, y: number, radius: number): boolean {
+    const { arena } = this;
+    if (!arena) return false;
+    const { floor } = arena;
+    if (x < floor.x + radius || y < floor.y + radius) return false;
+    if (x > floor.x + floor.w - radius || y > floor.y + floor.h - radius) return false;
+    return !arena.cover.some((block) => circleTouchesRect(x, y, radius, block));
+  }
+
+  /**
+   * A scorch: soft, uneven and darker than the floor, with a faint paler ring
+   * round it. `reach` is how far its dark middle goes, `dark` how dark it is
+   * there, and `delay` seconds pass before it begins to show.
+   */
+  scorch(x: number, y: number, reach: number, dark: number, delay = 0): void {
+    const { look } = this;
+    if (!look || reach <= 0 || dark <= 0) return;
+    const half = reach / BODY;
+    const turn = hashOf(x, y, 1) * Math.PI * 2;
+    const variant = Math.floor(hashOf(x, y, 2) * 4);
+    this.lay(this.big, {
+      x,
+      y,
+      a: half,
+      b: half,
+      turn,
+      tint: [1, 1, 1, look.ring],
+      shape: [KIND.scorch, hashOf(x, y, 3) * 50, dark, variant],
+      delay,
+      settle: look.settleMs / 1000,
+    });
+  }
+
+  /**
+   * A flat piece of a machine, in its paint, dulled: a plate, or a shard of
+   * something that broke. `size` is its width.
+   */
+  piece(x: number, y: number, size: number, paint: string, plate: boolean, delay: number): void {
+    const { look } = this;
+    if (!look) return;
+    const sort = plate ? KIND.plate : KIND.shard;
+    const vary = 0.85 + 0.25 * hashOf(x, y, 5);
+    const [r, g, b] = pieceFactor(paint, look.plateDull, look.plateLift * vary);
+    this.lay(this.big, {
+      x,
+      y,
+      a: size / 2,
+      b: (size / 2) * (plate ? 0.5 + 0.4 * hashOf(x, y, 6) : 0.8),
+      turn: hashOf(x, y, 7) * Math.PI * 2,
+      tint: [r, g, b, 0],
+      shape: [sort, hashOf(x, y, 8) * 50, 1, 0],
+      delay,
+      settle: 0.15,
+    });
+  }
+
+  /** A pock, or a little grit, where a shot struck something at the foot of a block. */
+  pock(x: number, y: number): void {
+    const { look } = this;
+    if (!look) return;
+    const grit = hashOf(x, y, 9) < look.gritShare;
+    const half = (look.pockPx / 2) * (grit ? 3.2 : 1) * (0.8 + 0.5 * hashOf(x, y, 10));
+    this.lay(this.small, {
+      x,
+      y,
+      a: half,
+      b: half,
+      turn: hashOf(x, y, 11) * Math.PI * 2,
+      tint: [1, 1, 1, 0],
+      shape: [grit ? KIND.grit : KIND.pock, hashOf(x, y, 12) * 50, look.pockDark, 0],
+      delay: 0,
+      settle: 0.05,
+    });
+  }
+
+  private lay(
+    ring: Ring,
+    mark: {
+      x: number;
+      y: number;
+      a: number;
+      b: number;
+      turn: number;
+      tint: ScarWrite['tint'];
+      shape: ScarWrite['shape'];
+      delay: number;
+      settle: number;
+    },
+  ): void {
+    const { space } = this;
+    if (!space) return;
+    const { x, y, a, b, turn, tint, shape, delay, settle } = mark;
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    place(at, space, x, y, LEVEL);
+    // Lying on the floor as the room does: a mark one way across is as wide on the screen as the other.
+    across.set(cos * a, 0, depthOf(space, sin * a));
+    along.set(-sin * b, 0, depthOf(space, cos * b));
+    const { slot, pushed } = ring.next();
+    if (pushed >= 0) this.batch.fadeAt(pushed, this.clock);
+    this.batch.write(slot, {
+      at,
+      across,
+      along,
+      tint,
+      shape,
+      timing: [this.clock + delay, NEVER, settle],
+    });
+  }
+
+  /** Gives the two rings the places the tuning's limit asks for, and wipes the marks if it changed. */
+  private layout({ most, chipShare }: Tuning['scars']): void {
+    const made = `${most} ${chipShare}`;
+    if (made === this.made) return;
+    this.made = made;
+    const small = Math.max(1, Math.round(most * chipShare));
+    const big = Math.max(1, Math.round(most) - small);
+    this.batch.clear();
+    this.big = new Ring(0, big + SPARE, big);
+    this.small = new Ring(big + SPARE, small + SPARE, small);
+  }
+}
+
+/**
+ * What the floor is multiplied by under a piece: the machine's paint with
+ * most of its colour gone, and as much lighter than the floor as `lift` says.
+ */
+export function pieceFactor(paint: string, dull: number, lift: number): [number, number, number] {
+  factor.set(paint);
+  const grey = 0.2126 * factor.r + 0.7152 * factor.g + 0.0722 * factor.b;
+  const mix = (channel: number): number =>
+    lift * (1 + (Math.max(0.15, channel / Math.max(1e-3, grey)) - 1) * dull);
+  return [mix(factor.r), mix(factor.g), mix(factor.b)];
+}

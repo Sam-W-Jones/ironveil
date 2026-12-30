@@ -5,6 +5,7 @@ import { SHADOW } from './fightMarks';
 import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
+import { scorchShell } from './scarWatch';
 import { place } from './space';
 import type { SparkBurst } from './sparks';
 import type { Telegraphs } from './telegraphs';
@@ -106,6 +107,7 @@ export class ShellActors {
 
   private land({ x1: x, y1: y, radius }: Shell, { marks, tuning, space, dt }: Moment): void {
     if (dt <= 0) return;
+    scorchShell(marks.scars, tuning, x, y, radius);
     this.landings.push({ x, y, radius, age: 0 });
     place(at, space, x, y, 4);
     marks.throw(at, landingSparks(tuning.sparks));

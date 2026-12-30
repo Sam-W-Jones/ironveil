@@ -10,6 +10,7 @@ import { SHADOW } from './fightMarks';
 import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
+import { scarMachine } from './scarWatch';
 import { roomYOf, viewDirection } from './space';
 import type { HotLooks } from './tone';
 import { Wreck, type WreckSite } from './wreck';
@@ -63,8 +64,9 @@ interface Falling {
   /** What comes apart: one body, or both of a pair. */
   readonly halves: readonly Half[];
   readonly radius: number;
-  /** How polished its armour was. */
+  /** How polished its armour was, and its paint. */
   readonly gloss: number;
+  readonly paint: string;
   /** The simulation's step, and how old the fall was, when last drawn. */
   tick: number;
   age: number;
@@ -117,7 +119,7 @@ export class BossFalls {
     for (const half of now.halves) {
       half.wreck.pose(seconds);
       this.paint(half, now.gloss, seconds, tuning);
-      this.burn(half, now.radius, seconds, looks, moment);
+      this.burn(half, now, seconds, looks, moment);
     }
   }
 
@@ -186,6 +188,7 @@ export class BossFalls {
       ),
       radius,
       gloss: model.gloss,
+      paint: model.tint,
       tick: was?.tick ?? world.tick,
       age: was?.age ?? fall.age,
     };
@@ -249,10 +252,16 @@ export class BossFalls {
     }
   }
 
-  private burn(now: Half, radius: number, seconds: number, looks: HotLooks, moment: Moment): void {
+  private burn(
+    half: Half,
+    { radius, paint }: Falling,
+    seconds: number,
+    looks: HotLooks,
+    moment: Moment,
+  ): void {
     const { marks, tuning, space, dt } = moment;
     const { fall: look, sparks } = tuning;
-    const { site, wreck } = now;
+    const { site, wreck } = half;
     const { times } = site;
     marks.onFloor(site.x, site.y, radius * 2.4 * Math.min(1, 0.6 + seconds), SHADOW);
     times.forEach((time, i) => {
@@ -260,8 +269,9 @@ export class BossFalls {
       if (since < 0) return;
       const last = i === times.length - 1;
       const spot = wreck.bursts[i];
-      if (i >= now.thrown) {
-        now.thrown = i + 1;
+      if (i >= half.thrown) {
+        half.thrown = i + 1;
+        if (last) scarMachine(moment, site.x, site.y, radius, paint, true);
         // One long past, as when a tab comes back, throws nothing.
         if (dt > 0 && since < BURN) {
           const count = sparks.death * (last ? 2.5 : 1);

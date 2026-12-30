@@ -57,6 +57,8 @@ build, test and play, but not judge story or design questions.
 | `npm run balance`        | A bot plays 30 seeds with each build and prints how long all took. `RUNS=100` plays more, and `STRAIGHT=1` goes straight for the bosses |
 | `npm run balance:fights` | The bot plays every fight many times, and prints a score for each: what the grades rest on. `ONLY=first-ram` plays that one             |
 
+`npm run balance` also plays every layout of a fight, and says how long each takes.
+
 The browser tests run one at a time (`workers: 1`) against the production
 build. All of them take about 20 minutes on a machine that draws in software.
 GitHub splits them over eight machines (`--shard`), which test the build that
@@ -82,7 +84,8 @@ Settings are kept: sound, picture, bullet colours, an assist, and the keys.
 A run is three sectors of rooms, each with a boss at its far end. A fight
 locks the doors until it is won, and a sign at each door shows what the next
 one pays: an arm, a core or legs, a head or back part, a repair, or two parts.
-An elite room pays a choice of two. E then opens the refit bay on the parts
+An elite room pays a choice of two. The pale crates in some rooms break, by
+your shots, theirs, a shell or a charge, and stay broken. E then opens the refit bay on the parts
 lying in the room, repairs you at a salvage bay's bench, or rides the lift
 once a boss is dead. Going down ends the run.
 
@@ -124,10 +127,11 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   no `Date`. It steps at a fixed 60 Hz with the seeded generator in
   `rng.ts`. `world.ts` holds the step order. A run is in `run.ts` (what
   changes it) and `runState.ts` (what others ask about it), its maps in
-  `map.ts`, its fights in `waves.ts`, and what they pay in `prizes.ts` and `loot.ts`. An enemy's
+  `map.ts`, how the seed turns a room over in `turn.ts`, its fights in `waves.ts`, and what they pay in `prizes.ts` and `loot.ts`. An enemy's
   way of moving is in `enemyMoves.ts` and its attacks in `attacks.ts`; which it
   has is data. Bullets are in `bulletStore.ts` and `bullets.ts`, and lobbed
-  shells in `shells.ts`; near misses are in `graze.ts`. The Veil-touched parts have a file each: `phantoms.ts`,
+  shells in `shells.ts`; near misses are in `graze.ts`, and the crates that break in
+  `crates.ts`. The Veil-touched parts have a file each: `phantoms.ts`,
   `echoes.ts`, `stillness.ts`, `sight.ts` and `heat.ts` (the core that burns),
   with the slip legs in `dash.ts`. A boss's way in is `bossSpot.ts` and its end
   `bossFall.ts`; `makers.ts` remembers who fired what, so that the summary can
@@ -141,7 +145,10 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   signs are in `signs.ts`, and the same signs at the doors in `doorSigns.ts`.
 - `src/stage`: the fight in 3D, in three.js: the room, the mechs, the enemies,
   the parts on the floor and the effects. It reads the world and never
-  changes it. `space.ts` is the only place that maps the room to 3D. The light
+  changes it. `space.ts` is the only place that maps the room to 3D. A sector's
+  floor and walls are in `floorKinds.ts` and its cover in the files that begin with
+  `coverForms`; crates are in `crateActors.ts`, and the marks a fight leaves in
+  `scars.ts`. The light
   is in `sectorLight.ts` (each sector's own), `fightLights.ts` and
   `glows.ts` (what the bullets throw on the floor). What a hit lights is in
   `enemyHits.ts`, the elites' signs in `eliteSigns.ts`, your own mech's lights
@@ -161,7 +168,9 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   Content picks shapes by the names in `src/data/modelIds.ts`.
 - `dev`: pages for looking at one thing at a time on the dev server:
   `/dev/viewer.html` (models), `/dev/room.html` (the fight's stage),
-  `/dev/run.html` (any room of a run), `/dev/foes.html` (enemies: elites, hits
+  `/dev/run.html` (any room of a run, or any layout, turned any way, by its
+  options), `/dev/cover.html` (every form of cover and crate), `/dev/scars.html` (the marks a fight
+  leaves), `/dev/foes.html` (enemies: elites, hits
   and a boss's fall, by its options), `/dev/bay.html` (the bay) and
   `/dev/menu.html` (any menu). They are not in the build.
 - `src/data`: content as JSON, checked by the Zod schemas in `schemas.ts`.
@@ -230,6 +239,7 @@ as a run artifact for 14 days.
 - **Phase 6 (menus, settings, a controller, music):** built. The plan is `docs/plans/phase-6.md`.
 - **Phase 7 (fights you can read):** built. The plan is `docs/plans/phase-7.md`.
 - **Phase 8 (choices):** built. The plan is `docs/plans/phase-8.md`.
+- **Phase 9 (places):** built. The plan is `docs/plans/phase-9.md`.
 
 Phases 2b to 6 were built in one long unattended run: see
 `docs/plans/roadmap.md`. Phase 7 began a second one, after five reviews of the
@@ -260,8 +270,6 @@ a person yet. [playtest.md](playtest.md) lists what to try.
 - **GitHub draws about 3 frames a second.** If a browser test fails only there,
   suspect that first.
 - **Real controllers** have not been tried: the tests make one up.
-- **A mech in Veil-touched parts** reads as a near-black shape in the third
-  sector, where little is lit. Its lamp and pale eyes are what show.
 - **A dozen files** are over the 300-line guide, `GameScene.ts` the longest at
   about 375. Phase 11 tidies them.
 - **Two close colours:** the Husk's warning and its hit flash, both from
