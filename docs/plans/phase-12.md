@@ -128,7 +128,64 @@ And a back part to go with them: **Rush pack,** military. Q throws you at the en
 
 One of the stranger parts is a melee arm too: **Borrowed hand.** It is not attached to you. It strikes where you point, anywhere in the room.
 
-## 4. What the simulation needs
+## 4. Parts that work together
+
+Asked for by the human on 30 Dec 2026: combinations of parts that make something neither does alone. Two of theirs come first in the tables below, the missile rack and the laser sight.
+
+### Heads and backs for a kind of arm
+
+- **Every arm has a family:** gun, beam, missile, shell, melee, drone or shield. A few heads and backs change how a whole family works, whichever arms of it you have, plain, modified, upgraded or strange.
+- **Each does something small by itself,** so finding one first is not a waste, and something plain to see once there is an arm for it.
+
+| Part           | Slot | Tier      | With             | What it does                                                                                      | By itself                                 |
+| -------------- | ---- | --------- | ---------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Missile rack   | Back | Military  | Missiles         | They fire three times as fast while its rounds last. It reloads whenever you hold your fire       | One slow missile every few seconds        |
+| Capacitor bank | Back | Prototype | Beams            | They store their shots for as long as you hold the trigger, and let them all go as one wide beam  | Your arms cool while you hold your fire   |
+| Cross feed     | Back | Military  | Two guns         | Each fires the other's rounds along with its own                                                  | A single gun fires a round behind you too |
+| Drone cradle   | Back | Prototype | Drones           | Every drone you have fires what your other arm fires                                              | It carries one small drone of its own     |
+| Rush pack      | Back | Military  | Melee            | In section 3                                                                                      | It throws you at what you point at        |
+| Laser sight    | Head | Military  | Beams            | They aim themselves at the nearest enemy in reach. You hold the trigger, and steer with your feet | A thin line shows where each arm points   |
+| Fire director  | Head | Military  | Missiles, shells | They go for the last thing any other arm of yours has hit, wherever you point                     | The last thing you hit stays marked       |
+| Near sight     | Head | Civil     | Melee            | They strike by themselves at whatever comes in reach, so the trigger is free for the other arm    | Enemies close to you show through cover   |
+| Pyrometer      | Head | Prototype | Any that heats   | The hotter you run the larger your shots, and near the limit they go through what they hit        | A mark on the heat bar for each step      |
+
+| Part           | One                                                                            | Or the other                                                                              |
+| -------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Missile rack   | **Ripple.** Empty it at once with Q, every round of it in one salvo            | **Decoys.** Every other round goes for enemy bullets, and takes them out of the air       |
+| Capacitor bank | **Overcharge.** Past full, the beam sweeps right round you, and you overheat   | **Split.** The beam goes to every enemy in reach, a share to each                         |
+| Cross feed     | **Hand over.** While one arm is locked by heat, the other fires for both       | **Sync.** Both fire on the same beat, and a hit by both at once counts for three          |
+| Drone cradle   | **Screen.** While you hold your fire, drones fly in front of you and eat shots | **Expendable.** Q sends every drone at what you point at. They burst, and are built again |
+| Laser sight    | **Cold read.** It picks out whoever is about to fire                           | **Two minds.** Each beam arm takes a target of its own                                    |
+| Fire director  | **Relay.** A kill passes the mark to whatever is nearest                       | **Danger close.** Shells and missiles that burst near you clear bullets                   |
+| Near sight     | **Reflex.** They strike at enemy bullets as well                               | **Follow up.** A strike turns your other arm on the same enemy for a moment               |
+| Pyrometer      | **White heat.** A kill near the limit gives back a dash                        | **Bloom.** Cooling right down lets the heat out as a ring                                 |
+
+### Couplings
+
+**Certain pairs of parts do something more when both are fitted,** which no part's words mention. They are found by trying. The first time you fit one, its name and a line of what it does come up in the bay, with a line drawn between the two parts. The codex keeps those you have found, and says nothing of how many there are.
+
+| The pair                          | Name             | What it adds                                                                          |
+| --------------------------------- | ---------------- | ------------------------------------------------------------------------------------- |
+| Charge lance and Arc blade        | **Long edge**    | The charge goes into the blade. A full one leaves it as a wave across the room        |
+| Spotter drone and Siege mortar    | **Forward post** | The drone calls the shells. They land on what it shoots at, wherever you are          |
+| Bulwark and any other melee arm   | **Discus**       | Strike with the shield raised, and it is thrown, and comes back                       |
+| Two Beam cutters                  | **Cross-cut**    | Where the two beams cross, they burn three times as hot, and the point can be moved   |
+| Rotary cannon and Razor fins      | **Hot start**    | Venting brings the barrels up to full speed at once                                   |
+| Grapple and Scattergun            | **Reel in**      | What you pull in is met by a blast, without a press                                   |
+| Echo carbine and Vector jets      | **Roll call**    | Its second volley comes from every place you have dashed from in the last few seconds |
+| Cold core and Shock maul          | **Hard frost**   | What the maul staggers is frozen, and the next hit shatters it                        |
+| Hover legs and Wrecking ball      | **Pendulum**     | Your own speed goes into the ball, and the ball's into you when you let it go         |
+| Slip legs and Pile driver         | **Through-wall** | It strikes through walls and cover, and through what is behind them                   |
+| Missile pod and Aegis projector   | **Reprisal**     | The hit the shield takes sends a missile to whoever fired it                          |
+| Sinkhole and anything that bursts | **Collapse**     | A burst inside the point is drawn in, and comes out again when it lets go, twice over |
+| Intake and Scattergun             | **Blunderbuss**  | All that was taken in goes out in one blast                                           |
+| Opposite number and Exchange      | **Relief**       | Q changes you over with the other mech, and it takes the next hit                     |
+
+- Each is data: the two parts or families, a name, a line, and the fields it changes, as an upgrade is.
+- **The game helps you find them.** Once you wear a part that works with others, a salvage bay's stands and a choice of prizes lean toward one of those: of three parts on offer, one is twice as likely to go with what you wear.
+- **The bay says what goes together** as far as the parts' own words do: "Works with your Missile pod" beside a Missile rack, and a line between them on the mech once both are fitted. Couplings you have not found it keeps to itself.
+
+## 5. What the simulation needs
 
 Upgrades and strange parts share one set of new abilities, each a field a part or a pattern may have, so that both tables above are data as far as they can be:
 
@@ -139,14 +196,15 @@ Upgrades and strange parts share one set of new abilities, each a field a part o
 - **A pace for the enemy side of the room,** which already exists for bullets, for everything there.
 - **More places a gun can sit** than two arms.
 - **Guard,** stagger, being pulled and being thrown.
+- **A family on every arm,** and parts and couplings that change a whole family's guns: how fast, where they aim, what else they fire, what they hold back.
 
-## 5. In the bay
+## 6. In the bay
 
 The bay shows, for the part picked: what it is, its two upgrades in words, what one costs and the scrap you have. One key strips the part shown, and one makes an upgrade, with a second press to be sure. The mech in the bay shows the change at once. The codex lists both upgrades of every part you have fitted.
 
-## 6. How it is tested
+## 7. How it is tested
 
 - Unit tests for each new ability alone, and for each upgrade and strange part: what it changes, and that it does.
-- **Pairs:** every strange part with every other, with every upgrade, for a minute each, watching for a machine that cannot hurt anything, one that cannot be hurt, a frame that takes too long, and numbers that are not numbers.
+- **Pairs:** every strange part with every other, with every upgrade, and with every head, back and coupling of section 4, for a minute each, watching for a machine that cannot hurt anything, one that cannot be hurt, a frame that takes too long, and numbers that are not numbers.
 - The pilot of Phase 15 plays with each upgrade against its plain part. An upgrade that is worse in every fight, or better in all of them by more than a third, is changed.
 - A run is saved and taken up again with each strange part fitted, in the middle of what it does.
