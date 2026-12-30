@@ -41,6 +41,8 @@ describe('the threat levels a build may be started at', () => {
       { name: 'Standard', level: 0 },
       { name: expect.any(String), level: 2 },
     ]);
+    // A record with a level past the last, however it came, is not shown as one.
+    expect(levelsWon(content, { start: 99 })).toEqual([{ name: 'Standard', level: 8 }]);
   });
 });
 
@@ -120,7 +122,7 @@ describe('the summary at a threat level', () => {
 describe('the codex on late elites', () => {
   it('says where an elite has two traits, from the data', () => {
     expect(lateEliteNote(content)).toBe(
-      'Late elites have two of these, in Deep Floor, and from threat level 4 on, anywhere.',
+      'Elites have two of these in Deep Floor, and anywhere from threat level 4 on.',
     );
   });
 });

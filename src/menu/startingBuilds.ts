@@ -60,6 +60,8 @@ export function levelsWon(
 ): { readonly name: string; readonly level: number }[] {
   return [...content.builds.values()].flatMap(({ id, start }) => {
     const level = won[id];
-    return start && level !== undefined ? [{ name: start.name, level }] : [];
+    return start && level !== undefined
+      ? [{ name: start.name, level: Math.min(level, content.threats.length) }]
+      : [];
   });
 }

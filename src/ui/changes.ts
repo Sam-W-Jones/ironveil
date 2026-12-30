@@ -19,6 +19,7 @@ export function contentFiles(content: Content): Record<string, unknown> {
     'parts.json': [...content.parts.values()].filter((part) => !isMade(part)),
     'mods.json': [...content.mods.values()],
     'loot.json': [...content.loot.values()],
+    'threats.json': content.threats,
   };
 }
 
@@ -97,4 +98,5 @@ export function resetContent(current: Content, original: Content): void {
   for (const [id, def] of current.loot) {
     Object.assign(def, structuredClone(original.loot.get(id)));
   }
+  current.threats.forEach((def, at) => Object.assign(def, structuredClone(original.threats[at])));
 }
