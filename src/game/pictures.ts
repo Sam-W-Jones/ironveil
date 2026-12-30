@@ -33,7 +33,7 @@ export type Showing = 'fight' | 'bay' | StudioScreen['name'];
  * studio, in place of the game's picture: see Pictures.show.
  */
 export interface StudioScreen {
-  readonly name: 'codex' | 'title';
+  readonly name: 'codex' | 'title' | 'launch';
   /** Draws a frame, `dt` seconds after the last, for a page of this size. */
   draw(studio: Studio, width: number, height: number, tuning: Tuning, dt: number): void;
 }
