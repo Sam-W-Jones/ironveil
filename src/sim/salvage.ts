@@ -18,8 +18,8 @@ import type { Rng } from './rng';
 export interface Salvage {
   /** Unique within the world, so a refit can name the part it is open on. */
   readonly id: number;
-  /** The part's id in parts.json. */
-  readonly partId: string;
+  /** The part's id. Only an upgrade made where it lies changes it: see works.ts. */
+  partId: string;
   readonly x: number;
   readonly y: number;
   /** A part replaced while it was offline is still offline. */

@@ -7,6 +7,7 @@ const settings = { ...defaultTuning().refit, zoomMs: 300 };
 const refit = (age: number, closing: number | null = null): Refit => ({
   selected: 'core',
   salvageId: null,
+  asked: null,
   age,
   closing,
 });

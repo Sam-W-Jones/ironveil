@@ -74,6 +74,7 @@ const SIGN_ORDER: readonly SignId[] = [
   'bay',
   'cache',
   'boss',
+  'scrap',
 ];
 
 /** What the signs say, in the words the doors use. */

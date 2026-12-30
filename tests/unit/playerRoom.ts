@@ -60,6 +60,8 @@ export const move = (moveX: number, moveY: number, dash = false): PlayerInput =>
   slotStep: 0,
   browse: 0,
   remove: false,
+  strip: false,
+  upgrade: null,
   confirm: false,
   leave: false,
 });

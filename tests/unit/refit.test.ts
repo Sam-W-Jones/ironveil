@@ -49,7 +49,7 @@ describe('the refit bay', () => {
   it('opens on E over a part, once the step is over, and not out of reach', () => {
     const world = withPart('scattergun');
     press(world, { moveX: 1, interact: true });
-    expect(world.refit).toEqual({ selected: 'leftArm', salvageId: 0, age: 0, closing: null });
+    expect(world.refit).toEqual({ selected: 'leftArm', salvageId: 0, age: 0, closing: null, asked: null });
     const far = withPart('scattergun');
     // 30 px away is past the 28 px reach.
     for (let i = 0; i < 9; i++) press(far, { moveX: 1 });

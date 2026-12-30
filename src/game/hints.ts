@@ -52,7 +52,7 @@ export const HINTS: readonly Hint[] = [
     id: 'refit',
     // The prompt under it names the key.
     text: () => 'A part on the floor can be fitted to your mech',
-    due: (world) => actionFor(world) === 'refit',
+    due: (world) => world.floor.items.length > 0 && actionFor(world) === 'refit',
     // At the lift it would point at a part you are about to leave.
     barred: (world, look) => nearLift(world, look.liftNear),
     count: ({ partsFitted }, { refit }) => partsFitted + Number(refit !== null),

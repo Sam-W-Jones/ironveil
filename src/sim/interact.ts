@@ -1,6 +1,7 @@
 import { isDown } from './armour';
-import { partToOpenOn } from './refit';
+import { mayRefit, partToOpenOn } from './refit';
 import { benchDistance } from './salvageBay';
+import { canUpgrade } from './works';
 import type { World } from './world';
 
 /**
@@ -11,9 +12,9 @@ import type { World } from './world';
 export type Action = 'repair' | 'ride' | 'refit';
 
 /**
- * The bench and the lift must be near. In a run a part need not be, so
- * they win over any part that is out of the salvage's reach, and over one
- * within it when they are no farther away.
+ * The bench and the lift must be near. In a run a part need not be, nor need
+ * there be one, so they win over any part that is out of the salvage's reach,
+ * and over one within it when they are no farther away.
  */
 export function actionFor(world: World): Action | null {
   const { run, player, tuning } = world;
@@ -28,5 +29,13 @@ export function actionFor(world: World): Action | null {
     const toLift = lift ? Math.hypot(lift.x - player.x, lift.y - player.y) : Infinity;
     if (toLift <= tuning.run.liftRadius && toLift <= near) return 'ride';
   }
-  return part ? 'refit' : null;
+  return mayRefit(world) ? 'refit' : null;
 }
+
+/**
+ * Whether there is something to open the bay for: a part to look at, or an
+ * upgrade you could make. In a quiet room it opens without, but the prompt
+ * would then only be in the way.
+ */
+export const worthRefit = (world: World): boolean =>
+  partToOpenOn(world) !== null || canUpgrade(world);

@@ -160,6 +160,8 @@ const PLACE: readonly ((world: World) => number)[] = [
   ({ tally }) => tally.doorsOpened,
   ({ run }) => run?.stats.roomsCleared ?? 0,
   ({ tally }) => tally.partsFitted,
+  ({ tally }) => tally.partsStripped,
+  ({ tally }) => tally.partsUpgraded,
   ({ tally }) => tally.repairs,
   // Counts every part put on the floor: one a refit took out, too.
   ({ floor }) => floor.nextId,

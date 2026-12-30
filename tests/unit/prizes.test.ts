@@ -77,7 +77,7 @@ describe('dealing prizes', () => {
   });
 
   it('follows the weights, and leaves out a prize with none', () => {
-    const none = { ...tuning.prizes, repair: 0, cache: 0 };
+    const none = { ...tuning.prizes, repair: 0, cache: 0, scrap: 0 };
     const seen = new Set<PrizeId>();
     for (let seed = 0; seed < SEEDS; seed++) {
       for (const { prize } of deal(seed, 2, none).rooms) if (prize) seen.add(prize);
@@ -99,7 +99,8 @@ describe('dealing prizes', () => {
       }
     }
     // Keeping neighbours apart pulls the commonest down a little, so the bounds are wide.
-    expect(counts.get('arms')! / total).toBeGreaterThan(0.25);
+    expect(counts.get('arms')! / total).toBeGreaterThan(0.2);
+    expect(counts.get('scrap')! / total).toBeGreaterThan(0.08);
     expect(counts.get('cache')! / total).toBeGreaterThan(0.05);
     expect(counts.get('cache')! / total).toBeLessThan(0.15);
   });
@@ -253,6 +254,17 @@ describe('paying a prize', () => {
       player.armour.lost = 3;
     });
     expect(world.player.armour.lost).toBe(0);
+  });
+
+  it('scrap comes to what its sector says, and lays nothing down', () => {
+    const { world, run } = won('scrap', 1, (at) => (at.run!.scrap = 2));
+    expect(run.scrap).toBe(2 + world.content.sectors[0]!.scrap);
+    expect(world.floor.items).toHaveLength(0);
+    const { sectors } = world.content;
+    // Enough for an upgrade, in every sector.
+    for (const { scrap } of sectors) {
+      expect(scrap).toBeGreaterThanOrEqual(world.tuning.scrap.upgradeCost);
+    }
   });
 
   it('every other prize mends what a cleared room does, and no more', () => {

@@ -62,6 +62,7 @@ export function summaryModel(world: World, opened: number | null = null): Summar
       ['Rooms cleared', String(stats.roomsCleared)],
       ['Enemies destroyed', String(stats.kills)],
       ['Parts fitted', String(stats.partsFitted)],
+      ['Upgrades made', String(stats.upgrades)],
       // Damage, whatever it took: once the pips are gone a hit costs a part, not a pip.
       ['Damage taken', String(stats.damageTaken)],
       ['Near misses', String(stats.grazes)],

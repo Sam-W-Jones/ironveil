@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { tuning } from '../config/tuning';
 import type { InputNames } from '../input/names';
 import { healthOf, phaseShareOf } from '../sim/enemies';
-import { actionFor, type Action } from '../sim/interact';
+import { actionFor, worthRefit, type Action } from '../sim/interact';
 import { bossOf, currentSector, waveOf, type Run } from '../sim/runState';
 import type { World } from '../sim/world';
 import { toColor } from './color';
@@ -11,6 +11,7 @@ import { bossCard, fade, footLine, type BossCard } from './hudNotes';
 import { shade } from './hudShade';
 import { show, type TextLook } from './hudText';
 import { PaidNote, type PaidLine } from './paidNote';
+import { ScrapNote } from './scrapNote';
 import { mapPicture, signSize, type MapCell } from './runMap';
 import { drawSign } from './signDraw';
 import { signColour } from './signs';
@@ -34,6 +35,7 @@ export interface HudWords {
 const WORDS = [
   'sector',
   'wave',
+  'scrap',
   'boss',
   'prompt',
   'note',
@@ -55,6 +57,7 @@ export class RunHud {
   /** The run and sector whose name was last shown, and how long it has been up. */
   private banner = { run: null as Run | null, sector: -1, age: Infinity };
   private readonly paid = new PaidNote();
+  private readonly scrap = new ScrapNote();
   /** The space the lines at the foot took as last drawn: none, at the view's foot, when there are none. */
   foot: Box = { left: 0, top: tuning.view.height, right: 0, bottom: tuning.view.height };
   /** The space the map took as last drawn, or null in the sandbox. */
@@ -79,7 +82,8 @@ export class RunHud {
     if (redraw) for (const word of WORDS) this.texts[word].setResolution(pixels).updateText();
     const { hud, runHud: look, view } = tuning;
     const { run } = world;
-    const action = world.refit ? null : actionFor(world);
+    const does = world.refit ? null : actionFor(world);
+    const action = does === 'refit' && !worthRefit(world) ? null : does;
     // Where the bench mends parts but not armour, the prompt says so.
     const prompt =
       action === 'repair' && !world.threat.benchMendsPips ? PARTS_ONLY : PROMPTS[action ?? 'refit'];
@@ -107,10 +111,12 @@ export class RunHud {
 
     const wave = waveOf(run);
     const several = wave && wave.of > 1 ? `WAVE ${wave.wave} / ${wave.of}` : '';
-    this.write('wave', several, right, picture.bottom + hud.shadePad / 2, {
-      ...labelAt,
-      spacing: 0,
-    });
+    const under = picture.bottom + hud.shadePad / 2;
+    this.write('wave', several, right, under, { ...labelAt, spacing: 0 });
+    const scrap = this.scrap.update(world, frameMs, tuning);
+    const below = under + (several ? label + look.lineGap : 0);
+    const { alpha } = scrap ?? {};
+    this.write('scrap', scrap?.text ?? '', right, below, { ...labelAt, spacing: 0, alpha });
     // Everything along the top keeps to the room left of the map.
     const card = bossCard(world);
     this.drawBoss(g, world, card, box.left);

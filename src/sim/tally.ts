@@ -68,6 +68,9 @@ export interface Tally {
   partsFitted: number;
   /** The same by part, under each one's id: only those you have fitted. */
   fitsOf: Record<string, number>;
+  /** Parts stripped for scrap in the refit bay, and upgrades made there. */
+  partsStripped: number;
+  partsUpgraded: number;
   /** Doors you have gone through, in a run. */
   doorsOpened: number;
   /** Fights that have begun: the moment their doors lock. */
@@ -113,6 +116,8 @@ export function createTally(): Tally {
     partsLost: 0,
     partsFitted: 0,
     fitsOf: {},
+    partsStripped: 0,
+    partsUpgraded: 0,
     doorsOpened: 0,
     fightsBegun: 0,
     roomsCleared: 0,

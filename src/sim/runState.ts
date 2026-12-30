@@ -86,6 +86,8 @@ export interface RunStats {
   roomsCleared: number;
   kills: number;
   partsFitted: number;
+  /** Upgrades made in the refit bay. */
+  upgrades: number;
   /** The damage of every hit you took, added up. */
   damageTaken: number;
   /** Enemy bullets that passed close by and missed: see graze.ts. */
@@ -127,6 +129,8 @@ export interface Run {
   /** The lift, once the boss room's fight is won. Null before, and in every other room. */
   lift: Point | null;
   transition: Transition | null;
+  /** The scrap you have for upgrades: see works.ts. */
+  scrap: number;
   /** How the run ended, or null while it goes on. Nothing moves once it has. */
   ended: 'won' | 'lost' | null;
   readonly stats: RunStats;

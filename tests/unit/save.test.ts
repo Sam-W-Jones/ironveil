@@ -129,8 +129,8 @@ describe('a saved run', () => {
     );
     expect([RUN_VERSION, shape]).toMatchInlineSnapshot(`
       [
-        9,
-        "861fc1c3",
+        10,
+        "dd7f4aeb",
       ]
     `);
   });

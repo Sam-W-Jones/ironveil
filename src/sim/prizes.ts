@@ -7,8 +7,9 @@ import type { MapRoom, RoomId, SectorMap } from './map';
 import type { Rng } from './rng';
 import { STREAM, streamRng } from './rng';
 import { layOffers } from './salvageBay';
-import { currentRoom, type Run } from './runState';
+import { currentRoom, currentSector, type Run } from './runState';
 import { pickWeighted } from './weighted';
+import { gainScrap } from './works';
 import type { World } from './world';
 
 /**
@@ -26,7 +27,7 @@ const KINDS: Readonly<Record<'arms' | 'frame' | 'systems', readonly PartDef['slo
 };
 
 /** Every prize, in the order of the tuning. A test checks it against PRIZES, which sim code may not import. */
-export const PRIZES: readonly PrizeId[] = ['arms', 'frame', 'systems', 'repair', 'cache'];
+export const PRIZES: readonly PrizeId[] = ['arms', 'frame', 'systems', 'repair', 'cache', 'scrap'];
 
 const ALL_KINDS: readonly PartDef['slot'][] = ['arm', 'core', 'legs', 'head', 'back'];
 
@@ -137,6 +138,9 @@ export function payPrize(world: World, run: Run, { luck, armour }: MechStats, at
       mendPips(player.armour, tuning.prizes.repairPips, armour);
       return;
     }
+    case 'scrap':
+      gainScrap(world, currentSector(world, run).scrap);
+      return;
     case null:
       return;
   }

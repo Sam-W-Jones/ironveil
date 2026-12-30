@@ -74,6 +74,10 @@ export interface PlayerInput {
   readonly confirm: boolean;
   /** Whether the bay was asked to take out the part fitted in the picked slot since the last step. */
   readonly remove: boolean;
+  /** Whether the bay was asked to strip the part it shows for scrap since the last step: see works.ts. */
+  readonly strip: boolean;
+  /** Which of the part's upgrades the bay was asked to make, from 0, or null for none. */
+  readonly upgrade: number | null;
   /** Whether the bay was asked to close (Esc) since the last step. */
   readonly leave: boolean;
 }
@@ -91,6 +95,8 @@ export const NO_INPUT: PlayerInput = {
   browse: 0,
   confirm: false,
   remove: false,
+  strip: false,
+  upgrade: null,
   leave: false,
 };
 

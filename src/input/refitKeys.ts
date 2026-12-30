@@ -8,7 +8,15 @@ import type { PadFrame } from './gamepad';
 /** The refit keys pressed since the game last asked: see PlayerInput. */
 export type RefitKeys = Pick<
   PlayerInput,
-  'interact' | 'pickSlot' | 'slotStep' | 'browse' | 'confirm' | 'remove' | 'leave'
+  | 'interact'
+  | 'pickSlot'
+  | 'slotStep'
+  | 'browse'
+  | 'confirm'
+  | 'remove'
+  | 'strip'
+  | 'upgrade'
+  | 'leave'
 >;
 
 /** None of them. */
@@ -19,13 +27,34 @@ export const NO_REFIT_KEYS: RefitKeys = {
   browse: 0,
   confirm: false,
   remove: false,
+  strip: false,
+  upgrade: null,
   leave: false,
 };
 
 /** Equips the part the refit bay shows. */
 const CONFIRM_KEYS: ReadonlySet<string> = new Set(['Enter', 'NumpadEnter']);
 /** Takes out the part fitted in the picked slot, by position: X on a QWERTY keyboard. */
-const REMOVE_KEYS: ReadonlySet<string> = new Set(['KeyX', 'Delete']);
+const REMOVE_KEYS: readonly string[] = ['KeyX', 'Delete'];
+/** Strips the part the bay shows: Z on a QWERTY keyboard, beside X. */
+const STRIP_KEYS: readonly string[] = ['KeyZ', 'Backspace'];
+/** Make its first upgrade and its second: R and T on a QWERTY keyboard. */
+const UPGRADE_KEYS: readonly (readonly string[])[] = [
+  ['KeyR', 'BracketLeft'],
+  ['KeyT', 'BracketRight'],
+];
+
+/** The first of these keys that you gave no other work, to name in a prompt. The last always does its own. */
+const freeOf = (codes: readonly string[], keys: Bindings): string => {
+  const taken: readonly string[] = Object.values(keys);
+  return codes.find((code) => !taken.includes(code)) ?? codes[codes.length - 1]!;
+};
+/** What the bay calls the keys that take a part off, strip one and upgrade one. */
+export const worksKeys = (keys: Bindings) => ({
+  remove: freeOf(REMOVE_KEYS, keys),
+  strip: freeOf(STRIP_KEYS, keys),
+  upgrade: UPGRADE_KEYS.map((codes) => freeOf(codes, keys)),
+});
 /** The keys that press a button which has the keyboard's focus. */
 export const PRESSES: ReadonlySet<string> = new Set([...CONFIRM_KEYS, 'Space']);
 
@@ -47,8 +76,13 @@ export function refitKeysFor(code: string, keys: Bindings): Partial<RefitKeys> |
   if (isBound(keys, 'down', code)) return { slotStep: 1 };
   if (code === 'Escape') return { leave: true };
   if (CONFIRM_KEYS.has(code)) return { confirm: true };
-  // X takes a part off, unless you gave it other work.
-  if (REMOVE_KEYS.has(code) && !Object.values(keys).includes(code)) return { remove: true };
+  // These do their work here unless you gave them other work.
+  if (!Object.values(keys).includes(code)) {
+    if (REMOVE_KEYS.includes(code)) return { remove: true };
+    if (STRIP_KEYS.includes(code)) return { strip: true };
+    const upgrade = UPGRADE_KEYS.findIndex((codes) => codes.includes(code));
+    if (upgrade >= 0) return { upgrade };
+  }
   const slot = SLOT_KEYS.get(code);
   return slot ? { pickSlot: slot } : null;
 }
@@ -60,6 +94,9 @@ export function refitKeysOf({ pressed, step }: PadFrame): Partial<RefitKeys> {
     ...(pressed.has('east') && { leave: true }),
     ...(pressed.has('west') && { interact: true }),
     ...(pressed.has('north') && { remove: true }),
+    ...(pressed.has('leftTrigger') && { strip: true }),
+    ...(pressed.has('leftBumper') && { upgrade: 0 }),
+    ...(pressed.has('rightBumper') && { upgrade: 1 }),
     // Along one of the two at a time, so that a stick held at a slant does not wander.
     ...(step.y !== 0 ? { slotStep: step.y } : step.x !== 0 && { browse: step.x }),
   };

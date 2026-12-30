@@ -4,6 +4,7 @@
     "name": "Upper Yards",
     "fights": 6,
     "place": "yards",
+    "scrap": 4,
     "floorTint": "#10151a",
     "light": {
       "key": 0.95,
@@ -51,6 +52,7 @@
     "name": "Middle Halls",
     "fights": 7,
     "place": "halls",
+    "scrap": 5,
     "floorTint": "#151110",
     "light": {
       "key": 0.8,
@@ -98,6 +100,7 @@
     "name": "Deep Floor",
     "fights": 7,
     "place": "deep",
+    "scrap": 6,
     "eliteTraits": 2,
     "floorTint": "#140f1a",
     "light": {

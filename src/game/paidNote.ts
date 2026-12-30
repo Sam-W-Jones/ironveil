@@ -12,8 +12,11 @@ export interface PaidLine {
   readonly alpha: number;
 }
 
+/** The prizes that are parts. */
+type PartPrize = Exclude<PrizeId, 'repair' | 'scrap'>;
+
 /** The kinds of part each prize pays in. */
-const PAYS_IN: Readonly<Record<Exclude<PrizeId, 'repair'>, readonly PartDef['slot'][]>> = {
+const PAYS_IN: Readonly<Record<PartPrize, readonly PartDef['slot'][]>> = {
   arms: ['arm'],
   frame: ['core', 'legs'],
   systems: ['head', 'back'],
@@ -37,6 +40,7 @@ interface Before {
   /** The id the next part to drop would have had. */
   readonly nextId: number;
   readonly lost: number;
+  readonly scrap: number;
   readonly offline: Readonly<Record<SlotName, boolean>>;
 }
 
@@ -67,6 +71,7 @@ export class PaidNote {
       fighting: run.phase === 'fighting',
       nextId: floor.nextId,
       lost: player.armour.lost,
+      scrap: run.scrap,
       offline: { ...player.armour.offline },
     };
     const { note } = this;
@@ -83,6 +88,7 @@ export class PaidNote {
 function paidText(world: World, run: Run, before: Before): string {
   const { prize } = currentRoom(run);
   if (!prize) return '';
+  if (prize === 'scrap') return `SCRAP: ${run.scrap - before.scrap}`;
   const what = prize === 'repair' ? mended(world, before) : partsPaid(world, prize, before);
   return what && `${SIGN_WORDS[prize].word.toUpperCase()}: ${what}`;
 }
@@ -101,11 +107,7 @@ function mended({ player }: World, before: Before): string {
 }
 
 /** The parts the prize left. A last enemy may drop one of its own in the same moment, but the prize comes after it. */
-function partsPaid(
-  { floor, content }: World,
-  prize: Exclude<PrizeId, 'repair'>,
-  { nextId }: Before,
-): string {
+function partsPaid({ floor, content }: World, prize: PartPrize, { nextId }: Before): string {
   return floor.items
     .filter(({ id }) => id >= nextId)
     .flatMap(({ partId }) => content.parts.get(partId) ?? [])

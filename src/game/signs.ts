@@ -53,6 +53,12 @@ export const SIGN_PIECES: Readonly<Record<SignId, readonly Piece[]>> = {
   ]),
   /** Two crates, for its two parts. */
   cache: [rect(-0.95, -0.95, -0.08, -0.08), rect(0.08, 0.08, 0.95, 0.95)],
+  /** Three shards. */
+  scrap: [
+    shape([-1, -0.35], [-0.5, -1], [-0.1, -0.5], [-0.65, 0.15]),
+    shape([0.25, -0.95], [1, -0.6], [0.6, 0.1], [0.15, -0.2]),
+    shape([-0.7, 0.95], [-0.25, 0.2], [0.6, 0.45], [0.95, 0.95]),
+  ],
   /** The four the map had first. */
   elite: [shape([0, -0.85], [1, 0.8], [-1, 0.8])],
   boss: [rect(-1, -0.55, 1, 0.55)],
@@ -73,6 +79,7 @@ export const SIGN_WORDS: Readonly<
   systems: { word: 'Systems', line: 'A head or back part' },
   repair: { word: 'Repair', line: 'Mends a part, or all your armour' },
   cache: { word: 'Cache', line: 'Two parts, a longer fight' },
+  scrap: { word: 'Scrap', line: 'Buys upgrades in the refit bay' },
   elite: { word: 'Elite', line: 'A harder fight, a choice of two parts' },
   boss: { word: 'Boss', line: 'The last fight of the sector' },
   bay: { word: 'Salvage bay', line: 'Parts on offer, and repairs' },

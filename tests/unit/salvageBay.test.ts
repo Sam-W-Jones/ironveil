@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isPlayerInvulnerable, type World } from '../../src/sim/world';
 import { healthOf } from '../../src/sim/enemies';
-import { actionFor } from '../../src/sim/interact';
+import { actionFor, worthRefit } from '../../src/sim/interact';
 import { bossOf, currentRoom, type Run } from '../../src/sim/runState';
 import { dropPart } from '../../src/sim/salvage';
 import { stepsIn } from '../../src/sim/time';
@@ -212,7 +212,7 @@ describe('E on a part in a run', () => {
     expect(world.refit).toMatchObject({ selected: 'head' });
   });
 
-  it('opens on the nearest part, however far, and does nothing in a room with none', () => {
+  it('opens on the nearest part, however far, and in a room with none on what you wear', () => {
     const { world, run } = withPart();
     win(world);
     const { x, y } = world.player;
@@ -224,9 +224,11 @@ describe('E on a part in a run', () => {
     close(world);
     expect(run.stats.steps).toBe(steps);
     world.floor.items.length = 0;
-    expect(actionFor(world)).toBeNull();
+    // You may still have an upgrade to make, but the prompt only shows when you do.
+    expect(actionFor(world)).toBe('refit');
+    expect(worthRefit(world)).toBe(false);
     press(world, { interact: true });
-    expect(world.refit).toBeNull();
+    expect(world.refit).toMatchObject({ salvageId: null });
   });
 });
 
@@ -275,7 +277,7 @@ describe('the boss room', () => {
     player.armour.lost = 1;
     player.armour.offline.legs = true;
     stand(world, run.lift!.x + world.tuning.run.liftRadius + 1, run.lift!.y);
-    expect(actionFor(world)).toBeNull();
+    expect(actionFor(world)).not.toBe('ride');
     toLift(world, run);
     expect(actionFor(world)).toBe('ride');
     press(world, { interact: true });

@@ -49,6 +49,7 @@ export const runSpec = {
     systems: num(20, 0, 100, 1, ''),
     repair: num(20, 0, 100, 1, ''),
     cache: num(10, 0, 100, 1, ''),
+    scrap: num(15, 0, 100, 1, ''),
     /** The pips a repair mends, on top of what any cleared room does and the one part it brings back. */
     repairPips: num(2, 0, 12, 1, ''),
   },

@@ -75,6 +75,13 @@ describe('what a won room paid', () => {
     expect(fightFor('repair').win()).toBe('REPAIR: nothing to mend');
   });
 
+  it('says how much scrap there was, and not what you had', () => {
+    const { run, next, win } = fightFor('scrap');
+    run.scrap = 3;
+    next();
+    expect(win(() => (run.scrap += 5))).toBe('SCRAP: 5');
+  });
+
   it('says nothing of a room with no prize: an elite room lays out a choice, which has a line of its own', () => {
     const { world, win } = fightFor(null);
     expect(win(() => placeOffer(world.floor, 'quad-legs', world.player))).toBe('');

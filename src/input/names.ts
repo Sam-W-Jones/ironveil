@@ -1,5 +1,6 @@
 import { keyName, type Bindings, type KeyLayout } from './bindings';
 import { PAD_NAMES } from './gamepad';
+import { worksKeys } from './refitKeys';
 
 /** What you play with: whichever you touched last. */
 export type Device = 'keys' | 'pad';
@@ -18,6 +19,9 @@ export interface InputNames {
   readonly browse: string;
   readonly confirm: string;
   readonly remove: string;
+  /** In the refit bay: what strips a part, and what makes each of its upgrades. */
+  readonly strip: string;
+  readonly upgrade: readonly string[];
 }
 
 const PAD: InputNames = {
@@ -31,11 +35,14 @@ const PAD: InputNames = {
   browse: 'Left stick or cross',
   confirm: PAD_NAMES.south,
   remove: PAD_NAMES.north,
+  strip: PAD_NAMES.leftTrigger,
+  upgrade: [PAD_NAMES.leftBumper, PAD_NAMES.rightBumper],
 };
 
 export function inputNames(device: Device, keys: Bindings, layout?: KeyLayout | null): InputNames {
   if (device === 'pad') return PAD;
   const name = (code: string): string => keyName(code, layout);
+  const works = worksKeys(keys);
   const four = [keys.up, keys.left, keys.down, keys.right].map(name);
   // Four letters read as one word, as everyone writes WASD.
   const walk = four.join(four.every((key) => key.length === 1) ? '' : ', ');
@@ -49,8 +56,9 @@ export function inputNames(device: Device, keys: Bindings, layout?: KeyLayout | 
     move: 'Arrows',
     browse: `Arrows or ${walk}`,
     confirm: 'Enter',
-    // X takes a part off, unless you gave it other work.
-    remove: Object.values(keys).includes('KeyX') ? 'Delete' : name('KeyX'),
+    remove: name(works.remove),
+    strip: name(works.strip),
+    upgrade: works.upgrade.map(name),
   };
 }
 

@@ -15,6 +15,7 @@ import { forecast } from '../sim/scanner';
 import { enemyPace } from '../sim/stillness';
 import { chargeShares } from '../sim/weapon';
 import { isPlayerInvulnerable, statsOf, type World } from '../sim/world';
+import type { Asked } from '../sim/works';
 import type { CodexReport } from '../codex/codex';
 import type { FrameLog } from './frameStats';
 import type { SoundState } from './gameAudio';
@@ -55,6 +56,8 @@ export interface RunState {
   readonly benchUsed: boolean;
   /** What E would do now. */
   readonly action: Action | null;
+  /** What you have to spend on upgrades. */
+  readonly scrap: number;
   readonly ended: 'won' | 'lost' | null;
   readonly stats: RunStats;
 }
@@ -147,6 +150,8 @@ export interface TestState {
     readonly salvageId: number | null;
     /** Whether it is closing. */
     readonly closing: boolean;
+    /** What a second press would do, or null: see works.ts. */
+    readonly asked: Asked | null;
   } | null;
   /** Whether the debug panel's invulnerability toggle is on. */
   readonly invulnerableToggle: boolean;
@@ -262,6 +267,7 @@ export function testStateOf(
       salvageId: world.refit.salvageId,
       selected: world.refit.selected,
       closing: world.refit.closing !== null,
+      asked: world.refit.asked,
     },
     invulnerableToggle: world.invulnerable,
     echoes: world.echoes.length,
@@ -315,6 +321,7 @@ function runStateOf(world: World): RunState | null {
     lift: run.lift && { ...run.lift },
     benchUsed: run.rooms[run.roomId]?.benchUsed ?? false,
     action: actionFor(world),
+    scrap: run.scrap,
     ended: run.ended,
     stats: { ...run.stats },
   };

@@ -20,19 +20,21 @@ import {
 } from './salvage';
 import { countOne } from './tally';
 import { stepsIn } from './time';
+import { askWorks, slotToUpgrade, type Asked } from './works';
 import type { World } from './world';
 
 /**
  * The refit (plan, Phase 2, reworked in Phase 2b for the bay): E opens the
- * refit bay on a part lying in the room, and the game waits while it is
- * open. In a run that needs the room's fight to be over, and any part in the
- * room will do. In the sandbox it needs a part in reach, at any time.
+ * refit bay, and the game waits while it is open. In a run that needs the
+ * room's fight to be over, and any part in the room will do, or none (Phase
+ * 12). In the sandbox it needs a part in reach, at any time.
  *
  * One slot is always picked. The bay shows one part for it: the part fitted
  * there, or one of the parts of its kind lying in the room, which you browse
  * one by one. Enter equips the part shown, if it can go there, and the part
  * it replaces goes on the floor where you stand, so it can be browsed too.
- * The bay stays open for the next change until Esc or E.
+ * The bay stays open for the next change until Esc or E. It can also strip the
+ * part shown, or upgrade it: see works.ts.
  *
  * Every choice is an input to the simulation, like a key, so a run with
  * refits replays the same from its seed and inputs.
@@ -46,6 +48,8 @@ export interface Refit {
   age: number;
   /** Steps since it began to close: 0 in the step it does. Null while it is open. */
   closing: number | null;
+  /** What was asked for and waits for a second press to be sure, or null. */
+  asked: Asked | null;
 }
 
 /** How many steps the bay takes to close: the game waits for the view to come back. */
@@ -70,27 +74,38 @@ export function partsFor(world: World, slot: SlotName): Salvage[] {
 }
 
 /**
- * The part E would open the bay on now: the nearest to the mech. Null if it
- * would not open. In a run it opens only while nothing is alive or on its
- * way (plan, Phase 3, decision 7), so it is no pause from a fight, and the
- * part may lie anywhere in the room.
+ * Whether the room is quiet enough for the bay in a run: nothing is alive or on
+ * its way (plan, Phase 3, decision 7), so that it is no pause from a fight.
+ */
+const isQuiet = ({ run, enemies }: World): boolean =>
+  (run?.phase === 'quiet' || run?.phase === 'cleared') && enemies.length === 0;
+
+/**
+ * The part E would open the bay on now, or null for none: the nearest to the
+ * mech, which in a run may lie anywhere in the room.
  */
 export function partToOpenOn(world: World): Salvage | null {
-  const { run, floor, player, enemies, tuning } = world;
+  const { run, floor, player, tuning } = world;
   if (!run) return salvageInReach(floor, player, tuning.salvage.reach);
-  const over = run.phase === 'quiet' || run.phase === 'cleared';
-  return over && enemies.length === 0 ? salvageInReach(floor, player, Infinity) : null;
+  return isQuiet(world) ? salvageInReach(floor, player, Infinity) : null;
 }
 
-/** Opens the bay, if there is a part to open it on: see partToOpenOn. Returns whether it opened. */
+/** Whether E would open the bay now. */
+export const mayRefit = (world: World): boolean => isQuiet(world) || partToOpenOn(world) !== null;
+
+/**
+ * Opens the bay on the part nearest you, or with none about, on the first you
+ * wear that could still be upgraded. Returns whether it opened: see mayRefit.
+ */
 export function openRefit(world: World): boolean {
+  if (!mayRefit(world)) return false;
   const item = partToOpenOn(world);
-  if (!item) return false;
   world.refit = {
-    selected: firstPick(world.player.build, item.partId, world.content),
-    salvageId: item.id,
-    age: 0,
-    closing: null,
+    selected: item
+      ? firstPick(world.player.build, item.partId, world.content)
+      : (slotToUpgrade(world) ?? 'core'),
+    salvageId: item?.id ?? null,
+    ...{ age: 0, closing: null, asked: null },
   };
   return true;
 }
@@ -100,7 +115,8 @@ export function openRefit(world: World): boolean {
  * close it. A pick, or a step up or down the slots, changes the slot, and
  * picking the slot already picked shows its next part. Browsing shows the
  * next or last part. Enter equips the part shown, and removing puts the
- * fitted part on the floor. Whatever cannot be done changes nothing.
+ * fitted part on the floor. Stripping and upgrading are in works.ts. Whatever
+ * cannot be done changes nothing.
  */
 export function stepRefit(world: World, refit: Refit, input: PlayerInput): void {
   refit.age += 1;
@@ -119,6 +135,10 @@ export function stepRefit(world: World, refit: Refit, input: PlayerInput): void 
   if (refit.salvageId !== null && !salvageById(world.floor, refit.salvageId)) {
     refit.salvageId = null;
   }
+  // Doing anything else takes back what was asked for.
+  if (input.strip) askWorks(world, refit, 'strip');
+  else if (input.upgrade !== null) askWorks(world, refit, input.upgrade);
+  else if (doesSomething(input)) refit.asked = null;
   if (input.slotStep !== 0) {
     const at = SLOT_NAMES.indexOf(refit.selected) + Math.sign(input.slotStep);
     pickSlot(world, refit, SLOT_NAMES[(at + SLOT_NAMES.length) % SLOT_NAMES.length] as SlotName);
@@ -141,6 +161,9 @@ export function stepRefit(world: World, refit: Refit, input: PlayerInput): void 
     }
   }
 }
+
+const doesSomething = ({ slotStep, pickSlot, browse, remove, confirm }: PlayerInput): boolean =>
+  slotStep !== 0 || pickSlot !== null || browse !== 0 || remove || confirm;
 
 /** Picks a slot, showing the part fitted there, or the first part for it when it is empty. */
 function pickSlot(world: World, refit: Refit, slot: SlotName): void {

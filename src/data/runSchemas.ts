@@ -19,10 +19,10 @@ export type FightKind = z.infer<typeof FightKindSchema>;
 /**
  * What winning a plain fight pays, rolled for each room as its sector's map
  * grows (plan, Phase 8): a part for an arm, a core or legs, a part for the
- * head or the back, a repair, or two parts for a longer fight. prizes.ts pays
- * them, and runTuning.ts has the odds.
+ * head or the back, a repair, two parts for a longer fight, or scrap (Phase 12).
+ * prizes.ts pays them, and runTuning.ts has the odds.
  */
-export const PRIZE_IDS = ['arms', 'frame', 'systems', 'repair', 'cache'] as const;
+export const PRIZE_IDS = ['arms', 'frame', 'systems', 'repair', 'cache', 'scrap'] as const;
 export type PrizeId = (typeof PRIZE_IDS)[number];
 
 /** How hard a fight is for its sector, from 1. Rooms near the boss get the higher ones. */
@@ -155,6 +155,8 @@ export const SectorDefSchema = z.strictObject({
    * seed picks one.
    */
   bosses: z.array(z.strictObject({ encounterId: id, roomId: id })).min(1),
+  /** Added in Phase 12: how much scrap a prize of it comes to here. */
+  scrap: z.int().min(1).max(40),
   /** Added in Phase 9: what its floor, walls and cover are built of. */
   place: z.enum(PLACE_IDS),
   /** Added in Phase 10: how many traits its elites have at any threat level. 2 makes them late elites. */
