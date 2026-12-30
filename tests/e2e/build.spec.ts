@@ -13,6 +13,9 @@ const START = {
   back: null,
 };
 
+/** What the state says of a mech with no arm that works. */
+const NO_GUNS = { leftArm: null, rightArm: null, head: null, back: null };
+
 test('the panel fits a part in each slot, and each arm fires its own gun', async ({ page }) => {
   const errors = await start(page, '&debug=1');
   await quietRoom(page);
@@ -66,11 +69,9 @@ test('the panel fits a part in each slot, and each arm fires its own gun', async
   // Empty arms fire nothing.
   await panel.getByLabel('build.leftArm').selectOption('');
   await panel.getByLabel('build.rightArm').selectOption('');
-  await expect
-    .poll(async () => (await state(page)).mech.guns)
-    .toEqual({ leftArm: null, rightArm: null });
+  await expect.poll(async () => (await state(page)).mech.guns).toEqual(NO_GUNS);
   expect(await oneShot(page)).toBe(0);
-  expect((await state(page)).mech.guns).toEqual({ leftArm: null, rightArm: null });
+  expect((await state(page)).mech.guns).toEqual(NO_GUNS);
   expect(errors).toEqual([]);
 });
 

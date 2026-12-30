@@ -1,6 +1,6 @@
 import * as z from 'zod';
 import { budgetOf, powerLeft } from '../sim/budget';
-import { DEFAULT_BUILD_ID, fittedParts, SLOT_KIND, SLOT_NAMES } from '../sim/build';
+import { DEFAULT_BUILD_ID, fittedParts, SLOT_NAMES, slotKinds } from '../sim/build';
 import buildsFile from './builds.json';
 import { check, ContentError, indexById } from './checks';
 import elitesFile from './elites.json';
@@ -125,10 +125,11 @@ export function parseContent(files: ContentFiles): Content {
   checkTraits(elites, patterns);
   checkArms(parts, patterns);
   for (const build of builds.values()) {
+    const kinds = slotKinds(build.slots, parts);
     for (const slot of SLOT_NAMES) {
       const id = build.slots[slot];
       if (id === null) continue;
-      const kind = SLOT_KIND[slot];
+      const kind = kinds[slot];
       if (parts.get(id)?.slot !== kind) {
         throw new ContentError(
           `builds.json: ${build.id}.${slot} takes a part of kind "${kind}", not "${id}"`,

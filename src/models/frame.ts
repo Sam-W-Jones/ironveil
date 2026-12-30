@@ -22,6 +22,8 @@ export interface BodyChoice {
   readonly head: FrameFamily;
   /** Leaves the two legs out, for a mech that stands on four: see `Mech`. */
   readonly four?: boolean;
+  /** Leaves the head out, for a part that stands in its place: see `Mech`. */
+  readonly headless?: boolean;
 }
 
 /** A core: the torso, the pauldrons and the arms. Lengths are in model units, from the waist up. */

@@ -1,6 +1,7 @@
 import type { Grade, Point, PrizeId, Rect, RoomKind } from '../data/schemas';
-import { abilityOf, type AbilityState } from '../sim/abilities';
+import { abilitiesOf, type AbilityState } from '../sim/abilities';
 import { isDown, offlineSlots, pipsLeft } from '../sim/armour';
+import { bulletPace } from '../sim/backs';
 import type { BulletStore } from '../sim/bullets';
 import type { Build, MechStats, SlotName } from '../sim/build';
 import { dashCharge, dashShare } from '../sim/dash';
@@ -12,7 +13,7 @@ import { pulseCharge } from '../sim/pulse';
 import { bossOf, currentRoom, waveOf, type RoomPhase, type RunStats } from '../sim/runState';
 import type { Salvage } from '../sim/salvage';
 import { forecast } from '../sim/scanner';
-import { enemyPace } from '../sim/stillness';
+import type { PerSlot } from '../sim/slots';
 import { chargeShares } from '../sim/weapon';
 import { isPlayerInvulnerable, statsOf, type World } from '../sim/world';
 import type { Asked } from '../sim/works';
@@ -126,7 +127,7 @@ export interface TestState {
     /** Steps since the last shot, or null before the first. */
     readonly sinceShot: number | null;
     /** How charged each arm is, from 0 to 1: always 0 for an arm that does not charge. */
-    readonly charge: { readonly leftArm: number; readonly rightArm: number };
+    readonly charge: PerSlot<number>;
   };
   /** The back part's pulse, or null without one. */
   readonly pulse: {
@@ -137,6 +138,8 @@ export interface TestState {
   } | null;
   /** What Q does now and how ready it is, or null when it does nothing. */
   readonly ability: AbilityState | null;
+  /** Everything Q uses: more than one with a core that takes more back parts. */
+  readonly abilities: readonly AbilityState[];
   /** The scanner's warnings now, one for each enemy whose next pattern starts soon; null without a scanner. */
   readonly warnings:
     readonly { readonly steps: number; readonly headings: readonly number[] }[] | null;
@@ -232,6 +235,7 @@ export function testStateOf(
 ): Omit<TestState, 'picture' | AddedByMain> {
   const { tick, player, arena, enemyBullets, playerBullets, enemies } = world;
   const stats = statsOf(world);
+  const abilities = abilitiesOf(player, stats);
   return {
     tick,
     run: runStateOf(world),
@@ -257,10 +261,12 @@ export function testStateOf(
       sinceShot: player.weapon.heat.sinceShot,
       charge: chargeShares(player.weapon, stats.guns),
     },
-    pulse: stats.pulse
-      ? { charge: pulseCharge(player.pulse, stats.pulse), fired: world.tally.pulses }
-      : null,
-    ability: abilityOf(player, stats),
+    pulse: stats.backs.back.pulse && {
+      charge: pulseCharge(player.backs.back.pulse, stats.backs.back.pulse),
+      fired: world.tally.pulses,
+    },
+    ability: abilities[0] ?? null,
+    abilities,
     warnings: stats.scanner ? warningsOf(world, stats.scanner.warnMs) : null,
     salvage: world.floor.items.map((item) => ({ ...item })),
     refit: world.refit && {
@@ -281,7 +287,7 @@ export function testStateOf(
       enemy: enemyBullets.count,
       player: playerBullets.count,
       phantoms: phantomsIn(enemyBullets),
-      pace: enemyPace(player.still, stats.stillness),
+      pace: bulletPace(player.backs, stats.backs),
       stress: world.stress,
       firstEnemy: firstBullets(enemyBullets),
       firstPlayer: firstBullets(playerBullets),

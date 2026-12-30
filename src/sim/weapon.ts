@@ -9,14 +9,11 @@ import {
 import { createEmitter, isFiring, type Emitter } from './patterns';
 import type { ShieldSettings } from './shield';
 import { createSweep, type Sweep, type SweepSettings } from './sweep';
+import { GEAR_SLOTS, perSlot, type GearSlot, type PerSlot } from './slots';
 import { stepsIn } from './time';
 
-/** The two arm slots, left first. Both fire from the left button. */
-export const ARM_SLOTS = ['leftArm', 'rightArm'] as const;
-export type ArmSlot = (typeof ARM_SLOTS)[number];
-
-/** One value for each arm. */
-export type PerArm<T> = Readonly<Record<ArmSlot, T>>;
+/** The slots an arm may be in, its own two first, left before right. All fire from the left button. */
+export { GEAR_SLOTS as ARM_SLOTS, type GearSlot as ArmSlot, type PerSlot as PerArm };
 
 /** How a charged arm charges: see ArmPartSchema in armSchemas.ts. */
 export interface ChargeSettings {
@@ -84,11 +81,11 @@ export interface Gun {
   shotAngle: number;
 }
 
-/** The mech's weapons: a gun in each arm, and the heat both arms share. */
+/** The mech's weapons: a gun for each slot an arm may be in, and the heat they share. */
 export interface Weapon {
-  /** Shared by both arms: an overheat locks them both. */
+  /** Shared by all of them: an overheat locks every one. */
   readonly heat: Heat;
-  readonly guns: PerArm<Gun>;
+  readonly guns: PerSlot<Gun>;
 }
 
 const createGun = (): Gun => ({
@@ -103,13 +100,13 @@ const createGun = (): Gun => ({
 });
 
 export function createWeapon(): Weapon {
-  return { heat: createHeat(), guns: { leftArm: createGun(), rightArm: createGun() } };
+  return { heat: createHeat(), guns: perSlot(createGun) };
 }
 
-const NO_TARGETS: PerArm<boolean> = { leftArm: false, rightArm: false };
+const NO_TARGETS = perSlot(() => false);
 
 /**
- * Runs both triggers and the shared heat for one step, and says which arms
+ * Runs every trigger and the shared heat for one step, and says which arms
  * fire a shot in it, as the shot's charge: 0 for none, 1 for a full one. The
  * caller then starts their patterns. Each arm fires while the trigger is
  * held, at its own fire rate, or a charged arm when the trigger is let go,
@@ -119,25 +116,25 @@ const NO_TARGETS: PerArm<boolean> = { leftArm: false, rightArm: false };
  * `targets`, whether it has one, and not by the trigger. A shield is held up
  * rather than fired: it never gives a shot.
  *
- * Both arms go by the heat as it was at the start of the step, so neither
- * comes first. If their shots together reach the capacity, both fire, and
- * then the heat locks them both.
+ * They all go by the heat as it was at the start of the step, so none comes
+ * first. If their shots together reach the capacity, they all fire, and then
+ * the heat locks them all.
  */
 export function pullTriggers(
   weapon: Weapon,
   held: boolean,
-  guns: PerArm<GunSettings | null>,
+  guns: PerSlot<GunSettings | null>,
   heat: HeatSettings,
-  targets: PerArm<boolean> = NO_TARGETS,
-): PerArm<number> {
+  targets: PerSlot<boolean> = NO_TARGETS,
+): PerSlot<number> {
   stepHeat(weapon.heat, heat);
   const locked = isOverheated(weapon.heat);
-  const shots = { leftArm: 0, rightArm: 0 };
-  for (const slot of ARM_SLOTS) {
+  const shots = perSlot(() => 0);
+  for (const slot of GEAR_SLOTS) {
     const wanted = guns[slot]?.auto ? targets[slot] : held;
     shots[slot] = pullTrigger(weapon.guns[slot], wanted, locked, guns[slot]);
   }
-  for (const slot of ARM_SLOTS) {
+  for (const slot of GEAR_SLOTS) {
     const settings = guns[slot];
     if (shots[slot] === 0 || !settings) continue;
     addShotHeat(weapon.heat, settings.heatPerShot * shots[slot], heat, !settings.auto);
@@ -145,19 +142,14 @@ export function pullTriggers(
   return shots;
 }
 
-/** Drops both arms' charges without firing them, as when the mech goes down. */
-export function dropCharges(weapon: Weapon): void {
-  weapon.guns.leftArm.charge = 0;
-  weapon.guns.rightArm.charge = 0;
+/** Drops every arm's charge without firing it, as when the mech goes down. */
+export function dropCharges({ guns }: Weapon): void {
+  for (const slot of GEAR_SLOTS) guns[slot].charge = 0;
 }
 
 /** How charged each arm is, from 0 to 1. */
-export function chargeShares(weapon: Weapon, guns: PerArm<GunSettings | null>): PerArm<number> {
-  return {
-    leftArm: chargeShare(weapon.guns.leftArm, guns.leftArm),
-    rightArm: chargeShare(weapon.guns.rightArm, guns.rightArm),
-  };
-}
+export const chargeShares = (weapon: Weapon, guns: PerSlot<GunSettings | null>): PerSlot<number> =>
+  perSlot((slot) => chargeShare(weapon.guns[slot], guns[slot]));
 
 /** How charged an arm is, from 0 to 1. Always 0 for an arm that does not charge. */
 export function chargeShare(gun: Gun, settings: GunSettings | null): number {

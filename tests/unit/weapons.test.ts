@@ -18,6 +18,7 @@ import {
 import { statsOf, step, type World } from '../../src/sim/world';
 import { degrees, expectAngles, headings, room } from './patternRun';
 import { makeWorld } from './worlds';
+import { onArms } from './onArms';
 
 /** A quiet room with this arm in the left slot. */
 function armed(id: string): World {
@@ -125,7 +126,7 @@ describe('the charge lance', () => {
     lockoutMs: 1500,
     floor: 0,
   };
-  const alone = { leftArm: lance, rightArm: null };
+  const alone = onArms(lance);
 
   /** Holds the trigger for n steps, checking nothing fires, then lets go. Returns that step's charge. */
   function holdAndRelease(weapon: Weapon, n: number, guns = alone): number {
@@ -175,7 +176,7 @@ describe('the charge lance', () => {
 
   it('loses its charge to an overheat', () => {
     const weapon = createWeapon();
-    const both = { leftArm: lance, rightArm: cannon };
+    const both = onArms(lance, cannon);
     // The autocannon's first shot overheats the arms.
     weapon.heat.value = 98;
     for (let k = 0; k < 10; k++) pullTriggers(weapon, true, both, heat);
@@ -205,7 +206,7 @@ describe('the charge lance', () => {
 
   it('leaves plain arms with a charge of 1 and their pattern damage', () => {
     const weapon = createWeapon();
-    const share = pullTriggers(weapon, true, { leftArm: cannon, rightArm: null }, heat).leftArm;
+    const share = pullTriggers(weapon, true, onArms(cannon), heat).leftArm;
     expect(share).toBe(1);
     expect(shotDamage(cannon, 3, share)).toBe(3);
     expect(chargeShare(weapon.guns.leftArm, cannon)).toBe(0);

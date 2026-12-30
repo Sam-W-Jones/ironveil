@@ -3,9 +3,11 @@ import type { Content } from '../data/content';
 import {
   fitRefusal,
   isRequired,
+  misfits,
   putPart,
-  SLOT_KIND,
   SLOT_NAMES,
+  slotKinds,
+  slotsFor,
   type Build,
   type SlotName,
 } from './build';
@@ -64,13 +66,13 @@ export function firstPick(build: Build, partId: string, content: Content): SlotN
   const fits = SLOT_NAMES.find((slot) => fitRefusal(build, slot, partId, content) === null);
   if (fits) return fits;
   const kind = content.parts.get(partId)?.slot;
-  return SLOT_NAMES.find((slot) => SLOT_KIND[slot] === kind) ?? 'core';
+  return kind ? slotsFor(kind, build, content.parts)[0] : 'core';
 }
 
 /** The parts lying in the room that are the kind a slot takes, oldest first. */
-export function partsFor(world: World, slot: SlotName): Salvage[] {
-  const kind = SLOT_KIND[slot];
-  return world.floor.items.filter((item) => world.content.parts.get(item.partId)?.slot === kind);
+export function partsFor({ player, content, floor }: World, slot: SlotName): Salvage[] {
+  const kind = slotKinds(player.build, content.parts)[slot];
+  return floor.items.filter((item) => content.parts.get(item.partId)?.slot === kind);
 }
 
 /**
@@ -189,7 +191,7 @@ function browse(world: World, refit: Refit, by: number): void {
  * refuses: a slot of the wrong kind, or not enough power. The part comes
  * off the floor and works, unless it was offline when it was dropped. The
  * part it replaces, if any, drops where the mech stands, still offline if
- * it was. Fitting one of a salvage bay's offers takes the others away.
+ * it was, and so does whatever another core does not take. Fitting one of a salvage bay's offers takes the others away.
  * Returns whether it fitted.
  */
 export function fitSalvage(world: World, id: number, slot: SlotName): boolean {
@@ -207,6 +209,7 @@ export function fitSalvage(world: World, id: number, slot: SlotName): boolean {
   if (replaced !== null) {
     dropPart(world.floor, replaced, player, wasOffline, world.tuning.salvage);
   }
+  for (const other of misfits(build, content)) removePart(world, other);
   return true;
 }
 

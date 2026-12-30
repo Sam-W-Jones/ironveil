@@ -134,7 +134,8 @@ describe('going through a door', () => {
     const side = doorSides(world)[0]!;
     standInDoor(world, side);
     press(world);
-    const kept = () => structuredClone([player.dash, player.pulse, player.weapon, player.armour]);
+    const kept = () =>
+      structuredClone([player.dash, player.backs.back.pulse, player.weapon, player.armour]);
     const before = kept();
     arrive(world);
     expect(world.player).toBe(player);

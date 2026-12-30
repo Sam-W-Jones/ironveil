@@ -164,10 +164,10 @@ describe('grazing', () => {
   it('counts a run stat, and a back part recharges sooner', () => {
     const world = room();
     Object.assign(world.player.build, { back: 'pulse' });
-    world.player.pulse.age = 0;
+    world.player.backs.back.pulse.age = 0;
     fly(world, edge + 10);
     play(world, 120);
-    expect(world.player.pulse.age).toBe(
+    expect(world.player.backs.back.pulse.age).toBe(
       120 + Math.ceil((world.tuning.graze.rechargeMs / 1000) * 60),
     );
   });

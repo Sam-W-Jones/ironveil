@@ -67,6 +67,10 @@ export const tuningSpec = {
   arms: {
     /** How far each arm sits to the side of the mech's centre. Its barrel runs forward from there. */
     spread: num(11, 0, 16, 1, 'px'),
+    /** How far ahead of the centre an arm fitted in place of the head sits, on the centre line... */
+    headAhead: num(4, 0, 16, 1, 'px'),
+    /** ...and how far behind it one on the back does. Few cores take either. */
+    backBehind: num(6, 0, 16, 1, 'px'),
     /**
      * Both arms aim their shots at the pointer, so the two streams meet
      * there. A pointer closer than this to the mech's centre is too close to

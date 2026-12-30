@@ -1,5 +1,5 @@
 import { expect, test, type Page } from 'playwright/test';
-import { SLOT_KIND } from '../../src/sim/build';
+import { USUAL_KINDS } from '../../src/sim/slots';
 import {
   bayClosed,
   bayUp,
@@ -47,7 +47,7 @@ test('E on a part opens the bay, the game waits in it, and Esc, E or the button 
   const item = opened.salvage.find((salvage) => salvage.id === id)!;
   await expect(bay.name).toHaveText(nameOf(item.partId));
   // A slot that takes the part is picked.
-  expect(SLOT_KIND[opened.refit!.selected]).toBe(kindOf(item.partId));
+  expect(USUAL_KINDS[opened.refit!.selected]).toBe(kindOf(item.partId));
 
   // Nothing in the room moves while it is open: not on a walking key, not on
   // a dash, and the dash stays charged.

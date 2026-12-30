@@ -87,10 +87,10 @@ const NO_HEAD: HeadStats = {
   ...{ heatPerKill: 0, sight: null },
 };
 
-export function headStats(head: PartOfSlot<'head'> | null): HeadStats {
-  switch (head?.behaviour) {
-    case undefined:
-      return NO_HEAD;
+/** What the part in the head slot gives as a head. An arm or a back part there is no head. */
+export function headStats(head: PartDef | null): HeadStats {
+  if (head?.slot !== 'head') return NO_HEAD;
+  switch (head.behaviour) {
     case 'scanner':
       return { ...NO_HEAD, scanner: { warnMs: head.warnMs } };
     case 'tracker':
@@ -118,10 +118,9 @@ export interface BackStats {
 
 const NO_BACK: BackStats = { pulse: null, vent: null, aegis: null, stillness: null };
 
-export function backStats(back: PartOfSlot<'back'> | null): BackStats {
-  switch (back?.behaviour) {
-    case undefined:
-      return NO_BACK;
+export function backStats(back: PartDef | null): BackStats {
+  if (back?.slot !== 'back') return NO_BACK;
+  switch (back.behaviour) {
     case 'jets':
       // They work on the dash: see dashCharges.
       return NO_BACK;
@@ -143,5 +142,5 @@ export function backStats(back: PartOfSlot<'back'> | null): BackStats {
 }
 
 /** The dashes a back part adds to the legs' own. */
-export const dashCharges = (back: PartOfSlot<'back'> | null): number =>
-  back?.behaviour === 'jets' ? back.dashCharges : 0;
+export const dashCharges = (back: PartDef | null): number =>
+  back?.slot === 'back' && back.behaviour === 'jets' ? back.dashCharges : 0;

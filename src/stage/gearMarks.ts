@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
 import { isDown } from '../sim/armour';
 import { stepsIn } from '../sim/time';
-import { ARM_SLOTS } from '../sim/weapon';
+import { GEAR_SLOTS, type GearSlot } from '../sim/slots';
 import { flashStrength } from './effects';
 import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
@@ -29,9 +29,9 @@ export class GearMarks {
   draw(x: number, y: number, moment: Moment): void {
     if (!isDown(moment.world.player.armour)) {
       this.arms(x, y, moment);
-      this.aegis(x, y, moment);
+      for (const slot of GEAR_SLOTS) this.aegis(slot, x, y, moment);
     }
-    this.vent(x, y, moment);
+    for (const slot of GEAR_SLOTS) this.vent(slot, x, y, moment);
     this.burn(x, y, moment);
     this.echoes(moment);
     this.missiles(moment);
@@ -42,7 +42,7 @@ export class GearMarks {
     const { player } = world;
     const { gear } = tuning;
     const { edge, light } = this.looks(tuning);
-    for (const slot of ARM_SLOTS) {
+    for (const slot of GEAR_SLOTS) {
       const settings = stats.guns[slot];
       const gun = player.weapon.guns[slot];
       if (settings?.shield && gun.up) {
@@ -73,14 +73,15 @@ export class GearMarks {
     }
   }
 
-  private aegis(x: number, y: number, moment: Moment): void {
+  private aegis(slot: GearSlot, x: number, y: number, moment: Moment): void {
     const { world, stats, marks, tuning, alpha, time } = moment;
     const { gear } = tuning;
     const { edge, light } = this.looks(tuning);
-    const { up, down, broken } = world.player.aegis;
-    if (!stats.aegis) return;
+    const { up, down, broken } = world.player.backs[slot].aegis;
+    const settings = stats.backs[slot].aegis;
+    if (!settings) return;
     if (up !== null) {
-      const left = stepsIn(stats.aegis.upMs) - up;
+      const left = stepsIn(settings.upMs) - up;
       // It flickers through its last half second, so its end is no surprise.
       const steady = left > 30 || Math.sin(time * 45) > 0 ? 1 : 0.35;
       const radius = gear.aegisRadius * Math.min(1, 0.6 + (up + alpha) / 15);
@@ -95,14 +96,15 @@ export class GearMarks {
   }
 
   /** The heat a vent lets out: brighter the more there was. */
-  private vent(x: number, y: number, moment: Moment): void {
+  private vent(slot: GearSlot, x: number, y: number, moment: Moment): void {
     const { world, stats, marks, tuning, space, alpha } = moment;
-    const { age, share: heat } = world.player.vent;
-    if (!stats.vent || age === null) return;
+    const { age, share: heat } = world.player.backs[slot].vent;
+    const settings = stats.backs[slot].vent;
+    if (!settings || age === null) return;
     const share = (age + alpha) / Math.max(1, stepsIn(tuning.gear.ventMs));
     if (share >= 1) return;
     const { flame, core, pool } = this.hot(tuning);
-    const reach = stats.vent.radius * (1 - (1 - share) ** 2);
+    const reach = settings.radius * (1 - (1 - share) ** 2);
     const strength = (0.4 + 0.6 * heat) * (1 - share);
     marks.onPlane(x, y, reach, ringOf(flame, 5 + 9 * (1 - share), reach), strength);
     marks.light(x, y, reach * 1.2, pool, 2 * strength);

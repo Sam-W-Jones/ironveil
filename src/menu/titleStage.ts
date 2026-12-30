@@ -38,8 +38,8 @@ export class TitleStage implements StudioScreen {
     const mech = this.wear(studio.shadow);
     this.root.rotation.y = this.yaw;
     mech.pose(this.time);
-    const { left, right, back } = mech.parts;
-    for (const part of [left, right, back]) if (part) animateParts(part, this.time, passed, 1);
+    for (const part of Object.values(mech.parts))
+      if (part) animateParts(part, this.time, passed, 1);
     studio.stand(this.root);
     const { x, y, width: w, height: h } = PLACE;
     const box = { x: x * width, y: y * height, width: w * width, height: h * height };

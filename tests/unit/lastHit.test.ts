@@ -97,7 +97,7 @@ describe('what last hit you', () => {
     const { player, enemyBullets } = world;
     player.build.back = 'aegis-projector';
     press(world, { ability: true });
-    expect(player.aegis.up).toBe(0);
+    expect(player.backs.back.aegis.up).toBe(0);
     setMaker(enemyBullets, 'loom');
     spawnBullet(enemyBullets, player.x, player.y, 0, 10, 8);
     setMaker(enemyBullets, null);

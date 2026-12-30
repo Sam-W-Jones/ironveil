@@ -164,7 +164,7 @@ test("the aegis' Q spares the next hit, and then falls", async ({ page }) => {
   const toggle = page.getByRole('checkbox', { name: 'invulnerable' });
   await expect(toggle).toBeChecked();
   const { mech } = await state(page);
-  expect(mech.aegis?.upMs).toBe(backOf('aegis-projector').upMs);
+  expect(mech.backs.back.aegis?.upMs).toBe(backOf('aegis-projector').upMs);
   expect((await state(page)).ability).toMatchObject({ kind: 'aegis', charge: 1, active: false });
 
   // Q raises it, while nothing can hit; then it is the only thing between the mech and the bullets.

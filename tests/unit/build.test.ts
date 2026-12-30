@@ -9,13 +9,17 @@ import {
   isRequired,
   mechStats,
   partOf,
-  SLOT_KIND,
   SLOT_NAMES,
+  slotKinds,
   type Build,
 } from '../../src/sim/build';
+import { USUAL_KINDS } from '../../src/sim/slots';
 
 const content = loadBuiltInContent();
 const startBuild = (): Build => ({ ...content.builds.get(DEFAULT_BUILD_ID)!.slots });
+
+/** What a slot without a back part gives. */
+const none = { pulse: null, vent: null, aegis: null, stillness: null };
 
 describe('the starting build', () => {
   it('is the fission core, biped legs and an autocannon in the left arm', () => {
@@ -52,13 +56,13 @@ describe('the starting build', () => {
           charge: null,
           single: false,
         },
-        rightArm: null,
+        ...{ rightArm: null, head: null, back: null },
       },
       budget: { powerSupply: 10, powerDraw: 4, weight: 7, carry: 12, heatLoad: 0 },
       speedShare: 1,
       exposure: 0,
       ...{ scanner: null, homing: 0, luck: null, heatPerKill: 0, sight: null },
-      ...{ pulse: null, vent: null, aegis: null, stillness: null },
+      backs: { leftArm: none, rightArm: none, head: none, back: none },
     });
   });
 });
@@ -89,7 +93,7 @@ describe('mechStats', () => {
     expect(mechStats(build, content, defaultTuning()).guns.rightArm).toEqual(scattergun);
     fitPart(build, 'leftArm', null, content);
     expect(mechStats(build, content, defaultTuning()).guns).toEqual({
-      leftArm: null,
+      ...{ leftArm: null, head: null, back: null },
       rightArm: scattergun,
     });
   });
@@ -198,7 +202,7 @@ describe('the slots', () => {
 
   it('need a core and legs, and take arms in both arm slots', () => {
     expect(SLOT_NAMES.filter(isRequired)).toEqual(['core', 'legs']);
-    expect(SLOT_KIND.leftArm).toBe('arm');
-    expect(SLOT_KIND.rightArm).toBe('arm');
+    expect(slotKinds(startBuild(), content.parts)).toEqual(USUAL_KINDS);
+    expect([USUAL_KINDS.leftArm, USUAL_KINDS.rightArm]).toEqual(['arm', 'arm']);
   });
 });

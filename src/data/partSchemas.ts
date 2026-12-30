@@ -13,6 +13,9 @@ import { partBase, powerDraw, weight } from './partBase';
 export * from './armSchemas';
 export { TierSchema, type Tier } from './partBase';
 
+/** The kinds of part a core may put in another's place. */
+const GearKindSchema = z.enum(['arm', 'back']);
+
 /** A core: armour pips, heat capacity and cooling. */
 export const CorePartSchema = z.strictObject({
   ...partBase,
@@ -33,6 +36,19 @@ export const CorePartSchema = z.strictObject({
    * armour pip instead, and takes this much heat off. Left out, it locks them.
    */
   heatPerPip: z.number().positive().optional(),
+  /**
+   * Added in Phase 12: what a slot takes in place of its usual kind. Left out,
+   * each takes that. Only the head ever takes a head, and nothing else may
+   * take the core's place or the legs'.
+   */
+  takes: z
+    .strictObject({
+      leftArm: GearKindSchema.optional(),
+      rightArm: GearKindSchema.optional(),
+      head: GearKindSchema.optional(),
+      back: GearKindSchema.optional(),
+    })
+    .optional(),
   /** The torso and arms it is drawn as. */
   model: z.strictObject({ frame: z.enum(FRAME_IDS) }),
 });

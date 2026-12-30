@@ -1,6 +1,6 @@
 import type { Tuning } from '../config/tuning';
 import type { InputNames } from '../input/names';
-import { abilityOf } from '../sim/abilities';
+import { abilitiesOf } from '../sim/abilities';
 import { offlineSlots } from '../sim/armour';
 import { dashesLeft, type DashSettings } from '../sim/dash';
 import { actionFor } from '../sim/interact';
@@ -61,7 +61,7 @@ export const HINTS: readonly Hint[] = [
     id: 'ability',
     text: ({ ability }) => `${ability} to use the part on your back`,
     due: (world, { nearBullet }) =>
-      abilityOf(world.player, statsOf(world))?.charge === 1 &&
+      abilitiesOf(world.player, statsOf(world)).some(({ charge }) => charge === 1) &&
       bulletWithin(world, nearBullet * 1.5),
     count: ({ pulses, vents, aegisRaised, stills }) => pulses + vents + aegisRaised + stills,
   },
@@ -97,7 +97,7 @@ export const HINTS: readonly Hint[] = [
   {
     id: 'graze',
     text: (_names, world) =>
-      abilityOf(world.player, statsOf(world))
+      abilitiesOf(world.player, statsOf(world)).length > 0
         ? 'A near miss cools your arms and speeds up your back part'
         : 'A near miss cools your arms',
     due: ({ grazes }) => grazes.length > 0,

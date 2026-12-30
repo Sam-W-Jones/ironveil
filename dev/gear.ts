@@ -11,6 +11,7 @@ import { qualityFromQuery } from '../src/stage/quality';
  * Your own parts at work: ?rightArm=arc-blade and so on for any slot, with
  * the trigger held from step 20 for ?steps=. ?q=1 presses Q at step 25,
  * ?heat=0.8 starts that hot, ?aim= is in degrees, ?zoom= the view.
+ * ?takes=head:arm,back:arm makes the core give those slots to those kinds.
  */
 const query = new URLSearchParams(location.search);
 const number = (name: string, usual: number): number => Number(query.get(name) ?? usual);
@@ -28,6 +29,11 @@ for (const [name, id] of query) {
   if (!isSlot(name)) continue;
   if (id !== '' && !content.parts.has(id)) throw new Error(`no part ${id}`);
   Object.assign(player.build, { [name]: id === '' ? null : id });
+}
+const takes = query.get('takes');
+if (takes) {
+  const core = content.parts.get(player.build.core)!;
+  Object.assign(core, { takes: Object.fromEntries(takes.split(',').map((t) => t.split(':'))) });
 }
 player.x = player.prevX = world.arena.width / 2;
 player.y = player.prevY = world.arena.height / 2;

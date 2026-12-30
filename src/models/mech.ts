@@ -6,6 +6,7 @@ import { Part } from './part';
 import { PART_FORMS, type PartId } from './partForms';
 import { FOUR_LEGS } from './quadLegs';
 import { MechRig } from './rig';
+import type { Mount } from './skeleton';
 import type { Skin } from './skin';
 
 /** The game's six slots, by the names the models use. */
@@ -21,9 +22,14 @@ export interface ArmChoice {
 /** Everything a mech wears. */
 export interface MechChoice {
   readonly body: BodyChoice;
+  /** A weapon on each arm, or a back part carried on that shoulder. */
   readonly left: ArmChoice | null;
   readonly right: ArmChoice | null;
   readonly back: PartId | null;
+  /** An arm on the back, which stands on a rack over it, in place of `back`. */
+  readonly rack?: PartId;
+  /** An arm or a back part where the head would be, on a body without one. */
+  readonly neck?: PartId;
   /** The slots whose parts have the Veil's finish. Left out, none has. */
   readonly veiled?: readonly MechSlot[];
 }
@@ -45,10 +51,16 @@ const NOWHERE: Ground = { x: 0, z: 0, yaw: 0 };
 /** How far a full squat sinks a mech. */
 const SQUAT = 0.42;
 
+/** How big a part is on the neck or the rack, against the same one in a hand. */
+const STAND_SIZE = 0.85;
+
+/** The slots a part is hung in. A head is one of the body's own pieces, unless something stands in its place. */
+export type HungSlot = 'left' | 'right' | 'back' | 'head';
+
 /** A whole mech: a body with its weapons in its hands or on its shoulders and its back part on. */
 export class Mech {
   readonly rig: MechRig;
-  readonly parts: Readonly<Record<'left' | 'right' | 'back', Part | null>>;
+  readonly parts: Readonly<Record<HungSlot, Part | null>>;
   /** Four legs in place of the body's own two, or null. They choose their own footholds, so `pose` has to know where they are. */
   private readonly four: Machine | null;
 
@@ -69,9 +81,15 @@ export class Mech {
       rig.mounts[`${side}${place}`].add(part.root);
       return part;
     };
-    const back = choice.back && new Part(PART_FORMS[choice.back].model, options);
-    if (back) rig.mounts.back.add(back.root);
-    this.parts = { left: arm('left'), right: arm('right'), back: back || null };
+    const hang = (form: PartId | null | undefined, mount: Mount): Part | null => {
+      if (!form) return null;
+      const part = new Part(PART_FORMS[form].model, options);
+      if (mount !== 'back') part.root.scale.setScalar(STAND_SIZE);
+      rig.mounts[mount].add(part.root);
+      return part;
+    };
+    const back = hang(choice.back, 'back') ?? hang(choice.rack, 'rack');
+    this.parts = { left: arm('left'), right: arm('right'), back, head: hang(choice.neck, 'neck') };
     for (const side of SIDES) this.holdArm(side);
     this.four = choice.body.four ? new Machine(FOUR_LEGS, options) : null;
     if (this.four) rig.root.add(this.four.root);
@@ -118,12 +136,17 @@ export class Mech {
     return this.choice[side]?.mount === 'hand';
   }
 
+  /** The part hung in a slot, or null for none, and for the body's own pieces. */
+  partIn(slot: MechSlot): Part | null {
+    return slot === 'core' || slot === 'legs' ? null : this.parts[slot];
+  }
+
   /** The skin of whatever is in a slot, or null for an empty one. */
   skinOf(slot: MechSlot): Skin | null {
+    if (slot === 'legs' && this.four) return this.four.skin;
     if (slot === 'left' || slot === 'right' || slot === 'back')
       return this.parts[slot]?.skin ?? null;
-    if (slot === 'legs' && this.four) return this.four.skin;
-    return this.rig.skins[slot];
+    return this.partIn(slot)?.skin ?? this.rig.skins[slot];
   }
 
   /** Bends an arm to suit the length and the hang of its weapon. */

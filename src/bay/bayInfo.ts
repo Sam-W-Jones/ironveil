@@ -1,6 +1,7 @@
 import type { Content } from '../data/content';
 import { TierSchema, type PartDef } from '../data/schemas';
 import {
+  buildWith,
   fitRefusal,
   isRequired,
   mechStats,
@@ -14,6 +15,7 @@ import { partsFor } from '../sim/refit';
 import { salvageById } from '../sim/salvage';
 import type { World } from '../sim/world';
 import { fmt, partRows, type BayRow } from './bayStats';
+import { GEAR_SLOTS } from '../sim/slots';
 import { bayTotals, damageOf, type BayTotal } from './bayTotals';
 
 /**
@@ -142,8 +144,9 @@ export const canRemove = (build: Build, slot: SlotName): boolean =>
  * which takes a gun to make, or a shield that takes heat from what it stops.
  */
 function isUnarmed(stats: MechStats, content: Content): boolean {
-  const { leftArm, rightArm } = stats.guns;
-  const vents = stats.vent !== null && Boolean(leftArm?.shield ?? rightArm?.shield);
+  const vents =
+    GEAR_SLOTS.some((slot) => stats.backs[slot].vent !== null) &&
+    GEAR_SLOTS.some((slot) => stats.guns[slot]?.shield !== undefined);
   return damageOf(stats, content) === 0 && !vents;
 }
 
@@ -234,7 +237,7 @@ export function bayModel(world: World, content: Content): BayModel | null {
   const now = mechStats(build, content, world.tuning, armour.offline);
   const preview =
     shownPart && !isFitted
-      ? mechStats({ ...build, [selected]: shownPart.id }, content, world.tuning, {
+      ? mechStats(buildWith(build, selected, shownPart.id, content), content, world.tuning, {
           ...armour.offline,
           [selected]: offline,
         })
@@ -308,7 +311,7 @@ function actionFor(
   const refusal = fitRefusal(build, selected, shown.id, content);
   if (refusal === 'power') {
     const after = mechStats(
-      { ...build, [selected]: shown.id },
+      buildWith(build, selected, shown.id, content),
       content,
       world.tuning,
       armour.offline,

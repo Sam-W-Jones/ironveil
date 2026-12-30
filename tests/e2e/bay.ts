@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from 'playwright/test';
 import mods from '../../src/data/mods.json' with { type: 'json' };
 import parts from '../../src/data/parts.json' with { type: 'json' };
 import type { TestState } from '../../src/game/testHook';
-import { SLOT_KIND, SLOT_NAMES, type SlotName } from '../../src/sim/build';
+import { SLOT_NAMES, USUAL_KINDS, type SlotName } from '../../src/sim/slots';
 import { quietRoom, state, waitSteps } from './game';
 
 /**
@@ -117,10 +117,16 @@ export interface Listed {
   readonly id: number | null;
 }
 
+/** The kind of part a slot takes, which the core may change. */
+function kindIn({ build }: TestState, slot: SlotName): string {
+  const core = PLAIN.get(build.core.split(/[+^]/)[0]) as { takes?: Record<string, string> };
+  return core.takes?.[slot] ?? USUAL_KINDS[slot];
+}
+
 /** The parts the bay browses for a slot: the one fitted, then those on the floor, oldest first. */
 export function listFor(now: TestState, slot: SlotName): Listed[] {
   const floor = now.salvage
-    .filter((item) => PART.get(item.partId)?.slot === SLOT_KIND[slot])
+    .filter((item) => PART.get(item.partId)?.slot === kindIn(now, slot))
     .map((item) => ({ partId: item.partId, id: item.id }));
   const fitted = now.build[slot];
   return fitted === null ? floor : [{ partId: fitted, id: null }, ...floor];
@@ -179,7 +185,7 @@ export async function expectWords(page: Page): Promise<void> {
   // The six slots, all read at once: their names and parts, and what lies on the floor for each.
   const lines = SLOT_NAMES.map((slot) => {
     const fitted = build[slot];
-    const onFloor = now.salvage.filter((item) => PART.get(item.partId)?.slot === SLOT_KIND[slot]);
+    const onFloor = now.salvage.filter((item) => PART.get(item.partId)?.slot === kindIn(now, slot));
     const floor = onFloor.length > 0 ? `.*${onFloor.length} on the floor` : '(?!.*on the floor)';
     const name = fitted === null ? 'Empty' : nameOf(fitted);
     return new RegExp(`^\\d${SLOT_LABEL[slot]}${name}${floor}`);
@@ -235,7 +241,7 @@ export async function expectWords(page: Page): Promise<void> {
         ...(item?.offline ? ['Fits offline'] : []),
         // A gun you have just taken off is the one shown.
         ...(build.leftArm === null && build.rightArm === null
-          ? [SLOT_KIND[refit.selected] === 'arm' ? 'No weapon fitted' : 'No weapon']
+          ? [kindIn(now, refit.selected) === 'arm' ? 'No weapon fitted' : 'No weapon']
           : []),
       ];
       await expect(bay.note).toHaveText(notes.join(' · '));

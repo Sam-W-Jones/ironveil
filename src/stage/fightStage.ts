@@ -2,7 +2,7 @@ import { Color, OrthographicCamera, Scene } from 'three';
 import { veilRim, veilRimOf } from '../models/skinShader';
 import type { Tuning } from '../config/tuning';
 import { statsOf, type World } from '../sim/world';
-import { enemyPace } from '../sim/stillness';
+import { bulletPace } from '../sim/backs';
 import { STEPS_PER_SECOND } from '../sim/time';
 import { fixedCover, type Arena } from '../sim/arena';
 import { doorZones } from '../sim/doors';
@@ -201,7 +201,7 @@ export class FightStage {
    */
   private edge({ world, stats, tuning }: Moment): Pick<Finish, 'drain' | 'dark'> {
     const { light, veil } = tuning;
-    const slowed = 1 - enemyPace(world.player.still, stats.stillness);
+    const slowed = 1 - bulletPace(world.player.backs, stats.backs);
     return {
       drain: Math.min(1, light.edgeDrain * stats.exposure + veil.stillDrain * slowed),
       dark: Math.min(0.6, light.edgeDark * stats.exposure),

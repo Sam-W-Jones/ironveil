@@ -1,7 +1,7 @@
 import type { Tuning } from '../config/tuning';
 import type { PartDef, Point, PrizeId } from '../data/schemas';
 import { mendPips, offlineSlots } from './armour';
-import type { MechStats } from './build';
+import { slotKinds, type MechStats } from './build';
 import { freeSpot, layDown, partsAround, pickFrom, type LootLuck } from './loot';
 import type { MapRoom, RoomId, SectorMap } from './map';
 import type { Rng } from './rng';
@@ -83,13 +83,20 @@ export const prizeRng = (seed: number, sector: number): Rng =>
  */
 function pickOfKind(world: World, run: Run, luck: LootLuck | null, fits: (p: PartDef) => boolean) {
   const around = partsAround(world);
+  const anyKind = true;
+  const suits = (part: PartDef) => fits(part) && !around.has(part.id);
   return (
-    pickFrom(world, run, 'clear', luck, { suits: (part) => fits(part) && !around.has(part.id) }) ??
-    pickFrom(world, run, 'clear', luck, { suits: fits })
+    pickFrom(world, run, 'clear', luck, { suits, anyKind }) ??
+    pickFrom(world, run, 'clear', luck, { suits: fits, anyKind })
   );
 }
 
-/** Lays down a part for one of `kinds`, drawn from the sector's loot. Returns its kind, or null if none was. */
+/**
+ * Lays down a part for one of `kinds`, drawn from the sector's loot: one your
+ * mech has a slot for, unless it has none for any of them. What a sign
+ * promised is paid all the same, and is worth its scrap. Returns its kind, or
+ * null if none was.
+ */
 function layPart(
   world: World,
   run: Run,
@@ -97,7 +104,10 @@ function layPart(
   kinds: readonly PartDef['slot'][],
   at: Point,
 ): PartDef['slot'] | null {
-  const kind = kinds[run.loot.int(0, kinds.length - 1)];
+  const taken = Object.values(slotKinds(world.player.build, world.content.parts));
+  const wanted = kinds.filter((kind) => taken.includes(kind));
+  const from = wanted.length > 0 ? wanted : kinds;
+  const kind = from[run.loot.int(0, from.length - 1)];
   const id = pickOfKind(world, run, luck, (part) => part.slot === kind);
   if (id === null) return null;
   layDown(world, id, at);

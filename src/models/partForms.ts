@@ -99,6 +99,9 @@ const DISPLAY: Readonly<Record<Mount, DisplayPose>> = {
   rightShoulder: SHOULDER_DISPLAY,
   leftGrip: WEAPON_DISPLAY,
   rightGrip: WEAPON_DISPLAY,
+  // Nothing is made for these two: see MOUNTS.
+  neck: WEAPON_DISPLAY,
+  rack: WEAPON_DISPLAY,
 };
 
 /** The reference's `OFF` for each mount: where a part on offer floats. */
@@ -108,6 +111,8 @@ const FLOATING: Readonly<Record<Mount, readonly [number, number, number]>> = {
   rightShoulder: [0, 0.3, 0],
   leftGrip: [0, 0, 0],
   rightGrip: [0, 0, 0],
+  neck: [0, 0, 0],
+  rack: [0, 0, 0],
 };
 
 /** A weapon lifted so that a droopy one meets the hand: the reference does it above 0.3. */

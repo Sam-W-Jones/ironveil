@@ -1,13 +1,15 @@
 import { Vector3 } from 'three';
 import type { Mech } from '../models/mech';
+import { slotKinds } from '../sim/build';
 import { placeOutlet } from '../models/part';
-import { SIDES } from '../models/motion';
 import { heatShare, isOverheated } from '../sim/heat';
+import { GEAR_SLOTS } from '../sim/slots';
 import { closed } from './footwork';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
 import { depthOf } from './space';
 import { hotLooks } from './tone';
+import { MODEL_SLOT } from './wear';
 
 const from = new Vector3();
 const way = new Vector3();
@@ -73,19 +75,23 @@ export class MechLights {
           (look.thrusterDashPx - look.thrusterWalkPx) * ((power - 0.45) / 0.55)
         : look.thrusterRestPx + (look.thrusterWalkPx - look.thrusterRestPx) * (power / 0.45);
     const glow = this.glow(tuning.sparks.hotColor, look.thrusterGlow * 2.2);
-    const { back } = mech.parts;
+    const { build } = moment.world.player;
+    const kinds = slotKinds(build, moment.world.content.parts);
+    const backs = GEAR_SLOTS.filter((slot) => kinds[slot] === 'back').flatMap(
+      (slot) => mech.partIn(MODEL_SLOT[slot]) ?? [],
+    );
     const flicker = 0.85 + 0.15 * Math.sin(time * 90);
     // The flame behind: long in a dash, small while it walks, as it always was.
     const flame = going.dashing ? 1 : Math.min(0.3, going.speed / 160);
-    if (back) back.skin.glow = Math.max(flame, back.skin.glow - dt * 5);
-    for (const nozzle of back?.nozzles ?? []) {
+    for (const back of backs) back.skin.glow = Math.max(flame, back.skin.glow - dt * 5);
+    for (const nozzle of backs.flatMap(({ nozzles }) => nozzles)) {
       placeOutlet(nozzle, from, way);
       marks.inAir(from, radius * (0.9 + 0.1 * flicker), glow);
       if (flame < 0.04) continue;
       const width = nozzle.size * tuning.stage.modelScale * 2.2;
       marks.jet(from, way, flamePx * flame * flicker, width, looks.flame, 0.9);
     }
-    if (!back) {
+    if (backs.length === 0) {
       // A mech with no back part vents from its calves, and in a dash trails flames.
       for (const shin of ['leftShin', 'rightShin'] as const) {
         mech.rig.nodes[shin].getWorldPosition(from);
@@ -111,8 +117,8 @@ export class MechLights {
     const { heat } = world.player.weapon;
     const locked = isOverheated(heat);
     const share = heatShare(heat, stats.heat);
-    for (const side of SIDES) {
-      const muzzle = mech.parts[side]?.muzzles[0];
+    for (const slot of GEAR_SLOTS) {
+      const muzzle = stats.guns[slot] && mech.partIn(MODEL_SLOT[slot])?.muzzles[0];
       if (!muzzle) continue;
       placeOutlet(muzzle, from, way);
       if (locked) {

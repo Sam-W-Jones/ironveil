@@ -12,6 +12,7 @@ import { mechStats } from '../../src/sim/build';
 import { createWeapon, pullTriggers, type GunSettings } from '../../src/sim/weapon';
 import type { HeatSettings } from '../../src/sim/heat';
 import { makeRun, press } from './runWorlds';
+import { onArms } from './onArms';
 
 /** Sentences the game tells the player, held against what the simulation does. */
 
@@ -78,7 +79,7 @@ describe('what the bay says of a heat load at the limit', () => {
     const weapon = createWeapon();
     let shots = 0;
     for (let i = 0; i < 300; i++) {
-      shots += pullTriggers(weapon, true, { leftArm: gun, rightArm: null }, heat).leftArm ? 1 : 0;
+      shots += pullTriggers(weapon, true, onArms(gun), heat).leftArm ? 1 : 0;
     }
     // Five seconds: a shot, then the lock, again and again.
     expect(shots).toBeGreaterThanOrEqual(3);

@@ -5,7 +5,7 @@ import type { Player } from '../../src/sim/player';
 import type { GunSettings } from '../../src/sim/weapon';
 import { spawn } from './playerRoom';
 
-const arms = { spread: 10, convergeMin: 48 };
+const arms = { spread: 10, headAhead: 4, backBehind: 6, convergeMin: 48 };
 const gun: GunSettings = {
   patternId: 'autocannon',
   fireRate: 8,
@@ -20,16 +20,16 @@ describe('the arm mounts', () => {
   it('sit either side of the centre, square to the aim', () => {
     // Aiming right, left is up the screen; aiming down, left is to the right.
     const right = facing(0);
-    expect(armMount(right, 'leftArm', 10)).toEqual({ x: 100, y: 90 });
-    expect(armMount(right, 'rightArm', 10)).toEqual({ x: 100, y: 110 });
+    expect(armMount(right, 'leftArm', arms)).toEqual({ x: 100, y: 90 });
+    expect(armMount(right, 'rightArm', arms)).toEqual({ x: 100, y: 110 });
     const down = facing(Math.PI / 2);
-    expect(armMount(down, 'leftArm', 10).x).toBeCloseTo(110, 12);
-    expect(armMount(down, 'rightArm', 10).x).toBeCloseTo(90, 12);
-    expect(armMount(down, 'leftArm', 10).y).toBeCloseTo(100, 12);
+    expect(armMount(down, 'leftArm', arms).x).toBeCloseTo(110, 12);
+    expect(armMount(down, 'rightArm', arms).x).toBeCloseTo(90, 12);
+    expect(armMount(down, 'leftArm', arms).y).toBeCloseTo(100, 12);
   });
 
   it('meet at the centre with no spread', () => {
-    expect(armMount(facing(1), 'leftArm', 0)).toEqual({ x: 100, y: 100 });
+    expect(armMount(facing(1), 'leftArm', { ...arms, spread: 0 })).toEqual({ x: 100, y: 100 });
   });
 });
 
@@ -52,6 +52,6 @@ describe('an arm muzzle', () => {
   });
 
   it('starts with the tuning that ships', () => {
-    expect(defaultTuning().arms).toEqual({ spread: 11, convergeMin: 48 });
+    expect(defaultTuning().arms).toMatchObject({ spread: 11, convergeMin: 48 });
   });
 });

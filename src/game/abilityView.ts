@@ -1,9 +1,10 @@
 import type Phaser from 'phaser';
 import type { Tuning } from '../config/tuning';
+import { bulletPace } from '../sim/backs';
 import type { MechStats } from '../sim/build';
 import { bulletAfter, isPhantom } from '../sim/bullets';
 import { forecast } from '../sim/scanner';
-import { enemyPace } from '../sim/stillness';
+import { GEAR_SLOTS } from '../sim/slots';
 import { stepsIn } from '../sim/time';
 import type { World } from '../sim/world';
 import { toColor } from './color';
@@ -70,7 +71,7 @@ export class AbilityView {
     const g = this.warnings;
     const { enemyBullets, player } = world;
     const { count, x, y, prevX, prevY } = enemyBullets;
-    const steps = stepsIn(sight.pathMs) * enemyPace(player.still, stats.stillness);
+    const steps = stepsIn(sight.pathMs) * bulletPace(player.backs, stats.backs);
     g.lineStyle(tuning.sight.width, toColor(tuning.scanner.color), tuning.sight.alpha);
     for (let i = 0; i < count; i++) {
       if (isPhantom(enemyBullets, i)) continue;
@@ -92,18 +93,21 @@ export class AbilityView {
   ): void {
     const g = this.ring;
     g.clear();
-    const { pulse, still } = world.player;
     const look = tuning.pulse;
     const { stillRadius, stillMs } = tuning.veil;
-    const [age, radius, ms] = stats.pulse
-      ? [pulse.age, stats.pulse.radius, look.ringMs]
-      : [stats.stillness ? still.age : null, stillRadius, stillMs];
-    if (age === null) return;
-    const share = (age + alpha) / Math.max(1, stepsIn(ms));
-    if (share >= 1) return;
-    // Fast at first, easing out as it reaches the edge.
-    const reach = 1 - (1 - share) * (1 - share);
-    g.lineStyle(look.ringWidth, toColor(look.color), 1 - share);
-    g.strokeCircle(x, y, radius * reach);
+    for (const slot of GEAR_SLOTS) {
+      const { pulse, still } = world.player.backs[slot];
+      const { pulse: settings, stillness } = stats.backs[slot];
+      const [age, radius, ms] = settings
+        ? [pulse.age, settings.radius, look.ringMs]
+        : [stillness ? still.age : null, stillRadius, stillMs];
+      if (age === null) continue;
+      const share = (age + alpha) / Math.max(1, stepsIn(ms));
+      if (share >= 1) continue;
+      // Fast at first, easing out as it reaches the edge.
+      const reach = 1 - (1 - share) * (1 - share);
+      g.lineStyle(look.ringWidth, toColor(look.color), 1 - share);
+      g.strokeCircle(x, y, radius * reach);
+    }
   }
 }

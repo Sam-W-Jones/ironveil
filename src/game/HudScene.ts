@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { tuning } from '../config/tuning';
-import { abilityOf, type AbilityState } from '../sim/abilities';
+import { abilitiesOf, type AbilityState } from '../sim/abilities';
 import { pipsLeft } from '../sim/armour';
 import { SLOT_NAMES } from '../sim/build';
 import { dashesLeft, nextCharge } from '../sim/dash';
@@ -66,8 +66,8 @@ export class HudScene extends Phaser.Scene {
     const look = tuning.hud;
     const stats = statsOf(world);
     g.clear();
-    const ability = abilityOf(world.player, stats);
-    const rows = hudRows(ability !== null);
+    const abilities = abilitiesOf(world.player, stats);
+    const rows = hudRows(abilities.length > 0);
     const pixels = this.pixels();
     // Text is drawn once at a size, so a sharper canvas needs it drawn again.
     const redraw = pixels !== this.sharpness;
@@ -96,25 +96,30 @@ export class HudScene extends Phaser.Scene {
       g.fillRect(x, top, look.barWidth * share, look.barHeight);
     };
 
-    // The dashes and the ability fill as they recharge, and light up once
-    // ready. The bar is in as many pieces as there are dashes to charge.
+    // The dashes and the abilities fill as they recharge, and light up once
+    // ready. Each bar is in as many pieces as there are of them to charge.
     const { charges } = stats.dash;
     const whole = dashesLeft(dash, stats.dash);
-    for (let i = 0; i < charges; i++) {
-      const piece = pipSpan(tuning, i, charges);
-      const share = i < whole ? 1 : i === whole ? nextCharge(dash, stats.dash) : 0;
-      const top = at('DASH') - look.barHeight / 2;
+    const part = (row: HudRow, i: number, of: number, share: number, colour: string): void => {
+      const piece = pipSpan(tuning, i, of);
+      const top = at(row) - look.barHeight / 2;
       g.fillStyle(toColor(look.trackColor));
       g.fillRect(piece.x, top, piece.width, look.barHeight);
-      g.fillStyle(toColor(share >= 1 ? look.readyColor : look.chargingColor));
+      g.fillStyle(toColor(colour));
       g.fillRect(piece.x, top, piece.width * share, look.barHeight);
+    };
+    for (let i = 0; i < charges; i++) {
+      const share = i < whole ? 1 : i === whole ? nextCharge(dash, stats.dash) : 0;
+      part('DASH', i, charges, share, share >= 1 ? look.readyColor : look.chargingColor);
     }
-    if (ability) {
-      const { charge, active, kind } = ability;
+    abilities.forEach(({ charge, active, kind }, i) => {
       const lit = active || charge >= 1;
-      bar('ABILITY', active ? 1 : charge, lit ? abilityColour(kind) : look.chargingColor);
-      this.labels.get('ABILITY')?.setText(kind.toUpperCase());
-    }
+      const colour = lit ? abilityColour(kind) : look.chargingColor;
+      part('ABILITY', i, abilities.length, active ? 1 : charge, colour);
+    });
+    // One is called by its name. Several, which Q uses together, have no room for theirs.
+    const word = abilities.length === 1 ? abilities[0].kind.toUpperCase() : 'ABILITY';
+    this.labels.get('ABILITY')?.setText(word);
 
     // The heat turns red while an overheat locks the arms. Its left end, as
     // far as the parts' standing heat reaches, is darker: it never cools below.

@@ -175,10 +175,10 @@ describe('an offline part', () => {
 
   it('leaves a head or back doing nothing', () => {
     expect(working.scanner).not.toBeNull();
-    expect(working.pulse).not.toBeNull();
+    expect(working.backs.back.pulse).not.toBeNull();
     const stats = mechStats(HEAVY, content, tuning, offline('head', 'back'));
     expect(stats.scanner).toBeNull();
-    expect(stats.pulse).toBeNull();
+    expect(stats.backs.back.pulse).toBeNull();
   });
 
   it('still draws power, weighs and adds heat', () => {

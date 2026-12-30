@@ -1,5 +1,5 @@
-import { takeOnAegis } from './aegis';
 import { isDown, takeBurn, takeHit } from './armour';
+import { takeOnBacks } from './backs';
 import { shellOnPlayer } from './ballistics';
 import type { MechStats } from './build';
 import { endBullet, makerOf } from './bullets';
@@ -76,7 +76,7 @@ export function takeHeat(world: World, stats: MechStats): void {
  */
 function hurt(world: World, damage: number, stats: MechStats, cause: HitCause): void {
   const { player, tally } = world;
-  if (takeOnAegis(player.aegis)) {
+  if (takeOnBacks(player.backs)) {
     tally.aegisBroken += 1;
     return;
   }

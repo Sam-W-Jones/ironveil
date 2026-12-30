@@ -36,8 +36,20 @@ export const BODY_PIECES = [
 
 export type BodyPiece = (typeof BODY_PIECES)[number];
 
-/** Where parts are hung. Put a part's root in one and it moves with the body. */
-export const MOUNTS = ['back', 'leftShoulder', 'rightShoulder', 'leftGrip', 'rightGrip'] as const;
+/**
+ * Where parts are hung. Put a part's root in one and it moves with the body.
+ * `neck` is where the head would be, and `rack` is over the back: they are for
+ * an arm in either place, and point where the torso does.
+ */
+export const MOUNTS = [
+  'back',
+  'leftShoulder',
+  'rightShoulder',
+  'leftGrip',
+  'rightGrip',
+  'neck',
+  'rack',
+] as const;
 
 export type Mount = (typeof MOUNTS)[number];
 
@@ -55,6 +67,9 @@ interface Arm {
 }
 
 const UP = new Vector3(0, 1, 0);
+/** How far over the neck, and over the back's own mount, the middle of an arm there is. */
+const NECK_RISE = 0.7;
+const RACK_RISE = 2.9;
 
 // Reused by every pose: ten mechs are posed each frame, and none may leave garbage behind.
 const hip = new Vector3();
@@ -137,6 +152,8 @@ export class Skeleton {
       rightShoulder: right.mount,
       leftGrip: left.grip,
       rightGrip: right.grip,
+      neck: joint(chest, 0, torso.neck + NECK_RISE, 0.1),
+      rack: joint(chest, 0, torso.back[1] + RACK_RISE, torso.back[2]),
     };
     this.armJoints = { left, right };
     this.legJoints = { left: leftLeg, right: rightLeg };

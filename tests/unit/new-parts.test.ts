@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PartDef } from '../../src/data/schemas';
-import { abilityOf } from '../../src/sim/abilities';
+import { abilitiesOf } from '../../src/sim/abilities';
 import { aegisCharge } from '../../src/sim/aegis';
 import { spawnBullet } from '../../src/sim/bullets';
 import { fitPart, type Build } from '../../src/sim/build';
@@ -197,7 +197,7 @@ describe('the tracker', () => {
     const world = fitted({ head: 'tracker', leftArm: 'missile-pod', rightArm: 'siege-mortar' });
     addTarget(world, 200, 1000);
     step(world, right(world, true));
-    const turn = (world.playerBullets.homing[0]! * 60 * 180) / Math.PI;
+    const turn = (world.playerBullets.homing[0] * 60 * 180) / Math.PI;
     expect(turn).toBeCloseTo(200 + 60);
     expect(world.content.patterns.get('missile-pod')!.homing).toBe(200);
     expect(world.shells).toHaveLength(1);
@@ -250,7 +250,7 @@ describe('the razor fins', () => {
   it('let out all the heat, and hurt what is near by the share there was', () => {
     for (const share of [1, 0.5]) {
       const world = fitted({ back: 'razor-fins' });
-      const { radius, fullDamage } = statsOf(world).vent!;
+      const { radius, fullDamage } = statsOf(world).backs.back.vent!;
       const near = addTarget(world, radius, 1000);
       const far = addTarget(world, radius + 20, 1000);
       world.player.weapon.heat.value = 99.9 * share;
@@ -260,7 +260,10 @@ describe('the razor fins', () => {
       expect(near.harm).toBe(Math.round(fullDamage * share));
       expect(far.harm).toBe(0);
       expect(world.tally.vents).toBe(1);
-      expect(world.player.vent).toMatchObject({ age: 0, share: expect.closeTo(share, 2) });
+      expect(world.player.backs.back.vent).toMatchObject({
+        age: 0,
+        share: expect.closeTo(share, 2),
+      });
     }
   });
 
@@ -278,13 +281,13 @@ describe('the razor fins', () => {
     const world = fitted({ back: 'razor-fins' });
     vent(world);
     expect(world.tally.vents).toBe(0);
-    expect(abilityOf(world.player, statsOf(world))).toMatchObject({ kind: 'vent', charge: 1 });
+    expect(abilitiesOf(world.player, statsOf(world))[0]).toMatchObject({ kind: 'vent', charge: 1 });
     hold(world, 10);
     vent(world);
     hold(world, 10);
     vent(world);
     expect(world.tally.vents).toBe(1);
-    expect(abilityOf(world.player, statsOf(world))!.charge).toBeLessThan(0.1);
+    expect(abilitiesOf(world.player, statsOf(world))[0].charge).toBeLessThan(0.1);
     rest(world, stepsOf(9000));
     hold(world, 10);
     vent(world);
@@ -320,8 +323,9 @@ describe('the aegis projector', () => {
   it('takes one hit whole, however hard, and keeps the rest of a burst off for a moment', () => {
     const world = fitted({ back: 'aegis-projector' });
     raise(world);
-    expect(world.player.aegis.up).toBe(0);
-    expect(abilityOf(world.player, statsOf(world))).toEqual({
+    expect(world.player.backs.back.aegis.up).toBe(0);
+    expect(abilitiesOf(world.player, statsOf(world))[0]).toEqual({
+      slot: 'back',
       kind: 'aegis',
       charge: 0,
       active: true,
@@ -330,7 +334,7 @@ describe('the aegis projector', () => {
     step(world, NO_INPUT);
     expect(world.tally).toMatchObject({ aegisRaised: 1, aegisBroken: 1, playerHits: 0 });
     expect(world.player.armour.lost).toBe(0);
-    expect(world.player.aegis).toMatchObject({ up: null, broken: true });
+    expect(world.player.backs.back.aegis).toMatchObject({ up: null, broken: true });
     expect(isPlayerInvulnerable(world)).toBe(true);
     hit(world);
     rest(world, stepsOf(500) - 2);
@@ -341,17 +345,17 @@ describe('the aegis projector', () => {
 
   it('falls by itself in the end, with no grace, and recharges from then', () => {
     const world = fitted({ back: 'aegis-projector' });
-    const settings = statsOf(world).aegis!;
+    const settings = statsOf(world).backs.back.aegis!;
     raise(world);
     rest(world, stepsOf(settings.upMs) - 1);
-    expect(world.player.aegis.up).not.toBeNull();
+    expect(world.player.backs.back.aegis.up).not.toBeNull();
     rest(world, 1);
-    expect(world.player.aegis).toMatchObject({ up: null, down: 0, broken: false });
+    expect(world.player.backs.back.aegis).toMatchObject({ up: null, down: 0, broken: false });
     expect(isPlayerInvulnerable(world)).toBe(false);
     raise(world);
     expect(world.tally.aegisRaised).toBe(1);
     rest(world, stepsOf(settings.cooldownMs) - 2);
-    expect(aegisCharge(world.player.aegis, settings)).toBe(1);
+    expect(aegisCharge(world.player.backs.back.aegis, settings)).toBe(1);
     raise(world);
     expect(world.tally.aegisRaised).toBe(2);
   });
@@ -363,7 +367,7 @@ describe('the aegis projector', () => {
     hit(world);
     step(world, NO_INPUT);
     expect(world.tally).toMatchObject({ aegisBroken: 0, playerHits: 1 });
-    expect(abilityOf(world.player, statsOf(world))).toBeNull();
+    expect(abilitiesOf(world.player, statsOf(world))).toEqual([]);
   });
 });
 

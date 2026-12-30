@@ -2,6 +2,7 @@ import { defaultTuning, type Tuning } from '../../src/config/tuning';
 import { loadBuiltInContent, type Content } from '../../src/data/content';
 import type { HeatSettings } from '../../src/sim/heat';
 import { mechStats, type Build } from '../../src/sim/build';
+import { perSlot } from '../../src/sim/slots';
 import {
   ARM_SLOTS,
   createWeapon,
@@ -88,7 +89,7 @@ export function measure(
   let lockedSteps = 0;
   let resting = false;
   const steps = seconds * STEPS_PER_SECOND;
-  const targets = { leftArm: true, rightArm: true };
+  const targets = perSlot(() => true);
   for (let step = 0; step < steps; step++) {
     let held = true;
     if (hand.kind === 'eased') {

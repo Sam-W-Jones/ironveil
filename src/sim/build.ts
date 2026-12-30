@@ -14,7 +14,18 @@ import {
   type HeadStats,
 } from './partStats';
 import type { PlayerSettings } from './player';
-import type { GunSettings, PerArm } from './weapon';
+import {
+  GEAR_SLOTS,
+  isRequired,
+  perSlot,
+  SLOT_NAMES,
+  USUAL_KINDS,
+  type GearSlot,
+  type PartKind,
+  type PerSlot,
+  type SlotName,
+} from './slots';
+import type { GunSettings } from './weapon';
 
 /**
  * The mech's build (plan, Phase 2): which part sits in each of its six
@@ -23,25 +34,30 @@ import type { GunSettings, PerArm } from './weapon';
  * rules no one part owns come from tuning.ts.
  */
 
-/** The six slots, in the order the panel and the refit screen list them. */
-export const SLOT_NAMES = ['core', 'legs', 'leftArm', 'rightArm', 'head', 'back'] as const;
-export type SlotName = (typeof SLOT_NAMES)[number];
+export { isRequired, SLOT_NAMES, type PartKind, type SlotName } from './slots';
 
-/** The kinds of part: both arm slots take arms. */
-export type PartKind = 'core' | 'legs' | 'arm' | 'head' | 'back';
+/**
+ * The kind of part each slot takes in a build. Most take the usual one, but a
+ * core may say otherwise. An offline core goes on taking what it takes.
+ */
+export function slotKinds(
+  { core }: Pick<Build, 'core'>,
+  parts: ReadonlyMap<string, PartDef>,
+): Readonly<Record<SlotName, PartKind>> {
+  const part = parts.get(core);
+  return part?.slot === 'core' && part.takes ? { ...USUAL_KINDS, ...part.takes } : USUAL_KINDS;
+}
 
-/** The kind of part each slot takes. */
-export const SLOT_KIND: Readonly<Record<SlotName, PartKind>> = {
-  core: 'core',
-  legs: 'legs',
-  leftArm: 'arm',
-  rightArm: 'arm',
-  head: 'head',
-  back: 'back',
-};
-
-/** Whether a slot must always hold a part. A mech has no speed or heat without its core and legs. */
-export const isRequired = (slot: SlotName): boolean => slot === 'core' || slot === 'legs';
+/** The slots a part of this kind belongs under: those that take it, or with none, those that usually do. */
+export function slotsFor(
+  kind: PartKind,
+  build: Pick<Build, 'core'>,
+  parts: ReadonlyMap<string, PartDef>,
+): SlotName[] {
+  const kinds = slotKinds(build, parts);
+  const takers = SLOT_NAMES.filter((slot) => kinds[slot] === kind);
+  return takers.length > 0 ? takers : SLOT_NAMES.filter((slot) => USUAL_KINDS[slot] === kind);
+}
 
 /** The part id in each slot, or null where a slot is empty. */
 export type Build = BuildDef['slots'];
@@ -70,11 +86,12 @@ export const DEFAULT_BUILD_ID = 'start';
 export type PartOf<K extends PartKind> = Extract<PartDef, { slot: K }>;
 
 /** The mech's numbers, from its parts and the rules in tuning.ts. What the head and back give is in partStats.ts. */
-export interface MechStats extends PlayerSettings, HeadStats, BackStats {
+export interface MechStats extends PlayerSettings, HeadStats {
   readonly heat: HeatSettings;
-  readonly aegis: BackStats['aegis'];
-  /** The gun in each arm, or null while that arm is empty. */
-  readonly guns: PerArm<GunSettings | null>;
+  /** The gun in each slot that holds an arm, and null for the rest. */
+  readonly guns: PerSlot<GunSettings | null>;
+  /** What the part in each slot that holds a working back part gives, and nothing for the rest. */
+  readonly backs: PerSlot<BackStats>;
   /** Power, weight and heat load: see budget.ts. */
   readonly budget: Budget;
   /** The share of the legs' speed and dash distance the weight leaves: 1 within their limit, or on steady legs. */
@@ -111,13 +128,14 @@ export function mechStats(
   const weak = tuning.offline;
   // Weight over what the legs carry slows the walk and shortens the dash.
   const share = legs.steady ? 1 : speedShare(budget, tuning.weight);
-  const head = fittedPart(content, build, 'head', offline);
-  const back = fittedPart(content, build, 'back', offline);
+  const kinds = slotKinds(build, content.parts);
+  const inSlot = perSlot((slot) => gearIn(content, build[slot], kinds[slot]));
+  const working = (slot: GearSlot): PartDef | null => (offline[slot] ? null : inSlot[slot]);
   const dash: DashSettings = {
     ...legs.dash,
     distance: legs.dash.distance * share,
     cooldownMs: legs.dash.cooldownMs * (offline.legs ? weak.legsCooldownScale : 1),
-    charges: legs.dash.charges + dashCharges(back),
+    charges: GEAR_SLOTS.reduce((sum, slot) => sum + dashCharges(working(slot)), legs.dash.charges),
     gapMs: tuning.parts.dashGapMs,
     bufferMs: tuning.dash.bufferMs,
     // Offline, it is stopped by cover like any other.
@@ -148,31 +166,25 @@ export function mechStats(
       // Offline too, so an offline core of this kind can still kill you.
       ...(core.heatPerPip !== undefined && { heatPerPip: core.heatPerPip }),
     },
-    guns: {
-      leftArm: armOf(content, build.leftArm, offline.leftArm, tuning),
-      rightArm: armOf(content, build.rightArm, offline.rightArm, tuning),
-    },
+    guns: perSlot((slot) => {
+      const part = inSlot[slot];
+      return part?.slot === 'arm' ? gunOf(part, offline[slot], tuning) : null;
+    }),
+    backs: perSlot((slot) => backStats(working(slot))),
     budget,
     speedShare: share,
     exposure: fitted.reduce((sum, part) => sum + part.exposure, 0),
-    ...headStats(head),
-    ...backStats(back),
+    // Only the head slot ever takes a head.
+    ...headStats(working('head')),
   };
 }
 
-/** The gun of the arm with this id, or null for an empty arm. */
-const armOf = (content: Content, id: string | null, offline: boolean, tuning: Tuning) =>
-  id === null ? null : gunOf(partOf(content, id, 'arm'), offline, tuning);
-
-/** The working part in the head or back slot, or null when it is empty or offline. */
-function fittedPart<S extends 'head' | 'back'>(
-  content: Content,
-  build: Build,
-  slot: S,
-  offline: Offline,
-): PartOf<S> | null {
-  const id = build[slot];
-  return id === null || offline[slot] ? null : partOf(content, id, slot);
+/** The part with this id if its slot takes its kind, or null: the panel can make a build where one does not. */
+function gearIn({ parts }: Content, id: string | null, kind: PartKind): PartDef | null {
+  if (id === null) return null;
+  const part = parts.get(id);
+  if (!part) throw new Error(`no part "${id}"`);
+  return part.slot === kind ? part : null;
 }
 
 /** The parts a build has fitted, from the core to the back. Empty slots are left out. */
@@ -214,9 +226,30 @@ export function fitRefusal(
   content: Content,
 ): FitRefusal | null {
   if (id === null) return isRequired(slot) ? 'required' : null;
-  if (content.parts.get(id)?.slot !== SLOT_KIND[slot]) return 'kind';
-  const after: Build = { ...build, [slot]: id };
+  if (content.parts.get(id)?.slot !== slotKinds(build, content.parts)[slot]) return 'kind';
+  const after = buildWith(build, slot, id, content);
   return powerLeft(budgetOf(fittedParts(after, content.parts))) < 0 ? 'power' : null;
+}
+
+/** The build with this part in a slot, and without whatever another core would then not take. */
+export function buildWith(
+  build: Build,
+  slot: SlotName,
+  id: string,
+  content: Pick<Content, 'parts'>,
+): Build {
+  const after: Build = { ...build, [slot]: id };
+  for (const other of misfits(after, content)) putPart(after, other, null);
+  return after;
+}
+
+/** The slots that hold a part their core does not take, as after another core has gone in. */
+export function misfits(build: Build, { parts }: Pick<Content, 'parts'>): GearSlot[] {
+  const kinds = slotKinds(build, parts);
+  return GEAR_SLOTS.filter((slot) => {
+    const id = build[slot];
+    return id !== null && parts.get(id)?.slot !== kinds[slot];
+  });
 }
 
 /**
@@ -235,6 +268,8 @@ export function fitPart(
   if (refusal !== null && (refusal !== 'power' || rules.power)) return false;
   if (build[slot] === id) return false;
   putPart(build, slot, id);
+  // The panel has no floor to put these on: the refit bay does, in fitSalvage.
+  for (const other of misfits(build, content)) putPart(build, other, null);
   return true;
 }
 

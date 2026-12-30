@@ -109,7 +109,7 @@ export class MechBreakup {
     this.done = at0 - 1;
     const base = this.random.next() * TAU;
     let i = 0;
-    for (const part of [mech.parts.left, mech.parts.right, mech.parts.back]) {
+    for (const part of Object.values(mech.parts)) {
       if (!part) continue;
       part.root.updateWorldMatrix(true, false);
       const from = part.root.getWorldPosition(new Vector3());

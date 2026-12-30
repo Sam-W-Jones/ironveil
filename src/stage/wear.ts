@@ -1,5 +1,7 @@
 import type { Content } from '../data/content';
 import type { MechChoice, MechSlot } from '../models/mech';
+import type { ArmChoice } from '../models/mech';
+import type { PartId } from '../models/partForms';
 import { isVeilTouched, partOf, SLOT_NAMES, type Build, type SlotName } from '../sim/build';
 
 /** The model's name for each of the game's slots. */
@@ -14,26 +16,44 @@ export const MODEL_SLOT: Readonly<Record<SlotName, MechSlot>> = {
 
 /**
  * What a build looks like, from its parts' models. A mech with no head part
- * still has its core's own head, with nothing lit in it.
+ * still has its core's own head, with nothing lit in it. Some cores put an arm
+ * or a back part where another part would be, and it is drawn there.
  */
 export function wearOf(build: Build, content: Content): MechChoice {
   const core = partOf(content, build.core, 'core').model.frame;
   const legs = partOf(content, build.legs, 'legs').model;
   const four = legs.gait === 'quad';
-  const arm = (id: string | null) => (id === null ? null : partOf(content, id, 'arm').model);
+  const partIn = (slot: SlotName) => content.parts.get(build[slot] ?? '');
+  const arm = (slot: SlotName): ArmChoice | null => {
+    const part = partIn(slot);
+    if (part?.slot === 'back') return { form: part.model.form, mount: 'shoulder' };
+    return part?.slot === 'arm' ? part.model : null;
+  };
+  /** What stands where a slot's usual part would be. */
+  const stand = (slot: 'head' | 'back'): PartId | undefined => {
+    const part = partIn(slot);
+    if (part?.slot === 'arm' || (part?.slot === 'back' && slot === 'head')) return part.model.form;
+    return undefined;
+  };
+  const head = partIn('head');
+  const back = partIn('back');
+  const [neck, rack] = [stand('head'), stand('back')];
   return {
     body: {
       core,
       // Four legs carry the waist just as high as the Kestrel's two.
       legs: four ? 'kestrel' : legs.frame,
       ...(four && { four }),
-      head: build.head === null ? core : partOf(content, build.head, 'head').model.frame,
+      head: head?.slot === 'head' ? head.model.frame : core,
+      ...(neck && { headless: true }),
     },
-    left: arm(build.leftArm),
-    right: arm(build.rightArm),
-    back: build.back === null ? null : partOf(content, build.back, 'back').model.form,
+    left: arm('leftArm'),
+    right: arm('rightArm'),
+    back: back?.slot === 'back' ? back.model.form : null,
+    ...(neck && { neck }),
+    ...(rack && { rack }),
     veiled: SLOT_NAMES.filter((slot) => {
-      const part = content.parts.get(build[slot] ?? '');
+      const part = partIn(slot);
       return part !== undefined && isVeilTouched(part);
     }).map((slot) => MODEL_SLOT[slot]),
   };

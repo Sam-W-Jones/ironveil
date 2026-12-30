@@ -1,6 +1,6 @@
 import { expect, test, type Page } from 'playwright/test';
 import parts from '../../src/data/parts.json' with { type: 'json' };
-import { SLOT_KIND, SLOT_NAMES } from '../../src/sim/build';
+import { SLOT_NAMES, USUAL_KINDS } from '../../src/sim/slots';
 import {
   bayClosed,
   bayOf,
@@ -262,7 +262,7 @@ test('a killed Husk drops a part, which you walk to and fit', async ({ page }) =
   const slot = opened.refit?.selected;
   if (!slot) throw new Error('no slot picked');
   const kind = parts.find((part) => part.id === drop.partId)!.slot;
-  expect(SLOT_KIND[slot]).toBe(kind);
+  expect(USUAL_KINDS[slot]).toBe(kind);
   await expect(bayOf(page).name).toHaveText(nameOf(drop.partId));
   await page.keyboard.press('Enter');
   await poll(async () => (await state(page)).build[slot]).toBe(drop.partId);

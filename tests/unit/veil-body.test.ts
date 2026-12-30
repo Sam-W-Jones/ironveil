@@ -122,11 +122,11 @@ describe('the null core', () => {
   it('is not stopped by an aegis or a dash, since nothing hit you', () => {
     const world = hot({ back: 'aegis-projector' });
     step(world, right(world, false, { ability: true }));
-    expect(world.player.aegis.up).not.toBeNull();
+    expect(world.player.backs.back.aegis.up).not.toBeNull();
     world.player.weapon.heat.value = statsOf(world).heat.capacity - 1;
     step(world, right(world, true, { dash: true }));
     expect(world.tally).toMatchObject({ burns: 1, aegisBroken: 0 });
-    expect(world.player.aegis.up).not.toBeNull();
+    expect(world.player.backs.back.aegis.up).not.toBeNull();
   });
 
   it('burns once in a step, however much heat came in it', () => {

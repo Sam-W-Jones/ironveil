@@ -70,7 +70,7 @@ describe('the tally', () => {
     world.player.build.rightArm = 'scattergun';
     for (let i = 0; i < 60; i++) step(world, fireAt(640, 100));
     // The autocannon fires 8 a second and the scattergun 2.
-    expect(world.tally.armShots).toEqual({ leftArm: 8, rightArm: 2 });
+    expect(world.tally.armShots).toEqual({ leftArm: 8, rightArm: 2, head: 0, back: 0 });
     expect(world.tally.shots).toBe(10);
   });
 

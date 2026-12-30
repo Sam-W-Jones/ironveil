@@ -2,6 +2,7 @@ import type { Content } from '../data/content';
 import { isPlain } from '../data/mods';
 import type { PartDef } from '../data/schemas';
 import type { MechStats } from '../sim/build';
+import { GEAR_SLOTS } from '../sim/slots';
 import { armDps, compare, deltaText, fmt, gunDps, type Change } from './bayStats';
 
 /**
@@ -62,10 +63,12 @@ const maxOf = (content: Content, pick: (part: PartDef) => number): number =>
 const noLimit = (): boolean => false;
 const pastLimit = (r: Reading): boolean => r.limit !== null && r.value > r.limit;
 
-/** What both arms do a second. */
+/** What every arm together does a second. */
 export const damageOf = ({ guns }: MechStats, content: Content): number =>
-  (guns.leftArm ? gunDps(guns.leftArm, content) : 0) +
-  (guns.rightArm ? gunDps(guns.rightArm, content) : 0);
+  GEAR_SLOTS.reduce((sum, slot) => {
+    const gun = guns[slot];
+    return sum + (gun ? gunDps(gun, content) : 0);
+  }, 0);
 
 const MEASURES: readonly Measure[] = [
   {

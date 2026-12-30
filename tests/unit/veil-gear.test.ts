@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadBuiltInContent } from '../../src/data/content';
-import { abilityOf } from '../../src/sim/abilities';
+import { abilitiesOf } from '../../src/sim/abilities';
 import { spawnBullet } from '../../src/sim/bullets';
 import { MAX_ENEMIES } from '../../src/sim/limits';
 import { NO_INPUT } from '../../src/sim/player';
@@ -91,7 +91,7 @@ describe('the hollow lance', () => {
     const { playerBullets: bullets } = world;
     let farthest = 0;
     for (let n = 0; n < 200 && bullets.count > 0; n++) {
-      farthest = Math.max(farthest, bullets.x[0]!);
+      farthest = Math.max(farthest, bullets.x[0]);
       step(world, NO_INPUT);
     }
     // The room is 1200 wide, its walls included.
@@ -150,7 +150,7 @@ describe('stillness', () => {
     const { enemyBullets: bullets } = world;
     spawnBullet(bullets, 100, 100, 0, 60, 4);
     spawnBullet(bullets, 1100, 800, Math.PI, 60, 4);
-    const moved = (): number => bullets.x[0]! - bullets.prevX[0]!;
+    const moved = (): number => bullets.x[0] - bullets.prevX[0];
     step(world, q(world));
     expect(moved()).toBeCloseTo(1);
     const paces: number[] = [];
@@ -162,7 +162,7 @@ describe('stillness', () => {
     expect(rise).toEqual([...rise].sort((a, b) => a - b));
     expect(paces[102]).toBeCloseTo(0.625);
     expect(paces.slice(114).every((pace) => Math.abs(pace - 1) < 1e-9)).toBe(true);
-    expect(bullets.x[1]).toBeCloseTo(1200 - bullets.x[0]!);
+    expect(bullets.x[1]).toBeCloseTo(1200 - bullets.x[0]);
     expect(world.tally.stills).toBe(1);
   });
 
@@ -172,8 +172,8 @@ describe('stillness', () => {
     step(world, right(world, true));
     step(world, NO_INPUT);
     const { playerBullets: bullets, shells } = world;
-    expect(Math.hypot(bullets.vx[0]!, bullets.vy[0]!)).toBeCloseTo(700 / 60);
-    const flown = Math.hypot(bullets.x[0]! - bullets.prevX[0]!, bullets.y[0]! - bullets.prevY[0]!);
+    expect(Math.hypot(bullets.vx[0], bullets.vy[0])).toBeCloseTo(700 / 60);
+    const flown = Math.hypot(bullets.x[0] - bullets.prevX[0], bullets.y[0] - bullets.prevY[0]);
     expect(flown).toBeCloseTo(700 / 60);
     expect(shells[0]).toMatchObject({ side: 'player', age: 1 });
   });
@@ -210,7 +210,7 @@ describe('stillness', () => {
       if (slowed) step(world, q(world));
       let end = { x: 0, y: 0 };
       for (let n = 0; n < 600 && world.enemyBullets.count > 0; n++) {
-        end = { x: world.enemyBullets.x[0]!, y: world.enemyBullets.y[0]! };
+        end = { x: world.enemyBullets.x[0], y: world.enemyBullets.y[0] };
         step(world, NO_INPUT);
       }
       return end;
@@ -221,9 +221,9 @@ describe('stillness', () => {
 
   it('recharges as the pulse does, and says so to the HUD', () => {
     const world = roomWith(still);
-    const { cooldownMs } = statsOf(world).stillness!;
-    const ability = () => abilityOf(world.player, statsOf(world));
-    expect(ability()).toEqual({ kind: 'stillness', charge: 1, active: false });
+    const { cooldownMs } = statsOf(world).backs.back.stillness!;
+    const ability = () => abilitiesOf(world.player, statsOf(world))[0];
+    expect(ability()).toEqual({ slot: 'back', kind: 'stillness', charge: 1, active: false });
     step(world, q(world));
     expect(ability()).toMatchObject({ kind: 'stillness', active: true });
     expect(ability()!.charge).toBeLessThan(0.01);
@@ -242,11 +242,13 @@ describe('stillness', () => {
   it('does nothing offline, and stops at once if it is lost while at work', () => {
     const world = roomWith(still);
     step(world, q(world));
-    expect(enemyPace(world.player.still, statsOf(world).stillness)).toBe(0.25);
+    expect(enemyPace(world.player.backs.back.still, statsOf(world).backs.back.stillness)).toBe(
+      0.25,
+    );
     world.player.armour.offline.back = true;
-    expect(statsOf(world).stillness).toBeNull();
-    expect(enemyPace(world.player.still, statsOf(world).stillness)).toBe(1);
-    expect(abilityOf(world.player, statsOf(world))).toBeNull();
+    expect(statsOf(world).backs.back.stillness).toBeNull();
+    expect(enemyPace(world.player.backs.back.still, statsOf(world).backs.back.stillness)).toBe(1);
+    expect(abilitiesOf(world.player, statsOf(world))).toEqual([]);
     play(world, 1000);
     step(world, q(world));
     expect(world.tally.stills).toBe(1);

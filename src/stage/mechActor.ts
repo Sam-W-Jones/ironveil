@@ -1,43 +1,33 @@
 import { Group, Vector3 } from 'three';
 import { MECH_SLOTS, Mech, sameMech } from '../models/mech';
-import { animateParts, SIDES, type Side } from '../models/motion';
-import { placeOutlet } from '../models/part';
+import { SIDES, type Side } from '../models/motion';
 import { isDown } from '../sim/armour';
 import type { Skin } from '../models/skin';
 import { SLOT_NAMES, type SlotName } from '../sim/build';
+import { GEAR_SLOTS } from '../sim/slots';
 import { isInvulnerable, type Player } from '../sim/player';
 import { stepsIn } from '../sim/time';
-import { chargeShares, type ArmSlot } from '../sim/weapon';
+import { chargeShares } from '../sim/weapon';
+import { ArmShows } from './armShows';
 import { flashStrength } from './effects';
 import { SHADOW } from './fightMarks';
 import { closed, Footwork } from './footwork';
-import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
 import { depthOf, place, yawOf } from './space';
-import { hotLooks } from './tone';
 import { MODEL_SLOT, wearOf } from './wear';
 import { MechBreakup } from './mechBreakup';
 import { MechLights } from './mechLights';
 import { hurtSparks, swingOf } from './mechShow';
 
-const ARM_OF: Readonly<Record<Side, ArmSlot>> = { left: 'leftArm', right: 'rightArm' };
+const ARM_OF: Readonly<Record<Side, 'leftArm' | 'rightArm'>> = {
+  left: 'leftArm',
+  right: 'rightArm',
+};
 const RADIANS = Math.PI / 180;
 /** A jump further than this in one frame is a new place, not a step. */
 const TELEPORT = 80;
-/** How far a gun's sliding piece goes back, for each unit the arm does. */
-const RECOIL = 0.35;
 
 const from = new Vector3();
-const way = new Vector3();
-
-/** What one arm is doing for show. */
-interface ArmShow {
-  /** Volleys it had fired when last seen. */
-  shots: number;
-  kick: number;
-  /** Seconds left of the muzzle's flash. */
-  flash: number;
-}
 
 /** What the mech shows now, for the browser tests. */
 export interface MechReport {
@@ -58,15 +48,9 @@ export class MechActor {
   readonly root = new Group();
   private mech: Mech | null = null;
   private readonly feet = new Footwork(Math.PI);
-  private readonly arms: Record<Side, ArmShow> = {
-    left: { shots: 0, kick: 0, flash: 0 },
-    right: { shots: 0, kick: 0, flash: 0 },
-  };
-  private readonly looks = hotLooks();
+  private readonly arms = new ArmShows();
   private readonly lights = new MechLights();
   private readonly breakup = new MechBreakup();
-  /** The glow of a charging arm, in the colour it was made for. */
-  private charge: { colour: string; look: MarkLook } | null = null;
   private shadow = false;
   private lastX = Number.NaN;
   /** How far it moved in the last moment that moved it, for the flames behind it. */
@@ -153,10 +137,9 @@ export class MechActor {
       },
     );
     motion.squat += ((dashing ? 0.35 : 0) - motion.squat) * closed(dt, 0.06);
+    this.arms.settle(dt, walk.kickMs);
     for (const side of SIDES) {
-      const arm = this.arms[side];
-      arm.kick *= 1 - closed(dt, walk.kickMs / 1000);
-      motion.arms[side].kick = arm.kick;
+      motion.arms[side].kick = this.arms.kickOf(ARM_OF[side]);
       motion.arms[side].aim = mech.holds(side) ? 1 : 0;
       const gun = player.weapon.guns[ARM_OF[side]];
       motion.arms[side].guard += ((gun.up ? 1 : 0) - motion.arms[side].guard) * closed(dt, 0.05);
@@ -171,51 +154,10 @@ export class MechActor {
 
   /** Shots, flames and sparks. */
   private fight(mech: Mech, moment: Moment): void {
-    const { world, tuning, marks, dt, time, stats, space } = moment;
-    const { player } = world;
-    const { sparks } = tuning;
-    const looks = this.looks(tuning);
-    const down = isDown(player.armour);
-    const charges = chargeShares(player.weapon, stats.guns);
-    for (const side of SIDES) {
-      const show = this.arms[side];
-      const shots = world.tally.armShots[ARM_OF[side]];
-      if (shots > show.shots && show.shots >= 0 && dt > 0) {
-        show.kick = tuning.walk.kick;
-        show.flash = sparks.muzzleMs / 1000;
-      }
-      show.shots = shots;
-      const part = mech.parts[side];
-      if (!part) continue;
-      const { spin, shotAngle } = player.weapon.guns[ARM_OF[side]];
-      animateParts(part, time, dt, 1, { fast: show.flash > 0 || spin > 0.4 });
-      const { recoil } = part.moving;
-      if (recoil) recoil.node.position.z = recoil.restPosition.z - show.kick * RECOIL;
-      const muzzle = part.muzzles[shots % Math.max(1, part.muzzles.length)];
-      if (show.flash > 0 && muzzle && !down) {
-        placeOutlet(muzzle, from, way);
-        // One that finds its own targets fires where they are, not where you aim.
-        if (stats.guns[ARM_OF[side]]?.auto) {
-          way.set(Math.cos(shotAngle), 0, depthOf(space, Math.sin(shotAngle))).normalize();
-        }
-        const share = show.flash / (sparks.muzzleMs / 1000);
-        const size = sparks.muzzlePx;
-        marks.jet(from, way, size, size * 0.42, looks.flame, share);
-        marks.inAir(from, size * 0.2, looks.core, share);
-        marks.light(this.x, this.y, tuning.light.flashRadius, looks.pool, share);
-      }
-      const charge = charges[ARM_OF[side]];
-      if (charge > 0 && muzzle && !down) {
-        placeOutlet(muzzle, from, way);
-        const flicker = 0.9 + 0.1 * Math.sin(time * 40);
-        const { chargeRadius, chargeColor } = tuning.mech;
-        marks.inAir(from, chargeRadius * charge * flicker, this.chargeLook(chargeColor), 0.9);
-      }
-      show.flash = Math.max(0, show.flash - dt);
-    }
-    if (mech.parts.back) animateParts(mech.parts.back, time, dt, 1);
-    if (!down) {
-      const dashing = this.dashing(player, stats.dash.durationMs);
+    const { player } = moment.world;
+    this.arms.draw(mech, moment, this.x, this.y);
+    if (!isDown(player.armour)) {
+      const dashing = this.dashing(player, moment.stats.dash.durationMs);
       const { feet, stepX, stepY } = this;
       this.lights.draw(mech, moment, {
         x: this.x,
@@ -257,9 +199,10 @@ export class MechActor {
     // A head nobody fitted is part of the core: only its eye is dark.
     if (player.build.head === null)
       mech.rig.skins.head.offline = player.armour.offline.core ? 1 : 0.6;
-    for (const side of SIDES) {
-      const skin = mech.parts[side]?.skin;
-      if (skin) skin.glow = Math.max(charge[ARM_OF[side]], this.arms[side].flash > 0 ? 1 : 0);
+    for (const slot of GEAR_SLOTS) {
+      if (!stats.guns[slot]) continue;
+      const skin = mech.partIn(MODEL_SLOT[slot])?.skin;
+      if (skin) skin.glow = Math.max(charge[slot], this.arms.isLit(slot) ? 1 : 0);
     }
   }
 
@@ -275,14 +218,6 @@ export class MechActor {
       return;
     }
     this.breakup.draw(mech, this.root, moment, this.x, this.y, downFor);
-  }
-
-  private chargeLook(colour: string): MarkLook {
-    if (this.charge?.colour !== colour) {
-      const look = { colour: markColour(colour, 2.6), alpha: 1, soft: 1, light: 1 };
-      this.charge = { colour, look };
-    }
-    return this.charge.look;
   }
 
   private dashing(player: Player, durationMs: number): boolean {

@@ -1,7 +1,7 @@
 import type { Point } from '../data/schemas';
-import { createAegis, isAegisGrace, type Aegis, type AegisSettings } from './aegis';
 import type { Arena } from './arena';
 import { createArmour, isArmourInvulnerable, type Armour, type ArmourSettings } from './armour';
+import { createBacks, isBackGrace, type Back } from './backs';
 import { moveBody, slipBody, slipReach } from './body';
 import type { Build, SlotName } from './build';
 import {
@@ -14,9 +14,9 @@ import {
   type DashSettings,
 } from './dash';
 import { steerVelocity, stopAgainstBlocks, type GlideSettings } from './glide';
-import { createPulse, type Pulse } from './pulse';
+import type { BackStats } from './partStats';
+import type { PerSlot } from './slots';
 import { STEPS_PER_SECOND } from './time';
-import { createVent, type Vent } from './vent';
 import { createWeapon, type Weapon } from './weapon';
 
 /** The player's mech. */
@@ -34,13 +34,8 @@ export interface Player {
   vy: number;
   readonly dash: Dash;
   readonly weapon: Weapon;
-  /** The back part's pulse, if one is fitted: see pulse.ts. */
-  readonly pulse: Pulse;
-  /** The same for a vent, and for an aegis: see vent.ts and aegis.ts. */
-  readonly vent: Vent;
-  readonly aegis: Aegis;
-  /** The same for a stillness: see stillness.ts. */
-  readonly still: Pulse;
+  /** What the back part in each slot that may hold one is doing: see backs.ts. */
+  readonly backs: PerSlot<Back>;
   readonly armour: Armour;
   /** The parts fitted now. The debug panel can change them. */
   readonly build: Build;
@@ -114,8 +109,8 @@ export interface PlayerSettings {
   };
   readonly dash: DashSettings;
   readonly armour: ArmourSettings;
-  /** The back part's aegis. Null, or left out, without one. */
-  readonly aegis?: AegisSettings | null;
+  /** The back parts' aegis. Left out where there is none to ask about. */
+  readonly backs?: PerSlot<Pick<BackStats, 'aegis'>>;
 }
 
 /** Aims up the screen until the pointer first moves. */
@@ -133,10 +128,7 @@ export function createPlayer(start: Point, build: Build): Player {
     vy: 0,
     dash: createDash(),
     weapon: createWeapon(),
-    pulse: createPulse(),
-    vent: createVent(),
-    aegis: createAegis(),
-    still: createPulse(),
+    backs: createBacks(),
     armour: createArmour(),
     build: { ...build },
   };
@@ -217,7 +209,7 @@ export function isInvulnerable(player: Player, settings: PlayerSettings): boolea
   return (
     isDashInvulnerable(player.dash, settings.dash) ||
     isArmourInvulnerable(player.armour, settings.armour) ||
-    isAegisGrace(player.aegis, settings.aegis ?? null)
+    (settings.backs !== undefined && isBackGrace(player.backs, settings.backs))
   );
 }
 

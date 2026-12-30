@@ -2,7 +2,9 @@ import type { MechStats } from './build';
 import { closestSquared } from './hits';
 import { shedHeat } from './heat';
 import { queryBulletGrid } from './grid';
-import type { Player } from './player';
+import { isAegisUp, type Back } from './backs';
+import type { BackStats } from './partStats';
+import { GEAR_SLOTS } from './slots';
 import { stepsIn } from './time';
 import type { World } from './world';
 
@@ -40,7 +42,7 @@ export function stepGrazes(world: World, stats: MechStats, open: boolean): void 
   const shown = stepsIn(tuning.graze.sparkMs);
   while (grazes.length > 0 && grazes[0].age > shown) grazes.shift();
   // A raised aegis takes whatever would have hit, so nothing near it counts.
-  if (!open || world.player.aegis.up !== null) return;
+  if (!open || isAegisUp(world.player.backs)) return;
   const { player, enemyBullets: bullets, enemyGrid: grid, found } = world;
   const reach = tuning.graze.reachPx;
   const radius = stats.player.hitboxRadius;
@@ -84,24 +86,25 @@ export function stepGrazes(world: World, stats: MechStats, open: boolean): void 
 function pay(world: World, stats: MechStats, x: number, y: number): void {
   const { player, tally, run, tuning } = world;
   shedHeat(player.weapon.heat, tuning.graze.heat, stats.heat);
-  rechargeBack(player, stats, stepsIn(tuning.graze.rechargeMs));
+  const steps = stepsIn(tuning.graze.rechargeMs);
+  for (const slot of GEAR_SLOTS) rechargeBack(player.backs[slot], stats.backs[slot], steps);
   world.grazes.push({ x, y, age: 0 });
   tally.grazes += 1;
   if (run) run.stats.grazes += 1;
 }
 
 /**
- * Takes `steps` off the back part's recharge, if it has one that is
+ * Takes `steps` off a back part's recharge, if it has one that is
  * recharging: a stillness still at work, or a shield that is up, is not.
  */
-function rechargeBack(player: Player, stats: MechStats, steps: number): void {
+function rechargeBack(back: Back, stats: BackStats, steps: number): void {
   const { pulse, vent, stillness, aegis } = stats;
-  if (pulse) advance(player.pulse, steps);
-  else if (vent) advance(player.vent, steps);
+  if (pulse) advance(back.pulse, steps);
+  else if (vent) advance(back.vent, steps);
   else if (stillness) {
     const done = stepsIn(stillness.slowMs + stillness.easeMs);
-    if (player.still.age !== null && player.still.age >= done) advance(player.still, steps);
-  } else if (aegis && player.aegis.down !== null) player.aegis.down += steps;
+    if (back.still.age !== null && back.still.age >= done) advance(back.still, steps);
+  } else if (aegis && back.aegis.down !== null) back.aegis.down += steps;
 }
 
 function advance(pulse: { age: number | null }, steps: number): void {

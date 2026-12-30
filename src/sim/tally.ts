@@ -1,4 +1,4 @@
-import type { ArmSlot } from './weapon';
+import { perSlot, type GearSlot } from './slots';
 
 /**
  * Running counts of what has happened in the world, for the game's sound
@@ -7,10 +7,10 @@ import type { ArmSlot } from './weapon';
  * in between. Nothing in the simulation reads them.
  */
 export interface Tally {
-  /** Volleys your arms have fired, and sweeps they have begun, both arms together. */
+  /** Volleys your arms have fired, and sweeps they have begun, every arm together. */
   shots: number;
   /** The same for each arm, and the bullets its shield has stopped, so each can sound like its own weapon. */
-  armShots: Record<ArmSlot, number>;
+  armShots: Record<GearSlot, number>;
   /** Volleys of yours that have been fired again, by an arm with an echo. Not counted in `shots`. */
   echoes: number;
   /** Volleys enemies have fired. A three-shot burst is three. The phantoms among them are not counted. */
@@ -86,7 +86,7 @@ export interface Tally {
 export function createTally(): Tally {
   return {
     shots: 0,
-    armShots: { leftArm: 0, rightArm: 0 },
+    armShots: perSlot(() => 0),
     echoes: 0,
     enemyVolleys: 0,
     enemyHits: 0,

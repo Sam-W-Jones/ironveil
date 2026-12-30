@@ -11,7 +11,7 @@ import type {
   Rect,
   Tier,
 } from '../data/schemas';
-import { SLOT_NAMES, type MechStats } from './build';
+import { SLOT_NAMES, slotKinds, type MechStats } from './build';
 import { circleTouchesRect, keepCircleInRect, pushCircleOutOfRect } from './collision';
 import { zoneRect } from './doors';
 import { isElite, type Enemy } from './enemy';
@@ -157,7 +157,8 @@ const TRIES = 6;
  * Picks one part from a source's odds, for where the mech is now and what it
  * has fitted: a plain part, and its modifier if it has one. By `run.loot`
  * unless given another. A part in `avoid`, by its id as it comes, is picked
- * again, and is never the result.
+ * again, and is never the result. Nor is one of a kind that no slot of your
+ * mech takes, as some cores leave no place for a head, unless `anyKind` lets it.
  */
 export function pickFrom(
   world: World,
@@ -167,19 +168,24 @@ export function pickFrom(
   {
     rng = run.loot,
     avoid,
+    anyKind = false,
+    suits = () => true,
     ...rules
   }: Pick<PickRules, 'suits' | 'tier'> & {
     readonly rng?: Rng;
     readonly avoid?: ReadonlySet<string>;
+    readonly anyKind?: boolean;
   } = {},
 ): string | null {
-  const { content, tuning } = world;
+  const { content, tuning, player } = world;
+  const kinds = new Set(Object.values(slotKinds(player.build, content.parts)));
   for (let attempt = 0; attempt < TRIES; attempt++) {
     const plain = pickPart(content, lootOf(world, run)[source], rng, {
       luck,
       around: partsAround(world),
       repeatShare: tuning.loot.repeatShare,
       strangeShare: tuning.loot.strangeShare,
+      suits: (part) => (anyKind || kinds.has(part.slot)) && suits(part),
       ...rules,
     });
     if (plain === null) return null;

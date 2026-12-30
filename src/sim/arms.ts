@@ -8,37 +8,32 @@ import { singleShot, startPattern, stepEmitter, type Muzzle } from './patterns';
 import type { Player } from './player';
 import type { Sky } from './shells';
 import { nearestInSight } from './sight';
+import { perSlot } from './slots';
 import { startSweep } from './sweep';
-import {
-  ARM_SLOTS,
-  pullTriggers,
-  shotDamage,
-  type ArmSlot,
-  type GunSettings,
-  type PerArm,
-} from './weapon';
+import { ARM_SLOTS, pullTriggers, shotDamage, type ArmSlot, type GunSettings } from './weapon';
 import type { World } from './world';
 
 /**
- * The arms (plan, Phase 2): both fire from the left button, each from its
- * own side of the mech, through the one pattern runner. Each arm's shots
- * head for the aim point, so the two streams meet where you point.
+ * The arms (plan, Phase 2): all fire from the left button, each from its own
+ * place on the mech, through the one pattern runner. Each arm's shots head for
+ * the aim point, so the streams meet where you point.
  */
 
-/** Which side of the mech's centre line each arm sits on, looking along the aim: -1 is left. */
-export const ARM_SIDE: PerArm<number> = { leftArm: -1, rightArm: 1 };
+/** How far from the mech's centre the arms are, in each of the slots one may be in. */
+export type ArmPlaces = Pick<Tuning['arms'], 'spread' | 'headAhead' | 'backBehind'>;
 
 /**
  * Where an arm's barrel starts: `spread` to the side of the mech's centre,
- * square to its aim. With y pointing down, the left arm is the one on the
- * left when looking along the aim.
+ * square to its aim, or on its centre line for one in place of the head or on
+ * the back. With y pointing down, the left arm is the one on the left when
+ * looking along the aim.
  */
-export function armMount(player: Player, slot: ArmSlot, spread: number): Point {
-  const side = ARM_SIDE[slot] * spread;
-  return {
-    x: player.x - side * Math.sin(player.aim),
-    y: player.y + side * Math.cos(player.aim),
-  };
+export function armMount(player: Player, slot: ArmSlot, places: ArmPlaces): Point {
+  const side = slot === 'leftArm' ? -places.spread : slot === 'rightArm' ? places.spread : 0;
+  const ahead = slot === 'head' ? places.headAhead : slot === 'back' ? -places.backBehind : 0;
+  const cos = Math.cos(player.aim);
+  const sin = Math.sin(player.aim);
+  return { x: player.x - side * sin + ahead * cos, y: player.y + side * cos + ahead * sin };
 }
 
 /**
@@ -53,7 +48,7 @@ export function armMuzzle(
   gun: GunSettings,
   arms: Tuning['arms'],
 ): Muzzle {
-  const mount = armMount(player, slot, arms.spread);
+  const mount = armMount(player, slot, arms);
   const far =
     aimAt !== null && Math.hypot(aimAt.x - player.x, aimAt.y - player.y) >= arms.convergeMin;
   const facing = far ? Math.atan2(aimAt.y - mount.y, aimAt.x - mount.x) : player.aim;
@@ -86,15 +81,15 @@ function shotOf({ content }: World, gun: GunSettings, homing: number): PatternDe
 function targetOf(world: World, slot: ArmSlot, gun: GunSettings | null): Enemy | null {
   if (!gun?.auto || isDown(world.player.armour)) return null;
   const { player, enemies, arena, content, tuning } = world;
-  const from = armMount(player, slot, tuning.arms.spread);
+  const from = armMount(player, slot, tuning.arms);
   const width = content.patterns.get(gun.patternId ?? '')?.bulletRadius ?? 0;
   return nearestInSight(enemies, from, gun.auto.range, width, arena, tuning.enemies);
 }
 
 /**
- * Runs both arms for one step: fires a shot from each arm whose trigger
+ * Runs every arm for one step: fires a shot from each arm whose trigger
  * allows it, a charged one with its charge's damage, and every volley due
- * from either arm's pattern, from the tip of that arm's barrel. A blade
+ * from any arm's pattern, from the tip of that arm's barrel. A blade
  * begins its sweep instead. An arm with an echo notes each volley to be fired
  * again. Returns how many volleys and sweeps there were.
  */
@@ -107,11 +102,8 @@ export function fireArms(
 ): number {
   const { player } = world;
   const { weapon } = player;
-  const targets = {
-    leftArm: targetOf(world, 'leftArm', stats.guns.leftArm),
-    rightArm: targetOf(world, 'rightArm', stats.guns.rightArm),
-  };
-  const found = { leftArm: targets.leftArm !== null, rightArm: targets.rightArm !== null };
+  const targets = perSlot((slot) => targetOf(world, slot, stats.guns[slot]));
+  const found = perSlot((slot) => targets[slot] !== null);
   const shots = pullTriggers(weapon, trigger, stats.guns, stats.heat, found);
   let fired = 0;
   for (const slot of ARM_SLOTS) {

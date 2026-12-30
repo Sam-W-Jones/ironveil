@@ -18,6 +18,7 @@ import {
   type PerArm,
   type Weapon,
 } from '../../src/sim/weapon';
+import { onArms } from './onArms';
 
 /**
  * The starting parts' numbers, written out here so the tests keep checking
@@ -69,7 +70,7 @@ function trigger(
   count: number,
   arm: GunSettings | null = gun,
 ) {
-  return triggerBoth(weapon, held, count, { leftArm: arm, rightArm: null }).leftArm;
+  return triggerBoth(weapon, held, count, onArms(arm)).leftArm;
 }
 
 /** The same with a gun, or none, in each arm: the steps each arm fired. */
@@ -202,7 +203,7 @@ describe('the heat floor', () => {
     const weapon = createWeapon();
     const fired: number[] = [];
     for (let i = 0; i < 100; i++) {
-      const shots = pullTriggers(weapon, true, { leftArm: gun, rightArm: null }, warm);
+      const shots = pullTriggers(weapon, true, onArms(gun), warm);
       if (shots.leftArm) fired.push(i);
     }
     // 48 heat of room is 12 shots of 4.
@@ -325,7 +326,7 @@ describe('the trigger', () => {
 
 describe('two arms', () => {
   it('fire together from one trigger, each at its own rate', () => {
-    const fired = triggerBoth(createWeapon(), held, 61, { leftArm: gun, rightArm: scatter });
+    const fired = triggerBoth(createWeapon(), held, 61, onArms(gun, scatter));
     expect(fired.leftArm).toEqual([0, 8, 15, 23, 30, 38, 45, 53, 60]);
     // 2 a second is a shot every 30 steps.
     expect(fired.rightArm).toEqual([0, 30, 60]);
@@ -333,7 +334,7 @@ describe('two arms', () => {
 
   it('share the heat, so two autocannons overheat in half the shots', () => {
     const weapon = createWeapon();
-    const fired = triggerBoth(weapon, held, 190, { leftArm: gun, rightArm: gun });
+    const fired = triggerBoth(weapon, held, 190, onArms(gun, gun));
     // 8 heat a step that both fire: the 13th pair reaches 104, in step 90.
     // The lockout holds both for 90 steps, then both fire again at once.
     const expected = [0, 8, 15, 23, 30, 38, 45, 53, 60, 68, 75, 83, 90, 180, 188];
@@ -345,14 +346,14 @@ describe('two arms', () => {
     const weapon = createWeapon();
     weapon.heat.value = 90;
     // 4 + 12 more passes 100: both fire, and then the heat locks both.
-    const fired = triggerBoth(weapon, held, 1, { leftArm: gun, rightArm: scatter });
+    const fired = triggerBoth(weapon, held, 1, onArms(gun, scatter));
     expect(fired).toEqual({ leftArm: [0], rightArm: [0] });
     expect(weapon.heat.value).toBe(100);
     expect(isOverheated(weapon.heat)).toBe(true);
   });
 
   it('fire nothing from an empty arm, and the other fires as it would alone', () => {
-    const both = triggerBoth(createWeapon(), held, 61, { leftArm: null, rightArm: gun });
+    const both = triggerBoth(createWeapon(), held, 61, onArms(null, gun));
     expect(both.leftArm).toEqual([]);
     expect(both.rightArm).toEqual(trigger(createWeapon(), held, 61));
   });
@@ -360,7 +361,7 @@ describe('two arms', () => {
   it("each wait for their own pattern's volleys, not the other's", () => {
     const weapon = createWeapon();
     startPattern(weapon.guns.leftArm.emitter, burst);
-    const fired = triggerBoth(weapon, held, 1, { leftArm: gun, rightArm: gun });
+    const fired = triggerBoth(weapon, held, 1, onArms(gun, gun));
     expect(fired).toEqual({ leftArm: [], rightArm: [0] });
   });
 
