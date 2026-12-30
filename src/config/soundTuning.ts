@@ -35,6 +35,8 @@ export const soundSpec = {
     maxVoices: num(3, 1, 8, 1, ''),
     /** ...and none closer together than this. A sound past either limit is skipped. */
     minGapMs: num(40, 0, 200, 5, 'ms'),
+    /** Near misses come thick and fast, so their ticks keep this far apart instead: about twelve a second at most. */
+    grazeGapMs: num(80, 0, 500, 5, 'ms'),
     /** How fast each sound, and each volume change, fades in, so none of them clicks. */
     attackMs: num(2, 0, 20, 1, 'ms'),
     /** Hiss is muffled above this multiple of its sound's pitch. */
@@ -58,6 +60,8 @@ export const soundSpec = {
   hitSound: sound(0.3, 160, 80, 0.5, 0.5),
   /** You taking a hit. */
   hurtSound: sound(0.5, 110, 300, 0.3, 0.6),
+  /** A bullet just missing you: a tick, quieter than anything that asks something of you. */
+  grazeSound: sound(0.07, 1900, 40, 0.7, 0.35),
   /** An enemy dying. */
   killSound: sound(0.4, 70, 450, 0.4, 0.7),
   /** Your back part's pulse going off. */

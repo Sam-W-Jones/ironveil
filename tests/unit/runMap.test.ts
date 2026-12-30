@@ -16,10 +16,15 @@ const rooms: MapRoom[] = [
   (room) => ({ ...room, templateId: '', encounterId: null, grade: null, prize: null }) as MapRoom,
 );
 
-const runAt = (roomId: number, visited: readonly number[]): Run =>
+const runAt = (
+  roomId: number,
+  visited: readonly number[],
+  cleared: readonly number[] = [],
+  of: readonly MapRoom[] = rooms,
+): Run =>
   ({
-    map: { sectorId: '', rooms, cols: 3, rows: 2 },
-    rooms: rooms.map(({ id }) => ({ visited: visited.includes(id) })),
+    map: { sectorId: '', rooms: of, cols: 3, rows: 2 },
+    rooms: of.map(({ id }) => ({ visited: visited.includes(id), cleared: cleared.includes(id) })),
     roomId,
   }) as unknown as Run;
 
@@ -42,6 +47,25 @@ describe('the map in the corner', () => {
       ['unknown', 'bay'],
     ]);
     expect(links).toHaveLength(3);
+  });
+
+  it("shows what a fight pays from when you know of its room until it is won, and an elite room's mark as long", () => {
+    const paid = rooms.map((room) => (room.kind === 'fight' ? { ...room, prize: 'arms' } : room));
+    const marks = (run: Run) => mapPicture(run, tuning, 30).cells.map(({ mark }) => mark);
+    expect(marks(runAt(0, [0], [], paid as MapRoom[]))).toEqual([null, 'arms']);
+    // While you fight for it, and not after.
+    expect(marks(runAt(1, [0, 1], [], paid as MapRoom[]))[1]).toBe('arms');
+    expect(marks(runAt(1, [0, 1], [1], paid as MapRoom[]))[1]).toBeNull();
+    const elite = paid.map((room) =>
+      room.id === 1 ? { ...room, kind: 'elite', prize: null } : room,
+    );
+    expect(marks(runAt(0, [0], [], elite as MapRoom[]))).toEqual([null, 'elite']);
+    expect(marks(runAt(1, [0, 1], [1], elite as MapRoom[]))).toEqual([null, null, 'boss', 'bay']);
+  });
+
+  it('keeps the marks of the boss and the bay, to find the way back by', () => {
+    const { cells } = mapPicture(runAt(1, [0, 1, 2, 3], [1, 2]), tuning, 30);
+    expect(cells.map(({ mark }) => mark)).toEqual([null, null, 'boss', 'bay']);
   });
 
   it('stays inside the view, and its rooms keep their places as it grows', () => {

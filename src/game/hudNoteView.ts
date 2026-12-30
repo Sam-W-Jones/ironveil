@@ -53,11 +53,11 @@ export class NoteView {
     return this.offlineNow.length;
   }
 
-  /** `foot` is the space the lines at the foot of the screen take: a part's name keeps clear of it and of the rows. */
-  draw(world: World, view: StageView, rows: readonly HudRow[], foot: Box): void {
+  /** `inUse` is the space the lines at the foot of the screen and the doors' signs take: a part's name keeps clear of it and of the rows. */
+  draw(world: World, view: StageView, rows: readonly HudRow[], inUse: readonly Box[]): void {
     this.drawTraits(view);
     this.drawOffline(rows);
-    this.drawPart(world, view, [blockBox(tuning, rows, this.offlineNow.length), foot]);
+    this.drawPart(world, view, [blockBox(tuning, rows, this.offlineNow.length), ...inUse]);
   }
 
   /** Each elite's trait, over it, stepped apart where several stand together. */

@@ -353,6 +353,31 @@
   text-wrap: pretty;
 }
 
+/* The map's signs, two to a row, as the HUD draws them. */
+.menu-how-signs {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3em 1.1em;
+  margin: 0.2em 0 0;
+  padding: 0;
+  list-style: none;
+  color: #c4c3c7;
+  font-size: max(12px, 0.95em);
+}
+
+.menu-how-signs li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+}
+
+.menu-how-signs svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  transform: translateY(0.12em);
+}
+
 .menu-how-controls table {
   width: 100%;
   border-collapse: collapse;

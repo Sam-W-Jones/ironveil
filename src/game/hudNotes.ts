@@ -13,7 +13,8 @@ import type { StageView } from '../stage/space';
 /**
  * The short words the HUD puts by things, worked out free of Phaser so that
  * they can be tested: a boss's card, an elite's trait, a part going offline,
- * the part on the floor nearest you, and the line over the prompt.
+ * the part on the floor nearest you, and the line over the prompt. What a
+ * room paid is in paidNote.ts.
  */
 
 /** Where a point of the room is in the view's pixels, at the height of the bullets. */

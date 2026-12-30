@@ -25,6 +25,9 @@ describe('the settings at work', () => {
     expect(tuning.phantoms.plain).toBe(1);
     expect(tuning.bullets.enemyColor).toBe(PALETTES.redGreen.enemy);
     expect(tuning.mech.hitFlashMs + tuning.camera.shake + tuning.light.edgeDrain).toBe(0);
+    // The spark of a near miss tells you something, so it is dimmed and not taken away.
+    expect(tuning.grazeSpark.alpha).toBeGreaterThan(0);
+    expect(tuning.grazeSpark.alpha).toBeLessThan(usual.grazeSpark.alpha / 2);
     applySettings(
       { flashes: true, shake: true, bullets: 'standard', edge: 1, plainPhantoms: false },
       tuning,

@@ -139,8 +139,11 @@ export function spreadLabels(tags: readonly Tag[], height: number): number[] {
   return out;
 }
 
-const meets = (a: Box, b: Box): boolean =>
-  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+const meets = (a: Box, b: Box, gap = 0): boolean =>
+  a.left < b.right + gap &&
+  a.right > b.left - gap &&
+  a.top < b.bottom + gap &&
+  a.bottom > b.top - gap;
 
 /**
  * Where a label `width` by `height` goes for a thing at (x, y): `drop` below
@@ -163,6 +166,43 @@ export function placeLabel(
   if (clear(below)) return below;
   if (clear(above)) return above;
   return Math.min(above, ...obstacles.map(({ top }) => top - drop - height));
+}
+
+/**
+ * The box moved as little as it takes to lie `inside`, `gap` clear of every
+ * obstacle: the nearest such spot has each edge on one of theirs or where it
+ * was, so those are all there are to try. Where there is none, it is only held inside.
+ */
+export function clearSpot(box: Box, obstacles: readonly Box[], inside: Box, gap: number): Box {
+  const width = box.right - box.left;
+  const height = box.bottom - box.top;
+  const hold = (at: number, least: number, most: number): number =>
+    Math.max(least, Math.min(at, most));
+  const heldX = hold(box.left, inside.left, inside.right - width);
+  const heldY = hold(box.top, inside.top, inside.bottom - height);
+  const xs = [heldX, ...obstacles.flatMap(({ left, right }) => [left - gap - width, right + gap])];
+  const ys = [heldY, ...obstacles.flatMap(({ top, bottom }) => [top - gap - height, bottom + gap])];
+  const at = (left: number, top: number): Box => ({
+    left,
+    top,
+    right: left + width,
+    bottom: top + height,
+  });
+  let best = at(heldX, heldY);
+  let least = Infinity;
+  for (const left of xs) {
+    if (left < inside.left - 1e-9 || left + width > inside.right + 1e-9) continue;
+    for (const top of ys) {
+      if (top < inside.top - 1e-9 || top + height > inside.bottom + 1e-9) continue;
+      const moved = Math.hypot(left - box.left, top - box.top);
+      if (moved >= least) continue;
+      const spot = at(left, top);
+      if (obstacles.some((other) => meets(spot, other, gap - 1e-6))) continue;
+      best = spot;
+      least = moved;
+    }
+  }
+  return best;
 }
 
 /**
