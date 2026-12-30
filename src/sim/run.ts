@@ -1,5 +1,5 @@
 import type { Tuning } from '../config/tuning';
-import type { RoomKind, RoomTemplate } from '../data/schemas';
+import type { EncounterDef, RoomKind, RoomTemplate } from '../data/schemas';
 import { isDown, mendPips } from './armour';
 import type { MechStats } from './build';
 import { endFall, isFallOver } from './bossFall';
@@ -17,7 +17,7 @@ import { currentRoom, type Run, type RoomPhase, type Transition } from './runSta
 import { clearFloor } from './salvage';
 import { setOutOffers, useBench } from './salvageBay';
 import { stepsIn } from './time';
-import { createWaves, startWaves, stepWaves } from './waves';
+import { createWaves, drawFight, startWaves, stepWaves } from './waves';
 import type { World } from './world';
 
 /**
@@ -50,6 +50,7 @@ export function beginRun(world: World, seed: number): void {
       kills: 0,
       partsFitted: 0,
       damageTaken: 0,
+      grazes: 0,
       lastHit: null,
       slowest: 1,
     },
@@ -82,8 +83,7 @@ export function stepFight(world: World, run: Run, context: EnemyContext, stats: 
   run.stats.slowest = Math.min(run.stats.slowest, world.tuning.enemies.bulletSpeed);
   run.phaseAge += 1;
   if (run.phase === 'arriving' && run.phaseAge >= stepsIn(world.tuning.run.fightDelayMs)) {
-    const { encounterId } = currentRoom(run);
-    startWaves(run.waves, world.content.encounters.get(encounterId ?? '') ?? null);
+    startWaves(run.waves, fightOf(world, run));
     run.firstDropId = world.floor.nextId;
     setPhase(run, 'fighting');
     world.tally.fightsBegun += 1;
@@ -95,6 +95,19 @@ export function stepFight(world: World, run: Run, context: EnemyContext, stats: 
     endFall(world, run, stats);
   }
   if (stepWaves(run.waves, world.spawner, world.enemies, context)) winFight(world, run, stats);
+}
+
+/**
+ * The current room's fight, or null without one. It is drawn from a generator
+ * of its own, so a run left mid-fight finds the same one again.
+ */
+function fightOf({ content }: World, run: Run): EncounterDef | null {
+  const { encounterId, id, prize } = currentRoom(run);
+  const encounter = content.encounters.get(encounterId ?? '');
+  if (!encounter) return null;
+  // No sector has a hundred rooms, so no two rooms of a run share a number.
+  const rng = streamRng(run.seed, STREAM.fights, run.sector * 100 + id);
+  return drawFight(encounter, rng, prize === 'cache');
 }
 
 /** At the end of a step: leaves by a door the mech has walked into, or else does what E asks for. */

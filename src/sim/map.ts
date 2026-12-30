@@ -1,6 +1,14 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
-import type { FightKind, Point, RoomKind, RoomTemplate, SectorDef } from '../data/schemas';
+import type {
+  FightKind,
+  Grade,
+  Point,
+  PrizeId,
+  RoomKind,
+  RoomTemplate,
+  SectorDef,
+} from '../data/schemas';
 import type { Rng } from './rng';
 
 /**
@@ -55,6 +63,10 @@ export interface MapRoom {
   readonly templateId: string;
   /** Its fight, from encounters.json. Null in the start and the bay. */
   readonly encounterId: string | null;
+  /** How hard its fight is for the sector. Null in any room but a plain fight. */
+  readonly grade: Grade | null;
+  /** What winning its fight pays. Null in any room but a plain fight: an elite room and a boss pay their own. */
+  readonly prize: PrizeId | null;
   /** The room behind each wall that has a door. */
   readonly doors: Readonly<Partial<Record<Side, RoomId>>>;
 }
@@ -222,6 +234,8 @@ function furnish(rng: Rng, cells: readonly Cell[], sector: SectorDef, content: C
         kind === 'start' || kind === 'bay'
           ? null
           : pickLeastUsed(rng, encountersFor(sector, kind), fightUses),
+      grade: null,
+      prize: null,
       doors,
     });
   }

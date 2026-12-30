@@ -85,6 +85,8 @@ export interface RunStats {
   partsFitted: number;
   /** The damage of every hit you took, added up. */
   damageTaken: number;
+  /** Enemy bullets that passed close by and missed: see graze.ts. */
+  grazes: number;
   /** What cost you the last pip or part, or null before anything has. */
   lastHit: HitCause | null;
   /** The slowest your settings have made enemy bullets at any time in it, as a share of their speed. */

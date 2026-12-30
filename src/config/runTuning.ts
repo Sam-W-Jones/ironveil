@@ -42,4 +42,25 @@ export const runSpec = {
     /** The chance that a room goes where it touches two others, which makes a loop. */
     mapLoop: num(0.15, 0, 1, 0.05, ''),
   },
+  /** How often each prize comes up, against the others: see prizes.ts. */
+  prizes: {
+    arms: num(30, 0, 100, 1, ''),
+    frame: num(20, 0, 100, 1, ''),
+    systems: num(20, 0, 100, 1, ''),
+    repair: num(20, 0, 100, 1, ''),
+    cache: num(10, 0, 100, 1, ''),
+    /** The pips a repair mends, on top of what any cleared room does and the one part it brings back. */
+    repairPips: num(2, 0, 12, 1, ''),
+  },
+  /** Near misses: see graze.ts. */
+  graze: {
+    /** A bullet that passes with its edge this close to your hitbox's edge counts. */
+    reachPx: num(18, 0, 60, 1, 'px'),
+    /** The heat it sheds... */
+    heat: num(4, 0, 30, 0.5, ''),
+    /** ...and what it takes off your back part's recharge. */
+    rechargeMs: num(150, 0, 2000, 10, 'ms'),
+    /** How long its spark shows. */
+    sparkMs: num(250, 0, 1000, 10, 'ms'),
+  },
 };

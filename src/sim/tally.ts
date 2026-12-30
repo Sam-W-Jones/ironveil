@@ -23,6 +23,8 @@ export interface Tally {
   killsOf: Record<string, number>;
   /** Hits on you, by bullet, shell or touch. One your aegis took is not one. */
   playerHits: number;
+  /** Enemy bullets that passed close by you and missed: see graze.ts. */
+  grazes: number;
   /** Your bullets that an enemy's plate stopped. */
   plateHits: number;
   /** Lobbed shells of either side that have landed, and a boss's stamps. */
@@ -85,6 +87,7 @@ export function createTally(): Tally {
     kills: 0,
     killsOf: {},
     playerHits: 0,
+    grazes: 0,
     plateHits: 0,
     shellLandings: 0,
     warnings: 0,
