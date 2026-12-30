@@ -1,9 +1,9 @@
 import { Group } from 'three';
-import type { PartDef } from '../data/schemas';
+import type { PartDef, Point } from '../data/schemas';
 import { LoosePart, type LooseChoice } from '../models/loosePart';
 import { animateParts } from '../models/motion';
 import { isVeilTouched } from '../sim/build';
-import { salvageInReach } from '../sim/salvage';
+import { salvageInReach, type Salvage } from '../sim/salvage';
 import { BLOCK_SCALE } from './blocks';
 import { SHADOW } from './fightMarks';
 import { STAND_HEIGHT } from './fixtureForms';
@@ -38,7 +38,8 @@ function shapeOf(part: PartDef): LooseChoice {
 
 /** One part on the floor, as shown. */
 interface Lying {
-  readonly loose: LoosePart;
+  /** Made again when the shadows come or go, and nothing else about it changes then. */
+  loose: LoosePart;
   readonly partId: string;
   readonly tier: Tier;
   /** How awake it is, from 0 to 1: it lifts and lights up as you come near. */
@@ -47,6 +48,8 @@ interface Lying {
   spin: number;
   /** The step it arrived in, if it came while you watched: it flies from the wreck to its place. Null if it was there already. */
   born: number | null;
+  /** Where the wreck it is thrown from stood. */
+  readonly from: Point;
 }
 
 /**
@@ -54,8 +57,9 @@ interface Lying {
  * tier, turning slowly, its panels lit so that it shows on the dark floor.
  * The one E would take rises and turns faster, and its ring is strong. One
  * dropped while offline stays dark. A part that arrives while you watch is
- * thrown from where it was dropped to its place: the simulation has already
- * put it there, so this is only a picture.
+ * thrown out of its wreck. The simulation puts it straight in its place, so
+ * this is only a picture: most lie where the enemy stood and just hop, but a
+ * boss's fly from its middle to the places round it.
  */
 export class SalvageActors {
   readonly root = new Group();
@@ -65,6 +69,8 @@ export class SalvageActors {
   /** The room last drawn, and the id from which a part is new to it: those before it were there when you came in. */
   private room: number | null | undefined;
   private fresh = 0;
+  /** Where the boss that is coming apart stands, and until its parts have come. */
+  private fell: Point | null = null;
 
   /** How many parts it shows. */
   get size(): number {
@@ -80,20 +86,22 @@ export class SalvageActors {
     const again = shadow !== this.shadow;
     this.shadow = shadow;
     this.arrivals(moment);
-    for (const [id, { loose, partId }] of this.lying) {
+    for (const [id, shown] of this.lying) {
       // Every run counts its parts from 0, so in another the same id may be another part.
-      const lies = floor.items.some((item) => item.id === id && item.partId === partId);
+      const lies = floor.items.some((item) => item.id === id && item.partId === shown.partId);
       if (lies && !again) continue;
-      loose.dispose();
-      this.lying.delete(id);
+      shown.loose.dispose();
+      const part = lies && world.content.parts.get(shown.partId);
+      if (part) shown.loose = this.model(part, moment);
+      else this.lying.delete(id);
     }
     const near = salvageInReach(floor, player, look.reach);
     const looks = this.looks(look.color, look.ringWidth / look.ringRadius);
     const flight = Math.max(1, stepsIn(look.throwMs));
     for (const item of floor.items) {
-      const shown = this.lying.get(item.id) ?? this.lay(item.id, item.partId, moment);
+      const shown = this.lying.get(item.id) ?? this.lay(item, moment);
       if (!shown) continue;
-      const { loose } = shown;
+      const { loose, from } = shown;
       // One on a stand is always half awake, and turns for you to see.
       const rest = item.offer ? 0.45 : 0;
       shown.near += ((item === near ? 1 : rest) - shown.near) * closed(dt, 0.09);
@@ -110,8 +118,8 @@ export class SalvageActors {
         shown.born === null ? 1 : Math.min(1, (world.tick - shown.born + alpha) / flight);
       const left = 1 - flown;
       const angle = item.id * GOLDEN_ANGLE;
-      const x = item.x + Math.cos(angle) * look.throwPx * left;
-      const y = item.y + Math.sin(angle) * look.throwPx * left;
+      const x = item.x + (from.x - item.x) * left;
+      const y = item.y + (from.y - item.y) * left;
       const height =
         loose.size * scale * 0.3 +
         6 +
@@ -141,6 +149,7 @@ export class SalvageActors {
       drawRing(marks, tier, item, ringed, looks, strength, angle, time, look);
       drawColumn(marks, tier, space, item, ringed, looks, flown, look);
     }
+    this.fell = world.run?.fall ?? null;
   }
 
   /** Notes the room, and which parts were on its floor when you came into it. */
@@ -152,16 +161,28 @@ export class SalvageActors {
     this.room = room;
   }
 
-  private lay(id: number, partId: string, { world, mesh }: Moment): Lying | null {
-    const part = world.content.parts.get(partId);
+  private lay(item: Salvage, moment: Moment): Lying | null {
+    const { world } = moment;
+    const part = world.content.parts.get(item.partId);
     if (!part) return null;
-    const item = world.floor.items.find((other) => other.id === id);
+    const born = item.id >= this.fresh && !item.offer ? world.tick : null;
+    const shown: Lying = {
+      loose: this.model(part, moment),
+      partId: item.partId,
+      tier: part.tier,
+      near: 0,
+      spin: 0,
+      born,
+      from: this.fell ?? item,
+    };
+    this.lying.set(item.id, shown);
+    return shown;
+  }
+
+  private model(part: PartDef, { mesh }: Moment): LoosePart {
     const loose = new LoosePart(looseOf(part), mesh);
     this.root.add(loose.root);
-    const born = id >= this.fresh && !item?.offer ? world.tick : null;
-    const shown: Lying = { loose, partId, tier: part.tier, near: 0, spin: 0, born };
-    this.lying.set(id, shown);
-    return shown;
+    return loose;
   }
 
   dispose(): void {

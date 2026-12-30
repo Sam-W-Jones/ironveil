@@ -126,7 +126,8 @@ export class MechLights {
         marks.inAir(
           from,
           look.muzzlePx * grown,
-          this.glow(tuning.sparks.hotColor, look.muzzleGlow * 2.2 * grown),
+          this.glow(tuning.sparks.hotColor, look.muzzleGlow * 2.2),
+          grown,
         );
       }
     }

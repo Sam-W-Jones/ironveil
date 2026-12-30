@@ -1,7 +1,11 @@
 import type { Group } from 'three';
 import { describe, expect, it } from 'vitest';
+import { tuning } from '../../src/config/tuning';
+import { loadBuiltInContent } from '../../src/data/content';
+import { NO_INPUT } from '../../src/sim/player';
 import { dropPart, placeOffer } from '../../src/sim/salvage';
 import { stepsIn } from '../../src/sim/time';
+import { createWorld, step } from '../../src/sim/world';
 import { nearness } from '../../src/stage/doorActors';
 import type { FightMarks } from '../../src/stage/fightMarks';
 import type { MarkLook } from '../../src/stage/marks';
@@ -123,13 +127,15 @@ describe('a part thrown from a wreck', () => {
     );
     expect(next.id).not.toBe(there.id);
     stage.draw(1);
-    const model = stage.salvage.root.children[1] as Group;
+    const [first, model] = stage.salvage.root.children as [Group, Group];
     const peak: number[] = [];
     const flight = stepsIn(world.tuning.salvage.throwMs);
     for (let i = 0; i < flight + 2; i++) {
       world.tick = world.tick + 1;
       stage.draw(1);
       peak.push(model.position.y);
+      // It lies where its enemy stood, so it only hops: from anywhere else, it would fly into the wreck.
+      expect(model.position.x).toBeCloseTo(first.position.x, 3);
     }
     expect(Math.max(...peak)).toBeGreaterThan(model.position.y + 10);
     const lands = stage.salvage.root.children[0] as Group;
@@ -151,6 +157,24 @@ describe('a part thrown from a wreck', () => {
       expect(it.position.x).toBeCloseTo(first[i]!.x, 3);
       expect(it.position.z).toBeCloseTo(first[i]!.z, 3);
     });
+  });
+});
+
+describe('a part on the floor', () => {
+  it('stays where it lies when the quality changes', () => {
+    const world = makeWorld(1, 0);
+    const stage = show(world);
+    stage.draw();
+    dropPart(world.floor, 'scattergun', { x: 300, y: 300 }, false, world.tuning.salvage);
+    const flight = stepsIn(world.tuning.salvage.throwMs) + 2;
+    for (let i = 0; i < flight; i++) {
+      world.tick += 1;
+      stage.draw();
+    }
+    const now = () => stage.salvage.root.children.map((it) => it.position.toArray());
+    const lying = now();
+    stage.draw(1, world, true);
+    expect(now()).toEqual(lying);
   });
 });
 
@@ -177,6 +201,56 @@ describe('your mech coming apart', () => {
     expect(Math.max(...heights)).toBeGreaterThan(heights[0]!);
     expect(heights[total - 1]).toBeLessThan(12);
     expect(Math.min(...heights)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('lets them land after the run has ended, and never holds them shaking in the air', () => {
+    for (let place = 0; place < 12; place++) {
+      const own = structuredClone(tuning);
+      const content = loadBuiltInContent();
+      const world = createWorld({ seed: 3, tuning: own, content, mode: 'run' });
+      world.player.x = world.player.prevX = 200 + place * 40;
+      const stage = show(world);
+      stage.play(5);
+      world.player.armour.downFor = 0;
+      stage.play(stepsIn(own.armour.resetDelayMs));
+      expect(world.run!.ended).toBe('lost');
+      const from = bits(stage).map((it) => it.position.clone());
+      expect(from.length).toBeGreaterThan(0);
+      // Until the summary comes up, each goes on the way it was going, and comes to rest.
+      let last = from.map(() => 0);
+      for (let i = 0; i < stepsIn(own.runHud.summaryMs); i++) {
+        step(world, NO_INPUT);
+        for (const alpha of [0.2, 0.6, 1]) {
+          stage.draw(alpha);
+          const gone = bits(stage).map(({ position: { x, z } }, k) =>
+            Math.hypot(x - from[k]!.x, z - from[k]!.z),
+          );
+          gone.forEach((far, k) => expect(far).toBeGreaterThanOrEqual(last[k]! - 1e-6));
+          last = gone;
+        }
+      }
+      const rest = bits(stage).map((it) => it.position.y);
+      stage.draw(0);
+      bits(stage).forEach((it, k) => expect(it.position.y).toBeCloseTo(rest[k]!, 3));
+      expect(Math.max(...rest)).toBeLessThan(12);
+    }
+  });
+
+  it('stays apart when the quality changes', () => {
+    const { world, stage } = fall(0);
+    for (let n = 0; n <= 25; n++) {
+      world.player.armour.downFor = n;
+      stage.draw();
+    }
+    const where = bits(stage).map((it) => it.position.toArray());
+    expect(where.length).toBeGreaterThan(0);
+    stage.draw(1, world, true);
+    const after = bits(stage).map((it) => it.position.toArray());
+    expect(after).toHaveLength(where.length);
+    // Its pose is not quite the one it fell in, so nor are they, quite.
+    after.forEach((at, i) => {
+      at.forEach((n, axis) => expect(Math.abs(n - where[i]![axis]!)).toBeLessThan(6));
+    });
   });
 
   it('works only from the steps since it went down, so drawing again changes nothing', () => {
@@ -279,6 +353,17 @@ describe('your mech’s lights', () => {
     stage.draw(1);
     const red = drawn.map((it) => it.look.colour).find((c) => c.r > 0.5 && c.g < c.r * 0.45);
     expect(red).toBeDefined();
+  });
+
+  it('keeps no more than a light or two, however the heat goes up and down', () => {
+    const world = makeWorld(1, 0);
+    const stage = show(world);
+    const drawn = glows(stage);
+    for (let i = 0; i < 300; i++) {
+      world.player.weapon.heat.value = (i * 0.37) % 95;
+      stage.draw();
+    }
+    expect(new Set(drawn.map(({ look }) => look)).size).toBeLessThan(4);
   });
 
   it('never uses white, which is the hitbox’s alone', () => {

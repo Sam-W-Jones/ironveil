@@ -145,10 +145,9 @@ export const tuningSpec = {
     /** How fast a part on the floor turns, and how much faster the one within reach does. */
     turn: num(0.5, 0, 4, 0.1, 'rad/s'),
     reachTurn: num(1.4, 0, 6, 0.1, 'rad/s'),
-    /** A new part flies this long from the wreck to its place, up as high as `throwHeight`, from `throwPx` away. */
+    /** A new part flies this long from the wreck to its place, up as high as `throwHeight`. */
     throwMs: num(400, 0, 2000, 20, 'ms'),
     throwHeight: num(34, 0, 120, 2, 'px'),
-    throwPx: num(26, 0, 120, 2, 'px'),
     /** The faint column over a prototype or Veil-touched part: its height and how strong it is. */
     columnPx: num(46, 0, 160, 2, 'px'),
     columnAlpha: num(0.2, 0, 1, 0.02, ''),

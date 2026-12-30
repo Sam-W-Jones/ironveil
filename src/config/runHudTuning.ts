@@ -46,9 +46,9 @@ export const runHudSpec = {
     offlineMs: num(2500, 0, 8000, 100, 'ms'),
     /** Space between an enemy and the trait named over it. */
     tagGap: num(6, 0, 40, 1, 'px'),
-    /** A part on the floor shows its name and tier once the mech is this near: how near, and how far below the part they stand. */
+    /** A part on the floor shows its name and tier once the mech is this near: how near, and how far below the part they stand, clear of its ring. */
     partReach: num(120, 0, 400, 5, 'px'),
-    partDrop: num(24, 0, 80, 1, 'px'),
+    partDrop: num(47, 0, 80, 1, 'px'),
     /** How long after a run ends its summary appears, so that you see how it ended. */
     summaryMs: num(1300, 0, 5000, 100, 'ms'),
   },

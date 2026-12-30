@@ -1,7 +1,6 @@
 import { Group, Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
-import type { Arena } from '../sim/arena';
-import type { BossFall } from '../sim/runState';
+import type { BossFall, Run } from '../sim/runState';
 import { STEPS_PER_SECOND } from '../sim/time';
 import type { World } from '../sim/world';
 import type { EnemyBody } from './enemyBody';
@@ -57,7 +56,9 @@ const UP = new Vector3(0, 1, 0);
 
 interface Falling {
   readonly fall: BossFall;
-  readonly arena: Arena;
+  /** The room it is in. Not by its arena: a change of setting builds that again. */
+  readonly run: Run | null;
+  readonly room: string;
   readonly fallen: Fallen;
   readonly site: WreckSite;
   readonly wreck: Wreck;
@@ -79,9 +80,14 @@ export function burstTimes({ bursts, lastAt }: Tuning['fall']): number[] {
   );
 }
 
+/** Which room of a run the mech is in. */
+const roomOf = ({ run }: World): string => (run ? `${run.sector} ${run.roomId}` : '');
+
 export class BossFalls {
   readonly root = new Group();
   private now: Falling | null = null;
+  /** What was drawn before `renew`, to go on from. */
+  private was: Falling | null = null;
   private readonly looks = burstLooks();
 
   /**
@@ -92,7 +98,10 @@ export class BossFalls {
     const { world, alpha, tuning } = moment;
     const fall = world.run?.fall ?? null;
     if (this.now && !this.isStill(this.now, world, fall)) this.clear();
-    if (!this.now && fall) this.begin(fall, claim(fall), moment);
+    const was = this.was && this.isStill(this.was, world, fall) ? this.was : null;
+    this.was = null;
+    const next = fall ?? was?.fall;
+    if (!this.now && next) this.begin(next, claim(next), moment, was);
     const { now } = this;
     if (!now) return;
     now.age = fall ? fall.age : now.age + world.tick - now.tick;
@@ -130,17 +139,24 @@ export class BossFalls {
     this.now = null;
   }
 
+  /** Gives the body back like `clear`, but the next draw goes on as before, with another body. */
+  renew(): void {
+    const { now } = this;
+    this.clear();
+    this.was = now;
+  }
+
   /** Whether what is drawn is still what there is: the same room, and the same fall or none after it. */
   private isStill(
-    { arena, tick, age, fall }: Falling,
+    { run, room, tick, age, fall }: Falling,
     world: World,
     next: BossFall | null,
   ): boolean {
-    if (world.arena !== arena || world.tick < tick) return false;
+    if (world.run !== run || roomOf(world) !== room || world.tick < tick) return false;
     return next === null || (next.enemyId === fall.enemyId && next.age >= age);
   }
 
-  private begin(fall: BossFall, fallen: Fallen | null, moment: Moment): void {
+  private begin(fall: BossFall, fallen: Fallen | null, moment: Moment, was: Falling | null): void {
     const { world, tuning, space, mesh } = moment;
     const def = world.content.enemies.get(fall.enemyId);
     if (!fallen || !def) return;
@@ -162,18 +178,18 @@ export class BossFalls {
     };
     const wreck = new Wreck(fallen.body, site, mesh.shadow !== false);
     for (const { mesh: piece } of wreck.pieces) this.root.add(piece);
-    const { arena, tick } = world;
     this.now = {
       fall,
-      arena,
+      run: world.run,
+      room: roomOf(world),
       fallen,
       site,
       wreck,
       radius: def.radius,
       gloss: def.model.gloss,
-      tick,
-      age: fall.age,
-      thrown: 0,
+      tick: was?.tick ?? world.tick,
+      age: was?.age ?? fall.age,
+      thrown: was?.thrown ?? 0,
     };
   }
 
