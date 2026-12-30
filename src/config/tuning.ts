@@ -248,19 +248,21 @@ export const tuningSpec = {
   },
   /**
    * The HUD, bottom left: a label and a thin bar for each row, as in the
-   * refit bay. No grey here is near white, which is the hitbox's alone.
+   * refit bay, on a dark backing. Every length here is half as large again
+   * as it was before Phase 7, and the HUD size setting scales them all from
+   * here. No grey here is near white, which is the hitbox's alone.
    */
   hud: {
     /** Distance from the HUD to the edges of the screen. */
-    margin: num(18, 0, 64, 1, 'px'),
+    margin: num(24, 0, 64, 1, 'px'),
     /** The distance from one row to the next. */
-    rowGap: num(12, 6, 30, 1, 'px'),
+    rowGap: num(18, 6, 40, 1, 'px'),
     /** The labels, and how far the bars stand from their left ends. */
-    labelSize: num(7, 5, 16, 0.5, 'px'),
-    labelWidth: num(48, 0, 120, 1, 'px'),
-    textColor: color('#8d8d89'),
-    barWidth: num(132, 20, 300, 2, 'px'),
-    barHeight: num(2, 1, 12, 0.5, 'px'),
+    labelSize: num(10.5, 5, 24, 0.5, 'px'),
+    labelWidth: num(84, 0, 180, 1, 'px'),
+    textColor: color('#b6b6b0'),
+    barWidth: num(156, 20, 300, 2, 'px'),
+    barHeight: num(3, 1, 16, 0.5, 'px'),
     /** The empty part of a bar. */
     trackColor: color('#333337'),
     /** The dash's bar once it is ready. The pulse's is pulse.color. */
@@ -273,21 +275,29 @@ export const tuningSpec = {
     /** The heat bar's colour while an overheat locks the arms. */
     overheatColor: color('#b3200c'),
     /** The armour pips: the bar's width in as many pieces. */
-    pipHeight: num(4, 1, 16, 0.5, 'px'),
-    pipGap: num(3, 0, 16, 0.5, 'px'),
+    pipHeight: num(6, 1, 24, 0.5, 'px'),
+    pipGap: num(4.5, 0, 24, 0.5, 'px'),
     pipColor: color('#b9b9b4'),
     /**
      * The slot marks: core, legs, left arm, right arm, head and back. Lit
      * while the part works, dark once it is offline, an outline where the
      * slot is empty.
      */
-    slotSize: num(6, 3, 24, 1, 'px'),
-    slotGap: num(4, 0, 16, 1, 'px'),
+    slotSize: num(9, 3, 32, 1, 'px'),
+    slotGap: num(6, 0, 24, 1, 'px'),
     slotColor: color('#b9b9b4'),
     slotOfflineColor: color('#5a2412'),
     slotEmptyColor: color('#4a4a4e'),
     /** A part lost to a hit: its mark starts in mech.hitColor and fades to dark over this long. 0 shows no flash. */
     lostFlashMs: num(1000, 0, 3000, 50, 'ms'),
+    /**
+     * The dark patch behind the rows and behind the map, in the view's
+     * background colour: how dark it is, how far it reaches past what it
+     * holds, and how far its edge is feathered. 0 shade shows none.
+     */
+    shade: num(0.55, 0, 1, 0.05, ''),
+    shadePad: num(12, 0, 40, 1, 'px'),
+    shadeSoft: num(8, 0, 30, 1, 'px'),
   },
   camera: {
     /**

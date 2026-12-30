@@ -1,5 +1,6 @@
 import { expect, test } from 'playwright/test';
 import enemies from '../../src/data/enemies.json' with { type: 'json' };
+import { bossBarY } from '../../src/game/hudLayout';
 import { aimAt, poll } from './foes';
 import {
   hudPixel,
@@ -47,11 +48,17 @@ for (const [sector, id] of BOSSES) {
     expect(room.lift, 'the lift is shut until the boss is dead').toBeNull();
     const { boss } = await untilRun(page, `the ${id} comes`, (run) => run.boss !== null);
     expect(boss).toEqual({ id, health: def.health });
+    // Its bar fills as it wakes (the card names it meanwhile): wait for it to be whole.
+    await expect
+      .poll(async () => (await state(page)).enemies.some((e) => e.active && e.radius > 20), {
+        message: `the ${id} wakes`,
+      })
+      .toBe(true);
 
     // Its health is a bar across the top, full, with a notch where each phase begins.
-    const { hud, runHud: look, view } = tuning;
+    const { runHud: look, view } = tuning;
     const left = view.width / 2 - look.bossWidth / 2;
-    const top = hud.margin + look.promptSize + 7;
+    const top = bossBarY(tuning);
     const middle = top + look.bossHeight / 2;
     await freeze(page);
     for (const share of [0.05, 0.95]) {

@@ -1,4 +1,5 @@
 import type { Tuning } from '../config/tuning';
+import type { MapPicture } from './runMap';
 
 /** Where things sit in the HUD, in the view's pixels. Free of Phaser, so that the browser tests can use it. */
 
@@ -27,4 +28,155 @@ export function pipSpan(tuning: Tuning, i: number, pips: number): { x: number; w
   const { barWidth, pipGap } = tuning.hud;
   const width = (barWidth - pipGap * (pips - 1)) / pips;
   return { x: barX(tuning) + i * (width + pipGap), width };
+}
+
+/** A rectangle in the view's pixels. */
+export interface Box {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/**
+ * The dark backing under the rows shown, which reaches `shadePad` past them,
+ * and over them for `notes` lines of notes about the parts.
+ */
+export function blockBox({ hud, runHud, view }: Tuning, rows: readonly HudRow[], notes = 0): Box {
+  const pad = hud.shadePad;
+  const lifted = notes * (hud.labelSize + runHud.lineGap);
+  return {
+    left: hud.margin - pad,
+    top: view.height - hud.margin - hud.rowGap * rows.length - lifted - pad,
+    right: hud.margin + hud.labelWidth + hud.barWidth + pad,
+    bottom: view.height - hud.margin + pad,
+  };
+}
+
+/** The space for the prompt and the lines over it: right of the rows' backing, and inside the margin. */
+export function footBox(tuning: Tuning): { left: number; right: number } {
+  const { hud, view } = tuning;
+  return { left: blockBox(tuning, HUD_ROWS).right + hud.shadePad, right: view.width - hud.margin };
+}
+
+/**
+ * The middle of the lines at the foot, given the widest of them: the middle
+ * of the view, or as near it as the rows and the edge allow.
+ */
+export function footX(tuning: Tuning, widest: number): number {
+  const { left, right } = footBox(tuning);
+  const half = Math.min(widest, right - left) / 2;
+  return Math.min(Math.max(tuning.view.width / 2, left + half), right - half);
+}
+
+/**
+ * Where each line of a stack that grows upward from `bottom` stands: the
+ * foot of the first, then of each above it, `gap` between.
+ */
+export function stackUp(bottom: number, heights: readonly number[], gap: number): number[] {
+  const feet: number[] = [];
+  let at = bottom;
+  for (const height of heights) {
+    feet.push(at);
+    at -= height + gap;
+  }
+  return feet;
+}
+
+/**
+ * The room along the top for the boss's bar and the cards, left of the map
+ * (whose left edge is `mapLeft`, or Infinity with none): its left end and
+ * width, as near the middle of the view as it fits.
+ */
+export function topSpan(
+  { hud, view }: Tuning,
+  mapLeft: number,
+  wanted: number,
+): { x: number; width: number } {
+  const left = hud.margin;
+  const right = Math.min(view.width - hud.margin, mapLeft - hud.shadePad);
+  const width = Math.max(0, Math.min(wanted, right - left));
+  const x = Math.min(Math.max(view.width / 2 - width / 2, left), right - width);
+  return { x, width };
+}
+
+/** The top of the boss's bar: its name stands over it. */
+export const bossBarY = ({ hud, runHud }: Tuning): number =>
+  hud.margin + runHud.promptSize + runHud.lineGap;
+
+/** A label that stands at a point, `width` across and with its top edge at `y`. */
+export interface Tag {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+}
+
+/**
+ * Moves labels apart that would lie over one another, each `height` tall:
+ * returns each one's y. Where they clash they step down from the highest,
+ * and a label that stands clear of the rest stays where it is.
+ */
+export function spreadLabels(tags: readonly Tag[], height: number): number[] {
+  const order = tags.map((_, i) => i).sort((a, b) => tags[a]!.y - tags[b]!.y || a - b);
+  const out = tags.map(({ y }) => y);
+  const placed: number[] = [];
+  for (const i of order) {
+    const tag = tags[i]!;
+    // A step down can land on one placed before it, so it goes on until none clash.
+    for (let moved = true; moved;) {
+      moved = false;
+      for (const j of placed) {
+        const other = tags[j]!;
+        const apart = Math.abs(tag.x - other.x) >= (tag.width + other.width) / 2;
+        if (!apart && out[i]! < out[j]! + height && out[i]! > out[j]! - height) {
+          out[i] = out[j]! + height;
+          moved = true;
+        }
+      }
+    }
+    placed.push(i);
+  }
+  return out;
+}
+
+const meets = (a: Box, b: Box): boolean =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+/**
+ * Where a label `width` by `height` goes for a thing at (x, y): `drop` below
+ * it, or else above it, or else over everything that is in the way, so that
+ * it never lies on the `obstacles`. Returns its top edge.
+ */
+export function placeLabel(
+  at: { x: number; y: number },
+  width: number,
+  height: number,
+  drop: number,
+  obstacles: readonly Box[],
+): number {
+  const clear = (top: number): boolean =>
+    !obstacles.some((box) =>
+      meets({ left: at.x - width / 2, right: at.x + width / 2, top, bottom: top + height }, box),
+    );
+  const below = at.y + drop;
+  const above = at.y - drop - height;
+  if (clear(below)) return below;
+  if (clear(above)) return above;
+  return Math.min(above, ...obstacles.map(({ top }) => top - drop - height));
+}
+
+/**
+ * The map's backing, with the sector's name over it and the wave's under it:
+ * from the left of the room's rooms, or of the name if that is wider, to the
+ * edge of the view.
+ */
+export function mapBox({ hud, view }: Tuning, picture: MapPicture, nameWidth: number): Box {
+  const right = view.width - hud.margin;
+  const left = Math.min(right - nameWidth, ...picture.cells.map(({ x }) => x));
+  return {
+    left: left - hud.shadePad,
+    top: hud.margin - hud.shadePad,
+    right: view.width,
+    bottom: picture.bottom + hud.labelSize + hud.shadePad * 2,
+  };
 }

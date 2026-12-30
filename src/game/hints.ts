@@ -1,26 +1,30 @@
 import type { Tuning } from '../config/tuning';
 import type { InputNames } from '../input/names';
 import { abilityOf } from '../sim/abilities';
-import { dashesLeft } from '../sim/dash';
+import { offlineSlots } from '../sim/armour';
+import { dashesLeft, type DashSettings } from '../sim/dash';
 import { actionFor } from '../sim/interact';
 import type { Tally } from '../sim/tally';
 import { statsOf, type World } from '../sim/world';
 
 /**
- * Five short lines for someone new (plan, Phase 6), each shown when it first
- * matters and gone for good once you have done what it says. There is no
- * room to learn in: the first fight is one.
+ * Eight short lines for someone new (plans, Phases 6 and 7), each shown when
+ * it first matters and gone for good once you have done what it says. There
+ * is no room to learn in: the first fight is one. A hint whose thing never
+ * comes up is passed over, so it never holds back the rest.
  */
-interface Hint {
+export interface Hint {
   readonly id: string;
-  text(names: InputNames): string;
+  text(names: InputNames, world: World): string;
   /** Whether it matters now. */
   due(world: World, look: Tuning['hints']): boolean;
+  /** Whether it would be wrong to show it now: it goes at once, however recently it was due. */
+  barred?(world: World, look: Tuning['hints']): boolean;
   /** How often you have done it, in this world. */
   count(tally: Tally, world: World): number;
 }
 
-const HINTS: readonly Hint[] = [
+export const HINTS: readonly Hint[] = [
   {
     id: 'move',
     text: ({ walk }) => `${walk} to walk`,
@@ -35,7 +39,7 @@ const HINTS: readonly Hint[] = [
   },
   {
     id: 'dash',
-    text: ({ dash }) => `${dash} to dash. Bullets cannot hit you while you do`,
+    text: ({ dash }, world) => `${dash} to dash. ${dashCover(statsOf(world).dash)}`,
     due: (world, { nearBullet }) =>
       dashesLeft(world.player.dash, statsOf(world).dash) > 0 && bulletWithin(world, nearBullet),
     count: ({ dashes }) => dashes,
@@ -45,6 +49,8 @@ const HINTS: readonly Hint[] = [
     // The prompt under it names the key.
     text: () => 'You can fit this part to your mech',
     due: (world) => actionFor(world) === 'refit',
+    // At the lift it would point at a part you are about to leave.
+    barred: (world, look) => nearLift(world, look.liftNear),
     count: ({ partsFitted }, { refit }) => partsFitted + Number(refit !== null),
   },
   {
@@ -55,7 +61,42 @@ const HINTS: readonly Hint[] = [
       bulletWithin(world, nearBullet * 1.5),
     count: ({ pulses, vents, aegisRaised, stills }) => pulses + vents + aegisRaised + stills,
   },
+  {
+    id: 'offline',
+    text: () => 'A part is offline. A salvage bay can repair it',
+    due: ({ player }) => offlineSlots(player.armour).some((slot) => player.build[slot] !== null),
+    count: ({ repairs }) => repairs,
+  },
+  {
+    id: 'lift',
+    text: (_names, { run, content }) =>
+      run && run.sector >= content.sectors.length - 1
+        ? 'The lift ends the run'
+        : 'The lift goes down to the next sector',
+    due: (world, look) => nearLift(world, look.liftNear),
+    count: ({ liftRides }) => liftRides,
+  },
+  {
+    id: 'aim',
+    text: () => 'Clear a room to open its doors. The boss is at the far end',
+    // The start room of the first sector, until you have cleared a room.
+    due: ({ run }) => run !== null && run.sector === 0 && run.roomId === 0 && !run.ended,
+    count: ({ roomsCleared }) => roomsCleared,
+  },
 ];
+
+/** What the dash does for you, by what is so of the legs fitted. */
+function dashCover({ invulnMs, durationMs }: DashSettings): string {
+  if (invulnMs <= 0) return 'Bullets can still hit you during this dash';
+  if (invulnMs < durationMs) return 'Only the start of the dash is safe';
+  return 'Nothing can hit you while you dash';
+}
+
+/** Whether the mech is within `reach` of an open lift. */
+function nearLift({ run, player }: World, reach: number): boolean {
+  if (!run?.lift || run.ended) return false;
+  return Math.hypot(run.lift.x - player.x, run.lift.y - player.y) <= reach;
+}
 
 function bulletWithin({ player, enemyBullets }: World, reach: number): boolean {
   const { count, x, y, phantom } = enemyBullets;
@@ -97,14 +138,17 @@ export class Hints {
       else if (count > before) this.learn(hint);
       else this.before.set(hint.id, count);
     }
-    const due = HINTS.find((hint) => !this.learnt.has(hint.id) && hint.due(world, look));
+    if (this.shown?.hint.barred?.(world, look)) this.shown = null;
+    const due = HINTS.find(
+      (hint) => !this.learnt.has(hint.id) && !hint.barred?.(world, look) && hint.due(world, look),
+    );
     const { shown } = this;
     // It lingers, so that a bullet flying past does not make its line flicker.
     if (shown && shown.hint !== due) shown.left -= ms;
     if (due && (!shown || shown.hint === due || shown.left <= 0)) {
       this.shown = { hint: due, left: look.lingerMs };
     } else if (shown && shown.left <= 0) this.shown = null;
-    return this.shown?.hint.text(names) ?? '';
+    return this.shown?.hint.text(names, world) ?? '';
   }
 
   private learn(hint: Hint): void {
