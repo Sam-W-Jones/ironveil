@@ -14,3 +14,11 @@ Asked for by the human on 30 Dec 2026. This is the outline. The rest is written 
 - **The way a run goes is data,** called a route: a drop-site, its acts, and for each act its scene and its sectors in order. The game asks the route what comes next and which sector is the last, and nowhere counts them itself. There is one route for now. Others will open later (see [roadmap-2.md](roadmap-2.md)), and each should then be a new entry.
 - What goes by a sector's number today (how strange its machines are, how the light falls, what is heard) becomes a field of the sector.
 - The save and the record keep a run's route and its sector by name. Old saves and past runs keep what they hold.
+
+## Giants
+
+Asked for by the human later the same day: the bosses there are now serve better as minibosses, and the bosses should be gargantuan.
+
+- **The six bosses of today become minibosses,** met about half-way through a sector.
+- **Every sector ends with one giant:** larger than the screen, and fought piece by piece. Six in all.
+- They have a plan of their own, written when their design is settled.
