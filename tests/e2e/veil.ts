@@ -223,7 +223,8 @@ export function hideout(
   body: number,
   most: number,
 ): Spot[] | null {
-  const margin = body + 4;
+  // A walk stops up to 8 px off its mark: see walkTo.
+  const margin = body + 8;
   for (const block of cover) {
     const middle = { x: block.x + block.w / 2, y: block.y + block.h / 2 };
     const length = Math.hypot(middle.x - shooter.x, middle.y - shooter.y);

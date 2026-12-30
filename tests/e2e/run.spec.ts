@@ -18,7 +18,7 @@ test('walks through a door into a fight, which locks the doors until it is won',
   const { player } = await state(page);
   const sideways = side === 'east' || side === 'west';
   await walkTo(page, sideways ? { x: player.x, y: middle.y } : { x: middle.x, y: player.y });
-  await walkTo(page, middle, 2);
+  await walkTo(page, middle, 8);
   await untilRun(page, 'in the next room', (run) => run.roomId === to && !run.moving);
 
   await untilRun(page, 'the doors lock', (run) => run.phase === 'fighting');
