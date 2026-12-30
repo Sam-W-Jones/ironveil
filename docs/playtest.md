@@ -88,6 +88,25 @@ Run it with `npm run dev`, or play the live build once `main` has moved.
       fast. Does easing off beat holding on, and can you feel why?
       `heat.restMs`, `heat.restCool`.
 
+## Places
+
+- [ ] **Which sector is it?** Fight once in each, and look away from the HUD.
+      Do the floor and the cover alone tell you where you are?
+- [ ] **What is what.** While dodging, do you ever take a painted lane, a
+      lit edge or a mark on the floor for a bullet or a warning?
+      `floor.marks`, `floor.sheen`, `cover.glint`.
+- [ ] **Crates.** Do you know which blocks will break before you have shot
+      one? Do you notice both steps of damage? `crateLook.light`,
+      `crates.health`, `crates.pipDamage`.
+- [ ] **Hiding behind one.** It gives way to a Husk in about 9 seconds. Does
+      that move you on, or does it only annoy?
+- [ ] **The rooms.** Do they feel like different rooms within a run, and does a
+      second run feel laid out anew? Is any too open or too tight? `run.turnChance`.
+- [ ] **Marks.** After a fight, does the room show that one was had in it? Do
+      the marks or the broken boards ever get in the way of the bullets?
+      `crateLook.litterDark`, and the `scars` values.
+- [ ] **The sound of a crate** being hit and breaking. `sound.crateGapMs`.
+
 ## Parts
 
 - [ ] **Any part you never want, or always want.** There are 34, and the bay

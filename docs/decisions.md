@@ -907,3 +907,34 @@ Grazing and heat:
 - **A bullet counts as a near miss once,** in the step it begins to move away. In a step in which something hits you, none count.
 - **The bot has 12 to 20 near misses a minute of fighting,** which is 49 to 79 heat, and it is not trying.
 - **No part is worse than another of its own or a lower tier in every number.** A test now holds that for cores, legs and arms, and for heads and backs that do the same thing.
+
+## Phase 9 (30 Dec 2026)
+
+Floors, walls and cover:
+
+- **How quiet a floor is was measured, not judged.** A browser test looks at each sector's own floor in squares of 240 px and refuses one that is too busy, too bright, too plain, or in rows. Its limits refuse the old brickwork everywhere.
+- **The plates of the Middle Halls are wide and nearly grey.** Narrow, warm ones read as wooden boards, and oil spread over the deck as camouflage, so oil lies between the rails.
+- **The lit strip in the halls' wall gives under a third of an open door's light,** so it is not taken for one.
+- **The Deep Floor is a little lighter than it was** (`light.floor` 0.38). At 0.40 the contrast of the bullets fell under 3 to 1.
+- **Each sector has its own forms of cover,** two or three for every shape of block, dealt so that neighbours differ. The lid stays the block the simulation knows, within a pixel.
+- **No cover may shine as bright as a shot** (`cover.glint`): bare steel edges under the mech's lamp did.
+- **Crates look the same in every sector,** thin pale boards under straps and about twice as bright as cover, so what gives way is learnt once.
+
+Crates:
+
+- **A room remembers each crate's damage, not only which broke,** also over a save.
+- **A break is marked at once but opens the room when the step's shots are done,** so that all of one step's shots see the same room.
+- **The game saves only once your shots have landed, where a crate still stands:** they might break it, and a save keeps no shots. The codex opens all the same.
+- **A charge goes through crates and breaks them,** and is aimed through them, so a crate does not hold a Ram back. A flying one goes over. Any shell that lands breaks the crates in its circle, whoever fired it.
+- **For everything else a standing crate is cover:** walking, spawning, sight, dashes, blade arcs and salvage.
+- **You can shoot a crate you stand flush against,** though the shot ends at its muzzle.
+- **A pip of an enemy's shot does 6 to a crate** (`crates.pipDamage`), so one gives way to a Husk in about 9 seconds and to a Bulwark in 7.5. Your shots do their own damage.
+- **When a crate breaks, the enemies' way round is mended only near it,** which costs a third of working it all out again.
+
+Layouts:
+
+- **There are 32 layouts, 21 of them for fights.** The ten new ones have 9 to 12.5% of their floor under cover. Twelve of the fight layouts have crates, 2 to 6 each, and so do the rooms you start in.
+- **A gap that a crate leaves is wide enough for every walker or shut to all,** whichever crates have gone: at least 80 px, or none.
+- **A fight or elite room is turned over by the seed, half the time each way** (`run.turnChance`), from a generator of its own. Starts, bays and boss rooms are never turned.
+- **Layouts are dealt to elite rooms, bosses and bays first,** as few suit those. A run of 32 rooms now shows 27 layouts. It showed 17.
+- **Each sector has fight layouts of its own.** Only starts and bays are shared, as there are two of each.
