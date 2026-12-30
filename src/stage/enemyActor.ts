@@ -14,6 +14,7 @@ import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
 import { Pyres } from './pyres';
+import { chargeEnded, scarMachine } from './scarWatch';
 import { depthOf, place, yawOf } from './space';
 import { Telegraphs } from './telegraphs';
 import { hotLooks } from './tone';
@@ -48,6 +49,8 @@ interface Shown {
   tick: number;
   /** The radius of its spawn warning, or null once it is whole. */
   ring: number | null;
+  /** Whether it was charging when last seen. */
+  charging: boolean;
 }
 
 /**
@@ -123,6 +126,8 @@ export class EnemyActors {
       this.telegraphs.draw(enemy, x, y, moment);
       guns.shoot(enemy, body, moment);
       this.move(enemy, shown, x, y, moment);
+      if (shown.charging && !enemy.charge) chargeEnded(moment, enemy);
+      shown.charging = enemy.charge !== null;
       guns.burn(enemy, body, unit, looks, moment);
       this.paint(enemy, shown, x, y, moment);
     }
@@ -180,7 +185,16 @@ export class EnemyActors {
     body.land(standingOf(enemy, enemy.x, enemy.y, unit, moment));
     this.root.add(body.root);
     const [guns, hits] = [new EnemyGuns(enemy), new EnemyHits()];
-    const shown: Shown = { body, key, unit, guns, hits, tick: world.tick, ring: null };
+    const shown: Shown = {
+      body,
+      key,
+      unit,
+      guns,
+      hits,
+      tick: world.tick,
+      ring: null,
+      charging: false,
+    };
     this.shown.set(enemy, shown);
     return shown;
   }
@@ -233,13 +247,15 @@ export class EnemyActors {
   }
 
   /** Starts the burst where an enemy died, and leaves its body there to burn. */
-  private end(enemy: Enemy, { world, tuning, marks, space, time, dt }: Moment): void {
+  private end(enemy: Enemy, moment: Moment): void {
+    const { world, tuning, marks, space, time, dt } = moment;
     const shown = this.shown.get(enemy);
     if (!shown) return;
     this.shown.delete(enemy);
     const { body, key, unit } = shown;
     const { x, y, def } = enemy;
     this.pyres.light({ x, y, radius: def.radius, born: world.tick, body, key, unit });
+    scarMachine(moment, x, y, def.radius, def.model.tint, false);
     if (dt <= 0 && time <= 0) return;
     place(at, space, x, y, space.plane);
     const { sparks } = tuning;

@@ -61,12 +61,30 @@ const finishUniforms = {
   uPickedLight: perRole((f) => lightOf(f, 'selected')),
   uFinish: perRole((f) => [f.metalness, f.roughness]),
   uCreep: { value: 0 },
+  uVeilRim: { value: 0 },
 };
 
 /** Lets the veins of every veiled skin creep on. Call it once a frame. */
 export function creep(dt: number): void {
   finishUniforms.uCreep.value += dt;
 }
+
+/**
+ * How much edge light every veiled part has, from 0: none in the refit bay and
+ * in the lit sectors. A stage that wants it sets it before it draws, and puts
+ * it back after.
+ */
+export function veilRim(light: number): void {
+  finishUniforms.uVeilRim.value = light;
+}
+
+/**
+ * The edge light of veiled parts in a sector whose key light is `key`: all of
+ * `rimLight` in the dark, none from `below` upward, so that a lit sector
+ * looks as it did.
+ */
+export const veilRimOf = (rimLight: number, below: number, key: number): number =>
+  rimLight * Math.max(0, 1 - key / below);
 
 /** One skin's own state. `Skin` says what each does. */
 export const createSkinUniforms = () => ({
@@ -145,7 +163,7 @@ flat varying vec3 vTint;
 flat varying vec3 vLight;
 flat varying vec2 vFinish;
 flat varying float vTrim;
-uniform float uHeat, uCut, uDir, uScan, uScanA, uLift, uFlash, uOffline, uOpacity, uVeil, uCreep;
+uniform float uHeat, uCut, uDir, uScan, uScanA, uLift, uFlash, uOffline, uOpacity, uVeil, uCreep, uVeilRim;
 uniform float uStruck, uSeams, uOwn, uGloss, uLights;
 uniform vec3 uFlashColour, uStruckFrom, uSeamColour, uOwnColour;
 ${NOISE_GLSL}
@@ -203,6 +221,8 @@ if (uVeil > 0.) {
   vec2 line = (1. - smoothstep(vec2(0.), wide, abs(vec2(a, b) - .5))) * fine / wide;
   float veins = line.x * smoothstep(.4, .62, b) + line.y * smoothstep(.55, .66, a) * .4;
   totalEmissiveRadiance += pale * .6 * veins * uVeil * vShade * (1. - uOffline);
+  // Nearly black, it is lost on a dark floor: a thin edge of light, where the surface turns away, stands it off.
+  totalEmissiveRadiance += pale * uVeilRim * uVeil * pow(1. - facing, 3.) * alive;
 }
 totalEmissiveRadiance += vec3(1., .36, .05) * (
   4. * exp(-max(cutD, 0.) * 14.)

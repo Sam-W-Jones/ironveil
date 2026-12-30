@@ -15,6 +15,8 @@ export interface SparkBurst {
   /** As #rrggbb, and how many times as bright. */
   readonly colour: string;
   readonly strength: number;
+  /** 1, unless given, for a glow that adds light; 0 for a speck that only covers what is under it, like a chip of stone. */
+  readonly light?: number;
 }
 
 /** How sparks move, whatever threw them: see tuning's `sparks`. */
@@ -43,15 +45,28 @@ export class Sparks {
   private count = 0;
   private readonly most: number;
   private readonly random = new ModelRandom(4099);
+  private readonly looks = new Map<string, MarkLook>();
 
   constructor(most: number) {
     this.most = most;
   }
 
+  /** The look of a burst, made once for each colour: a hit makes no garbage. */
+  private lookOf({ colour, strength, light = 1 }: SparkBurst): MarkLook {
+    const key = `${colour} ${strength} ${light}`;
+    let look = this.looks.get(key);
+    if (!look) {
+      look = { colour: markColour(colour, strength), alpha: 1, soft: 0.9, light };
+      // A tuning slider can make a new colour at every step: this keeps the few that were last.
+      if (this.looks.size >= 16) this.looks.clear();
+      this.looks.set(key, look);
+    }
+    return look;
+  }
+
   /** Throws a burst from `at`. When too many are flying, the burst is cut short. */
   throw(at: Vector3, burst: SparkBurst): void {
-    const colour = markColour(burst.colour, burst.strength);
-    const look: MarkLook = { colour, alpha: 1, soft: 0.9, light: 1 };
+    const look = this.lookOf(burst);
     for (let i = 0; i < burst.count && this.count < this.most; i++) {
       const spark = (this.pool[this.count] ??= {
         at: new Vector3(),

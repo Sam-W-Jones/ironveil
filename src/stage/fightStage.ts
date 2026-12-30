@@ -1,4 +1,5 @@
 import { Color, OrthographicCamera, Scene } from 'three';
+import { veilRim, veilRimOf } from '../models/skinShader';
 import type { Tuning } from '../config/tuning';
 import { statsOf, type World } from '../sim/world';
 import { enemyPace } from '../sim/stillness';
@@ -24,6 +25,8 @@ import { placeOf } from './place';
 import { RoomModel } from './roomModel';
 import { SalvageActors } from './salvageActors';
 import { sectorLight } from './sectorLight';
+import type { ScarReport, Scars } from './scars';
+import { Strikes } from './scarWatch';
 import { ShellActors } from './shellActors';
 import type { Space, StageView } from './space';
 import { aimStageCamera } from './stageCamera';
@@ -43,6 +46,8 @@ export interface FightReport {
   readonly crates: readonly CrateReport[];
   /** Whether it is still building shapes ahead of their use, which takes a little of every frame. */
   readonly preparing: boolean;
+  /** How many marks lie on the floor, and the most there may be. */
+  readonly scars: ScarReport;
 }
 
 /** The space the tuning asks for. */
@@ -63,6 +68,7 @@ export class FightStage {
   private readonly enemies = new EnemyActors();
   private readonly shells = new ShellActors(this.enemies.telegraphs);
   private readonly salvage = new SalvageActors();
+  private readonly strikes = new Strikes();
   private readonly crates = new CrateActors();
   private room: RoomModel | null = null;
   private fixtures: Fixtures | null = null;
@@ -76,6 +82,8 @@ export class FightStage {
   private building: Generator<void> | null = null;
   /** The simulation's clock when it was last drawn, in seconds. */
   private lastTime = 0;
+  /** The quality it was last drawn at: a new one has its own shaders. */
+  private level: Picture['level'] | null = null;
 
   constructor(
     private readonly picture: Picture,
@@ -153,6 +161,11 @@ export class FightStage {
     const stats = statsOf(world);
     const moment: Moment = { world, stats, tuning, space, marks, alpha, time, dt, mesh };
     marks.begin(dt, tuning.sparks);
+    marks.scars.begin(world, space, dt);
+    // Its shader is built with the first frames, or the first scorch would wait for it.
+    if (this.preparing || this.picture.level !== this.level) marks.scars.warm();
+    this.level = this.picture.level;
+    this.strikes.take(moment);
     if (this.picture.level.shotLight) this.glows.shots(moment);
     this.fixtures?.draw(moment);
     this.mech.draw(moment);
@@ -167,7 +180,11 @@ export class FightStage {
     this.lights.follow(space, view);
     this.prepare(world);
     const { exposure, bloom } = tuning.stage;
+    // Only a dark sector's mechs need an edge of light to stand off the floor; the refit bay draws with none.
+    const { rimLight, rimBelow } = tuning.veil;
+    veilRim(veilRimOf(rimLight, rimBelow, sectorLight(world).key));
     this.picture.draw(this, { exposure, bloom, ...this.edge(moment) }, dt);
+    veilRim(0);
   }
 
   /** Spends a little time on the shapes that are not built yet. */
@@ -197,6 +214,11 @@ export class FightStage {
     this.made = '';
   }
 
+  /** What stays on the floor, for the tests and the dev pages. */
+  get scars(): Scars {
+    return this.marks.scars;
+  }
+
   /** What the fight shows now, for the browser tests. */
   report(): FightReport {
     return {
@@ -207,6 +229,7 @@ export class FightStage {
       fixtures: this.fixtures?.report() ?? { doors: [], bench: null, lift: null },
       crates: this.crates.report(),
       preparing: this.preparing,
+      scars: this.marks.scars.report(),
     };
   }
 
