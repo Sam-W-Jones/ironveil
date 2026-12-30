@@ -229,7 +229,7 @@ export class Ship {
   pose(charge: number, look: Tuning['launchLight']): void {
     this.lit.setOwnLight(look.lampColour, 1);
     this.lit.heat = 1.3;
-    this.cold.setOwnLight(look.ringColour, 1);
+    this.cold.setOwnLight(look.ringColour, look.ringBar * 0.31);
     this.cold.heat = charge;
   }
 

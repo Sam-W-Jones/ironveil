@@ -139,10 +139,8 @@ export class LaunchScene {
     const dead = plan.quirk === 'ring-out' ? plan.look.ring : -1;
     ringsAt(breech.barrel.lit, ms, cues, dead, tuning.launchLight);
     breech.barrel.light(shot === 'pass' ? act.thrust : 0, act.z, tuning.launchLight);
-    const { ride } = cues.shots;
-    const gone = (flow - ride.from) / 1000;
-    const { rideSpeed } = tuning.launchWorld;
-    tunnel.pose(rideSpeed * gone * (0.8 + 0.25 * gone), still ? 0 : rideSpeed, act.thrust, tuning);
+    const ridden = (ms - cues.shots.ride.from) / cues.beat;
+    tunnel.pose(ridden, cues.beat, act.thrust, still, tuning);
     ship.pose(
       0.06 +
         0.5 * lateGo(span(ms, cues.shots.out.from, cues.muzzle), 3) +

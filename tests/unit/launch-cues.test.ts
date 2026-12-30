@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultTuning } from '../../src/config/tuning';
+import { defaultTuning, tuningSpec } from '../../src/config/tuning';
 import { actAt, createAct } from '../../src/launch/acting';
 import { ringsAt } from '../../src/launch/barrel';
 import { effectsOf } from '../../src/launch/effects';
@@ -104,6 +104,22 @@ describe('the rings', () => {
     expect(now[5]).toBe(0);
     expect(now[4]).toBeGreaterThan(0.9);
     expect(now[6]).toBeGreaterThan(0.9);
+  });
+});
+
+describe('its bright moments', () => {
+  it('are never more than three in a second, however short the beat is made', () => {
+    // On the ride a bright ring goes by with every beat, so the beat is what holds them apart.
+    expect(1000 / tuningSpec.launch.beatMs.min).toBeLessThanOrEqual(3);
+  });
+
+  it('are calmer for one who switched flashes off: no ring flares as it catches', () => {
+    const caught = cues.rings[6] + 40;
+    const calm = { ...tuning.launchLight, flash: 0 };
+    const ring = (look: typeof calm) =>
+      ringsAt(new Float32Array(RINGS), caught, cues, -1, look)[6]!;
+    expect(ring(tuning.launchLight)).toBeGreaterThan(1.2);
+    expect(ring(calm)).toBeCloseTo(1);
   });
 });
 

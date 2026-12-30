@@ -16,7 +16,6 @@ export const LAMP_AT: readonly (readonly [x: number, y: number, z: number])[] = 
   [8.2, 14.6, 5.4],
   [-8.2, 8.2, -4.6],
   [-8.2, 17.4, 6.2],
-  [8.2, 7.6, -7],
 ];
 
 /** How far open a claw stands, in radians. */

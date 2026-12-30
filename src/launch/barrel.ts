@@ -37,8 +37,8 @@ export function ringsAt(
   const { rings, fire } = cues;
   for (let i = 0; i < RINGS; i++) {
     const at = rings[i];
-    const caught =
-      ms < at ? 0 : span(ms, at, at + 26) + look.ringCatch * shock(ms, at, look.ringCatchMs, 14);
+    const flare = look.ringCatch * look.flash * shock(ms, at, look.ringCatchMs, 14);
+    const caught = ms < at ? 0 : span(ms, at, at + 26) + flare;
     const spent = 1 - 0.55 * span(ms, fire + 60 + i * 8, fire + 420 + i * 8);
     out[i] = i === dead ? 0 : caught * spent;
   }
@@ -156,7 +156,7 @@ void main() {
   float gap = vWorld.z - uFireAt;
   vec3 to = normalize(vec3(vec2(0., AXIS) - vWorld.xy, -gap * .6));
   colour += vec3(1., .4, .12) * base * uFire * max(0., dot(n, to) * .7 + .3) * 3. / (1. + gap * gap * .012);
-  if (vRole > 5.5 && vRole < 6.5) colour = uRing * uBar * vGlow.x + uRing * .012;
+  if (vRole > 5.5 && vRole < 6.5) colour = uRing * uBar * vGlow.x + uRing * .04;
   gl_FragColor = vec4(colour, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

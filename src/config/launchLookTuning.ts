@@ -19,6 +19,7 @@ export const launchLookSpec = {
     /** How much the ride pulls the picture outward from its middle. */
     rush: num(0.07, 0, 0.3, 0.005, ''),
   },
+  /** The cold lights here are dark colours given strongly. A pale one would be too near the blue that marks salvage. */
   launchLight: {
     /** How much of the studio's own lights and reflections stay on, in the ship and outside it. */
     studio: num(0.04, 0, 1, 0.01, ''),
@@ -28,32 +29,32 @@ export const launchLookSpec = {
     lampColour: color('#ffc596'),
     lamp: num(560, 0, 3000, 10, ''),
     /** The cold work light over its back, which draws its outline against the dark. */
-    workColour: color('#a9c4e6'),
-    work: num(620, 0, 3000, 10, ''),
-    lens: num(0.42, 0, 6, 0.1, ''),
+    workColour: color('#617186'),
+    work: num(2070, 0, 10000, 10, ''),
+    lens: num(0.42, 0, 6, 0.02, ''),
     /** The rings: their colour, their light on the mech, on the barrel, and how bright the bars themselves are. */
-    ringColour: color('#a9ccff'),
-    ringOnMech: num(1150, 0, 8000, 50, ''),
-    ringOnWalls: num(0.42, 0, 4, 0.05, ''),
-    ringBar: num(3.2, 0, 10, 0.1, ''),
+    ringColour: color('#617695'),
+    ringOnMech: num(3850, 0, 25000, 50, ''),
+    ringOnWalls: num(1.4, 0, 12, 0.05, ''),
+    ringBar: num(10.7, 0, 35, 0.1, ''),
     /** How far a ring shoots past its brightness as it catches, and how long that takes to settle. */
     ringCatch: num(0.9, 0, 3, 0.05, ''),
     ringCatchMs: num(150, 20, 600, 10, 'ms'),
     /** How strongly cold light glows, beside the hot light that always does. */
     coldGlow: num(0.34, 0, 1.5, 0.02, ''),
-    /** The two bright moments, the shot and leaving the muzzle: 0 for neither, as with flashes switched off. */
+    /** How bright the shot and the muzzle flash, and how hard a ring flares: 0 for not at all, as with flashes switched off. */
     flash: num(1, 0, 1, 0.05, ''),
     /** The sun outside, on the mech and on the ship, and its colour. */
     sunColour: color('#ffd9ac'),
     sun: num(7.5, 0, 20, 0.1, ''),
     /** What the planet sends back up at the mech, and its colour. */
-    earthshineColour: color('#7f9cc4'),
-    earthshine: num(1.5, 0, 10, 0.1, ''),
+    earthshineColour: color('#5c718f'),
+    earthshine: num(3, 0, 20, 0.1, ''),
     /** A light that keeps to the camera's side, so that the mech can be read against the sun. */
-    fillColour: color('#c9d6ee'),
-    fill: num(900, 0, 6000, 20, ''),
+    fillColour: color('#747c8b'),
+    fill: num(3000, 0, 20000, 20, ''),
     /** How far the flash at the muzzle lights what is round it. */
-    muzzle: num(60000, 0, 300000, 1000, ''),
+    muzzle: num(200000, 0, 1000000, 5000, ''),
     /** The exposure of the picture, beside the game's own: in the ship, and outside. */
     exposureIn: num(1, 0.3, 3, 0.05, ''),
     exposureOut: num(1, 0.3, 3, 0.05, ''),
@@ -62,7 +63,7 @@ export const launchLookSpec = {
     /** The launch's own thrusters: the colour of the flame and of its heart, and how bright each is. */
     colour: color('#ff6d14'),
     heart: color('#ffd7a0'),
-    bright: num(1.35, 0, 10, 0.1, ''),
+    bright: num(1.35, 0, 10, 0.05, ''),
     /** How much light its flames throw on the mech itself. */
     light: num(560, 0, 6000, 20, ''),
     /** How long a flame is at full thrust, beside its nozzle's width, and how far it spreads. */

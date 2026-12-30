@@ -16,7 +16,7 @@ import { wearOf } from '../src/stage/wear';
 /**
  * The launch at any moment of it. ?ms= is when, or ?shot=pose&share=0.5 how
  * far into a shot; ?build= one of the starting builds, and ?rightArm=arc-blade
- * and so on for any slot; ?seed=, ?quirk= and ?still=1. The page keeps
+ * and so on for any slot; ?seed=, ?quirk=, ?still=1 and ?flashes=0. The page keeps
  * `window.launch.draw(ms)`, for scripts that want many pictures.
  */
 const query = new URLSearchParams(location.search);
@@ -24,6 +24,7 @@ const picture = new Picture(document.body, qualityFromQuery(query.get('quality')
 const fit = (): void => picture.fit({ left: 0, top: 0, width: innerWidth, height: innerHeight });
 fit();
 const studio = new Studio(picture);
+if (query.get('flashes') === '0') tuning.launchLight.flash = 0;
 const content = loadBuiltInContent();
 const start = content.builds.get(query.get('build') ?? 'start');
 if (!start) throw new Error('no such build');

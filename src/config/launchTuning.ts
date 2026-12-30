@@ -21,7 +21,7 @@ export const launchSpec = {
     /** The pause between one line and the next. */
     gapMs: num(260, 0, 2000, 20, 'ms'),
     /** One beat, which the music keeps and every cut falls on. The whole launch goes faster or slower with it. */
-    beatMs: num(476, 300, 900, 2, 'ms'),
+    beatMs: num(476, 336, 900, 2, 'ms'),
     /** How many beats each shot takes. The mech comes down over the camera, and lands on the sled... */
     lowerBeats: num(3, 1, 10, 0.5, ''),
     standBeats: num(2, 1, 10, 0.5, ''),
