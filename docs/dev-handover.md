@@ -236,9 +236,8 @@ lists what to try.
   were checked by tests only.
 - **The frame rate on a graphics card** has not been measured since Phase 2.
   `frame-rate.spec.ts` does that, and needs one.
-- **GitHub has not run the tests since Phase 2,** as nothing could be pushed
-  during the build. If a browser test fails only there, suspect how few frames
-  its machine draws first.
+- **GitHub takes 36 minutes over the browser tests,** drawing about 3 frames a
+  second. If one fails only there, suspect that first.
 - **Real controllers** have not been tried: the tests make one up.
 - **A mech in Veil-touched parts** reads as a near-black shape in the third
   sector, where little is lit. Its lamp and pale eyes are what show.
