@@ -907,3 +907,31 @@ Grazing and heat:
 - **A bullet counts as a near miss once,** in the step it begins to move away. In a step in which something hits you, none count.
 - **The bot has 12 to 20 near misses a minute of fighting,** which is 49 to 79 heat, and it is not trying.
 - **No part is worse than another of its own or a lower tier in every number.** A test now holds that for cores, legs and arms, and for heads and backs that do the same thing.
+
+## Phase 10 (30 Dec 2026)
+
+Threat levels:
+
+- **Eight levels, each adding one rule to those below** (`src/data/threats.json`). Winning with a build opens the next level for that build only.
+- **At level 0 the game plays as it did, step for step.** Three whole runs were compared before and after.
+- **The late elite is drawn from a generator of its own,** so turning a level on moves nothing else in the run. A cache's extra wave counts as the last.
+- **Elites carry two traits in the Deep Floor at any level, and everywhere from level 4.** Plated and Overcharged never go together (`notWith` in `elites.json`): measured, that pair took longest to kill and was no more dangerous than Plated alone.
+- **From level 6 a salvage bay's bench repairs parts and not armour,** and its sign and its prompt say so.
+- **The level is chosen with left and right,** on a build or on the row under the builds, and is remembered for each build.
+
+Modifiers:
+
+- **A modified part is an ordinary part, made as the game loads** from a plain part and one of seven modifiers (`src/data/mods.json`), so the rest of the game needs to know nothing of them. Its name says it, and a small orange diamond stands before the name.
+- **Civil and Veil-touched parts and heads have none,** and no part has two. Pairs that would do nothing, or too little, are left out by name, with the reason beside each.
+- **A quarter of the Military parts found are modified and half of the Prototypes** (`loot.modMilitary`, `loot.modPrototype`). The bot finds about 8 a run.
+- **Twin gives a second bullet beside the first, and fewer volleys,** for 13 to 25% more damage. The plan's second bullet at 60% more heat had been far more.
+- **Seeking costs a slower bullet and next to no damage on a target you aim at.** What it is worth is how much you miss by.
+- **Plated is for cores only,** as legs carry no armour. On a core of two pips it is half as much again, and it is heavy.
+- **The bay sets a modified part against the plain one in words,** when that is not the part you wear, and in numbers against what you do wear.
+- **The codex keeps a page for each plain part** and lists there the modifiers you have met it with.
+
+Second bosses, their shapes:
+
+- **The Drover runs on eight wheels.** Legs would flicker at its speed. Its pale ram shows which way it faces from above.
+- **The Turnstile's arms stand where its streams will leave,** and fold away when not in use, so the streams can be counted before they start. The angles are in one table (`ARMS` in `turnstile.ts`) and must change if its patterns do.
+- **The Twain are told apart by a hoop and a bar on their backs,** not by their weapons, as they change those.
