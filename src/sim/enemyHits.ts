@@ -1,8 +1,9 @@
 import type { Tuning } from '../config/tuning';
 import type { Point } from '../data/schemas';
 import { endBullet, hasHit, passThrough, type BulletStore } from './bullets';
-import { healthOf, isDead, isTarget, type Enemy } from './enemy';
+import { healthOf, isDead, isTarget, plateOf, type Enemy } from './enemy';
 import { bulletMeets, meetingAngle } from './hits';
+import { hurtId, isSecond, partnerOf } from './pair';
 import { countOne } from './tally';
 
 /**
@@ -41,16 +42,16 @@ export function takePlayerFire(
   // From the end, so the bullet a removal moves into slot i has been checked.
   for (let i = bullets.count - 1; i >= 0; i--) {
     for (const enemy of enemies) {
-      if (!isTarget(enemy, settings) || hasHit(bullets, i, enemy.id)) continue;
+      if (!isTarget(enemy, settings) || hasHit(bullets, i, hurtId(enemy))) continue;
       if (!bulletMeets(bullets, i, enemy, enemy.def.radius)) continue;
       const pierces = bullets.piercesShields[i] === 1;
       if (!pierces && meetsPlate(enemy, bullets, i)) {
         enemy.sincePlateHit = 0;
         plateHits += 1;
       } else {
-        harm(enemy, bullets.damage[i], pierces);
+        harm(enemy, bullets.damage[i], pierces, enemies);
         hits += 1;
-        if (passThrough(bullets, i, enemy.id)) continue;
+        if (passThrough(bullets, i, hurtId(enemy))) continue;
       }
       endBullet(bullets, i, true);
       break;
@@ -61,7 +62,8 @@ export function takePlayerFire(
 
 /**
  * Harms every one of `enemies` that reaches into a circle, as where your
- * shell lands. It comes from above, so no plate stops it. Returns how many.
+ * shell lands, and a pair once. It comes from above, so no plate stops it.
+ * Returns how many.
  */
 export function hurtNear(
   enemies: readonly Enemy[],
@@ -72,21 +74,36 @@ export function hurtNear(
   pierces = false,
 ): number {
   if (damage <= 0) return 0;
-  let hits = 0;
+  const hurt = new Set<number>();
   for (const enemy of enemies) {
     if (Math.hypot(enemy.x - x, enemy.y - y) >= radius + enemy.def.radius) continue;
-    harm(enemy, damage, pierces);
-    hits += 1;
+    if (hurt.has(hurtId(enemy))) continue;
+    hurt.add(hurtId(enemy));
+    harm(enemy, damage, pierces, enemies);
   }
-  return hits;
+  return hurt.size;
 }
 
 /**
  * Takes off an enemy's health, or the share of it a Warden's shield lets
  * through. A boss's harm stops at its next phase, so one great shot can
- * never skip any of it.
+ * never skip any of it. A pair has one health, so what one loses its partner
+ * among `enemies` loses too.
  */
-export function harm(enemy: Enemy, damage: number, pierces: boolean): void {
+export function harm(
+  enemy: Enemy,
+  damage: number,
+  pierces: boolean,
+  enemies: readonly Enemy[],
+): void {
+  hurt(enemy, damage, pierces);
+  const partner = partnerOf(enemy, enemies);
+  if (!partner) return;
+  partner.harm = enemy.harm;
+  partner.phaseDue = enemy.phaseDue;
+}
+
+function hurt(enemy: Enemy, damage: number, pierces: boolean): void {
   enemy.harm += pierces ? damage : damage * enemy.damageShare;
   enemy.sinceHit = 0;
   const later = enemy.def.phases[enemy.phase];
@@ -99,8 +116,8 @@ export function harm(enemy: Enemy, damage: number, pierces: boolean): void {
 
 /** Whether bullet i met the front of an enemy with a plate. */
 function meetsPlate(enemy: Enemy, bullets: BulletStore, i: number): boolean {
-  const { plate, radius } = enemy.def;
-  return plate !== undefined && covers(enemy, meetingAngle(bullets, i, enemy, radius));
+  if (!plateOf(enemy)) return false;
+  return covers(enemy, meetingAngle(bullets, i, enemy, enemy.def.radius));
 }
 
 /** Whether an enemy's plate is between it and a point, as when you swing at it from there. */
@@ -108,10 +125,10 @@ export const stopsFrom = (enemy: Enemy, from: Point): boolean =>
   covers(enemy, Math.atan2(from.y - enemy.y, from.x - enemy.x));
 
 /** Whether an enemy has a plate that covers it in one direction, in radians. */
-function covers({ def, facing }: Enemy, angle: number): boolean {
-  const { plate } = def;
+function covers(enemy: Enemy, angle: number): boolean {
+  const plate = plateOf(enemy);
   if (!plate) return false;
-  const off = angle - facing;
+  const off = angle - enemy.facing;
   // The same angle, from 0 for dead ahead to π for behind.
   const turn = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
   return turn <= (plate.arcDeg * Math.PI) / 360;
@@ -125,7 +142,8 @@ function covers({ def, facing }: Enemy, angle: number): boolean {
 function bury(enemies: Enemy[], dead: Enemy[], killsOf: Record<string, number>): number {
   let kills = 0;
   for (const enemy of enemies) {
-    if (!isDead(enemy)) continue;
+    // The two of a pair are one.
+    if (!isDead(enemy) || isSecond(enemy)) continue;
     kills += 1;
     countOne(killsOf, enemy.def.id);
   }

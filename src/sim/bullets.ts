@@ -102,8 +102,11 @@ export function stepBullets(
 /** Where sweep last stopped a bullet: the place it would have gone to. Kept here so that none is made each time. */
 const stop: { x: number; y: number } = { x: 0, y: 0 };
 
-/** What a homing bullet can follow. An enemy has an id. */
-export type Target = Point & { readonly id?: number };
+/** What a homing bullet can follow. An enemy has an id, and the two of a pair share one: see hurtId in pair.ts. */
+export type Target = Point & {
+  readonly id?: number;
+  readonly pair?: { readonly id: number } | null;
+};
 
 /** The target nearest (x, y) that is not to be passed over, or null when there is none. */
 export function nearestTarget(
@@ -115,7 +118,7 @@ export function nearestTarget(
   let nearest: Target | null = null;
   let best = Infinity;
   for (let k = 0; k < targets.length; k++) {
-    const { id } = targets[k];
+    const id = targets[k].pair?.id ?? targets[k].id;
     if (passOver && id !== undefined && passOver(id)) continue;
     const dx = targets[k].x - x;
     const dy = targets[k].y - y;

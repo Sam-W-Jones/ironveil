@@ -413,5 +413,123 @@
     "aim": "fixed",
     "bulletRadius": 5,
     "spinDegPerSec": 27
+  },
+  {
+    "id": "drover-fan",
+    "bulletsPerVolley": 7,
+    "spreadDeg": 72,
+    "speed": 130,
+    "volleys": 3,
+    "volleyIntervalMs": 500,
+    "aim": "player",
+    "bulletRadius": 6
+  },
+  {
+    "id": "drover-spray",
+    "bulletsPerVolley": 11,
+    "spreadDeg": 200,
+    "speed": 115,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 6
+  },
+  {
+    "id": "drover-trail",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 0,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 6,
+    "lifeMs": 3000
+  },
+  {
+    "id": "turnstile-two",
+    "bulletsPerVolley": 2,
+    "spreadDeg": 180,
+    "speed": 210,
+    "volleys": 70,
+    "volleyIntervalMs": 100,
+    "aim": "fixed",
+    "bulletRadius": 6
+  },
+  {
+    "id": "turnstile-three",
+    "bulletsPerVolley": 3,
+    "spreadDeg": 240,
+    "speed": 210,
+    "volleys": 90,
+    "volleyIntervalMs": 100,
+    "aim": "fixed",
+    "bulletRadius": 6
+  },
+  {
+    "id": "turnstile-four",
+    "bulletsPerVolley": 4,
+    "spreadDeg": 270,
+    "speed": 210,
+    "volleys": 16,
+    "volleyIntervalMs": 100,
+    "aim": "fixed",
+    "bulletRadius": 6
+  },
+  {
+    "id": "turnstile-shells",
+    "bulletsPerVolley": 3,
+    "spreadDeg": 44,
+    "speed": 0,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "player",
+    "bulletRadius": 6,
+    "range": 900,
+    "lob": {
+      "flightMs": 1200,
+      "landRadius": 46,
+      "landDamage": 1
+    }
+  },
+  {
+    "id": "twain-fan",
+    "bulletsPerVolley": 9,
+    "spreadDeg": 110,
+    "speed": 120,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "player",
+    "bulletRadius": 6
+  },
+  {
+    "id": "twain-ring",
+    "bulletsPerVolley": 20,
+    "spreadDeg": 360,
+    "speed": 130,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "player",
+    "bulletRadius": 6
+  },
+  {
+    "id": "twain-line",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 0,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 6,
+    "lifeMs": 2000
+  },
+  {
+    "id": "turnstile-ring",
+    "bulletsPerVolley": 18,
+    "spreadDeg": 360,
+    "speed": 130,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 6
   }
 ]

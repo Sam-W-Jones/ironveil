@@ -41,7 +41,10 @@
       ],
       "elite": ["elite-husks", "elite-ram", "elite-sentry"]
     },
-    "bosses": [{ "encounterId": "gatekeeper", "roomId": "wide-floor" }]
+    "bosses": [
+      { "encounterId": "gatekeeper", "roomId": "wide-floor" },
+      { "encounterId": "drover", "roomId": "long-yard" }
+    ]
   },
   {
     "id": "middle-halls",
@@ -85,7 +88,10 @@
       ],
       "elite": ["elite-lancer", "elite-bulwark", "elite-mines"]
     },
-    "bosses": [{ "encounterId": "loom", "roomId": "pillared-floor" }]
+    "bosses": [
+      { "encounterId": "loom", "roomId": "pillared-floor" },
+      { "encounterId": "turnstile", "roomId": "ring-hall" }
+    ]
   },
   {
     "id": "deep-floor",
@@ -130,6 +136,9 @@
       ],
       "elite": ["elite-warded-husks", "elite-warded-rams", "elite-warden"]
     },
-    "bosses": [{ "encounterId": "paragon", "roomId": "low-walls" }]
+    "bosses": [
+      { "encounterId": "paragon", "roomId": "low-walls" },
+      { "encounterId": "twain", "roomId": "low-blocks" }
+    ]
   }
 ]

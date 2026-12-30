@@ -5,14 +5,16 @@ import { launchShell } from '../../src/sim/shells';
 import type { World } from '../../src/sim/world';
 import { distance, kill, openRoom, play, put } from './foes';
 
-/** A boss's phases, and the three bosses. */
+/** A boss's phases, and the first three bosses. */
 
-const BOSSES = ['gatekeeper', 'loom', 'paragon'] as const;
+const BOSSES = ['gatekeeper', 'loom', 'paragon', 'drover', 'turnstile', 'twain'] as const;
 
-/** Hits a boss with one shot of yours for this much. */
+/** Hits a boss with one shot of yours for this much, from behind, where none has a plate. */
 function hit(world: World, boss: Enemy, damage: number): void {
-  const { x, y, def } = boss;
-  spawnBullet(world.playerBullets, x - def.radius - 5, y, 0, 600, 4, {
+  const { x, y, facing, def } = boss;
+  const from = def.radius + 5;
+  const at = { x: x - Math.cos(facing) * from, y: y - Math.sin(facing) * from };
+  spawnBullet(world.playerBullets, at.x, at.y, facing, 600, 4, {
     range: 400,
     pierce: 0,
     damage,

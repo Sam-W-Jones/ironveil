@@ -1717,5 +1717,50 @@
         ]
       }
     ]
+  },
+  {
+    "id": "drover",
+    "kinds": ["boss"],
+    "sectors": ["upper-yards"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "drover",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "turnstile",
+    "kinds": ["boss"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "turnstile",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "twain",
+    "kinds": ["boss"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "twain",
+            "count": 1
+          }
+        ]
+      }
+    ]
   }
 ]

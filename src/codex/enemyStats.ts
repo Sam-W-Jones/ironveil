@@ -1,6 +1,6 @@
 import { fmt, type BayRow } from '../bay/bayStats';
 import type { Content } from '../data/content';
-import type { AttackDef, EnemyDef } from '../data/schemas';
+import { everyAttack, everyRun, type EnemyDef } from '../data/schemas';
 
 /** The numbers a page of the codex shows: the bay's rows, with nothing to compare them with. */
 export type CodexRow = Pick<BayRow, 'label' | 'text' | 'share'>;
@@ -11,9 +11,6 @@ interface Stat {
   readonly value: (enemy: EnemyDef, content: Content) => number | null;
 }
 
-const attacksOf = (enemy: EnemyDef): AttackDef[] =>
-  [enemy, ...enemy.phases].flatMap(({ attacks }) => attacks);
-
 /** The armour pips the hardest of its hits takes, by touch or by anything it fires. */
 function worstHit(enemy: EnemyDef, { patterns }: Content): number {
   const fired = (id: string): number => {
@@ -22,12 +19,15 @@ function worstHit(enemy: EnemyDef, { patterns }: Content): number {
     const { lob, damage, burst } = pattern;
     return Math.max(lob ? lob.landDamage : damage, burst === undefined ? 0 : fired(burst));
   };
-  const hits = attacksOf(enemy).map((attack) => {
-    if (attack.kind === 'charge') return attack.contactDamage;
+  const hits = everyAttack(enemy).map((attack) => {
+    if (attack.kind === 'charge') return attack.burst === undefined ? 0 : fired(attack.burst);
     if (attack.kind === 'summon') return 0;
     return Math.max(fired(attack.patternId), attack.stamp?.damage ?? 0);
   });
-  return Math.max(enemy.contactDamage, ...hits);
+  const runs = everyRun(enemy).map(({ contactDamage, trail }) =>
+    Math.max(contactDamage, trail ? fired(trail.patternId) : 0),
+  );
+  return Math.max(enemy.contactDamage, ...hits, ...runs);
 }
 
 /** From the most to the least telling. Labels are at most 13 letters, to fit their column. */

@@ -4,6 +4,7 @@ import { findBossSpot } from './bossSpot';
 import { suits } from './elites';
 import { createEnemy, type Enemy, type EnemyContext, type EnemyExtras } from './enemy';
 import { MAX_ENEMIES } from './limits';
+import { createPair, dueIn, placeBeside } from './pair';
 import { stepsIn } from './time';
 
 /**
@@ -86,12 +87,11 @@ export function addEnemy(
   context: EnemyContext,
   elite?: string,
 ): boolean {
-  if (enemies.length >= MAX_ENEMIES) return false;
   const def = defOf(enemyId, context);
+  if (enemies.length + (def.pair ? 2 : 1) > MAX_ENEMIES) return false;
   // A boss arrives in view if the room has a place for it, else like any other.
   const at =
-    (def.rank === 'boss' && findBossSpot(def.radius, context)) ||
-    findSpot(def.radius, enemies, context);
+    (def.rank === 'boss' && findBossSpot(def, context)) || findSpot(def.radius, enemies, context);
   if (!at) return false;
   add(spawner, def, at, enemies, context, { traits: traitsFor(def, elite, context) });
   return true;
@@ -132,15 +132,28 @@ function add(
   def: EnemyDef,
   at: Point,
   enemies: Enemy[],
-  { target, rng, settings }: EnemyContext,
+  context: EnemyContext,
   extras: EnemyExtras,
 ): void {
-  const facing = Math.atan2(target.y - at.y, target.x - at.x);
-  const enemy = createEnemy(spawner.nextId, def, at, facing, rng, extras);
+  const { target, rng, settings } = context;
+  const make = (spot: Point, more: EnemyExtras): Enemy => {
+    const facing = Math.atan2(target.y - spot.y, target.x - spot.x);
+    const enemy = createEnemy(spawner.nextId, def, spot, facing, rng, more);
+    enemies.push(enemy);
+    spawner.nextId += 1;
+    return enemy;
+  };
+  if (def.pair) {
+    const pair = createPair(spawner.nextId);
+    const first = make(at, { ...extras, pair });
+    const beside = placeBeside(at, def.radius, context);
+    const second = make(beside, { ...extras, pair, owner: first.id });
+    for (const one of [first, second]) dueIn(one, settings.bossGraceMs);
+    return;
+  }
+  const enemy = make(at, extras);
   // Idle counts up to its first attack, so a boss starts below nought to wait that bit longer.
   if (def.rank === 'boss') enemy.idle -= Math.ceil(stepsIn(settings.bossGraceMs));
-  enemies.push(enemy);
-  spawner.nextId += 1;
 }
 
 function defOf(id: string, { content }: EnemyContext): EnemyDef {

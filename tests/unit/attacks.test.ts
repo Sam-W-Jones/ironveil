@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadBuiltInContent } from '../../src/data/content';
 import type { AttackDef, EnemyDef } from '../../src/data/schemas';
 import { attacksOf, contactOf } from '../../src/sim/enemies';
-import { windupSteps } from '../../src/sim/attacks';
+import { timesOf, windupSteps } from '../../src/sim/attacks';
 import { pipsLeft } from '../../src/sim/armour';
 import { statsOf, type World } from '../../src/sim/world';
 import { distance, fresh, openRoom, play, put, shooter, warningsOf } from './foes';
@@ -25,7 +25,7 @@ describe('every warning in the game', () => {
     enemy.next = 0;
     enemy.last = attacksOf(enemy).length - 1;
     /** The windup under way, since when, and what it had fired and charged before. */
-    let began: { attack: AttackDef; at: number } | null = null;
+    let began: { attack: AttackDef; at: number; steps: number } | null = null;
     const deeds = (): number => {
       const { enemyVolleys, charges, summons } = world.tally;
       return enemyVolleys + charges + summons;
@@ -39,15 +39,18 @@ describe('every warning in the game', () => {
       expect(warning !== null, 'a warning shows for the whole windup').toBe(windup !== null);
       if (began && windup === null) {
         // Gone in the very step the attack comes, its full time after it began.
-        expect(n - began.at).toBe(windupSteps(began.attack));
+        expect(n - began.at).toBe(began.steps);
         if (began.attack.kind !== 'summon') expect(deeds()).toBeGreaterThan(before);
         done.add(began.attack);
         began = null;
       }
       if (windup !== null) {
-        began ??= { attack: attack!, at: n };
+        // What comes back off a wall does so in the step the next charge of a chain winds up.
+        const chained = began === null && enemy.chain > 0;
+        // Each charge of a chain has a windup of its own.
+        began ??= { attack: attack!, at: n, steps: windupSteps(timesOf(enemy)!) };
         expect(began.attack).toBe(attack);
-        expect(deeds(), 'it does nothing before its time').toBe(before);
+        if (!chained) expect(deeds(), 'it does nothing before its time').toBe(before);
       } else if (deeds() > before && attack) {
         // What it is doing now has been warned of, unless it never warns.
         expect(done.has(attack) || windupSteps(attack) === 0).toBe(true);

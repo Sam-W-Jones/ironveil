@@ -1,5 +1,6 @@
 import type { Tuning } from '../config/tuning';
 import { isActive, type Enemy, type EnemyWarning } from '../sim/enemies';
+import { drawChanges } from './changeSigns';
 import { EliteSigns } from './eliteSigns';
 import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
@@ -15,7 +16,7 @@ const ROUND = 1.45;
  * about to do, whether a Warden shields it, and its trait if it is an elite:
  * see eliteSigns.ts. The first two are flat light at the bullets' height,
  * drawn to the size the fight goes by, so that a lane is just as wide as what
- * will come down it.
+ * will come down it. changeSigns.ts draws what an enemy is about to change.
  */
 export class Telegraphs {
   private readonly looks = telegraphLooks();
@@ -29,6 +30,7 @@ export class Telegraphs {
     if (!isActive(enemy, tuning.enemies)) return;
     this.signs.draw(enemy, x, y, moment);
     if (enemy.warning) this.warn(enemy, enemy.warning, x, y, moment);
+    drawChanges(enemy, x, y, moment);
     if (enemy.damageShare < 1) {
       marks.onPlane(x, y, radius * ROUND, looks.shieldFill);
       marks.onPlane(x, y, radius * ROUND, ringOf(looks.shield, 2, radius * ROUND));
@@ -61,8 +63,8 @@ export class Telegraphs {
   private warn(enemy: Enemy, warning: EnemyWarning, x: number, y: number, moment: Moment): void {
     const { marks, tuning } = moment;
     const { edgeWidth, fill } = tuning.telegraph;
-    const { edge, light } = this.looks(tuning);
-    const { kind, angle, length, width, share } = warning;
+    const { edge, light, disc } = this.looks(tuning);
+    const { kind, angle, length, width, share, more = [], trail } = warning;
     const { radius } = enemy.def;
     const strength = FIRST + (1 - FIRST) * share;
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
@@ -75,11 +77,14 @@ export class Telegraphs {
       }
       case 'line': {
         const from = radius * 0.7;
-        const [sx, sy] = [x + cos * from, y + sin * from];
-        marks.band(sx, sy, angle, length - from, Math.max(1, edgeWidth * 0.5), edge, strength);
         // A wider light on it closes in as the shot nears.
         const wide = width + 26 * (1 - share);
-        marks.band(sx, sy, angle, length - from, wide, light, fill * strength);
+        for (const line of [warning, ...more]) {
+          const [lx, ly] = [x + Math.cos(line.angle) * from, y + Math.sin(line.angle) * from];
+          const long = line.length - from;
+          marks.band(lx, ly, line.angle, long, Math.max(1, edgeWidth * 0.5), edge, strength);
+          marks.band(lx, ly, line.angle, long, wide, light, fill * strength);
+        }
         return;
       }
       case 'lane': {
@@ -91,6 +96,13 @@ export class Telegraphs {
         const off = (width - edgeWidth) / 2;
         for (const side of [-off, off]) {
           marks.band(sx - sin * side, sy + cos * side, angle, length, edgeWidth, edge, strength);
+        }
+        for (let at = trail?.everyPx ?? 0; trail && at <= trail.length; at += trail.everyPx) {
+          marks.onPlane(x + cos * at, y + sin * at, tuning.telegraph.trailDot, disc, strength);
+        }
+        // Round where it will stand when something comes back off what it hits.
+        if (warning.bursts) {
+          this.circle(x + cos * length, y + sin * length, radius * ROUND, share, moment);
         }
         return;
       }

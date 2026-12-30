@@ -53,6 +53,7 @@ describe('built-in content', () => {
       'gatekeeper',
       'loom',
       'paragon',
+      ...['drover', 'turnstile', 'twain'],
     ]);
     expect([...content.elites.keys()]).toEqual(['plated', 'overcharged', 'swift', 'volatile']);
     expect([...content.parts.keys()]).toEqual([

@@ -2,9 +2,10 @@ import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { PatternDef, Point } from '../data/schemas';
 import { headingOf, windupSteps } from './attacks';
-import { attacksOf, restAfter, warmupMsOf, type Enemy } from './enemy';
+import { attacksOf, plateOf, restAfter, warmupMsOf, type Enemy } from './enemy';
 import { spreadOffset } from './patterns';
 import { stepsIn } from './time';
+import { facingAfter, turnsItself } from './turning';
 
 /**
  * The scanner (plan, Phase 2: the head): it shows where each enemy's next
@@ -68,7 +69,7 @@ export function forecast(
 ): Forecast | null {
   const next = nextPattern(enemy, content, settings);
   if (!next || next.steps > stepsIn(warnMs)) return null;
-  return { ...next, headings: firstVolley(next.pattern, enemy, target) };
+  return { ...next, headings: firstVolley(next.pattern, enemy, target, next.steps) };
 }
 
 /**
@@ -76,7 +77,7 @@ export function forecast(
  * face you before it fires, so a 'fixed' pattern is centred on you, like a
  * 'player' one. A lobbed shell shows where it will land once it is fired.
  */
-function firstVolley(pattern: PatternDef, enemy: Enemy, target: Point): number[] {
+function firstVolley(pattern: PatternDef, enemy: Enemy, target: Point, steps: number): number[] {
   const attack = enemy.attack ?? attacksOf(enemy)[enemy.next];
   const fromEdges = attack.kind === 'fire' && attack.origin === 'edges';
   if (pattern.aim === 'random' || pattern.lob || fromEdges) return [];
@@ -85,9 +86,11 @@ function firstVolley(pattern: PatternDef, enemy: Enemy, target: Point): number[]
   const dx = target.x - enemy.x;
   const dy = target.y - enemy.y;
   // A plate turns slowly, and an attack that winds up has its aim already.
-  const turned = (dx === 0 && dy === 0) || (enemy.def.plate && pattern.aim === 'fixed');
+  const turned = (dx === 0 && dy === 0) || (plateOf(enemy) && pattern.aim === 'fixed');
   let centre = turned ? enemy.facing : Math.atan2(dy, dx);
   if (enemy.attack) centre = headingOf(enemy, pattern);
+  // One that turns by itself will have gone on turning by then.
+  if (turnsItself(enemy) && pattern.aim === 'fixed') centre = facingAfter(enemy, steps);
   return Array.from(
     { length: pattern.bulletsPerVolley },
     (_, i) => centre + spreadOffset(pattern, i),

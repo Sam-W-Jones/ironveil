@@ -1,4 +1,12 @@
 import * as z from 'zod';
+import {
+  AttacksSchema,
+  MoveDefSchema,
+  PairDefSchema,
+  type AttackDef,
+  type ChargeDef,
+  type PairDef,
+} from './attackSchemas';
 import { MACHINE_IDS, SIGN_IDS } from './modelIds';
 
 /**
@@ -8,138 +16,10 @@ import { MACHINE_IDS, SIGN_IDS } from './modelIds';
  * own shape, so the rest of the game reads every shape from there.
  */
 
+export * from './attackSchemas';
 export * from './patternSchemas';
 
 const id = z.string().min(1);
-/** A distance or a size, in pixels. */
-const px = z.number().min(0);
-
-/** How an enemy moves. Each kind has its own numbers. */
-export const MoveDefSchema = z.discriminatedUnion('kind', [
-  /** Walks to you until this close and in sight of you, and stops there. */
-  z.strictObject({ kind: z.literal('chase'), range: px }),
-  /**
-   * Circles you at this distance. It turns back this often, all of a group
-   * together, and whenever something is in its way.
-   */
-  z.strictObject({ kind: z.literal('orbit'), range: px, reverseMs: z.number().positive() }),
-  /**
-   * Lines up for a charge: it finds a clear run at you, from no closer than
-   * `near` and no farther than `far`, and waits there.
-   */
-  z.strictObject({ kind: z.literal('charge'), near: px, far: px }),
-  /** Never moves. */
-  z.strictObject({ kind: z.literal('stand') }),
-  /**
-   * Backs away when you come nearer than `near`, and follows when you are
-   * farther than `far`. In between it walks round you at `strafe` of its
-   * speed. One that `seeksSight` also comes on until it can see you.
-   */
-  z.strictObject({
-    kind: z.literal('keepAway'),
-    near: px,
-    far: px,
-    strafe: z.number().min(0).max(1).default(0),
-    seeksSight: z.boolean().default(true),
-  }),
-  /**
-   * Walks one way for `legMs`, then another. Each leg heads for you `pull` of
-   * the time, but no closer than `near`, and anywhere at random the rest.
-   */
-  z.strictObject({
-    kind: z.literal('wander'),
-    legMs: z.number().positive(),
-    pull: z.number().min(0).max(1),
-    near: px,
-  }),
-  /**
-   * Stays `gap` behind the nearest enemy it can protect, on the far side from
-   * you. With none left it keeps away from you, as `keepAway` does.
-   */
-  z.strictObject({ kind: z.literal('escort'), gap: px, near: px, far: px }),
-]);
-export type MoveDef = z.infer<typeof MoveDefSchema>;
-
-/** What every attack has. */
-const attackBase = {
-  /** The wait after it, before the next one. */
-  cooldownMs: z.number().min(0),
-  /** The enemy stops and shows a warning for this long first. */
-  windupMs: z.number().min(0).default(0),
-  /** For this last part of the windup, and for the attack itself, it no longer turns to follow you. */
-  lockMs: z.number().min(0).default(0),
-  /** It is passed over while you are nearer than `minRange` or farther than `maxRange`... */
-  minRange: px.default(0),
-  maxRange: px.optional(),
-  /** ...or, with this, while cover hides you. */
-  needsSight: z.boolean().default(false),
-};
-
-/** One thing an enemy does. It goes through its list in order, passing over what it cannot do now. */
-export const AttackDefSchema = z
-  .discriminatedUnion('kind', [
-    /** Fires a pattern. */
-    z.strictObject({
-      kind: z.literal('fire'),
-      patternId: id,
-      /** Where from: itself, or the room's edges, a new one for each volley, inward. */
-      origin: z.enum(['self', 'edges']).default('self'),
-      /** How far off its aim may be, at random, either way. */
-      spreadDeg: z.number().min(0).max(180).default(0),
-      /** Whether it stands still until the pattern is over, too. */
-      still: z.boolean().default(false),
-      /** What the windup shows: a glow, or a line along the way it will fire. */
-      warning: z.enum(['glow', 'line']).default('glow'),
-      /** Its foot comes down as it fires, and hurts you in this circle round it. The windup shows the circle. */
-      stamp: z.strictObject({ radius: z.number().positive(), damage: z.int().min(1) }).optional(),
-      ...attackBase,
-    }),
-    /** Calls in up to `count` enemies, never having more than `max` of its own. They die with it. */
-    z.strictObject({
-      kind: z.literal('summon'),
-      enemyId: id,
-      count: z.int().min(1),
-      max: z.int().min(1),
-      ...attackBase,
-    }),
-    /** Charges along the lane its windup shows, until cover, a wall or `distance`. */
-    z.strictObject({
-      kind: z.literal('charge'),
-      /** Pixels per second. */
-      speed: z.number().positive(),
-      distance: z.number().positive(),
-      /** Armour pips lost when it runs into you. */
-      contactDamage: z.int().min(0),
-      /** How long it stands there after, doing nothing. */
-      stunMs: z.number().min(0),
-      /** How far off the straight line to you it goes, to one side or the other. */
-      swerveDeg: z.number().min(0).max(180).default(0),
-      ...attackBase,
-    }),
-  ])
-  .superRefine((attack, ctx) => {
-    const refuse = (path: string, message: string): void =>
-      ctx.addIssue({ code: 'custom', path: [path], message });
-    if (attack.lockMs > attack.windupMs) {
-      refuse('lockMs', 'must be no longer than windupMs, which it is the last part of');
-    }
-    if (attack.maxRange !== undefined && attack.maxRange <= attack.minRange) {
-      refuse('maxRange', 'must be more than minRange');
-    }
-    const shows =
-      attack.kind === 'charge' ||
-      (attack.kind === 'fire' && (attack.stamp !== undefined || attack.warning === 'line'));
-    if (shows && attack.windupMs === 0) {
-      refuse('windupMs', 'a charge, a stamp and a line need a windup, so you can see them coming');
-    }
-  });
-export type AttackDef = z.infer<typeof AttackDefSchema>;
-export type FireDef = Extract<AttackDef, { kind: 'fire' }>;
-export type SummonDef = Extract<AttackDef, { kind: 'summon' }>;
-export type ChargeDef = Extract<AttackDef, { kind: 'charge' }>;
-
-const attacks = z.array(AttackDefSchema).min(1);
-
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 
 const look = {
@@ -186,15 +66,18 @@ export const EnemyDefSchema = z
     /** Added in Phase 1: armour pips lost when its body touches your cockpit. */
     contactDamage: z.int().min(0).default(1),
     move: MoveDefSchema,
-    attacks,
+    attacks: AttacksSchema,
+    /** Added in Phase 10: there are two of it, with one health, and this is what the other does. */
+    pair: PairDefSchema.optional(),
     /**
      * Added in Phase 4: your bullets that meet this arc of its front are
-     * stopped, unless they pierce shields. It turns no faster than this.
+     * stopped, unless they pierce shields. It turns no faster than this. One
+     * that turns by itself has no need of a limit.
      */
     plate: z
       .strictObject({
         arcDeg: z.number().positive().max(360),
-        turnDegPerSec: z.number().positive(),
+        turnDegPerSec: z.number().positive().optional(),
       })
       .optional(),
     /**
@@ -213,7 +96,11 @@ export const EnemyDefSchema = z
         z.strictObject({
           belowHealth: z.number().gt(0).lt(1),
           move: MoveDefSchema,
-          attacks,
+          attacks: AttacksSchema,
+          /** Needed for a pair, and only for one. */
+          pair: PairDefSchema.optional(),
+          /** Added in Phase 10: its plate falls off as this phase begins, for good. */
+          shedsPlate: z.literal(true).optional(),
         }),
       )
       .default([]),
@@ -232,11 +119,33 @@ export const EnemyDefSchema = z
       }
     });
     if (def.phases.length > 0 && def.rank !== 'boss') refuse(['phases'], 'only a boss has phases');
+    // What makes elites and shields would touch only one of the two.
+    if (def.pair && def.rank !== 'boss') refuse(['pair'], 'only a boss is a pair');
+    def.phases.forEach(({ pair, shedsPlate }, i) => {
+      if (!pair !== !def.pair) refuse(['phases', i, 'pair'], 'a pair is one in every phase');
+      if (shedsPlate && !def.plate) refuse(['phases', i, 'shedsPlate'], 'it has no plate');
+    });
+    const turns = def.move.kind === 'stand' && def.move.turn !== undefined;
+    if (def.plate && def.plate.turnDegPerSec === undefined && !turns) {
+      refuse(['plate'], 'needs a turnDegPerSec, or nobody could get behind it');
+    }
     if (def.move.kind === 'escort' && !def.flies) {
       refuse(['move'], 'an escort must fly: it takes no way round cover');
     }
   });
 export type EnemyDef = z.infer<typeof EnemyDefSchema>;
+
+/** Everything an enemy does, in any phase, and either of a pair. */
+export const everyAttack = (def: Pick<EnemyDef, 'attacks' | 'pair' | 'phases'>): AttackDef[] =>
+  [def, ...def.phases].flatMap(({ attacks, pair }) => [...attacks, ...(pair?.attacks ?? [])]);
+
+/** Every way an enemy runs along a lane: its charges, and a pair's change of places. */
+export const everyRun = (
+  def: Pick<EnemyDef, 'attacks' | 'pair' | 'phases'>,
+): (ChargeDef | NonNullable<PairDef['cross']>)[] => [
+  ...everyAttack(def).filter((attack) => attack.kind === 'charge'),
+  ...[def, ...def.phases].flatMap(({ pair }) => pair?.cross ?? []),
+];
 
 /** A trait that makes any enemy an elite. What it leaves out stays as it was. */
 export const TraitDefSchema = z

@@ -97,10 +97,11 @@ describe('the crates of layouts', () => {
     expect(content.rooms.get('four-blocks')!.crates).toHaveLength(2);
   });
 
-  it('are in no bay and no boss room', () => {
+  it('are in no bay, and in no boss room but the one made for a boss that breaks them', () => {
     for (const room of rooms) {
       if (room.kinds.includes('bay') || room.kinds.includes('boss')) {
-        expect(room.crates, room.id).toBeUndefined();
+        const count = room.id === 'long-yard' ? 6 : undefined;
+        expect(room.crates?.length, room.id).toBe(count);
       }
     }
   });

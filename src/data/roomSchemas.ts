@@ -119,9 +119,7 @@ export const RoomTemplateSchema = RoomDefSchema.safeExtend({
     if (crates.length > CRATES_PER_ROOM.most) {
       refuse(['crates'], `a room has at most ${CRATES_PER_ROOM.most} crates`);
     }
-    if (room.kinds.includes('bay') || room.kinds.includes('boss')) {
-      refuse(['crates'], 'a bay or a boss room has no crates');
-    }
+    if (room.kinds.includes('bay')) refuse(['crates'], 'a bay has no crates');
     if (room.kinds.includes('start') && crates.length > CRATES_IN_START) {
       refuse(['crates'], `a room that may be the first has at most ${CRATES_IN_START} crates`);
     }
