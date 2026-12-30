@@ -1,0 +1,151 @@
+import type Phaser from 'phaser';
+import { tuning } from '../config/tuning';
+import type { StageView } from '../stage/space';
+import type { World } from '../sim/world';
+import {
+  blockBox,
+  markX,
+  placeLabel,
+  rowY,
+  spreadLabels,
+  type Box,
+  type HudRow,
+} from './hudLayout';
+import {
+  nearPart,
+  OfflineNotes,
+  TraitTags,
+  viewPoint,
+  type OfflineNote,
+  type TraitTag,
+} from './hudNotes';
+import { TextPool, type TextLook } from './hudText';
+
+/**
+ * The short words by things in the room and in the HUD: the trait of an elite
+ * as it arrives, a part that has gone offline, and the name of the part on the
+ * floor nearest you. They are in the HUD's lettering, with a dark edge.
+ */
+export class NoteView {
+  private readonly traits = new TraitTags();
+  private readonly offline = new OfflineNotes();
+  private readonly tags: TextPool;
+  private readonly marks: TextPool;
+  private readonly parts: TextPool;
+  private traitNow: TraitTag[] = [];
+  private offlineNow: OfflineNote[] = [];
+
+  constructor(scene: Phaser.Scene, font: string) {
+    this.tags = new TextPool(scene, font);
+    this.marks = new TextPool(scene, font);
+    this.parts = new TextPool(scene, font);
+  }
+
+  sharpen(pixels: number): void {
+    for (const pool of [this.tags, this.marks, this.parts]) pool.sharpen(pixels);
+  }
+
+  /** Ages the words by a frame, and says how many notes of parts gone offline stand over the rows. */
+  update(world: World, frameMs: number): number {
+    const { runHud: look } = tuning;
+    this.traitNow = this.traits.update(world.enemies, frameMs, look);
+    this.offlineNow = this.offline.update(world, frameMs, look);
+    return this.offlineNow.length;
+  }
+
+  /** `foot` is the space the lines at the foot of the screen take: a part's name keeps clear of it and of the rows. */
+  draw(world: World, view: StageView, rows: readonly HudRow[], foot: Box): void {
+    this.drawTraits(view);
+    this.drawOffline(rows);
+    this.drawPart(world, view, [blockBox(tuning, rows, this.offlineNow.length), foot]);
+  }
+
+  /** Each elite's trait, over it, stepped apart where several stand together. */
+  private drawTraits(view: StageView): void {
+    const { hud, runHud: look } = tuning;
+    const shown: TextLook = {
+      size: hud.labelSize,
+      colour: hud.textColor,
+      ox: 0.5,
+      oy: 1,
+      outline: true,
+      spacing: 1,
+    };
+    const tags = this.traitNow;
+    const at = tags.map(({ enemy }) => {
+      const p = viewPoint(view, enemy);
+      return { x: p.x, y: p.y - (enemy.def.radius * view.zoom + look.tagGap) };
+    });
+    // Each is as wide as its letters, about; stepping apart needs no more than that.
+    const width = hud.labelSize * 7;
+    const ys = spreadLabels(
+      at.map(({ x, y }) => ({ x, y, width })),
+      hud.labelSize + 2,
+    );
+    let n = 0;
+    tags.forEach(({ text, alpha }, i) => {
+      const { x } = at[i]!;
+      // One whose enemy is off the screen has its arrow at the edge instead.
+      if (x < 0 || x > view.width) return;
+      const tag = this.tags.put(n++, text, x, ys[i]!, { ...shown, alpha });
+      // Kept in the view, as near the enemy as that allows.
+      const half = tag.width / 2 + hud.shadePad / 2;
+      tag.setX(Math.min(Math.max(x, half), view.width - half));
+    });
+    this.tags.hideFrom(n);
+  }
+
+  /**
+   * "LEFT ARM OFFLINE" and the like, in the colour the mark flashes, over the
+   * row of marks: the newest nearest, the rest above it.
+   */
+  private drawOffline(rows: readonly HudRow[]): void {
+    const { hud, runHud: look } = tuning;
+    const x = markX(tuning, 0);
+    const above = rowY(tuning, rows, 'PARTS') - hud.rowGap / 2 - look.lineGap / 2;
+    const step = hud.labelSize + look.lineGap;
+    this.offlineNow.forEach(({ text, alpha }, i) => {
+      this.marks.put(i, text, x, above - i * step, {
+        size: hud.labelSize,
+        colour: tuning.mech.hitColor,
+        ox: 0,
+        oy: 1,
+        alpha,
+        outline: true,
+        spacing: 1,
+      });
+    });
+    this.marks.hideFrom(this.offlineNow.length);
+  }
+
+  /** The name of the nearest part on the floor, and its tier under it. */
+  private drawPart(world: World, view: StageView, obstacles: readonly Box[]): void {
+    const { hud, runHud: look } = tuning;
+    const near = nearPart(world, look.partReach);
+    if (!near || world.refit) {
+      this.parts.hideFrom(0);
+      return;
+    }
+    const p = viewPoint(view, near.item);
+    const high = look.promptSize + look.lineGap / 2 + hud.labelSize;
+    const name = this.parts.put(0, near.name, p.x, 0, {
+      size: look.promptSize,
+      colour: look.hereColor,
+      ox: 0.5,
+      oy: 0,
+      outline: true,
+    });
+    const tier = this.parts.put(1, near.tier, p.x, 0, {
+      size: hud.labelSize,
+      colour: hud.textColor,
+      ox: 0.5,
+      oy: 0,
+      outline: true,
+      spacing: 1,
+    });
+    const wide = Math.max(name.width, tier.width);
+    const y = placeLabel(p, wide, high, look.partDrop, obstacles);
+    name.setY(y);
+    tier.setY(y + look.promptSize + look.lineGap / 2);
+  }
+}

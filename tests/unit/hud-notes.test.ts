@@ -1,0 +1,220 @@
+import { describe, expect, it } from 'vitest';
+import { defaultTuning } from '../../src/config/tuning';
+import {
+  bossCard,
+  fade,
+  footLine,
+  nearPart,
+  OfflineNotes,
+  TraitTags,
+  viewPoint,
+} from '../../src/game/hudNotes';
+import { createEnemy } from '../../src/sim/enemies';
+import { dropPart, placeOffer } from '../../src/sim/salvage';
+import { stepsIn } from '../../src/sim/time';
+import { goTo, makeRun, roomOf, stand, startFight, win } from './runWorlds';
+
+const tuning = defaultTuning();
+const look = tuning.runHud;
+
+describe('the card of a boss that is waking', () => {
+  function atBoss() {
+    const { world, run } = makeRun(1);
+    goTo(world, roomOf(run, 'boss')!);
+    startFight(world);
+    return { world, run };
+  }
+
+  it('names it while it warms up, with how far through it is, and goes once it is awake', () => {
+    const { world } = atBoss();
+    const boss = world.enemies.find((enemy) => enemy.def.rank === 'boss')!;
+    const warm = stepsIn(world.tuning.enemies.bossWarmupMs);
+    boss.age = 0;
+    expect(bossCard(world)).toMatchObject({ name: boss.def.name.toUpperCase(), share: 0 });
+    boss.age = warm / 2;
+    expect(bossCard(world)!.share).toBeCloseTo(0.5, 9);
+    expect(bossCard(world)!.left).toBeCloseTo(world.tuning.enemies.bossWarmupMs / 2, 6);
+    boss.age = warm;
+    expect(bossCard(world)).toBeNull();
+  });
+
+  it('is there for no one else, and not in the sandbox', () => {
+    const { world, run } = makeRun(1);
+    goTo(world, roomOf(run, 'fight')!);
+    startFight(world);
+    expect(world.enemies.length).toBeGreaterThan(0);
+    expect(bossCard(world)).toBeNull();
+  });
+});
+
+describe('fading', () => {
+  it('rises over its first moments and falls over its last', () => {
+    expect(fade(0, 1000, 300, 700)).toBe(0);
+    expect(fade(150, 850, 300, 700)).toBeCloseTo(0.5, 9);
+    expect(fade(500, 500, 300, 700)).toBeCloseTo(500 / 700, 9);
+    expect(fade(900, 100, 300, 700)).toBeCloseTo(100 / 700, 9);
+    expect(fade(10, 10, 0, 0)).toBe(1);
+  });
+});
+
+describe('the name of an elite trait', () => {
+  function elite() {
+    const { world } = makeRun(1);
+    const trait = world.content.elites.get('swift')!;
+    const husk = world.content.enemies.get('husk')!;
+    const make = (id: number, withTrait: boolean) =>
+      createEnemy(id, husk, { x: 100, y: 100 }, 0, world.rng, { trait: withTrait ? trait : null });
+    return { make, trait };
+  }
+
+  it('shows by the elite for the time it is set to, and never again', () => {
+    const { make } = elite();
+    const tags = new TraitTags();
+    const plain = make(1, false);
+    const swift = make(2, true);
+    const enemies = [plain, swift];
+    const first = tags.update(enemies, 16, look);
+    expect(first.map(({ enemy, text }) => [enemy.id, text])).toEqual([[2, 'SWIFT']]);
+    expect(tags.update(enemies, look.traitMs / 2, look)).toHaveLength(1);
+    expect(tags.update(enemies, look.traitMs, look)).toHaveLength(0);
+    expect(tags.update(enemies, 16, look)).toHaveLength(0);
+  });
+
+  it('follows each elite that comes, and drops one that has gone', () => {
+    const { make } = elite();
+    const tags = new TraitTags();
+    const [a, b] = [make(1, true), make(2, true)];
+    expect(tags.update([a], 16, look)).toHaveLength(1);
+    expect(tags.update([a, b], 16, look)).toHaveLength(2);
+    expect(tags.update([b], 16, look)).toHaveLength(1);
+  });
+
+  it('fades in and out, and is full strength between', () => {
+    const { make } = elite();
+    const tags = new TraitTags();
+    const e = make(1, true);
+    expect(tags.update([e], 16, look)[0]!.alpha).toBeLessThan(0.2);
+    expect(tags.update([e], look.traitMs / 2, look)[0]!.alpha).toBe(1);
+    expect(tags.update([e], look.traitMs / 2 - 200, look)[0]!.alpha).toBeLessThan(0.5);
+  });
+});
+
+describe('a part going offline', () => {
+  it('is named by its slot for a while, in the order it went, and not for a part already offline', () => {
+    const { world } = makeRun(1);
+    const { armour } = world.player;
+    armour.offline.core = true;
+    const notes = new OfflineNotes();
+    expect(notes.update(world, 16, look)).toEqual([]);
+    armour.offline.leftArm = true;
+    expect(notes.update(world, 16, look).map(({ text }) => text)).toEqual(['LEFT ARM OFFLINE']);
+    armour.offline.legs = true;
+    expect(notes.update(world, 16, look).map(({ text }) => text)).toEqual([
+      'LEGS OFFLINE',
+      'LEFT ARM OFFLINE',
+    ]);
+    // The first goes after its time, the later one stays.
+    expect(notes.update(world, look.offlineMs - 20, look).map(({ slot }) => slot)).toEqual([
+      'legs',
+    ]);
+    expect(notes.update(world, look.offlineMs, look)).toEqual([]);
+  });
+
+  it('names no empty slot, and goes with a repair', () => {
+    const { world } = makeRun(1);
+    const { armour, build } = world.player;
+    const notes = new OfflineNotes();
+    notes.update(world, 16, look);
+    build.head = null;
+    armour.offline.head = true;
+    expect(notes.update(world, 16, look)).toEqual([]);
+    armour.offline.back = true;
+    expect(notes.update(world, 16, look)).toHaveLength(build.back === null ? 0 : 1);
+    armour.offline.back = false;
+    expect(notes.update(world, 16, look)).toEqual([]);
+  });
+
+  it('starts afresh with a new mech', () => {
+    const { world } = makeRun(1);
+    const notes = new OfflineNotes();
+    notes.update(world, 16, look);
+    world.player.armour.offline.legs = true;
+    expect(notes.update(world, 16, look)).toHaveLength(1);
+    world.player = { ...world.player, armour: structuredClone(world.player.armour) };
+    world.player.armour.offline.core = true;
+    expect(notes.update(world, 16, look)).toEqual([]);
+  });
+});
+
+describe('the part nearest you on the floor', () => {
+  it('shows its name and its tier, once you are within reach, and only the nearest', () => {
+    const { world } = makeRun(1);
+    const { salvage } = world.tuning;
+    stand(world, 300, 300);
+    expect(nearPart(world, look.partReach)).toBeNull();
+    dropPart(world.floor, 'quad-legs', { x: 300 + look.partReach + 5, y: 300 }, false, salvage);
+    expect(nearPart(world, look.partReach)).toBeNull();
+    dropPart(world.floor, 'quad-legs', { x: 300 + look.partReach - 5, y: 300 }, false, salvage);
+    dropPart(world.floor, 'biped-legs', { x: 300 + 30, y: 300 }, false, salvage);
+    expect(nearPart(world, look.partReach)).toMatchObject({ name: 'Biped legs', tier: 'CIVIL' });
+    const tiers = new Set<string>();
+    for (const part of world.content.parts.values()) {
+      world.floor.items.length = 0;
+      dropPart(world.floor, part.id, { x: 300, y: 300 }, false, salvage);
+      tiers.add(nearPart(world, look.partReach)!.tier);
+    }
+    expect([...tiers].sort()).toEqual(['CIVIL', 'MILITARY', 'PROTOTYPE', 'VEIL-TOUCHED']);
+  });
+});
+
+describe('the line over the prompt', () => {
+  it('counts what a salvage bay really offers', () => {
+    const { world, run } = makeRun(1);
+    goTo(world, roomOf(run, 'bay')!);
+    const offered = world.floor.items.filter(({ offer }) => offer).length;
+    expect(offered).toBeGreaterThan(0);
+    const words = ['', 'TAKE THE PART ON OFFER', 'TAKE ONE OF TWO', 'TAKE ONE OF THREE'];
+    expect(footLine(world)).toBe(words[offered]);
+    world.floor.items.length = 0;
+    for (let i = 0; i < 3; i++) placeOffer(world.floor, 'quad-legs', { x: 1, y: 1 });
+    expect(footLine(world)).toBe('TAKE ONE OF THREE');
+    world.floor.items.pop();
+    expect(footLine(world)).toBe('TAKE ONE OF TWO');
+    world.floor.items.pop();
+    expect(footLine(world)).toBe('TAKE THE PART ON OFFER');
+    world.floor.items.pop();
+    expect(footLine(world)).toBe('');
+  });
+
+  it('warns at the lift of the parts it leaves on the floor', () => {
+    const { world, run } = makeRun(1);
+    goTo(world, roomOf(run, 'boss')!);
+    win(world);
+    const lift = run.lift!;
+    world.floor.items.length = 0;
+    stand(world, lift.x, lift.y);
+    expect(footLine(world)).toBe('');
+    const { salvage } = world.tuning;
+    dropPart(world.floor, 'quad-legs', { x: 10, y: 10 }, false, salvage);
+    expect(footLine(world)).toBe('1 part on the floor will be left behind');
+    dropPart(world.floor, 'biped-legs', { x: 20, y: 10 }, false, salvage);
+    expect(footLine(world)).toBe('2 parts on the floor will be left behind');
+    stand(world, lift.x + world.tuning.run.liftRadius + 20, lift.y);
+    expect(footLine(world)).toBe('');
+  });
+
+  it('is nowhere in the sandbox', () => {
+    const { world } = makeRun(1);
+    world.run = null;
+    placeOffer(world.floor, 'quad-legs', { x: 1, y: 1 });
+    expect(footLine(world)).toBe('');
+  });
+});
+
+describe('a point of the room in the view', () => {
+  it('is where the camera puts it', () => {
+    const view = { x: 500, y: 400, width: 960, height: 540, zoom: 1.5 };
+    expect(viewPoint(view, { x: 500, y: 400 })).toEqual({ x: 480, y: 270 });
+    expect(viewPoint(view, { x: 520, y: 380 })).toEqual({ x: 510, y: 240 });
+  });
+});

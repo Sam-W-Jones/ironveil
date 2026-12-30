@@ -11,19 +11,23 @@ import '../ui/fonts.css';
 import type { StageView } from '../stage/space';
 import { toColor } from './color';
 import { edgeMark } from './edgeMarks';
-import { barX, HUD_ROWS, hudRows, markX, pipSpan, rowY, type HudRow } from './hudLayout';
+import { barX, blockBox, HUD_ROWS, hudRows, markX, pipSpan, rowY, type HudRow } from './hudLayout';
+import { NoteView } from './hudNoteView';
+import { shade } from './hudShade';
 import { fitScreen } from './overlay';
 import { RunHud, type HudWords } from './runHud';
 
 /**
  * The HUD, drawn over the game in screen space, in the refit bay's thin bars
  * and lettering. It is a scene of its own, so its camera never follows or
- * leans. In the bottom-left corner it has a row each for the parts, the
- * armour pips, the heat, the dash and, with a back part that has one, its ability.
+ * leans. In the bottom-left corner, on a dark backing, it has a row each for
+ * the parts, the armour pips, the heat, the dash and, with a back part that
+ * has one, its ability.
  */
 export class HudScene extends Phaser.Scene {
   private graphics?: Phaser.GameObjects.Graphics;
   private run?: RunHud;
+  private notes?: NoteView;
   private readonly labels = new Map<HudRow, Phaser.GameObjects.Text>();
   /** The canvas's pixels for each of the view's, as the labels were last drawn for. */
   private sharpness = 0;
@@ -50,6 +54,7 @@ export class HudScene extends Phaser.Scene {
     // Text drawn before its font has loaded is in another one, and stays so until drawn again.
     void document.fonts.load(`12px ${FONT}`).then(() => (this.sharpness = 0));
     this.run = new RunHud(this, FONT);
+    this.notes = new NoteView(this, FONT);
   }
 
   update(_time: number, frameMs: number): void {
@@ -67,8 +72,12 @@ export class HudScene extends Phaser.Scene {
     // Text is drawn once at a size, so a sharper canvas needs it drawn again.
     const redraw = pixels !== this.sharpness;
     this.sharpness = pixels;
+    const notes = this.notes?.update(world, frameMs) ?? 0;
+    shade(g, blockBox(tuning, rows, notes), tuning);
     this.write(rows, pixels, redraw);
     this.run?.draw(g, world, this.words(world, frameMs), frameMs, pixels, redraw);
+    if (redraw) this.notes?.sharpen(pixels);
+    this.notes?.draw(world, this.view(), rows, this.run?.foot ?? EMPTY);
     this.point(g, world);
     const x = barX(tuning);
     const at = (row: HudRow): number => rowY(tuning, rows, row);
@@ -180,6 +189,8 @@ export class HudScene extends Phaser.Scene {
 }
 
 const FONT = 'Montserrat, sans-serif';
+
+const EMPTY = { left: 0, top: 0, right: 0, bottom: 0 };
 
 const abilityColour = (kind: AbilityState['kind']): string =>
   ({

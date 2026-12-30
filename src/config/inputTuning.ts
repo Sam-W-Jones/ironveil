@@ -30,6 +30,8 @@ export const inputSpec = {
   hints: {
     /** A bullet this near is one to dash through. */
     nearBullet: num(130, 20, 400, 10, 'px'),
+    /** The lift's line shows this near it, and the refit line does not. */
+    liftNear: num(150, 20, 400, 10, 'px'),
     /** How long a line stays once it no longer matters. */
     lingerMs: num(1800, 0, 10000, 100, 'ms'),
   },

@@ -1,0 +1,256 @@
+import { describe, expect, it } from 'vitest';
+import { defaultTuning, type Tuning } from '../../src/config/tuning';
+import { loadBuiltInContent } from '../../src/data/content';
+import {
+  blockBox,
+  bossBarY,
+  footBox,
+  footX,
+  HUD_ROWS,
+  mapBox,
+  markX,
+  placeLabel,
+  rowY,
+  spreadLabels,
+  stackUp,
+  topSpan,
+  type Box,
+} from '../../src/game/hudLayout';
+import { HINTS } from '../../src/game/hints';
+import { mapPicture } from '../../src/game/runMap';
+import { DEFAULT_BINDINGS } from '../../src/input/bindings';
+import { inputNames } from '../../src/input/names';
+import type { MapRoom } from '../../src/sim/map';
+import type { Run } from '../../src/sim/runState';
+import { applySettings } from '../../src/save/applySettings';
+import { HUD_SIZES } from '../../src/save/settings';
+import { makeRun } from './runWorlds';
+
+const content = loadBuiltInContent();
+const names = inputNames('keys', DEFAULT_BINDINGS);
+
+/** About how wide Montserrat sets words in the view's pixels: capitals wide, the rest narrow, a space narrower. */
+function widthOf(text: string, size: number, spacing = 0): number {
+  let width = 0;
+  for (const letter of text) {
+    const em = letter === ' ' ? 0.3 : letter === letter.toUpperCase() ? 0.8 : 0.62;
+    width += em * size + spacing;
+  }
+  return width;
+}
+
+const tuned = (hudSize: (typeof HUD_SIZES)[number]): Tuning => {
+  const tuning = defaultTuning();
+  applySettings({ hudSize }, tuning);
+  return tuning;
+};
+
+/** The longest sector map there can be: 7 rooms across and 8 down, all of them known. */
+function longMap(): Run {
+  const rooms: MapRoom[] = [];
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 7; x++) {
+      rooms.push({ id: rooms.length, kind: 'fight', x, y, doors: {} } as unknown as MapRoom);
+    }
+  }
+  return {
+    map: { sectorId: '', rooms, cols: 7, rows: 8 },
+    rooms: rooms.map(() => ({ visited: true })),
+    roomId: 0,
+  } as unknown as Run;
+}
+
+const meets = (a: Box, b: Box): boolean =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+const sectorNames = content.sectors.map(({ name }) => name.toUpperCase());
+const bossNames = [...content.enemies.values()]
+  .filter(({ rank }) => rank === 'boss')
+  .map(({ name }) => name.toUpperCase());
+
+describe.each(HUD_SIZES)('the HUD at size %s in the 960 by 540 view', (size) => {
+  const tuning = tuned(size);
+  const { hud, runHud: look, view } = tuning;
+  const lineHeight = look.promptSize * 1.35;
+
+  /** The words the foot can hold at once, the most it ever says, as boxes. */
+  const foot = (): { box: Box; lines: number } => {
+    const room = footBox(tuning);
+    const texts = [
+      'E   RIDE THE LIFT',
+      '3 parts on the floor will be left behind',
+      ...HINTS.map((hint) => hint.text(names, makeRun(1).world)),
+    ];
+    const wrap = room.right - room.left;
+    const widest = Math.min(wrap, Math.max(...texts.map((t) => widthOf(t, look.promptSize))));
+    // The prompt and the line over it take one line each, the hint as many as it needs.
+    const hintLines = Math.ceil(
+      Math.max(...HINTS.map((h) => widthOf(h.text(names, makeRun(1).world), look.promptSize))) /
+        wrap,
+    );
+    const lines = 2 + hintLines;
+    const heights = [lineHeight, lineHeight, lineHeight * hintLines];
+    const bottom = view.height - hud.margin;
+    const top = bottom - heights.reduce((a, b) => a + b, 0) - look.lineGap * 2;
+    const x = footX(tuning, widest);
+    return { box: { left: x - widest / 2, right: x + widest / 2, top, bottom }, lines };
+  };
+
+  const picture = mapPicture(longMap(), tuning, hud.margin + hud.labelSize + hud.shadePad);
+  const nameWidth = Math.max(...sectorNames.map((name) => widthOf(name, hud.labelSize, 1)));
+  const map = mapBox(tuning, picture, nameWidth);
+  const block = blockBox(tuning, HUD_ROWS);
+
+  it('keeps the rows, the lines at the foot, the map and the boss bar apart', () => {
+    const { box } = foot();
+    expect(block.left).toBeGreaterThanOrEqual(0);
+    expect(block.bottom).toBeLessThanOrEqual(view.height + hud.shadePad);
+    expect(meets(block, box), 'rows and foot').toBe(false);
+    expect(meets(block, map), 'rows and map').toBe(false);
+    expect(meets(box, map), 'foot and map').toBe(false);
+    expect(box.right).toBeLessThanOrEqual(view.width - hud.margin);
+    expect(map.left).toBeGreaterThan(view.width / 3);
+
+    const bar = topSpan(tuning, map.left, look.bossWidth);
+    const barBox = {
+      left: bar.x,
+      right: bar.x + bar.width,
+      top: hud.margin,
+      bottom: bossBarY(tuning) + look.bossHeight,
+    };
+    expect(bar.x).toBeGreaterThanOrEqual(hud.margin);
+    expect(bar.width, 'a bar worth its name').toBeGreaterThanOrEqual(look.bossWidth * 0.55);
+    expect(meets(barBox, map), 'boss bar and map').toBe(false);
+    expect(meets(barBox, block) || meets(barBox, box)).toBe(false);
+  });
+
+  it('keeps each label inside its row, with the longest words', () => {
+    const labels = [...HUD_ROWS, 'STILLNESS'];
+    for (const label of labels) {
+      expect(widthOf(label, hud.labelSize), label).toBeLessThanOrEqual(hud.labelWidth);
+    }
+    // The marks end before the bars do.
+    expect(markX(tuning, 5) + hud.slotSize).toBeLessThanOrEqual(markX(tuning, 0) + hud.barWidth);
+    const first = rowY(tuning, HUD_ROWS, 'PARTS');
+    expect(first - hud.rowGap / 2).toBeGreaterThanOrEqual(block.top + hud.shadePad - 0.001);
+  });
+
+  it('fits a boss card or a sector banner left of the map, and clear of the boss bar', () => {
+    const wideBanner = Math.max(
+      ...[...sectorNames, ...bossNames].map((name) => widthOf(name, look.bannerSize, 5)),
+    );
+    const span = topSpan(tuning, map.left, wideBanner);
+    expect(span.width).toBeCloseTo(wideBanner, 6);
+    expect(span.x + span.width).toBeLessThanOrEqual(map.left);
+    const small = view.height * 0.24 - 4 - look.promptSize * 1.35;
+    expect(small).toBeGreaterThan(bossBarY(tuning) + look.bossHeight);
+    // A boss's name over its bar fits as well.
+    const longest = Math.max(...bossNames.map((name) => widthOf(name, look.promptSize)));
+    expect(topSpan(tuning, map.left, longest).width).toBeCloseTo(longest, 6);
+  });
+
+  it('stands the notes of offline parts over the marks, on the backing, clear of everything', () => {
+    const { box } = foot();
+    const x = markX(tuning, 0);
+    const y = rowY(tuning, HUD_ROWS, 'PARTS') - hud.rowGap / 2 - look.lineGap / 2;
+    const step = hud.labelSize + look.lineGap;
+    const widest = widthOf('RIGHT ARM OFFLINE', hud.labelSize, 1);
+    // Three at once: the newest nearest the marks, the rest above it.
+    const notes = { left: x, right: x + widest, top: y - 2 * step - hud.labelSize, bottom: y };
+    const backing = blockBox(tuning, HUD_ROWS, 3);
+    expect(notes.left).toBeGreaterThanOrEqual(backing.left);
+    expect(notes.right).toBeLessThanOrEqual(backing.right);
+    expect(notes.top).toBeGreaterThanOrEqual(backing.top);
+    expect(meets(backing, box)).toBe(false);
+    expect(meets(backing, map)).toBe(false);
+  });
+});
+
+describe('the sizes', () => {
+  it('start from a HUD half as large again as before Phase 7, and grow from there', () => {
+    const usual = defaultTuning();
+    expect(usual.hud.labelSize).toBe(10.5);
+    expect(usual.hud.barHeight).toBe(3);
+    expect(tuned(1.5).hud.labelSize).toBeCloseTo(15.75, 9);
+    expect(tuned(1.25).runHud.promptSize).toBeCloseTo(usual.runHud.promptSize * 1.25, 9);
+  });
+});
+
+describe('the foot', () => {
+  const tuning = defaultTuning();
+
+  it('stands as near the middle of the view as the rows and the edge allow', () => {
+    const { left, right } = footBox(tuning);
+    expect(footX(tuning, 100)).toBe(tuning.view.width / 2);
+    expect(footX(tuning, right - left)).toBeCloseTo((left + right) / 2, 9);
+    expect(footX(tuning, 10_000)).toBeCloseTo((left + right) / 2, 9);
+    const wide = (right - left) * 0.9;
+    const x = footX(tuning, wide);
+    expect(x - wide / 2).toBeGreaterThanOrEqual(left - 1e-9);
+    expect(x + wide / 2).toBeLessThanOrEqual(right + 1e-9);
+  });
+
+  it('stacks its lines up from the bottom with a gap between', () => {
+    expect(stackUp(500, [20, 30, 10], 5)).toEqual([500, 475, 440]);
+    expect(stackUp(500, [], 5)).toEqual([]);
+  });
+});
+
+describe('the top', () => {
+  const tuning = defaultTuning();
+
+  it('keeps to the room left of the map, as near the middle as it fits', () => {
+    expect(topSpan(tuning, Infinity, 300)).toEqual({ x: 330, width: 300 });
+    const near = topSpan(tuning, 600, 300);
+    expect(near.x + near.width).toBeLessThanOrEqual(600 - tuning.hud.shadePad);
+    const tight = topSpan(tuning, 300, 800);
+    expect(tight.x).toBe(tuning.hud.margin);
+    expect(tight.x + tight.width).toBeLessThanOrEqual(300);
+  });
+});
+
+describe('labels that clash', () => {
+  it('step down, from the highest, until they are apart', () => {
+    const tags = [
+      { x: 100, y: 50, width: 60 },
+      { x: 110, y: 52, width: 60 },
+      { x: 120, y: 50, width: 60 },
+      { x: 400, y: 50, width: 60 },
+    ];
+    const ys = spreadLabels(tags, 12);
+    expect(ys[3]).toBe(50);
+    const near = [ys[0]!, ys[1]!, ys[2]!].sort((a, b) => a - b);
+    expect(near[1]! - near[0]!).toBeGreaterThanOrEqual(12);
+    expect(near[2]! - near[1]!).toBeGreaterThanOrEqual(12);
+    expect(near[0]).toBeGreaterThanOrEqual(50);
+  });
+
+  it('are left where they are when they stand clear', () => {
+    const tags = [
+      { x: 100, y: 50, width: 60 },
+      { x: 300, y: 50, width: 60 },
+      { x: 100, y: 200, width: 60 },
+    ];
+    expect(spreadLabels(tags, 12)).toEqual([50, 50, 200]);
+  });
+});
+
+describe('a label by a thing', () => {
+  const at = { x: 300, y: 300 };
+  const box = (left: number, top: number, right: number, bottom: number): Box => ({
+    left,
+    top,
+    right,
+    bottom,
+  });
+
+  it('goes below it, or above when something is in the way, or over it all', () => {
+    expect(placeLabel(at, 100, 30, 20, [])).toBe(320);
+    expect(placeLabel(at, 100, 30, 20, [box(0, 330, 960, 540)])).toBe(250);
+    expect(placeLabel(at, 100, 30, 20, [box(0, 330, 960, 540), box(0, 200, 960, 290)])).toBe(
+      200 - 20 - 30,
+    );
+    // Off to one side, nothing is in the way.
+    expect(placeLabel(at, 100, 30, 20, [box(500, 0, 960, 540)])).toBe(320);
+  });
+});

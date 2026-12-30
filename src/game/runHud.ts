@@ -6,6 +6,10 @@ import { actionFor, type Action } from '../sim/interact';
 import { bossOf, currentSector, waveOf, type Run } from '../sim/runState';
 import type { World } from '../sim/world';
 import { toColor } from './color';
+import { bossBarY, footBox, footX, mapBox, stackUp, topSpan, type Box } from './hudLayout';
+import { bossCard, fade, footLine, type BossCard } from './hudNotes';
+import { shade } from './hudShade';
+import { show, type TextLook } from './hudText';
 import { mapPicture, type MapCell } from './runMap';
 
 const PROMPTS: Readonly<Record<Action, string>> = {
@@ -21,34 +25,37 @@ export interface HudWords {
 }
 
 /** The words the run's HUD writes. Each is one text object, drawn again only when it changes. */
-const WORDS = ['sector', 'wave', 'boss', 'prompt', 'hint', 'bannerSmall', 'bannerLarge'] as const;
+const WORDS = [
+  'sector',
+  'wave',
+  'boss',
+  'prompt',
+  'note',
+  'hint',
+  'bannerSmall',
+  'bannerLarge',
+] as const;
 type Word = (typeof WORDS)[number];
 
 /**
  * The run's part of the HUD: a map of the sector in the top right corner,
- * the boss's health along the top, what E would do at the foot with a hint
- * for someone new over it, and the sector's name as you enter it. In the
- * sandbox it shows only what is at the foot.
+ * the boss's health along the top with its card while it warms up, what E
+ * would do at the foot with a line over it and a hint for someone new, and
+ * the sector's name as you enter it. In the sandbox it shows only what is at
+ * the foot. The card and the sector's name are never up together.
  */
 export class RunHud {
   private readonly texts: Readonly<Record<Word, Phaser.GameObjects.Text>>;
   /** The run and sector whose name was last shown, and how long it has been up. */
   private banner = { run: null as Run | null, sector: -1, age: Infinity };
+  /** The space the lines at the foot took as last drawn: none, at the view's foot, when there are none. */
+  foot: Box = { left: 0, top: tuning.view.height, right: 0, bottom: tuning.view.height };
 
   constructor(scene: Phaser.Scene, fontFamily: string) {
     const make = (): Phaser.GameObjects.Text => scene.add.text(0, 0, '', { fontFamily });
-    this.texts = {
-      sector: make().setOrigin(1, 0),
-      wave: make().setOrigin(1, 0),
-      boss: make().setOrigin(0.5, 0),
-      prompt: make().setOrigin(0.5, 1),
-      hint: make().setOrigin(0.5, 1),
-      bannerSmall: make().setOrigin(0.5, 1),
-      bannerLarge: make().setOrigin(0.5, 0),
-    };
-    this.texts.sector.setLetterSpacing(1);
-    this.texts.bannerSmall.setLetterSpacing(3);
-    this.texts.bannerLarge.setLetterSpacing(5);
+    const texts = {} as Record<Word, Phaser.GameObjects.Text>;
+    for (const word of WORDS) texts[word] = make();
+    this.texts = texts;
   }
 
   /** Draws it all. `redraw` is true when the texts must be drawn again at `pixels` to stay sharp. */
@@ -63,33 +70,58 @@ export class RunHud {
     if (redraw) for (const word of WORDS) this.texts[word].setResolution(pixels).updateText();
     const { hud, runHud: look, view } = tuning;
     const { run } = world;
-    const middle = view.width / 2;
     const action = world.refit ? null : actionFor(world);
-    const foot = view.height - hud.margin;
-    const size = look.promptSize;
     const words = action ? `${names.interact.toUpperCase()}   ${PROMPTS[action]}` : '';
-    this.write('prompt', words, middle, foot, size, look.hereColor);
-    // Always at one height, so it does not jump as a prompt comes and goes.
-    this.write('hint', world.refit ? '' : hint, middle, foot - size * 2, size, look.hereColor);
+    this.drawFoot(words, footLine(world), world.refit ? '' : hint);
     if (!run) return;
 
     const sector = currentSector(world, run);
     const label = hud.labelSize;
     const right = view.width - hud.margin;
-    this.write('sector', sector.name.toUpperCase(), right, hud.margin, label, hud.textColor);
-    const picture = mapPicture(run, tuning, hud.margin + label + 8);
-    const edge = Math.min(right - this.texts.sector.width, ...picture.cells.map(({ x }) => x)) - 8;
-    g.fillStyle(toColor(view.background), look.mapShade);
-    g.fillRect(edge, hud.margin - 8, view.width - edge, picture.bottom + label + 16 - hud.margin);
+    const labelAt: TextLook = { size: label, colour: hud.textColor, ox: 1, oy: 0, spacing: 1 };
+    this.write('sector', sector.name.toUpperCase(), right, hud.margin, labelAt);
+    const picture = mapPicture(run, tuning, hud.margin + label + hud.shadePad);
+    const box = mapBox(tuning, picture, this.texts.sector.width);
+    shade(g, box, tuning);
     g.lineStyle(1, toColor(look.unknownColor));
     for (const { x0, y0, x1, y1 } of picture.links) g.lineBetween(x0, y0, x1, y1);
     for (const cell of picture.cells) this.drawRoom(g, cell);
 
     const wave = waveOf(run);
     const several = wave && wave.of > 1 ? `WAVE ${wave.wave} / ${wave.of}` : '';
-    this.write('wave', several, right, picture.bottom + 7, label, hud.textColor);
-    this.drawBoss(g, world, middle);
-    this.drawBanner(run, sector.name, frameMs);
+    this.write('wave', several, right, picture.bottom + hud.shadePad / 2, {
+      ...labelAt,
+      spacing: 0,
+    });
+    // Everything along the top keeps to the room left of the map.
+    const card = bossCard(world);
+    this.drawBoss(g, world, card, box.left);
+    this.drawBanner(run, sector.name, frameMs, card, box.left);
+  }
+
+  /** The prompt, the line over it and the hint over that, stacked up from the foot and kept clear of the rows. */
+  private drawFoot(prompt: string, note: string, hint: string): void {
+    const { hud, runHud: look, view } = tuning;
+    const wrap = footBox(tuning);
+    const size = look.promptSize;
+    const colour = look.hereColor;
+    const lines: [Word, string, TextLook][] = [
+      ['prompt', prompt, { size, colour, ox: 0.5, oy: 1, outline: true }],
+      ['note', note, { size, colour, ox: 0.5, oy: 1, outline: true }],
+      ['hint', hint, { size, colour, ox: 0.5, oy: 1, outline: true }],
+    ];
+    const width = wrap.right - wrap.left;
+    const shown = lines.filter(([, words]) => words !== '');
+    for (const [word, words, text] of lines)
+      this.write(word, words, 0, 0, { ...text, wrap: width });
+    const heights = shown.map(([word]) => this.texts[word].height);
+    const widest = Math.max(0, ...shown.map(([word]) => this.texts[word].width));
+    const feet = stackUp(view.height - hud.margin, heights, look.lineGap);
+    const x = footX(tuning, widest);
+    shown.forEach(([word], i) => this.texts[word].setPosition(x, feet[i]));
+    const last = shown.length - 1;
+    const top = last < 0 ? view.height : feet[last]! - heights[last]!;
+    this.foot = { left: x - widest / 2, right: x + widest / 2, top, bottom: view.height };
   }
 
   private drawRoom(g: Phaser.GameObjects.Graphics, cell: MapCell): void {
@@ -118,30 +150,56 @@ export class RunHud {
     }
   }
 
-  private drawBoss(g: Phaser.GameObjects.Graphics, world: World, middle: number): void {
+  /**
+   * The boss's health along the top, with its name over it. While it warms up
+   * the bar fills as it wakes and the card names it instead.
+   */
+  private drawBoss(
+    g: Phaser.GameObjects.Graphics,
+    world: World,
+    card: BossCard | null,
+    mapLeft: number,
+  ): void {
     const { hud, runHud: look } = tuning;
     const boss = bossOf(world);
+    const bar = topSpan(tuning, mapLeft, look.bossWidth);
     const top = hud.margin;
-    const name = boss ? boss.def.name.toUpperCase() : '';
-    this.write('boss', name, middle, top, look.promptSize, look.hereColor);
+    const name = boss && !card ? boss.def.name.toUpperCase() : '';
+    const middle = bar.x + bar.width / 2;
+    this.write('boss', name, middle, top, {
+      size: look.promptSize,
+      colour: look.hereColor,
+      ox: 0.5,
+      oy: 0,
+      outline: true,
+    });
     if (!boss) return;
-    const share = Math.max(0, 1 - boss.harm / healthOf(boss));
-    const y = top + look.promptSize + 7;
-    const x = middle - look.bossWidth / 2;
+    const share = card ? card.share : Math.max(0, 1 - boss.harm / healthOf(boss));
+    const y = bossBarY(tuning);
     g.fillStyle(toColor(hud.trackColor));
-    g.fillRect(x, y, look.bossWidth, look.bossHeight);
+    g.fillRect(bar.x, y, bar.width, look.bossHeight);
     g.fillStyle(toColor(look.bossColor));
-    g.fillRect(x, y, look.bossWidth * share, look.bossHeight);
+    g.fillRect(bar.x, y, bar.width * share, look.bossHeight);
     // A notch at each point where it changes how it fights.
     g.fillStyle(toColor(look.hereColor));
     for (const { belowHealth } of boss.def.phases) {
-      g.fillRect(x + look.bossWidth * belowHealth - 0.75, y - 3, 1.5, look.bossHeight + 6);
+      g.fillRect(bar.x + bar.width * belowHealth - 0.75, y - 3, 1.5, look.bossHeight + 6);
     }
   }
 
-  /** The sector's number and name, as you enter it. It fades in and out, and waits out the dark. */
-  private drawBanner(run: Run, name: string, frameMs: number): void {
-    const { hud, runHud: look, view } = tuning;
+  /**
+   * The sector's number and name as you enter it, or a waking boss's name
+   * large: the same lettering, in the same place. They fade in and out, the
+   * sector's waits out the dark, and the card takes the place of the sector's.
+   */
+  private drawBanner(
+    run: Run,
+    name: string,
+    frameMs: number,
+    card: BossCard | null,
+    mapLeft: number,
+  ): void {
+    const { runHud: look, view } = tuning;
     const { banner } = this;
     if (banner.run !== run || banner.sector !== run.sector) {
       this.banner = { run, sector: run.sector, age: 0 };
@@ -149,34 +207,44 @@ export class RunHud {
       banner.age += frameMs;
     }
     const left = look.bannerMs - this.banner.age;
-    const show = left > 0 && !run.ended;
-    const alpha = Math.min(1, this.banner.age / 300, left / 700);
-    const x = view.width / 2;
+    const sectors = left > 0 && !run.ended && !card;
+    const alpha = card
+      ? fade(card.age, card.left, look.fadeInMs, look.fadeOutMs)
+      : fade(this.banner.age, left, look.fadeInMs, look.fadeOutMs);
+    const small = card ? 'BOSS' : sectors ? `SECTOR ${run.sector + 1}` : '';
+    const large = card ? card.name : sectors ? name.toUpperCase() : '';
     const y = view.height * 0.24;
-    const small = show ? `SECTOR ${run.sector + 1}` : '';
-    const large = show ? name.toUpperCase() : '';
-    this.write('bannerSmall', small, x, y - 4, look.promptSize, hud.textColor);
-    this.write('bannerLarge', large, x, y, look.bannerSize, look.hereColor);
-    if (!show) return;
-    this.texts.bannerSmall.setAlpha(alpha);
-    this.texts.bannerLarge.setAlpha(alpha);
+    const shown = small === '' ? 0 : alpha;
+    const small_: TextLook = {
+      size: look.promptSize,
+      colour: tuning.hud.textColor,
+      ox: 0.5,
+      oy: 1,
+      alpha: shown,
+      outline: true,
+      spacing: 3,
+    };
+    const large_: TextLook = {
+      size: look.bannerSize,
+      colour: look.hereColor,
+      ox: 0.5,
+      oy: 0,
+      alpha: shown,
+      outline: true,
+      spacing: 5,
+    };
+    this.write('bannerSmall', small, 0, y - 4, small_);
+    this.write('bannerLarge', large, 0, y, large_);
+    // Both stand over the same middle, as near the view's as the map allows.
+    const widest = Math.max(this.texts.bannerSmall.width, this.texts.bannerLarge.width);
+    const span = topSpan(tuning, mapLeft, widest);
+    const x = span.x + span.width / 2;
+    this.texts.bannerSmall.setX(x);
+    this.texts.bannerLarge.setX(x);
   }
 
   /** Puts words on the screen, touching the text object only where something changed. */
-  private write(
-    word: Word,
-    words: string,
-    x: number,
-    y: number,
-    size: number,
-    colour: string,
-  ): void {
-    const text = this.texts[word];
-    text.setVisible(words !== '');
-    if (words === '') return;
-    if (text.text !== words) text.setText(words);
-    if (text.style.fontSize !== `${size}px`) text.setFontSize(size);
-    if (text.style.color !== colour) text.setColor(colour);
-    text.setPosition(x, y);
+  private write(word: Word, words: string, x: number, y: number, look: TextLook): void {
+    show(this.texts[word], words, x, y, look);
   }
 }
