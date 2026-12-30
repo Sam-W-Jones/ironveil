@@ -21,13 +21,13 @@ interface Room {
   lift?: { x: number; y: number };
 }
 interface Wave {
-  enemies: { enemyId: string; count: number; elite?: string }[];
+  enemies: { enemyId: string; or?: string[]; count: number; upTo?: number; elite?: string }[];
   nextWhenLeft?: number;
   nextAfterMs?: number;
 }
 interface Files {
   rooms: Room[];
-  encounters: { id: string; kinds: string[]; sectors: string[]; waves: Wave[] }[];
+  encounters: { id: string; kinds: string[]; sectors: string[]; grade?: number; waves: Wave[] }[];
   sectors: {
     id: string;
     fights: number;
@@ -57,6 +57,45 @@ describe("the run's built-in content", () => {
       'deep-floor',
     ]);
     expect(content.encounters.size).toBeGreaterThanOrEqual(12);
+  });
+
+  it('gives every sector at least three fights of each grade, and three elite fights', () => {
+    const content = loadBuiltInContent();
+    for (const { id, encounters: own } of content.sectors) {
+      for (const grade of [1, 2, 3]) {
+        const some = own.fight.filter((name) => content.encounters.get(name)!.grade === grade);
+        expect(some.length, `${id} grade ${grade}`).toBeGreaterThanOrEqual(3);
+      }
+      expect(own.elite, id).toHaveLength(3);
+    }
+  });
+
+  it('leaves something open in most waves, so that fights differ from run to run', () => {
+    const waves = [...loadBuiltInContent().encounters.values()]
+      .filter(({ kinds }) => !kinds.includes('boss'))
+      .flatMap((fight) => fight.waves);
+    const open = waves.filter(({ enemies }) => enemies.some((some) => some.or || some.upTo));
+    expect(open.length / waves.length).toBeGreaterThan(0.6);
+  });
+
+  it('gives each elite fight a wave more than it had, and two elites', () => {
+    const content = loadBuiltInContent();
+    for (const { encounters: own } of content.sectors) {
+      for (const id of own.elite) {
+        const fight = content.encounters.get(id)!;
+        expect(fight.waves.length, id).toBeGreaterThanOrEqual(2);
+        const elites = fight.waves.flatMap((wave) => wave.enemies).filter((some) => some.elite);
+        // An elite is never left to the draw.
+        expect(
+          elites.every((some) => !some.upTo && !some.or),
+          id,
+        ).toBe(true);
+        expect(
+          elites.reduce((n, some) => n + some.count, 0),
+          id,
+        ).toBe(2);
+      }
+    }
   });
 
   it('gives each sector a dark floor of its own', () => {
@@ -132,9 +171,47 @@ describe('parseContent rejects an encounter', () => {
 
   it('that names an enemy or a sector that does not exist', () => {
     expect(() => load((f) => (fight(f).waves[0]!.enemies[0]!.enemyId = 'nope'))).toThrow(
-      /sentry-post uses unknown enemy "nope"/,
+      /sentry-post, wave 1, entry 1 uses unknown enemy "nope"/,
     );
     expect(() => load((f) => fight(f).sectors.push('nope'))).toThrow(/unknown sector "nope"/);
+  });
+
+  it('with an "or" that names an enemy that does not exist, or a boss, or one twice', () => {
+    const entry = (f: Files) => fight(f).waves[0]!.enemies[1]!;
+    expect(() => load((f) => (entry(f).or = ['nope']))).toThrow(
+      /sentry-post, wave 1, entry 2 uses unknown enemy "nope"/,
+    );
+    expect(() => load((f) => (entry(f).or = ['gatekeeper']))).toThrow(/entry 2 may be a boss/);
+    expect(() => load((f) => (entry(f).or = ['husk']))).toThrow(/at \[\d+\]\.waves\[0\]/);
+    expect(() => load((f) => (entry(f).or = []))).toThrow(/enemies\[1\]\.or/);
+    expect(() => load((f) => (entry(f).or = ['gnat']))).not.toThrow();
+  });
+
+  it('with an "upTo" that is no more than its count', () => {
+    expect(() => load((f) => (fight(f).waves[0]!.enemies[1]!.upTo = 1))).toThrow(
+      /enemies\[1\]\.upTo[\s\S]*must be more than count|must be more than count[\s\S]*upTo/,
+    );
+  });
+
+  it('whose wave may mix more than three kinds by some draw, with the one before it', () => {
+    // Sentry and husk, and two more that may be four kinds between them.
+    const crowd = (f: Files) => {
+      fight(f).waves[0]!.enemies.push(
+        { enemyId: 'gnat', or: ['ram'], count: 1 },
+        { enemyId: 'mortar', count: 1 },
+      );
+    };
+    expect(() => load(crowd)).toThrow(/sentry-post, wave 1 may mix more than 3 kinds/);
+    // Or a wave and the one that may still be in the room when it comes.
+    const overlap = (f: Files) => {
+      fight(f).waves[1]!.enemies = [
+        { enemyId: 'gnat', count: 1 },
+        { enemyId: 'ram', count: 1 },
+      ];
+    };
+    expect(() => load(overlap)).toThrow(/sentry-post, wave 2 may mix more than 3 kinds/);
+    // Not when the first has to be cleared first.
+    expect(() => load((f) => (overlap(f), delete fight(f).waves[0]!.nextWhenLeft))).not.toThrow();
   });
 
   it('that waits for something after its last wave', () => {
@@ -185,10 +262,25 @@ describe('parseContent rejects a sector', () => {
     expect(() => load(oneFight)).toThrow(/needs at least 2 .* kind "fight"/);
   });
 
+  it('with no fight of some grade', () => {
+    for (const grade of [1, 2, 3]) {
+      // Everything of this grade moves up one, wrapping round.
+      const without = (f: Files) => {
+        for (const id of first(f).encounters.fight) {
+          const fight = byId(f.encounters, id);
+          if (fight.grade === grade) fight.grade = (grade % 3) + 1;
+        }
+      };
+      expect(() => load(without), `grade ${grade}`).toThrow(
+        new RegExp(`upper-yards has no fight of grade ${grade}`),
+      );
+    }
+  });
+
   it('that may have an elite room but has no fight for one', () => {
     const bad = (f: Files) => {
       first(f).encounters.elite = [];
-      f.encounters = f.encounters.filter(({ id }) => !/elite-(husks|ram)\b/.test(id));
+      f.encounters = f.encounters.filter(({ id }) => !/elite-(husks|ram|sentry)\b/.test(id));
     };
     expect(() => load(bad)).toThrow(/no elite fight/);
     // With no chance of an elite room, it needs neither.

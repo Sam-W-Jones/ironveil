@@ -68,3 +68,6 @@ export const HIT_MEMORY = MAX_PIERCE + 1;
 
 /** The most dashes a pair of legs, or a back part, may hold ready. */
 export const MAX_DASH_CHARGES = 5;
+
+/** The most kinds of enemy that may stand in a room at once, so that a fight stays readable (plan, Phase 4). */
+export const MAX_KINDS = 3;

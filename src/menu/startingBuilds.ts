@@ -1,4 +1,5 @@
 import type { Content } from '../data/content';
+import { kindsOf } from '../data/schemas';
 import type { StartingBuild } from './newRunScreen';
 import { enemyName } from './wording';
 
@@ -15,7 +16,7 @@ function openedBy({ enemies, encounters, sectors }: Content, id: string): string
   const turn = [...sectors.values()].findIndex(({ bossEncounterId }) =>
     encounters
       .get(bossEncounterId)
-      ?.waves.some(({ enemies }) => enemies.some(({ enemyId }) => enemyId === id)),
+      ?.waves.some(({ enemies }) => enemies.some((entry) => kindsOf(entry).includes(id))),
   );
   const boss = TURNS[turn];
   return boss ? `Beat the ${boss} boss to unlock` : `Destroy ${enemyName(enemy)} to unlock`;
