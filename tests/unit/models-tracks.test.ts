@@ -6,6 +6,7 @@ import { Machine } from '../../src/models/machine';
 import { SIX_LEGS } from '../../src/models/sixLegs';
 import { Skin } from '../../src/models/skin';
 import { Tracks } from '../../src/models/tracks';
+import { Rock } from '../../src/models/rock';
 import { UNDERS } from '../../src/models/under';
 import { show } from './stages';
 import { makeWorld } from './worlds';
@@ -211,5 +212,19 @@ describe('what a mech can stand on', () => {
       expect(height).toBeGreaterThan(4);
       expect(height).toBeLessThan(5.6);
     }
+  });
+
+  it('rocks a heavy body back as it sets off and forward as it stops, and then comes level', () => {
+    const rock = new Rock();
+    // Going the way it faces, toward the viewer.
+    const go = (vz: number, steps: number): number => {
+      for (let i = 0; i < steps; i++) rock.step(0, 0, vz, 1 / 60);
+      return rock.forward;
+    };
+    expect(go(28, 2)).toBeLessThan(-0.05);
+    expect(go(28, 90)).toBeCloseTo(0, 2);
+    expect(go(0, 2)).toBeGreaterThan(0.05);
+    expect(go(0, 90)).toBeCloseTo(0, 2);
+    expect(rock.side).toBeCloseTo(0, 6);
   });
 });
