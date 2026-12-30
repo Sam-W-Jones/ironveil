@@ -116,9 +116,10 @@ export const hitSparks = (look: Tuning['sparks'], along: Vector3): SparkBurst =>
 });
 
 const glowLooks: (tuning: Tuning) => { halo: MarkLook; heart: MarkLook } = lookMaker(
-  ({ sparks }) => sparks.hotColor + sparks.flashColor,
+  ({ sparks }) => sparks.hotColor,
   ({ sparks }) => ({
-    halo: { colour: markColour(sparks.hotColor, 1.6), alpha: 1, soft: 1, light: 1 },
-    heart: { colour: markColour(sparks.flashColor, 1.6), alpha: 1, soft: 0.8, light: 1 },
+    halo: { colour: markColour(sparks.hotColor, 1), alpha: 0.8, soft: 1, light: 1 },
+    // Orange to its middle: a small pale dot is your hitbox, and nothing else.
+    heart: { colour: markColour(sparks.hotColor, 1.1), alpha: 0.9, soft: 0.8, light: 0.5 },
   }),
 );

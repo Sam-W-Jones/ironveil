@@ -62,6 +62,8 @@ interface Falling {
   readonly site: WreckSite;
   readonly wreck: Wreck;
   readonly radius: number;
+  /** How polished its armour was. */
+  readonly gloss: number;
   /** The simulation's step, and how old the fall was, when last drawn. */
   tick: number;
   age: number;
@@ -156,7 +158,7 @@ export class BossFalls {
       seed: 1 + Math.round(Math.abs(fall.x) + Math.abs(fall.y) * 31),
       times,
       sunk: (time) => Math.min(1, last > 0 ? time / last : 1),
-      clear: (spot) => clearSpot(spot, fall, def.radius, world),
+      clear: (spot, reach) => clearSpot(spot, reach, fall, def.radius, world),
     };
     const wreck = new Wreck(fallen.body, site, mesh.shadow !== false);
     for (const { mesh: piece } of wreck.pieces) this.root.add(piece);
@@ -168,6 +170,7 @@ export class BossFalls {
       site,
       wreck,
       radius: def.radius,
+      gloss: def.model.gloss,
       tick,
       age: fall.age,
       thrown: 0,
@@ -175,18 +178,22 @@ export class BossFalls {
   }
 
   /** Lights its seams, more and more until the last burst, and then lets it go dark. */
-  private paint({ fallen, site }: Falling, seconds: number, { fall: look }: Tuning): void {
+  private paint({ fallen, site, gloss }: Falling, seconds: number, { fall: look }: Tuning): void {
     const last = site.times[site.times.length - 1];
     const heat = last > 0 ? Math.min(1, seconds / last) : 1;
     const cooled = Math.min(1, Math.max(0, seconds - last) / COOLING);
+    // With the flashes off they are dimmer, too. They swell once and die once, and never flash.
+    const bright = look.seamLight * (0.5 + 0.5 * look.flash);
     for (const skin of fallen.body.skins) {
       skin.uncut();
       skin.flash = skin.struck = 0;
-      skin.setSeamColour(look.seamColor, look.seamLight * (1 - cooled) ** 2);
+      skin.setSeamColour(look.seamColor, bright * (1 - cooled) ** 2);
       skin.seams = cooled < 1 ? heat : 0;
       skin.glow = heat * (1 - cooled);
       skin.offline = look.dark * cooled;
       skin.lights = 1 - cooled;
+      // Burnt metal does not shine: a polished one would be black on a dark floor.
+      skin.setGloss(gloss * (1 - cooled));
     }
   }
 

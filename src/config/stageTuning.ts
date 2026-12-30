@@ -103,7 +103,7 @@ export const stageSpec = {
     seamColor: color('#ff6a2a'),
     seamLight: num(1.2, 0, 4, 0.1, '×'),
     /** How dark its wreck goes. */
-    dark: num(0.8, 0, 1, 0.05, ''),
+    dark: num(0.75, 0, 1, 0.05, ''),
     /** How high the wreck stands off the floor at most: the rest of it sinks in. */
     tallPx: num(13, 2, 60, 1, 'px'),
   },

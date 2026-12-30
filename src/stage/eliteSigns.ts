@@ -104,7 +104,7 @@ const SIGNS: Readonly<Record<SignId, (sign: Sign, moment: Moment) => void>> = {
     const radius = reach * (0.9 + 0.24 * swell);
     const ring = ringOf(look, width * (1.1 + 0.9 * swell), radius);
     for (let i = 0; i < 3; i++) {
-      marks.floorArc(x, y, -Math.PI / 2 + (i / 3) * TAU, 0.72, radius, ring, 0.5 + 0.5 * swell);
+      marks.floorArc(x, y, -Math.PI / 2 + (i / 3) * TAU, 0.72, radius, ring, 0.7 + 0.3 * swell);
     }
   },
 };

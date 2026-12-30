@@ -40,8 +40,8 @@ export interface WreckSite extends Point {
   readonly times: readonly number[];
   /** How far sunk its body is, `at` seconds in. */
   readonly sunk: (at: number) => number;
-  /** Moves a spot off whatever a piece must not lie on. */
-  readonly clear: (spot: Point) => Point;
+  /** Moves a spot off whatever a piece that reaches so far must not lie on. */
+  readonly clear: (spot: Point, reach: number) => Point;
 }
 
 /** The last of a flight is a hop and a slide: how long it takes, and its share of the way. */
@@ -179,12 +179,14 @@ export class Wreck {
     const core = piece.burst === site.times.length - 1;
     const push =
       radius * look.reach * (core ? 0.1 + 0.3 * random.next() : 0.35 + 0.65 * random.next());
-    const spot = site.clear({
+    const half = shard.half.toArray();
+    const reach = Math.max(...half) * site.unit;
+    const goal = {
       x: site.x + Math.cos(way) * (out + push),
       y: site.y + Math.sin(way) * (out + push),
-    });
+    };
+    const spot = site.clear(goal, reach);
     // It comes to rest on its broadest side, not quite flat.
-    const half = shard.half.toArray();
     const thin = half.indexOf(Math.min(...half));
     middle.set(0, 0, 0).setComponent(thin, 1).transformDirection(start);
     if (middle.y < 0) middle.negate();
@@ -198,7 +200,7 @@ export class Wreck {
     if (sin > 1e-3) axis.set(turned.x, turned.y, turned.z).divideScalar(sin);
     else axis.set(-Math.sin(way), 0, Math.cos(way));
     // Small ones tumble right over on the way.
-    const tumbles = Math.max(...half) * site.unit < radius * 0.5 ? 1 : 0;
+    const tumbles = reach < radius * 0.5 ? 1 : 0;
     piece.angle = 2 * Math.acos(Math.min(1, turned.w)) + tumbles * TAU;
     const thick = half[thin] * site.unit;
     rest.set(spot.x, Math.min(thick, look.tallPx - thick), depthOf(space, spot.y));

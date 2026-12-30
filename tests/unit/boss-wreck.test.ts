@@ -147,7 +147,8 @@ describe.each(BOSSES)('the fall of the %s', (id, sector) => {
       expect(Math.hypot(x - lift!.x, y - lift!.y)).toBeGreaterThan(30);
       for (const side of [-1, 1]) {
         const part = Math.hypot(x - boss.x - side * boss.def.radius, y - boss.y);
-        expect(part).toBeGreaterThan(15);
+        // So that the ring round it stays whole.
+        expect(part).toBeGreaterThan(world.tuning.salvage.ringRadius);
       }
     }
   });
