@@ -84,6 +84,16 @@ Added by the human on 30 Dec 2026: your mech should look as if it floats on thru
 - **The other two-legged kinds are told apart by how they fly:** hover legs on a skirt of wide, soft jets, gliding as they do; sprint legs on narrow, bright ones; slip legs on something that gives no light on the floor.
 - **A part that is offline shows it:** one side's jets cough and go out, and it hangs low on that side.
 - The Breaker, the heavy starting build, begins on six legs. Its weight has slowed it by a quarter until now.
+- **The whole body moves, and not the legs alone.** Added by the human the same day, as the mech looked static and rigid. What happens to one part of it runs on through the rest, a little late and a little too far, and then settles:
+  - It throws itself into a start, banks through a curve, and swings its legs forward to brake. Turning back hard, it all but lies down.
+  - The head turns to a new aim first, then the shoulders, then the hips. A sharp turn carries the arms past, and they come back.
+  - Each shot runs from the gun through the shoulder into the body, as hard as the gun is heavy. A charging arm makes it brace, and letting go throws it back.
+  - A dash is a pose, and each kind of legs has its own: a lunge, a spin, a carve, a leap.
+  - A hit jolts it away from where it came from.
+  - Loose things swing: aerials, cables, hanging plates, an arm with nothing in it.
+  - Standing still, it breathes, looks about, and shifts its guns.
+  - On six legs the body sways and sinks with each step; on tracks it rocks as it starts and stops.
+- **None of that moves the hitbox, where shots start, or how soon it answers you.** The barrels point where you aim whenever they fire.
 - The Paragon is a machine like yours, and moves as yours does. Every other enemy walks, rolls or flies as before.
 - A landing ends with the feet on the floor. Then the thrusters light and lift it off.
 - In the bay, and on the title, it stands.
