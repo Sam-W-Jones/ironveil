@@ -1,6 +1,6 @@
 # Playtest list
 
-Everything built from Phase 2b to Phase 8, in the order you meet it. Tests
+Everything built from Phase 2b to Phase 9, in the order you meet it. Tests
 show that it works; only you can say whether it feels right. Values in
 `this type` are in the debug panel: add `?debug=1` to the address, and use
 "Copy changes" to send back what you settled on.

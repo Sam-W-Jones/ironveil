@@ -13,6 +13,12 @@ import { goTo } from './run';
  * and heaped, beside the same room bare, and measures how far they stray.
  * The build leaves the dev pages out, so they are served from the source.
  *
+ * The marks are laid and measured in one page for each place, in thirty frames,
+ * as many as they need to settle, and a picture of 960 by 540, which reads
+ * a tenth less of the smallest marks than 1280 by 720 does: the limits are
+ * far enough from what they refuse for that. All of it keeps it short in
+ * software drawing.
+ *
  * Contrast is in steps of CIE lightness, of which there are 100, as in
  * floor.spec.ts. Each limit lies between the marks as they were judged good
  * and what it is there to refuse, both measured this way.
@@ -61,46 +67,46 @@ interface Cost {
 
 for (const [sector, { place, name }] of sectors.entries()) {
   test(`the marks on the floor of ${place} stay quiet, in one draw`, async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.setViewportSize({ width: 960, height: 540 });
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    const measure = async (settings: string): Promise<{ marks: ScarMeasure; cost: Cost }> => {
-      await page.goto(
-        `${server.resolvedUrls!.local[0]}dev/scars.html?sector=${sector}${settings}`,
-        {
-          waitUntil: 'commit',
-        },
-      );
-      await expect(page.locator('body')).toHaveAttribute('data-ready', '1', { timeout: 240_000 });
-      const read = async (key: string): Promise<unknown> =>
-        JSON.parse((await page.locator('body').getAttribute(`data-${key}`)) ?? '');
-      return { marks: (await read('measure')) as ScarMeasure, cost: (await read('cost')) as Cost };
-    };
-
-    const full = await measure('');
-    test.info().annotations.push({ type: 'measure', description: JSON.stringify(full.marks) });
-    console.log(name, JSON.stringify(full.marks));
-    expect(full.marks.changed, `${name}, marks drawn`).toBeGreaterThan(5000);
-    expect(full.marks.lightest, `${name}, lightening the floor`).toBeLessThan(LIMITS.lightest);
-    expect(full.marks.darkest, `${name}, darkening the floor`).toBeLessThan(LIMITS.darkest);
+    // One page does the bare room, the full one and, in the first sector, the loud one.
+    const loud = sector === 0 ? '&loud=1' : '';
+    await page.goto(
+      `${server.resolvedUrls!.local[0]}dev/scars.html?sector=${sector}&width=960&height=540${loud}`,
+      {
+        waitUntil: 'commit',
+      },
+    );
+    await expect(page.locator('body')).toHaveAttribute('data-ready', '1', { timeout: 240_000 });
+    const read = async <T>(key: string): Promise<T> =>
+      JSON.parse((await page.locator('body').getAttribute(`data-${key}`)) ?? '') as T;
+    const marks = await read<ScarMeasure>('measure');
+    test.info().annotations.push({ type: 'measure', description: JSON.stringify(marks) });
+    console.log(name, JSON.stringify(marks));
+    expect(marks.changed, `${name}, marks drawn`).toBeGreaterThan(5000);
+    expect(marks.lightest, `${name}, lightening the floor`).toBeLessThan(LIMITS.lightest);
+    expect(marks.darkest, `${name}, darkening the floor`).toBeLessThan(LIMITS.darkest);
     // The floor is measured away from your own lamp, which dev/scars.ts leaves out.
-    expect(full.marks.rise / dimmest, `${name}, what a mark adds, against a bullet`).toBeLessThan(
+    expect(marks.rise / dimmest, `${name}, what a mark adds, against a bullet`).toBeLessThan(
       LIMITS.brightest,
     );
-    expect(full.marks.brightest / dimmest, `${name}, the marks, against a bullet`).toBeLessThan(
+    expect(marks.brightest / dimmest, `${name}, the marks, against a bullet`).toBeLessThan(
       LIMITS.duller,
     );
-
-    const bare = await measure('&fill=0');
-    expect(bare.marks.changed).toBe(0);
+    // Once they are gone, the same floor shows next to nothing of them: a few pixels of what moves by itself.
+    const still = await read<ScarMeasure>('still');
+    expect(still.changed, `${name}, marks counted on a floor without`).toBeLessThan(100);
+    expect(still.lightest, `${name}, a floor without marks`).toBeLessThan(2);
     // All of the marks are one more draw than none, however many there are.
-    expect(full.cost.calls - bare.cost.calls).toBeLessThanOrEqual(2);
+    const [bare, full] = [await read<Cost>('bare'), await read<Cost>('cost')];
+    expect(full.calls - bare.calls).toBeLessThanOrEqual(2);
 
     // The limits do refuse the same marks made far too strong.
     if (sector === 0) {
-      const loud = await measure('&bossDark=0.9&plateLift=3');
+      const strong = await read<ScarMeasure>('loud');
       expect(
-        loud.marks.darkest > LIMITS.darkest || loud.marks.lightest > LIMITS.lightest,
+        strong.darkest > LIMITS.darkest || strong.lightest > LIMITS.lightest,
         'strong marks',
       ).toBe(true);
     }

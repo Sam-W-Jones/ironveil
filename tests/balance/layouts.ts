@@ -19,6 +19,12 @@ const mean = (values: readonly number[]): number =>
 const median = (values: readonly number[]): number =>
   [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? NaN;
 
+/** The longest an enemy that walks stood in one spot with no clear line to you, and which kind: a mortar does so on purpose. */
+function longestBlind(played: readonly LayoutFight[]): string {
+  const worst = played.reduce((a, b) => (b.enemyBlind > a.enemyBlind ? b : a));
+  return `${worst.enemyBlind.toFixed(1)} s ${worst.enemyBlindId}`;
+}
+
 it('plays every layout, turned each way', () => {
   const rows: {
     id: string;
@@ -27,6 +33,7 @@ it('plays every layout, turned each way', () => {
     hits: number;
     deaths: number;
     still: number;
+    blind: string;
     slow: number;
   }[] = [];
   for (const { id } of fightRooms) {
@@ -48,6 +55,7 @@ it('plays every layout, turned each way', () => {
       hits: mean(played.map((p) => p.hits)),
       deaths: played.filter((p) => p.died).length / played.length,
       still: Math.max(...played.map((p) => Math.max(p.enemyStill, p.botStill))),
+      blind: longestBlind(played),
       slow: Math.max(...byTurn) / Math.min(...byTurn),
     });
   }
@@ -63,6 +71,7 @@ it('plays every layout, turned each way', () => {
       'hits',
       'deaths',
       'longest still',
+      'longest blind',
       'turns, slow/fast',
       '',
     ]),
@@ -81,6 +90,7 @@ it('plays every layout, turned each way', () => {
           row.hits,
           row.deaths,
           row.still,
+          row.blind,
           row.slow,
           marks.join(' '),
         ]),

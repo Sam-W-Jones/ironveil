@@ -9,10 +9,11 @@ import { veilRimOf } from '../../src/models/skinShader';
 import { createWorld, type World } from '../../src/sim/world';
 import { visit } from '../../src/sim/run';
 import { hashOf, ImpactWatch } from '../../src/stage/effects';
+import { sectorLight } from '../../src/stage/sectorLight';
 import { floorLook } from '../../src/stage/floorLook';
 import { spaceOf } from '../../src/stage/fightStage';
 import { NEVER } from '../../src/stage/scarBatch';
-import { pieceFactor, Scars } from '../../src/stage/scars';
+import { dimGain, HEAP, pieceFactor, Scars } from '../../src/stage/scars';
 import { chipBurst } from '../../src/stage/scarWatch';
 import { Vector3 } from 'three';
 
@@ -99,6 +100,21 @@ describe('the marks on the floor', () => {
     expect(scars.report().live).toBe(big);
     // The ten oldest have been given a time to fade from.
     expect(fading(scars)).toBe(10);
+  });
+
+  it('stop darkening a spot that HEAP scorches already lie on, but still take their places', () => {
+    const scars = new Scars();
+    scars.begin(sandbox(), space, 0);
+    for (let i = 0; i < 6; i++) scars.scorch(300 + i * 2, 300, 40, 0.4);
+    scars.scorch(900, 300, 40, 0.4);
+    scars.end();
+    const shape = scars.mesh.geometry.getAttribute('shape');
+    const strengths = Array.from({ length: 7 }, (_, i) => shape.getZ(i));
+    expect(strengths.map((d) => d > 0)).toEqual([
+      ...Array.from({ length: 6 }, (_, i) => i < HEAP),
+      true,
+    ]);
+    expect(scars.report().live).toBe(7);
   });
 
   it('keep a share for pocks, so that a gun held on a wall cannot push the scorches out', () => {
@@ -202,11 +218,12 @@ describe('what stays is never taken for what matters', () => {
 
   /**
    * The darkest and the palest a mark makes the floor, as a share of the
-   * floor under it. Three scorches may lie on one spot, and a plate may
+   * floor under it. As many scorches as HEAP may lie on one spot, and a plate may
    * lie in a pool of light.
    */
-  const darkest = (1 - look.bossDark * 1.1) ** 3;
-  const palest = look.plateLift * 1.6 * 1.1;
+  const darkestOf = (gain: number): number =>
+    (1 - Math.min(0.85, look.bossDark * gain) * 1.1) ** HEAP;
+  const palestOf = (gain: number): number => (1 + (look.plateLift - 1) * gain) * 1.6 * 1.1;
 
   it('lighten and darken the floor of every sector by no more than a set contrast', () => {
     for (const { place } of sectors) {
@@ -217,6 +234,8 @@ describe('what stays is never taken for what matters', () => {
         'fight',
       );
       const { litColor, baseColor } = floorLook(world);
+      const gain = dimGain(look, sectorLight(world).floor);
+      const [darkest, palest] = [darkestOf(gain), palestOf(gain)];
       for (const colour of [litColor, baseColor]) {
         const floor = lightOf(colour);
         // In steps of CIE lightness, of which there are 100.
@@ -224,6 +243,15 @@ describe('what stays is never taken for what matters', () => {
         expect(cielab(floor) - cielab(floor * darkest), `${place} darkened`).toBeLessThan(16);
       }
     }
+  });
+
+  it('are stronger on a dim floor and not at all on a bright one, by the tuning', () => {
+    expect(dimGain(look, 1.1)).toBe(1);
+    expect(dimGain(look, look.dimBelow)).toBe(1);
+    expect(dimGain(look, 0)).toBeCloseTo(1 + look.dimGain, 9);
+    const [yards, halls, deep] = sectors.map(({ light }) => dimGain(look, light.floor));
+    expect([yards, halls]).toEqual([1, 1]);
+    expect(deep).toBeGreaterThan(1.3);
   });
 
   it('keep the chips of a strike well under the dimmest bullet', () => {

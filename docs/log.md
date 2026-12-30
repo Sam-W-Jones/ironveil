@@ -14,6 +14,22 @@ NVIDIA RTX 3060, where the check needs at least 59 fps with no more than
 in that run. From task 11 on, the software-drawing CI check's numbers on
 this machine are given too.
 
+## Phase 9: places
+
+Five helpers built it side by side. Two reviewers went over the joined result
+and mended seven faults. A test player built for later phases found one of them
+as well: a fight that could not end.
+
+| Date        | Commit    | Task                                                                                                                                                                                                                              |
+| ----------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 30 Dec 2026 | latest    | **The review's mends.** No enemy stands blind behind cover or hangs over it for good. The Deep Floor's marks can be seen, and heaped scorches no longer make a hole. The arrow to an enemy out of view keeps clear of the panels. |
+| 30 Dec 2026 | `0ef185f` | The marks a fight leaves on the floor, and an edge light for Veil-touched parts.                                                                                                                                                  |
+| 30 Dec 2026 | `6f332cc` | Crates break under fire, shells and charges, and a run remembers which.                                                                                                                                                           |
+| 30 Dec 2026 | `4e883ca` | Ten more layouts, crates in half of the fights' rooms, and rooms turned by the seed.                                                                                                                                              |
+| 30 Dec 2026 | `512cf05` | A floor and walls of its own for each sector.                                                                                                                                                                                     |
+| 30 Dec 2026 | `2e9c43d` | Cover made for each sector.                                                                                                                                                                                                       |
+| 30 Dec 2026 | `a1dd9d5` | The plan, and the pieces its tasks share.                                                                                                                                                                                         |
+
 ## Phase 8: choices
 
 Four helpers built it side by side. Two reviewers went over the joined result,

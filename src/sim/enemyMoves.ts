@@ -154,10 +154,11 @@ function keepAway(
   const { target, arena } = context;
   const distance = distanceTo(enemy, target);
   const stride = strideOf(enemy);
+  // With no line to you it goes on round by its flow, even inside `near`: backing off
+  // from cover between you would hold it there, blind, for as long as you stay put.
+  if (move.seeksSight && !canSee(enemy, context)) return approach(enemy, stride, context);
   if (distance < move.near) return retreat(enemy, stride, context);
-  if (distance > move.far || (move.seeksSight && !canSee(enemy, context))) {
-    return approach(enemy, stride, context);
-  }
+  if (distance > move.far) return approach(enemy, stride, context);
   if (move.strafe === 0) return;
   const side = Math.atan2(target.y - enemy.y, target.x - enemy.x) + (enemy.turn * Math.PI) / 2;
   if (goAt(enemy, side, stride * move.strafe, arena)) enemy.turn = enemy.turn === 1 ? -1 : 1;
