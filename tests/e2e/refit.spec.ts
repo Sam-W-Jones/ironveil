@@ -13,7 +13,7 @@ import {
 } from './bay';
 import { openContent, quietRoom, start, state, toPage, tuning, waitSteps } from './game';
 
-const poll = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 15_000, intervals: [50] });
+const poll = <T>(read: () => Promise<T>) => expect.poll(read, { intervals: [50] });
 
 /** The arms the room has on the floor, and the fitted ones removed: a bay open with two spare arms. */
 async function twoSpareArms(page: Page): Promise<{ scattergun: number; autocannon: number }> {
@@ -37,7 +37,6 @@ async function twoSpareArms(page: Page): Promise<{ scattergun: number; autocanno
 test('Enter fits the part shown, the bay stays open on it, and the part it replaces lands on the floor', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
   const errors = await start(page, '&debug=1');
   const { scattergun, autocannon } = await twoSpareArms(page);
   const bay = bayOf(page);
@@ -97,7 +96,6 @@ test('Enter fits the part shown, the bay stays open on it, and the part it repla
 test('the EQUIP button fits the part shown, and Remove takes an optional part out', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
   const errors = await start(page, '&debug=1');
   const { scattergun } = await twoSpareArms(page);
   const bay = bayOf(page);
@@ -142,7 +140,6 @@ test('the EQUIP button fits the part shown, and Remove takes an optional part ou
 test('a part the power cannot carry is refused, with a note, until there is power for it', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
   const errors = await start(page, '&debug=1');
   await page.getByLabel('build.rightArm').selectOption('scattergun');
   await poll(async () => (await state(page)).build.rightArm).toBe('scattergun');
@@ -209,7 +206,7 @@ async function walkTo(page: Page, x: number, y: number, close: number): Promise<
         await hold('KeyW', !there && dy < -still);
         return there;
       },
-      { timeout: 15_000, intervals: [50] },
+      { intervals: [50] },
     )
     .toBe(true);
 }

@@ -3,7 +3,7 @@ import { emptySave, SaveSchema, type Save } from './record';
 /** Where the record is kept: the browser's own storage, or a stand-in for tests. */
 export type Shelf = Pick<Storage, 'getItem' | 'setItem'>;
 
-const KEY = 'ironveil.save';
+export const SAVE_KEY = 'ironveil.save';
 /** A record that could not be read is moved here, never deleted. */
 const SPOILT_KEY = 'ironveil.save.unread';
 
@@ -21,12 +21,17 @@ export class SaveStore {
     this.save = this.read();
   }
 
+  /** Reads the record again, after another tab wrote it. All that this one adds later goes on top. */
+  reread(): void {
+    Object.assign(this.save, this.read());
+  }
+
   write(): void {
-    this.reach((shelf) => shelf.setItem(KEY, JSON.stringify(this.save)));
+    this.reach((shelf) => shelf.setItem(SAVE_KEY, JSON.stringify(this.save)));
   }
 
   private read(): Save {
-    const text = this.reach((shelf) => shelf.getItem(KEY)) ?? null;
+    const text = this.reach((shelf) => shelf.getItem(SAVE_KEY)) ?? null;
     if (text === null) return emptySave();
     try {
       return SaveSchema.parse(JSON.parse(text));

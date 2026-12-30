@@ -12,7 +12,7 @@ const NO_LEAN: Vec = { x: 0, y: 0 };
 export function leanTarget(
   pointer: Vec | null,
   view: { readonly width: number; readonly height: number },
-  look: Tuning['camera'],
+  look: Pick<Tuning['camera'], 'lean' | 'leanMax'>,
 ): Vec {
   if (!pointer) return NO_LEAN;
   const x = (pointer.x - view.width / 2) * look.lean;

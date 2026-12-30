@@ -47,9 +47,7 @@ test('the scanner warns of each Husk volley before it fires', async ({ page }) =
   await page.getByLabel('build.head').selectOption('scanner');
   await expect.poll(async () => (await state(page)).warnings).not.toBeNull();
   // The room's Husks arrive, warm up and fire within a few seconds.
-  await expect
-    .poll(async () => (await state(page)).warnings?.length ?? 0, { timeout: 15_000 })
-    .toBeGreaterThan(0);
+  await expect.poll(async () => (await state(page)).warnings?.length ?? 0).toBeGreaterThan(0);
   const { warnings, mech } = await state(page);
   // 450 ms is 27 steps.
   expect(mech.scanner).toEqual({ warnMs: 450 });

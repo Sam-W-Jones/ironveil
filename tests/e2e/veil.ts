@@ -112,6 +112,8 @@ async function viewShot(page: Page): Promise<string> {
 export async function pixelsAt(page: Page, points: readonly { x: number; y: number }[]) {
   const png = await viewShot(page);
   const { width, height } = tuning.view;
+  const outside = points.find(({ x, y }) => !(x >= 0 && x <= width && y >= 0 && y <= height));
+  if (outside) throw new Error(`(${outside.x}, ${outside.y}) lies outside the view`);
   return page.evaluate(
     async ({ png, points, width, height }) => {
       const image = new Image();

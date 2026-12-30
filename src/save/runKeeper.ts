@@ -2,7 +2,7 @@ import { SLOT_NAMES } from '../sim/build';
 import { isCalm, takeSnapshot } from '../sim/snapshot';
 import { countOne } from '../sim/tally';
 import type { World } from '../sim/world';
-import { addCounts, recordRun, RUN_VERSION, type Save } from './record';
+import { addCounts, recordRun, RUN_VERSION, type Save, type SavedRun } from './record';
 import type { SaveStore } from './saveStore';
 
 /**
@@ -33,6 +33,10 @@ export class RunKeeper {
   /** The tally's counts that are in the record already. */
   private fits: Record<string, number> = {};
   private kills: Record<string, number> = {};
+  /** The id the run is saved under. */
+  private id = 0;
+  /** The id of the run it takes the place of, or null for none. */
+  private replaces: number | null = null;
   /** Where the run stood at the last save, or null before the first. */
   private place: readonly number[] | null = null;
   private over = false;
@@ -48,6 +52,7 @@ export class RunKeeper {
   begin(world: World, keeping: Keeping): void {
     this.follow(world, keeping);
     this.place = null;
+    this.replaces = this.store.save.run?.id ?? null;
     if (keeping === 'nothing') return;
     for (const slot of SLOT_NAMES) {
       const id = world.player.build[slot];
@@ -56,14 +61,38 @@ export class RunKeeper {
     this.due = true;
   }
 
-  /** Follows a saved run that has been taken up again: what it holds is in the record. */
-  resume(world: World): void {
+  /**
+   * Whether what is being played is the run that is saved, or will be at its
+   * next calm moment. It is not once another tab has ended that run, taken it
+   * up, or begun one of its own: from then on this one counts as a run from a
+   * link.
+   */
+  get keepsRun(): boolean {
+    if (this.world === null || this.keeping !== 'run') return false;
+    const saved = this.store.save.run?.id ?? null;
+    return saved === (this.place === null ? this.replaces : this.id);
+  }
+
+  /** Lets go of the world, and of whatever has happened in it since the last save. */
+  leave(): void {
+    this.world = null;
+  }
+
+  /**
+   * Follows a saved run that has been taken up again: what it holds is in the
+   * record. It gets a new id at once, so that a tab where it was left behind
+   * does not write its older state over this one.
+   */
+  resume(world: World, saved: SavedRun): void {
     this.follow(world, 'run');
     this.place = placeOf(world);
+    this.store.save.run = { ...saved, id: this.id };
+    this.store.write();
   }
 
   private follow(world: World, keeping: Keeping): void {
     this.world = world;
+    this.id = crypto.getRandomValues(new Uint32Array(1))[0];
     this.keeping = keeping;
     this.over = false;
     this.setCounted(world);
@@ -80,14 +109,16 @@ export class RunKeeper {
       const { seed, ended, sector, stats } = run;
       const { steps, kills } = stats;
       const past = { seed, won: ended === 'won', sector: sector + 1, steps, kills };
-      if (keeping === 'run') recordRun(store.save, past);
+      if (this.keepsRun) recordRun(store.save, past);
       return;
     }
     if ((place && isAt(world, place)) || !isCalm(world)) return;
+    // Asked before this moment counts as saved.
+    const state = this.keepsRun && takeSnapshot(world);
     this.place = placeOf(world);
     this.count(world);
-    const state = keeping === 'run' && takeSnapshot(world);
-    if (state) store.save.run = { version: RUN_VERSION, content: this.content, state };
+    const { id, content } = this;
+    if (state) store.save.run = { version: RUN_VERSION, id, content, state };
   }
 
   /** Call once a frame: writes what the frame's steps added, if they did. */

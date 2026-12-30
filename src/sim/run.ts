@@ -1,10 +1,11 @@
+import type { Tuning } from '../config/tuning';
 import type { RoomKind, RoomTemplate } from '../data/schemas';
 import { isDown, mendPips } from './armour';
 import type { MechStats } from './build';
 import { arrivalAt, sideAt } from './doors';
 import type { Enemy, EnemyContext } from './enemies';
 import { actionFor } from './interact';
-import { growSectorMap, OPPOSITE, type RoomId, type Side } from './map';
+import { growSectorMap, OPPOSITE, OUTWARD, type RoomId, type Side } from './map';
 import { leaveFrom, lootOf, pays, pickFrom } from './loot';
 import type { PlayerInput } from './player';
 import { openRefit } from './refit';
@@ -35,11 +36,12 @@ export function beginRun(world: World, seed: number): void {
     phaseAge: 0,
     cameBy: null,
     heldDoor: null,
+    doorPush: 0,
     waves: createWaves(),
     lift: null,
     transition: null,
     ended: null,
-    stats: { steps: 0, roomsCleared: 0, kills: 0, partsFitted: 0, damageTaken: 0 },
+    stats: { steps: 0, roomsCleared: 0, kills: 0, partsFitted: 0, damageTaken: 0, slowest: 1 },
     loot: streamRng(seed, STREAM.loot, 0),
     dryClears: 0,
     firstDropId: 0,
@@ -66,6 +68,7 @@ export function stepPause(world: World, run: Run): boolean {
  */
 export function stepFight(world: World, run: Run, context: EnemyContext, stats: MechStats): void {
   run.stats.steps += 1;
+  run.stats.slowest = Math.min(run.stats.slowest, world.tuning.enemies.bulletSpeed);
   run.phaseAge += 1;
   if (run.phase === 'arriving' && run.phaseAge >= stepsIn(world.tuning.run.fightDelayMs)) {
     const { encounterId } = currentRoom(run);
@@ -84,7 +87,7 @@ export function stepExits(world: World, run: Run, input: PlayerInput): void {
   if (isDown(player.armour)) return;
   const room = currentRoom(run);
   const side = sideAt(arena, room, player, tuning.run);
-  if (side !== run.heldDoor) run.heldDoor = null;
+  if (side !== run.heldDoor || pushedThrough(run, input, tuning)) run.heldDoor = null;
   const to = side === null || run.heldDoor !== null ? undefined : room.doors[side];
   if (to !== undefined && run.phase !== 'fighting') {
     world.tally.doorsOpened += 1;
@@ -92,6 +95,19 @@ export function stepExits(world: World, run: Run, input: PlayerInput): void {
   } else if (input.interact) {
     act(world, run);
   }
+}
+
+/**
+ * Whether you have pushed at the door that is held long enough to mean it.
+ * Without this, one who stood against it as the fight ended would find it
+ * open and be stopped by nothing they could see.
+ */
+function pushedThrough(run: Run, { moveX, moveY }: PlayerInput, tuning: Tuning): boolean {
+  const { heldDoor } = run;
+  const pushing =
+    heldDoor !== null && moveX * OUTWARD[heldDoor].x + moveY * OUTWARD[heldDoor].y > 0.5;
+  run.doorPush = pushing ? run.doorPush + 1 : 0;
+  return run.doorPush > stepsIn(tuning.run.doorPushMs);
 }
 
 /** Ends the run. Everything stays as it is from here on, for the summary to be shown over. */

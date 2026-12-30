@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { fadeOf } from '../sim/bulletStore';
 import type { BulletStore } from '../sim/bullets';
 
 /**
@@ -88,10 +89,10 @@ export class BulletView {
 
   /**
    * Places an image on each live bullet that shows, `alpha` of the way through the last
-   * step. A bullet with a range fades out over the last `fadePx` of it.
+   * step. A bullet with a range or a life fades out over the last `fadePx` or `fadeSteps` of it.
    */
-  draw(bullets: BulletStore, alpha: number, fadePx: number): void {
-    const { count, x, y, prevX, prevY, radius, range } = bullets;
+  draw(bullets: BulletStore, alpha: number, fadePx: number, fadeSteps: number): void {
+    const { count, x, y, prevX, prevY, radius } = bullets;
     let used = 0;
     for (let i = 0; i < count; i++) {
       const strength = this.strength(bullets, i);
@@ -100,7 +101,7 @@ export class BulletView {
       this.images[used]
         .setPosition(prevX[i] + (x[i] - prevX[i]) * alpha, prevY[i] + (y[i] - prevY[i]) * alpha)
         .setScale(radius[i] / BAKED_RADIUS)
-        .setAlpha(strength * (range[i] < fadePx ? range[i] / fadePx : 1))
+        .setAlpha(strength * fadeOf(bullets, i, fadePx, fadeSteps))
         .setVisible(true);
       used += 1;
     }

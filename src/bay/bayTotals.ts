@@ -57,6 +57,11 @@ const maxOf = (content: Content, pick: (part: PartDef) => number): number =>
 const noLimit = (): boolean => false;
 const pastLimit = (r: Reading): boolean => r.limit !== null && r.value > r.limit;
 
+/** What both arms do a second. */
+export const damageOf = ({ guns }: MechStats, content: Content): number =>
+  (guns.leftArm ? gunDps(guns.leftArm, content) : 0) +
+  (guns.rightArm ? gunDps(guns.rightArm, content) : 0);
+
 const MEASURES: readonly Measure[] = [
   {
     id: 'armour',
@@ -70,9 +75,7 @@ const MEASURES: readonly Measure[] = [
     id: 'damage',
     label: 'Damage per second',
     read: (stats, content) => ({
-      value:
-        (stats.guns.leftArm ? gunDps(stats.guns.leftArm, content) : 0) +
-        (stats.guns.rightArm ? gunDps(stats.guns.rightArm, content) : 0),
+      value: damageOf(stats, content),
       limit: null,
     }),
     // Two of the strongest arm.

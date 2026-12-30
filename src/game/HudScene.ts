@@ -13,7 +13,7 @@ import { toColor } from './color';
 import { edgeMark } from './edgeMarks';
 import { barX, HUD_ROWS, hudRows, markX, pipSpan, rowY, type HudRow } from './hudLayout';
 import { fitScreen } from './overlay';
-import { RunHud } from './runHud';
+import { RunHud, type HudWords } from './runHud';
 
 /**
  * The HUD, drawn over the game in screen space, in the refit bay's thin bars
@@ -30,12 +30,14 @@ export class HudScene extends Phaser.Scene {
 
   /**
    * `world` gives the game's world, once it exists, `pixels` the canvas's
-   * pixels for each of the view's, and `view` what the camera sees of the room.
+   * pixels for each of the view's, `view` what the camera sees of the room,
+   * and `words` what to call the keys and the hint to show.
    */
   constructor(
     private readonly world: () => World | undefined,
     private readonly pixels: () => number,
     private readonly view: () => StageView,
+    private readonly words: (world: World, frameMs: number) => HudWords,
   ) {
     super({ key: 'Hud', active: true });
   }
@@ -66,7 +68,7 @@ export class HudScene extends Phaser.Scene {
     const redraw = pixels !== this.sharpness;
     this.sharpness = pixels;
     this.write(rows, pixels, redraw);
-    this.run?.draw(g, world, frameMs, pixels, redraw);
+    this.run?.draw(g, world, this.words(world, frameMs), frameMs, pixels, redraw);
     this.point(g, world);
     const x = barX(tuning);
     const at = (row: HudRow): number => rowY(tuning, rows, row);

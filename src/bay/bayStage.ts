@@ -56,6 +56,8 @@ export class BayStage {
   private readonly table = new Group();
   private readonly display = new Group();
   private mech: Mech | null = null;
+  /** Whether it was built to cast and catch shadows. */
+  private shadow = false;
   private part: { id: string; loose: LoosePart } | null = null;
   /** How lit each slot is, from 0 to 1. */
   private readonly lit: Record<MechSlot, number> = {
@@ -102,10 +104,12 @@ export class BayStage {
   /** Builds the mech again after a refit, and prints the part that changed. */
   private wear({ world, slot }: BayShot): void {
     const choice = wearOf(world.player.build, world.content);
-    if (this.mech && sameMech(this.mech.choice, choice)) return;
-    const refitted = this.mech !== null && this.lastSlot !== null;
-    this.mech?.dispose();
     const { shadow } = this.studio;
+    const same = this.mech !== null && sameMech(this.mech.choice, choice);
+    if (same && this.shadow === shadow) return;
+    const refitted = !same && this.mech !== null && this.lastSlot !== null;
+    this.mech?.dispose();
+    this.shadow = shadow;
     this.mech = new Mech(choice, { shadow, decals: true });
     this.table.add(this.mech.rig.root);
     this.print = refitted ? { slot: MODEL_SLOT[slot], age: 0 } : null;

@@ -274,6 +274,48 @@ describe('the equip button', () => {
     expect(model(world).action).toMatchObject({ enabled: true, note: '' });
   });
 
+  it('warns of a build with nothing to shoot with, as it is or as it would be', () => {
+    const world = bay('bulwark-shield', 'scattergun');
+    pick(world, 'leftArm');
+    expect(model(world).action.note).toBe('');
+    press(world, { browse: 1 });
+    expect(model(world).action).toMatchObject({
+      enabled: true,
+      note: 'Replaces Autocannon  ·  No weapon',
+    });
+    press(world, { confirm: true });
+    expect(model(world).action.note).toBe('No weapon');
+    // On the other arm, a gun on the floor would mend that, once it is fitted.
+    pick(world, 'rightArm');
+    press(world, { browse: 1 });
+    expect(model(world).shown!.partId).toBe('autocannon');
+    expect(model(world).action.note).toBe('No weapon fitted');
+    press(world, { confirm: true });
+    expect(model(world).action.note).toBe('');
+  });
+
+  it('warns at once when you take your only weapon off', () => {
+    const world = bay('scattergun');
+    pick(world, 'leftArm');
+    press(world, { remove: true });
+    expect(world.player.build).toMatchObject({ leftArm: null, rightArm: null });
+    // The bay goes on to show the gun it took off, which would do.
+    expect(model(world).shown!.partId).toBe('autocannon');
+    expect(model(world).action).toMatchObject({ label: 'EQUIP', note: 'No weapon fitted' });
+  });
+
+  it('knows that fins vent the heat a shield takes in', () => {
+    const world = bay('scattergun');
+    const { build } = world.player;
+    putPart(build, 'back', 'razor-fins');
+    putPart(build, 'leftArm', 'bulwark-shield');
+    pick(world, 'back');
+    expect(model(world).action.note).toBe('');
+    // With no shield there is no heat to vent.
+    putPart(build, 'leftArm', null);
+    expect(model(world).action.note).toBe('No weapon');
+  });
+
   it('says how much power is missing when the core cannot supply it', () => {
     const world = bay('scanner');
     const { build } = world.player;
@@ -330,10 +372,11 @@ describe('canRemove', () => {
     expect(canRemove(build, 'head')).toBe(false);
   });
 
-  it('is in the model for the picked slot, and matches what X does', () => {
-    for (const slot of SLOT_NAMES) {
+  it('is in the model for the part shown, and matches what X does', () => {
+    for (const [slot, browse] of SLOT_NAMES.flatMap((it) => [[it, 0] as const, [it, 1] as const])) {
       const world = bay('scattergun');
       pick(world, slot);
+      if (browse) press(world, { browse });
       const asked = model(world).canRemove;
       const before = world.player.build[slot];
       press(world, { remove: true });

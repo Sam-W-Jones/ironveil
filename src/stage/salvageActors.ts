@@ -51,6 +51,7 @@ interface Lying {
 export class SalvageActors {
   readonly root = new Group();
   private readonly lying = new Map<number, Lying>();
+  private shadow: boolean | null = null;
   private ring: { key: string; look: MarkLook } | null = null;
 
   /** How many parts it shows. */
@@ -62,8 +63,14 @@ export class SalvageActors {
     const { world, tuning, marks, space, dt, time } = moment;
     const { salvage: look, stage } = tuning;
     const { floor, player } = world;
-    for (const [id, { loose }] of this.lying) {
-      if (floor.items.some((item) => item.id === id)) continue;
+    // Shadows come and go with the quality, and each mesh is told of them once.
+    const shadow = moment.mesh.shadow !== false;
+    const again = shadow !== this.shadow;
+    this.shadow = shadow;
+    for (const [id, { loose, partId }] of this.lying) {
+      // Every run counts its parts from 0, so in another the same id may be another part.
+      const lies = floor.items.some((item) => item.id === id && item.partId === partId);
+      if (lies && !again) continue;
       loose.dispose();
       this.lying.delete(id);
     }

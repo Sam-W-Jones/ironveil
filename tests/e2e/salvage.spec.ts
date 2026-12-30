@@ -15,7 +15,7 @@ import {
 } from './bay';
 import { quietRoom, start, state, tuning, viewToPage, waitSteps } from './game';
 
-const poll = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 15_000, intervals: [50] });
+const poll = <T>(read: () => Promise<T>) => expect.poll(read, { intervals: [50] });
 
 /** The kind of part a slot takes, as parts.json names it. */
 const kindOf = (partId: string) => parts.find((part) => part.id === partId)!.slot;
@@ -109,7 +109,6 @@ test('the bay is browsed by arrows, number keys, clicks and its arrows, and its 
   page,
 }) => {
   // Many presses, each with all of the bay's words read after it.
-  test.setTimeout(120_000);
   const errors = await start(page, '&debug=1');
   // A second arm, so that taking arms out leaves two on the floor.
   await page.getByLabel('build.rightArm').selectOption('beam-cutter');

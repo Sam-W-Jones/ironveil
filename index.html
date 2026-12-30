@@ -48,6 +48,13 @@
       #game canvas {
         cursor: crosshair;
       }
+      /* A controller has a mark of its own in the room: see reticleView.ts. */
+      [data-device='pad'] #screen {
+        cursor: none;
+      }
+      [data-device='pad'] #game canvas {
+        cursor: none;
+      }
     </style>
   </head>
   <body>

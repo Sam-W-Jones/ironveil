@@ -9,6 +9,7 @@
     "preview": "vite preview --port 4173 --strictPort",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "balance": "vitest run --config tests/balance/vitest.config.ts --root .",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write ."
   },

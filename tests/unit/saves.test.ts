@@ -3,6 +3,7 @@ import * as z from 'zod';
 import { defaultTuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import { emptySave, SaveSchema, type Save } from '../../src/save/record';
+import { LiveSettings } from '../../src/save/liveSettings';
 import { Saves, type NewRun } from '../../src/save/saves';
 import { SaveStore, type Shelf } from '../../src/save/saveStore';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
@@ -73,6 +74,7 @@ describe('a run on the shelf', () => {
       place: 'Upper Yards',
       steps: 1,
       kills: 0,
+      build: first.world().player.build,
     });
     expect(next.saves.continueRun()).toBe(true);
     expect(seen(next.world())).toEqual(seen(first.world()));
@@ -360,6 +362,14 @@ describe('the settings', () => {
     expect(page(shelf).saves.settings(Settings)).toEqual({ volume: 0.3, shake: false });
   });
 
+  it('never touched go on following how they begin', () => {
+    const shelf = memory();
+    page(shelf).saves.keepSettings({ volume: 0.3 });
+    // As when the system asks for less motion from now on.
+    const Later = Settings.extend({ shake: z.boolean().default(false) });
+    expect(page(shelf).saves.settings(Later)).toEqual({ volume: 0.3, shake: false });
+  });
+
   it('that no longer make sense are as they begin', () => {
     const { saves } = page(memory());
     saves.keepSettings({ volume: 7, shake: true });
@@ -381,6 +391,219 @@ describe('the settings', () => {
     const before = written(shelf);
     saves.keepSettings({ shake: false });
     expect(written(shelf)).toEqual({ ...before, settings: { shake: false } });
+  });
+});
+
+describe('two tabs', () => {
+  it('add to one record, and neither brings back what the other has ended', () => {
+    const shelf = memory();
+    const one = page(shelf);
+    one.saves.newRun({ seed: 7 });
+    one.press();
+    const two = page(shelf);
+    expect(two.saves.waiting()).toMatchObject({ seed: 7 });
+    endRun(one.world(), one.world().run!, 'won');
+    one.press();
+    // The browser tells the second tab that the record has changed.
+    two.store.reread();
+    expect(two.saves.waiting()).toBeNull();
+    two.saves.keepSettings({ volume: 0.1 });
+    expect(written(shelf)).toMatchObject({
+      runs: 1,
+      wins: 1,
+      run: null,
+      settings: { volume: 0.1 },
+    });
+  });
+});
+
+describe('a run that another tab has ended or replaced', () => {
+  /** Two pages on one shelf. Each is told of what the other writes, as the browser does. */
+  const tabs = () => {
+    const shelf = memory();
+    const [a, b] = [page(shelf), page(shelf)];
+    const tell = (): void => [a, b].forEach(({ store }) => store.reread());
+    return { shelf, a, b, tell };
+  };
+  const move = ({ world, press }: ReturnType<typeof page>): void => {
+    visit(world(), 0, 'bay');
+    press();
+  };
+
+  it('is not brought back by the tab that still plays it, nor counted twice', () => {
+    const { shelf, a, b, tell } = tabs();
+    a.saves.newRun({ seed: 7 });
+    a.press();
+    tell();
+    expect(b.saves.continueRun()).toBe(true);
+    b.press();
+    expect(b.saves.isKept()).toBe(true);
+    endRun(b.world(), b.world().run!, 'won');
+    b.press();
+    tell();
+    expect(a.saves.isKept()).toBe(false);
+    move(a);
+    expect(written(shelf).run).toBeNull();
+    endRun(a.world(), a.world().run!, 'won');
+    a.press();
+    expect(written(shelf)).toMatchObject({ runs: 1, wins: 1, run: null });
+  });
+
+  it('is not put back to where it was left by the tab it was left in', () => {
+    const { shelf, a, b, tell } = tabs();
+    a.saves.newRun({ seed: 7 });
+    a.press();
+    tell();
+    b.saves.continueRun();
+    tell();
+    // From the moment it is taken up, not only from its next save.
+    expect([a.saves.isKept(), b.saves.isKept()]).toEqual([false, true]);
+    visit(b.world(), 1, 'bay');
+    b.press();
+    tell();
+    move(a);
+    expect(written(shelf).run?.state.run.sector).toBe(1);
+  });
+
+  it('stays as it is when a page that was opened before it begins to play', () => {
+    const { shelf, a, b, tell } = tabs();
+    // Opened in the background, so its first step is yet to come.
+    b.saves.newRun({ seed: 9 });
+    b.store.write();
+    tell();
+    a.saves.newRun({ seed: 7 });
+    a.press();
+    tell();
+    b.press();
+    expect(b.saves.isKept()).toBe(false);
+    expect(written(shelf).run?.state.run.seed).toBe(7);
+  });
+
+  it('is not pushed out by the same seed again after the end of another', () => {
+    const { shelf, a, b, tell } = tabs();
+    a.saves.newRun({ seed: 7 });
+    a.press();
+    tell();
+    b.saves.newRun({ seed: 8 });
+    b.press();
+    tell();
+    endRun(a.world(), a.world().run!, 'lost');
+    a.press();
+    a.saves.again();
+    a.press();
+    expect(a.world().run!.seed).toBe(7);
+    expect(written(shelf).run?.state.run.seed).toBe(8);
+    // With none waiting, it is kept as any run is.
+    endRun(b.world(), b.world().run!, 'lost');
+    b.press();
+    b.saves.again();
+    b.press();
+    expect(written(shelf).run?.state.run.seed).toBe(8);
+    expect(b.saves.isKept()).toBe(true);
+    // Also in the tab whose last one was not, once the way is free.
+    endRun(b.world(), b.world().run!, 'lost');
+    b.press();
+    tell();
+    a.saves.again();
+    a.press();
+    expect(a.saves.isKept()).toBe(true);
+    expect(written(shelf).run?.state.run.seed).toBe(7);
+  });
+
+  it('leaves the newer run alone, also one on the same seed', () => {
+    const { shelf, a, b, tell } = tabs();
+    b.saves.newRun({ seed: 8 });
+    b.press();
+    tell();
+    a.saves.newRun({ seed: 8 });
+    a.press();
+    tell();
+    const own = written(shelf).run;
+    expect(b.saves.isKept()).toBe(false);
+    move(b);
+    endRun(b.world(), b.world().run!, 'lost');
+    b.press();
+    expect(written(shelf)).toMatchObject({ runs: 0, run: own });
+    tell();
+    expect(a.saves.isKept()).toBe(true);
+  });
+});
+
+describe('the settings in force', () => {
+  const live = (shelf: Shelf) => {
+    const { saves, store } = page(shelf);
+    const tuning = defaultTuning();
+    const told: object[] = [];
+    const settings = new LiveSettings(saves, tuning, (change) => told.push(change));
+    return { settings, store, tuning, told };
+  };
+
+  it('are kept one by one, as you change them', () => {
+    const shelf = memory();
+    const { settings } = live(shelf);
+    settings.write({ volume: 0.3 });
+    expect(written(shelf).settings).toEqual({ volume: 0.3 });
+    settings.write({ music: 0.5 });
+    expect(written(shelf).settings).toEqual({ volume: 0.3, music: 0.5 });
+  });
+
+  it('take over from another tab only what it has changed', () => {
+    const shelf = memory();
+    const [here, there] = [live(shelf), live(shelf)];
+    // As a slider of the debug panel does.
+    here.tuning.enemies.bulletSpeed = 0.5;
+    there.store.write();
+    here.store.reread();
+    here.settings.reread();
+    expect(here.told).toEqual([]);
+    there.settings.write({ quality: 'low', volume: 0.2 });
+    here.store.reread();
+    here.settings.reread();
+    expect(here.told).toEqual([{ quality: 'low', volume: 0.2 }]);
+    expect(here.settings.read()).toEqual(there.settings.read());
+    expect(here.tuning.enemies.bulletSpeed).toBe(0.5);
+    expect(here.tuning.sound.volume).toBe(there.tuning.sound.volume);
+  });
+
+  it('come back after the debug panel has put every number to its default', () => {
+    const { settings, tuning, told } = live(memory());
+    settings.write({ assist: 0.7 });
+    told.length = 0;
+    tuning.enemies.bulletSpeed = 1;
+    settings.restore();
+    expect(tuning.enemies.bulletSpeed).toBe(0.7);
+    // The picture's quality is not a number in the panel, so nothing is told of it.
+    expect(told).toEqual([]);
+  });
+});
+
+describe('leaving a run', () => {
+  it('says whether it will still be there: not one from a link, nor the sandbox', () => {
+    const shelf = memory();
+    const { saves, press } = page(shelf);
+    saves.newRun({ seed: 7 });
+    expect(saves.isKept()).toBe(false);
+    press();
+    expect(saves.isKept()).toBe(true);
+    saves.newRun({ seed: 9, keeping: 'codex' });
+    press();
+    expect(saves.waiting()).toMatchObject({ seed: 7 });
+    expect(saves.isKept()).toBe(false);
+    saves.newRun({ seed: 9, mode: 'sandbox' });
+    expect(saves.isKept()).toBe(false);
+  });
+
+  it('takes what the last fight had done with it', () => {
+    const { saves, world, press } = page(memory());
+    saves.newRun({ seed: 7 });
+    press();
+    const { enemies } = saves.counts();
+    world().tally.killsOf.husk = 3;
+    expect(saves.counts().enemies.husk).toBe((enemies.husk ?? 0) + 3);
+    saves.leave();
+    expect(saves.counts().enemies).toEqual(enemies);
+    expect(saves.continueRun()).toBe(true);
+    expect(saves.counts().enemies).toEqual(enemies);
   });
 });
 

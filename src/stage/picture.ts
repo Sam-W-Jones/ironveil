@@ -1,4 +1,5 @@
 import {
+  Color,
   NeutralToneMapping,
   PCFShadowMap,
   WebGLRenderer,
@@ -8,6 +9,10 @@ import {
 } from 'three';
 import { createSoftboxEnvironment, creep, StudioComposer } from '../models';
 import { graphicsDriver, qualityOf, type Quality, type QualityLevel } from './quality';
+import { toned } from './tone';
+
+/** The backdrop as it is drawn without the glow. */
+const behind = new Color();
 
 /** Where the picture goes on the page, in CSS pixels from its host's corner. */
 export interface Frame {
@@ -108,7 +113,11 @@ export class Picture {
     renderer.info.reset();
     renderer.toneMappingExposure = finish.exposure;
     if (!this.quality.bloom) {
+      const { background } = scene;
+      if (background instanceof Color)
+        scene.background = toned(background, finish.exposure, behind);
       renderer.render(scene, camera);
+      scene.background = background;
       return;
     }
     let composer = this.composers.get(scene);

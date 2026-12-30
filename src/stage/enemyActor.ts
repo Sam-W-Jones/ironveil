@@ -75,6 +75,7 @@ export class EnemyActors {
   private readonly spare = new Map<string, EnemyBody[]>();
   private readonly deaths = new DeathWatch();
   private readonly wrecks: Wreck[] = [];
+  private shadow: boolean | null = null;
   private readonly looks = hotLooks();
   private readonly rings = ringLooks();
 
@@ -96,6 +97,7 @@ export class EnemyActors {
 
   draw(moment: Moment): void {
     const { world, alpha } = moment;
+    this.reshade(moment.mesh.shadow !== false);
     this.deaths.look(world.enemies, (enemy) => this.fall(enemy, moment));
     for (const [enemy, shown] of this.shown) {
       // One a room reset took away goes without a burst.
@@ -114,6 +116,18 @@ export class EnemyActors {
       this.paint(enemy, shown, moment);
     }
     this.burnWrecks(moment);
+  }
+
+  /** Shadows come and go with the quality, and each mesh is told of them once: so all are made again. */
+  private reshade(shadow: boolean): void {
+    if (shadow === this.shadow) return;
+    this.shadow = shadow;
+    for (const shown of this.shown.values()) this.putAway(shown);
+    for (const { shown } of this.wrecks) this.putAway(shown);
+    this.shown.clear();
+    this.wrecks.length = 0;
+    for (const bodies of this.spare.values()) for (const body of bodies) body.dispose();
+    this.spare.clear();
   }
 
   private appear(enemy: Enemy, moment: Moment): Shown {

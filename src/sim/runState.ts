@@ -60,6 +60,8 @@ export interface RunStats {
   partsFitted: number;
   /** The damage of every hit you took, added up. */
   damageTaken: number;
+  /** The slowest your settings have made enemy bullets at any time in it, as a share of their speed. */
+  slowest: number;
 }
 
 export interface Run {
@@ -78,9 +80,11 @@ export interface Run {
   cameBy: Side | null;
   /**
    * A door you were already standing in when you arrived or when it opened.
-   * It does nothing until you have stepped off it.
+   * It does nothing until you have stepped off it, or pushed at it a while.
    */
   heldDoor: Side | null;
+  /** Steps in a row you have pushed at the held door. */
+  doorPush: number;
   readonly waves: Waves;
   /** The lift, once the boss room's fight is won. Null before, and in every other room. */
   lift: Point | null;

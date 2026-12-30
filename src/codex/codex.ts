@@ -1,3 +1,4 @@
+import type { InputNames } from '../input/names';
 import type { Content } from '../data/content';
 import type { StudioScreen } from '../game/pictures';
 import type { Counts } from '../save/runKeeper';
@@ -27,6 +28,10 @@ export interface CodexGame {
   still(): boolean;
   /** How many radians each pixel dragged turns the model. */
   dragTurn(): number;
+  /** Whether this key is the one that opens the codex: it closes it as well. */
+  isKey(code: string): boolean;
+  /** What the keys, or a controller's buttons, are called. */
+  names(): InputNames;
 }
 
 /** What the codex shows, for the browser tests. */
@@ -131,7 +136,7 @@ export class Codex {
     host.append(view.root);
     host.classList.add('under-codex');
     this.show();
-    view.open();
+    view.open(game.names());
   }
 
   close(): void {
@@ -187,7 +192,7 @@ export class Codex {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     event.stopImmediatePropagation();
     if (code === 'Tab') this.view.focusNext(event.shiftKey ? -1 : 1);
-    else if (code === 'Escape' || code === 'KeyC') {
+    else if (code === 'Escape' || this.game.isKey(code)) {
       // One held down since it opened the codex must not close it.
       if (!event.repeat) this.close();
     } else if (code in STEPS) {

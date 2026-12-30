@@ -284,7 +284,8 @@ export class RunBot {
       this.field = new Map([[end, 0]]);
       for (const [cell, steps] of this.field) {
         for (const next of [cell - cols, cell + 1, cell + cols, cell - 1]) {
-          if (!this.field.has(next) && free(next)) this.field.set(next, steps + 1);
+          // An enemy may stand in a gap narrower than these cells can tell of.
+          if (!this.field.has(next) && (free(next) || steps < 2)) this.field.set(next, steps + 1);
         }
       }
     }

@@ -75,6 +75,8 @@ test('the game plays the light build for three seconds, drawing with WebGL', asy
   let farthest = 0;
   let mostBullets = 0;
   let dashed = false;
+  // Noted as it plays: once a hit takes the back part offline, there is no pulse to count.
+  let pulses = 0;
   const quarters = new Set<number>();
   for (let beat = 0; beat < BEATS; beat++) {
     const key = WALK_KEYS[beat % WALK_KEYS.length]!;
@@ -91,6 +93,7 @@ test('the game plays the light build for three seconds, drawing with WebGL', asy
     farthest = Math.max(farthest, Math.hypot(x - first.player.x, y - first.player.y));
     mostBullets = Math.max(mostBullets, now.bullets.player);
     dashed ||= dashing || dashCharge < 1;
+    pulses = Math.max(pulses, now.pulse?.fired ?? 0);
     quarters.add(quarter(angle));
   }
   await page.mouse.up();
@@ -110,6 +113,6 @@ test('the game plays the light build for three seconds, drawing with WebGL', asy
   expect(last.sound.context).toBe('running');
   expect(last.sound.played.leftShot, 'shots from the left arm').toBeGreaterThan(0);
   expect(last.sound.played.rightShot, 'shots from the right arm').toBeGreaterThan(0);
-  expect(last.pulse?.fired, 'pulses').toBe(1);
+  expect(pulses, 'pulses').toBe(1);
   expect(errors).toEqual([]);
 });

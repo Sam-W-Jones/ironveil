@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { PLAIN_BULLET, spawnBullet } from '../../src/sim/bullets';
 import { doorZones } from '../../src/sim/doors';
 import { createEnemy, healthOf } from '../../src/sim/enemies';
-import { OPPOSITE, SIDES } from '../../src/sim/map';
+import { OPPOSITE, OUTWARD, SIDES } from '../../src/sim/map';
 import { NO_INPUT } from '../../src/sim/player';
 import { currentRoom, currentSector, waveOf } from '../../src/sim/runState';
 import { dropPart } from '../../src/sim/salvage';
+import { stepsIn } from '../../src/sim/time';
 import { step } from '../../src/sim/world';
 import {
   doorSides,
@@ -162,6 +163,24 @@ describe('a fight', () => {
     expect(run.heldDoor).toBe(side);
     wait(world, 30);
     expect(run.transition).toBeNull();
+  });
+
+  it('lets you out by a held door once you have pushed at it a while', () => {
+    const { world, run } = atFight();
+    startFight(world);
+    const side = doorSides(world)[0]!;
+    standInDoor(world, side);
+    win(world);
+    const push = { moveX: OUTWARD[side].x, moveY: OUTWARD[side].y };
+    const steps = stepsIn(world.tuning.run.doorPushMs);
+    // Pushes that stop short do not add up.
+    for (let i = 0; i < 3; i++) {
+      for (let n = 0; n < steps - 2; n++) press(world, push);
+      press(world);
+    }
+    expect(run.transition).toBeNull();
+    for (let n = 0; n <= steps + 1 && !run.transition; n++) press(world, push);
+    expect(run.transition).toMatchObject({ side });
   });
 
   it('counts the damage of every hit', () => {

@@ -4,7 +4,7 @@ How to pick this project up on another computer, and where it stands. This
 file is public and holds no story: see "The private docs" below. It is
 updated with every task, alongside [log.md](log.md).
 
-_Last updated: 30 Dec 2026, after Phase 5._
+_Last updated: 30 Dec 2026, after Phase 6._
 
 ## What it is
 
@@ -46,29 +46,40 @@ build, test and play, but not judge story or design questions.
 
 ## Commands
 
-| Command            | What it does                                                       |
-| ------------------ | ------------------------------------------------------------------ |
-| `npm run dev`      | Dev server at http://localhost:5173                                |
-| `npm test`         | Unit tests (Vitest). Add `-- --maxWorkers 2` to keep the load down |
-| `npm run test:e2e` | Browser tests (Playwright). Builds first, then serves on port 4173 |
-| `npm run lint`     | ESLint and the Prettier check                                      |
-| `npm run format`   | Prettier, writing the fixes                                        |
-| `npm run build`    | Production build into `dist/`                                      |
+| Command            | What it does                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------- |
+| `npm run dev`      | Dev server at http://localhost:5173                                                      |
+| `npm test`         | Unit tests (Vitest). Add `-- --maxWorkers 2` to keep the load down                       |
+| `npm run test:e2e` | Browser tests (Playwright). Builds first, then serves on port 4173                       |
+| `npm run lint`     | ESLint and the Prettier check                                                            |
+| `npm run format`   | Prettier, writing the fixes                                                              |
+| `npm run build`    | Production build into `dist/`                                                            |
+| `npm run balance`  | A bot plays 30 seeds with each build and prints how long all took. `RUNS=100` plays more |
 
 The browser tests run one at a time (`workers: 1`) against the production
-build. `frame-rate.spec.ts` needs a graphics card: it skips itself on
+build. All of them take about 20 minutes on a machine that draws in software. `frame-rate.spec.ts` needs a graphics card: it skips itself on
 GitHub, and fails locally if the browser draws in software.
 
 ## Playing and the debug panel
 
-Move with WASD, aim with the mouse, fire with the left button, and dash
-with Space or the right button. Q uses the part on your back, if it has a use.
+The game opens on the title: Continue, New run, Codex and Settings. New run
+picks a starting build, of which two are closed at first, and takes a seed.
+Settings are kept: sound, picture, bullet colours, an assist, and the keys.
 
-The game opens on a run: three sectors of rooms, each with a boss at its far
-end. A fight locks the doors until it is won. E then opens the refit bay on
-the parts lying in the room, repairs you at a salvage bay's bench, or rides
-the lift once a boss is dead. Going down ends the run. On the summary, Enter
-starts a new one and R plays the same seed again.
+| To                       | Keys and mouse        | Controller           |
+| ------------------------ | --------------------- | -------------------- |
+| Move                     | WASD or the arrows    | Left stick           |
+| Aim, fire                | Mouse, left button    | Right stick, trigger |
+| Dash                     | Space or right button | A or right bumper    |
+| Use the back part        | Q                     | Left bumper          |
+| Refit, repair, ride      | E                     | X                    |
+| Codex, between fights    | C                     | View                 |
+| Pause, or leave a screen | Esc                   | Menu, or B           |
+
+A run is three sectors of rooms, each with a boss at its far end. A fight
+locks the doors until it is won. E then opens the refit bay on the parts
+lying in the room, repairs you at a salvage bay's bench, or rides the lift
+once a boss is dead. Going down ends the run.
 
 In the refit bay, 1 to 6, up and down or
 a click pick a slot; left and right browse the parts on the floor that fit
@@ -79,14 +90,13 @@ Six of the parts are Veil-touched. Each gives the build some exposure, which
 the bay then shows, and exposure brings phantoms: enemy bullets that cannot
 hurt you, drawn as rings with a dark middle.
 
-C opens the codex between fights, with a page for every part and enemy: one
-you have not fitted or destroyed yet is a dark shape with no name. The arrows
-or WASD browse, and C or Esc closes it.
+The codex has a page for every part and enemy: one you have not fitted or
+destroyed yet is a dark shape with no name.
 
-The browser keeps the run in progress, the codex's counts and the record of
-past runs, all under one key of its `localStorage` (`ironveil.save`).
+The browser keeps the run in progress, the codex's counts, the settings and
+the record of past runs, all under one key of its `localStorage` (`ironveil.save`).
 
-URL options:
+URL options. Any that names a seed, a mode, a build or `continue` starts at once, without the title:
 
 - `?debug=1` opens the debug panel. The backquote key toggles it. Every
   tuning value and content number is editable there, and "Copy changes"
@@ -118,7 +128,8 @@ URL options:
 - `src/game`: Phaser, and what joins the pieces. `GameScene` steps the
   world, and draws the bullets and the hitbox. `HudScene` draws the HUD.
   `pictures.ts` draws the 3D picture under them, and fades between the fight
-  and the bay. Sound is in `gameAudio.ts`, `soundCues.ts` and `synth.ts`.
+  and the bay. Sound is in `gameAudio.ts`, `soundCues.ts` and `synth.ts`,
+  and music in the four files that begin with `music`.
 - `src/stage`: the fight in 3D, in three.js: the room, the mechs, the enemies,
   the parts on the floor and the effects. It reads the world and never
   changes it. `space.ts` is the only place that maps the room to 3D. The light
@@ -137,12 +148,17 @@ URL options:
   Content picks shapes by the names in `src/data/modelIds.ts`.
 - `dev`: pages for looking at one thing at a time on the dev server:
   `/dev/viewer.html` (models), `/dev/room.html` (the fight's stage),
-  `/dev/run.html` (any room of a run) and `/dev/bay.html` (the bay). They are not in the build.
+  `/dev/run.html` (any room of a run), `/dev/bay.html` (the bay) and
+  `/dev/menu.html` (any menu). They are not in the build.
 - `src/data`: content as JSON, checked by the Zod schemas in `schemas.ts`.
   New content should not need new code.
+- `src/menu`: the title, pause, settings, new-run and summary screens, all HTML.
+  `menus.ts` opens them, and `menuHost.ts` holds the open ones and the focus.
+- `src/input`: keys and controllers. `bindings.ts` is what each key does,
+  `gamepad.ts` reads a controller, and `names.ts` is what the prompts call it all.
 - `src/config`: every tunable number. `tuning.ts` takes in
   the other files there. Each shows in the debug panel.
-- `src/ui`: the debug panel, and the summary at the end of a run.
+- `src/ui`: the debug panel.
 - `tests/unit`, `tests/e2e`: the tests. `tests/e2e/game.ts` has the shared
   browser helpers. The game exposes its state to tests through
   `window.ironveil` (`src/game/testHook.ts`).
@@ -197,9 +213,12 @@ as a run artifact for 14 days.
 - **Phase 3 (a run):** built. The plan is `docs/plans/phase-3.md`.
 - **Phase 4 (loot and enemies):** built. The plan is `docs/plans/phase-4.md`.
 - **Phase 5 (the veil, the codex and saves):** built. The plan is `docs/plans/phase-5.md`.
-- **Phase 6 (menus, settings, a controller, music):** being built in the same
-  long unattended run. See `docs/plans/roadmap.md` for what it holds and how
-  the work is run while the human is away.
+- **Phase 6 (menus, settings, a controller, music):** built. The plan is `docs/plans/phase-6.md`.
+
+Phases 2b to 6 were built in one long unattended run: see
+`docs/plans/roadmap.md`. None of them has been played by a person yet, and
+no plan follows Phase 6. The next step is a playtest: [playtest.md](playtest.md)
+lists what to try.
 
 ## Open questions and known issues
 
@@ -207,16 +226,23 @@ as a run artifact for 14 days.
   new sounds' levels (Phase 2, task 10), and the presets' weight (task 11).
 - **Both presets weigh more than their legs carry,** as the plan set them:
   the light build runs at 96% speed, the heavy one at 76%.
-- **How hard a run is has not been judged.** The test bot lost every run in
-  which it could be hurt, but it dodges poorly. Unhurt, its runs take 12 to
-  16 minutes, its boss fights 44 to 62 seconds at the median, and it finds
-  about 19 parts and 9 offers a run.
-- **To watch for in a playtest:** the Bulwark's fights vary most in length;
-  the Paragon lands the most hits on the bot; and a badly damaged mech may
-  need long to clear the Loom's Gnats.
+- **How hard a run is has not been judged.** When it can be hurt, the test bot
+  won 13 of 300 runs, but it dodges poorly. Unhurt, its median run takes 10.5
+  to 12.6 minutes, its median boss 29 to 53 seconds, and it finds about 27
+  parts a run. `npm run balance` measures all this again.
+- **To watch for in a playtest:** the bot's runs ended most often at the
+  Gatekeeper, in the Bulwark's line, at the mortar nests and at the Paragon.
+- **Nobody has heard the music or the newer sounds.** Their notes and levels
+  were checked by tests only.
+- **The frame rate on a graphics card** has not been measured since Phase 2.
+  `frame-rate.spec.ts` does that, and needs one.
+- **GitHub has not run the tests since Phase 2,** as nothing could be pushed
+  during the build. If a browser test fails only there, suspect how few frames
+  its machine draws first.
+- **Real controllers** have not been tried: the tests make one up.
 - **A mech in Veil-touched parts** reads as a near-black shape in the third
   sector, where little is lit. Its lamp and pale eyes are what show.
-- **`tuning.ts`** is 307 lines, over the 300-line guide.
+- **`tuning.ts`** is 315 lines, over the 300-line guide.
 - **Two close colours:** the Husk's warning and its hit flash, both from
   Phase 1, are only ΔE 19.5 apart. They are never on screen at the same
   moment.

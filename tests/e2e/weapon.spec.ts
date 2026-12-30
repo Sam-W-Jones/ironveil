@@ -17,7 +17,7 @@ import {
   waitSteps,
 } from './game';
 
-const poll = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 15_000, intervals: [50] });
+const poll = <T>(read: () => Promise<T>) => expect.poll(read, { intervals: [50] });
 
 type Point = { x: number; y: number };
 

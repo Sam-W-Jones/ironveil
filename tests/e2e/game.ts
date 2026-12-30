@@ -18,9 +18,10 @@ export const state = (page: Page): Promise<TestState> =>
 /** Waits until the simulation has run this many more steps. */
 export async function waitSteps(page: Page, steps: number): Promise<TestState> {
   const target = (await state(page)).tick + steps;
-  // Long, because a busy test machine drawing in software can run slowly.
+  // Long, because a frame runs only a few steps, and a busy test machine
+  // drawing in software may give few frames a second.
   await expect
-    .poll(async () => (await state(page)).tick, { timeout: 15_000 })
+    .poll(async () => (await state(page)).tick, { timeout: 60_000 + steps * 300 })
     .toBeGreaterThanOrEqual(target);
   return state(page);
 }

@@ -1,4 +1,5 @@
-import type { RefitKeys } from '../game/controls';
+import { bayHint, type InputNames } from '../input/names';
+import type { RefitKeys } from '../input/refitKeys';
 import type { SlotName } from '../sim/build';
 import '../ui/fonts.css';
 import { bar, button, chevron, el, Writer, type Bar } from './bayDom';
@@ -68,6 +69,8 @@ export class BayView {
   private readonly totalsRow: HTMLElement;
   private readonly tiers = new Map<string, HTMLElement>();
   private readonly tierRow: HTMLElement;
+  private readonly leaveKey: HTMLElement;
+  private readonly hint: HTMLElement;
   private readonly count: HTMLElement;
   private readonly name: HTMLElement;
   private readonly prev: HTMLElement;
@@ -88,6 +91,8 @@ export class BayView {
     private readonly ask: (keys: Partial<RefitKeys>) => void,
     /** How many radians each pixel dragged turns the mech. */
     dragTurn: () => number,
+    /** What the keys or buttons in use are called. */
+    private readonly names: () => InputNames,
   ) {
     // The bay fills its parent, so the parent must be a place to put it.
     if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
@@ -109,7 +114,7 @@ export class BayView {
     el('h1', '', {}, head).textContent = 'REFIT  /  01';
     const close = button('bay-close', 'Close the bay', head);
     close.append('Close');
-    el('b', '', {}, close).textContent = 'Esc';
+    this.leaveKey = el('b', '', {}, close);
     this.click(close, () => this.ask({ leave: true }));
 
     const nav = el('nav', 'bay-slots', { 'aria-label': 'Part slots' }, f);
@@ -117,7 +122,7 @@ export class BayView {
 
     const hint = el('p', 'bay-hint', {}, f);
     hint.append('Drag to turn the mech.', document.createElement('br'));
-    hint.append('Arrows or WASD browse, Enter fits, X removes, Esc closes.');
+    this.hint = el('span', '', {}, hint);
 
     this.part = el('section', 'bay-part', { 'aria-label': 'Selected part' }, f);
     this.anchor = el('div', 'bay-anchor', {}, this.part);
@@ -179,6 +184,9 @@ export class BayView {
     if (open <= 0) return;
     this.selected = model.selected;
     this.canEquip = model.action.enabled;
+    const names = this.names();
+    this.w.text(this.leaveKey, names.back);
+    this.w.text(this.hint, bayHint(names, model.canRemove));
     this.showSlots(model);
     this.showPart(model);
     this.showTotals(model.totals);

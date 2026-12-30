@@ -128,7 +128,8 @@ export function stepRefit(world: World, refit: Refit, input: PlayerInput): void 
     else pickSlot(world, refit, input.pickSlot);
   }
   if (input.browse !== 0) browse(world, refit, input.browse);
-  if (input.remove) {
+  // Beside a part from the floor, taking one off would seem to mean that one.
+  if (input.remove && refit.salvageId === null) {
     const dropped = removePart(world, refit.selected);
     if (dropped) refit.salvageId = dropped.id;
   } else if (input.confirm && refit.salvageId !== null) {

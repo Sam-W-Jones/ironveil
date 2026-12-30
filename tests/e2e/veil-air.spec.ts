@@ -92,11 +92,14 @@ test('second sight draws the path of each bullet, and nothing without it', async
   // A thick, solid line, so that a pixel on it has the scanner's colour whatever lies under.
   await page.getByLabel('sight.width', { exact: true }).fill('4');
   await page.getByLabel('sight.alpha', { exact: true }).fill('1');
-  const colour = rgb(tuning.scanner.color);
   const { pathMs } = dataOf<{ pathMs: number }>('second-sight');
 
-  /** Looks at the half-way point of the path ahead of every bullet that has a clear, long path. */
-  const seen = async (): Promise<{ tried: number; drawn: number }> => {
+  // The line's lime, also where it is blended with what it crosses. The floor is grey.
+  const isLine = ([, green, blue]: number[]): boolean => green! - blue! > 50;
+  expect(isLine(rgb(tuning.scanner.color))).toBe(true);
+
+  /** Looks at the half-way point of the path ahead of every bullet in view that has a clear, long path. */
+  const look = async (): Promise<{ tried: number; drawn: number }> => {
     await freeze(page);
     const now = await state(page);
     const ahead = (pathMs * 60) / 1000;
@@ -121,22 +124,34 @@ test('second sight draws the path of each bullet, and nothing without it', async
           ),
       );
       const view = { x: mid.x - scrollX, y: mid.y - scrollY };
+      const { width, height } = tuning.view;
+      const shown = view.x > 4 && view.x < width - 4 && view.y > 4 && view.y < height - 4;
       const hud = view.x < 300 && view.y < 160;
-      return Math.hypot(vx, vy) < 1.5 || crowded || !clear || hud || passedBy(b, mid) < 12
+      return Math.hypot(vx, vy) < 1.5 || crowded || !clear || !shown || hud || passedBy(b, mid) < 12
         ? []
         : [view];
     });
     const pixels = await pixelsAt(page, marks);
     await unfreeze(page);
-    return { tried: marks.length, drawn: pixels.filter((p) => near(p, colour)).length };
+    return { tried: marks.length, drawn: pixels.filter(isLine).length };
+  };
+  /** Looks again and again until it has seen enough paths to judge by. */
+  const seen = async (): Promise<{ tried: number; drawn: number }> => {
+    const all = { tried: 0, drawn: 0 };
+    for (let looks = 0; all.tried < 25 && looks < 10; looks++) {
+      const { tried, drawn } = await look();
+      all.tried += tried;
+      all.drawn += drawn;
+      await waitSteps(page, 10);
+    }
+    expect(all.tried).toBeGreaterThanOrEqual(25);
+    return all;
   };
 
   const plain = await seen();
-  expect(plain.tried).toBeGreaterThan(10);
   expect(plain.drawn).toBeLessThanOrEqual(plain.tried * 0.05);
   await fit(page, { head: 'second-sight' });
   const sighted = await seen();
-  expect(sighted.tried).toBeGreaterThan(10);
-  expect(sighted.drawn).toBeGreaterThanOrEqual(sighted.tried * 0.7);
+  expect(sighted.drawn).toBeGreaterThanOrEqual(sighted.tried * 0.8);
   expect(errors).toEqual([]);
 });

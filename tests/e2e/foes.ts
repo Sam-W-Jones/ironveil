@@ -8,8 +8,7 @@ import { openContent, quietRoom, state, toPage } from './game';
  */
 
 /** The poll the tests use for things that take a few seconds on a slow machine. */
-export const poll = <T>(read: () => Promise<T>) =>
-  expect.poll(read, { timeout: 20_000, intervals: [50] });
+export const poll = <T>(read: () => Promise<T>) => expect.poll(read, { intervals: [50] });
 
 /** Sets the build's slots through the debug panel, and waits for the game to have them. */
 export async function fit(

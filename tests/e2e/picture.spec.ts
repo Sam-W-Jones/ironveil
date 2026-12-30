@@ -51,7 +51,7 @@ async function coverSameRectangle(page: Page): Promise<boolean> {
 
 /** Waits for the two canvases to agree, then checks the page's top layer is Phaser's, which takes the pointer. */
 async function expectFitted(page: Page): Promise<Box> {
-  await expect.poll(() => coverSameRectangle(page), { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => coverSameRectangle(page)).toBe(true);
   const { game, stage } = await canvasBoxes(page);
   const top = await page.evaluate(
     ({ x, y }) => document.elementFromPoint(x, y)?.closest('#stage, #game, #bay')?.id,
@@ -157,9 +157,7 @@ test('the fight is drawn with the mech where the simulation has it, and the 3D p
   await expect.poll(async () => (await state(page)).player.x).toBeGreaterThan(player.x + 60);
   await page.keyboard.up('KeyD');
   const stopped = (await state(page)).player.x;
-  await expect
-    .poll(async () => (await mech()).drawn.x, { timeout: 15_000 })
-    .toBeCloseTo(stopped, 0);
+  await expect.poll(async () => (await mech()).drawn.x).toBeCloseTo(stopped, 0);
   expect(errors).toEqual([]);
 });
 
@@ -205,23 +203,18 @@ for (const quality of ['low', 'medium', 'high'] as const) {
   test(`?quality=${quality} starts without errors, draws, and keeps that quality`, async ({
     page,
   }) => {
-    test.setTimeout(60_000);
     const errors = await start(page, `&quality=${quality}`);
     const first = await state(page);
     expect(first.picture.quality).toBe(quality);
     expect(first.picture.driver).not.toBe('');
     expect(first.renderer).toBe('WebGL');
     // It has drawn the fight: something was sent to the card.
-    await expect
-      .poll(async () => (await state(page)).picture.calls, { timeout: 15_000 })
-      .toBeGreaterThan(0);
+    await expect.poll(async () => (await state(page)).picture.calls).toBeGreaterThan(0);
     const drawn = (await state(page)).picture;
     expect(drawn.triangles).toBeGreaterThan(0);
     expect(drawn.showing).toBe('fight');
     // A fixed quality never steps down, however slowly the frames come.
-    await expect
-      .poll(async () => (await state(page)).tick, { timeout: 30_000 })
-      .toBeGreaterThan(first.tick + 60);
+    await expect.poll(async () => (await state(page)).tick).toBeGreaterThan(first.tick + 60);
     expect((await state(page)).picture.quality).toBe(quality);
     expect(errors).toEqual([]);
   });

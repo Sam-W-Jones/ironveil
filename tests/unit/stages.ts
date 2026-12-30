@@ -23,7 +23,7 @@ export function show(world: World) {
   const shells = new ShellActors(enemies.telegraphs);
   const salvage = new SalvageActors();
   /** Shows the world as it is now, or another in its place. */
-  const draw = (alpha = 1, shown = world): void => {
+  const draw = (alpha = 1, shown = world, shadow = false): void => {
     const moment: Moment = {
       world: shown,
       stats: statsOf(shown),
@@ -33,7 +33,7 @@ export function show(world: World) {
       alpha,
       time: shown.tick / STEPS_PER_SECOND,
       dt: 1 / STEPS_PER_SECOND,
-      mesh: { shadow: false, decals: false },
+      mesh: { shadow, decals: false },
     };
     marks.begin(moment.dt, shown.tuning.sparks);
     mech.draw(moment);

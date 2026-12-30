@@ -11,7 +11,7 @@ import { describeChanges, resetContent, resetTuning } from './changes';
 import { contentControls } from './contentControls';
 import { el } from './dom';
 import { guardPanelInput, isNumberBox } from './panelInput';
-import { tuningControls, type LiveValues } from './tuningControls';
+import { tuningControls, type LiveValues, type TuningControls } from './tuningControls';
 
 export interface PanelStatus {
   readonly fps: number;
@@ -54,6 +54,10 @@ export interface DebugPanelHost extends BuildHost {
   dropPart(): void;
   /** Puts the mech in the first room of a kind, in a sector counted from 0. */
   visit(sector: number, kind: VisitKind): void;
+  /** Called after every value has gone back to its default, for what the settings screen has set. */
+  onReset(): void;
+  /** The defaults with the settings screen's choices worked in: what the game has when nothing is changed here. */
+  settled(): Tuning;
   /** Called after any value changes, so the game can redraw what depends on it. */
   onChange(): void;
   /** Called after the panel opens or closes, so the game can refit its canvas. */
@@ -133,17 +137,19 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
   guardPanelInput(panel);
 
   let build: BuildControls | undefined;
+  let numbers: TuningControls | undefined;
   const render = (): void => {
     build = buildControls(host.content, host);
+    numbers = tuningControls(
+      tuningSpec,
+      host.tuning as unknown as LiveValues,
+      defaults as unknown as LiveValues,
+      host.onChange,
+    );
     controls.replaceChildren(
       ...build.elements,
       el('h2', { textContent: 'Tuning' }),
-      ...tuningControls(
-        tuningSpec,
-        host.tuning as unknown as LiveValues,
-        defaults as unknown as LiveValues,
-        host.onChange,
-      ),
+      ...numbers.elements,
       el('h2', { textContent: 'Content' }),
       ...contentControls(host.content, original, host.onChange),
     );
@@ -151,7 +157,14 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
   render();
 
   copy.addEventListener('click', () => {
-    output.value = describeChanges(host.tuning, defaults, host.content, original, host.build());
+    // What the settings screen has set is not a change to the game's numbers.
+    output.value = describeChanges(
+      host.tuning,
+      host.settled(),
+      host.content,
+      original,
+      host.build(),
+    );
     output.hidden = false;
     output.select();
     // The text also stays in the box, in case the browser refuses the clipboard.
@@ -160,6 +173,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
 
   reset.addEventListener('click', () => {
     resetTuning(host.tuning, defaults);
+    host.onReset();
     resetContent(host.content, original);
     output.hidden = true;
     render();
@@ -173,6 +187,7 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
     invulnerable.checked = host.invulnerable();
     muted.checked = host.muted();
     build?.sync();
+    numbers?.sync();
     timer = window.setTimeout(refresh, host.tuning.debug.refreshMs);
   };
   const setOpen = (open: boolean): void => {

@@ -23,7 +23,7 @@ const tapSpace = (page: Page) =>
     window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }));
   });
 
-const poll = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 15_000 });
+const poll = <T>(read: () => Promise<T>) => expect.poll(read);
 
 test('Space dashes the full distance, even as a tap no frame sees held', async ({ page }) => {
   const errors = await start(page);

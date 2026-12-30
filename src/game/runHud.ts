@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { tuning } from '../config/tuning';
+import type { InputNames } from '../input/names';
 import { healthOf } from '../sim/enemies';
 import { actionFor, type Action } from '../sim/interact';
 import { bossOf, currentSector, waveOf, type Run } from '../sim/runState';
@@ -8,19 +9,26 @@ import { toColor } from './color';
 import { mapPicture, type MapCell } from './runMap';
 
 const PROMPTS: Readonly<Record<Action, string>> = {
-  repair: 'E   REPAIR',
-  ride: 'E   RIDE THE LIFT',
-  refit: 'E   REFIT',
+  repair: 'REPAIR',
+  ride: 'RIDE THE LIFT',
+  refit: 'REFIT',
 };
 
+/** What the HUD tells you besides the world: what your keys or buttons are called, and a hint, or ''. */
+export interface HudWords {
+  readonly names: InputNames;
+  readonly hint: string;
+}
+
 /** The words the run's HUD writes. Each is one text object, drawn again only when it changes. */
-const WORDS = ['sector', 'wave', 'boss', 'prompt', 'bannerSmall', 'bannerLarge'] as const;
+const WORDS = ['sector', 'wave', 'boss', 'prompt', 'hint', 'bannerSmall', 'bannerLarge'] as const;
 type Word = (typeof WORDS)[number];
 
 /**
  * The run's part of the HUD: a map of the sector in the top right corner,
- * the boss's health along the top, what E would do at the foot, and the
- * sector's name as you enter it. In the sandbox it shows only the prompt.
+ * the boss's health along the top, what E would do at the foot with a hint
+ * for someone new over it, and the sector's name as you enter it. In the
+ * sandbox it shows only what is at the foot.
  */
 export class RunHud {
   private readonly texts: Readonly<Record<Word, Phaser.GameObjects.Text>>;
@@ -34,6 +42,7 @@ export class RunHud {
       wave: make().setOrigin(1, 0),
       boss: make().setOrigin(0.5, 0),
       prompt: make().setOrigin(0.5, 1),
+      hint: make().setOrigin(0.5, 1),
       bannerSmall: make().setOrigin(0.5, 1),
       bannerLarge: make().setOrigin(0.5, 0),
     };
@@ -46,6 +55,7 @@ export class RunHud {
   draw(
     g: Phaser.GameObjects.Graphics,
     world: World,
+    { names, hint }: HudWords,
     frameMs: number,
     pixels: number,
     redraw: boolean,
@@ -56,25 +66,28 @@ export class RunHud {
     const middle = view.width / 2;
     const action = world.refit ? null : actionFor(world);
     const foot = view.height - hud.margin;
-    const words = action ? PROMPTS[action] : '';
-    this.write('prompt', words, middle, foot, look.promptSize, look.hereColor);
+    const size = look.promptSize;
+    const words = action ? `${names.interact.toUpperCase()}   ${PROMPTS[action]}` : '';
+    this.write('prompt', words, middle, foot, size, look.hereColor);
+    // Always at one height, so it does not jump as a prompt comes and goes.
+    this.write('hint', world.refit ? '' : hint, middle, foot - size * 2, size, look.hereColor);
     if (!run) return;
 
     const sector = currentSector(world, run);
-    const size = hud.labelSize;
+    const label = hud.labelSize;
     const right = view.width - hud.margin;
-    this.write('sector', sector.name.toUpperCase(), right, hud.margin, size, hud.textColor);
-    const picture = mapPicture(run, tuning, hud.margin + size + 8);
+    this.write('sector', sector.name.toUpperCase(), right, hud.margin, label, hud.textColor);
+    const picture = mapPicture(run, tuning, hud.margin + label + 8);
     const edge = Math.min(right - this.texts.sector.width, ...picture.cells.map(({ x }) => x)) - 8;
     g.fillStyle(toColor(view.background), look.mapShade);
-    g.fillRect(edge, hud.margin - 8, view.width - edge, picture.bottom + size + 16 - hud.margin);
+    g.fillRect(edge, hud.margin - 8, view.width - edge, picture.bottom + label + 16 - hud.margin);
     g.lineStyle(1, toColor(look.unknownColor));
     for (const { x0, y0, x1, y1 } of picture.links) g.lineBetween(x0, y0, x1, y1);
     for (const cell of picture.cells) this.drawRoom(g, cell);
 
     const wave = waveOf(run);
     const several = wave && wave.of > 1 ? `WAVE ${wave.wave} / ${wave.of}` : '';
-    this.write('wave', several, right, picture.bottom + 7, size, hud.textColor);
+    this.write('wave', several, right, picture.bottom + 7, label, hud.textColor);
     this.drawBoss(g, world, middle);
     this.drawBanner(run, sector.name, frameMs);
   }

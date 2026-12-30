@@ -1,4 +1,6 @@
 import { tuning } from '../src/config/tuning';
+import { DEFAULT_BINDINGS } from '../src/input/bindings';
+import { inputNames } from '../src/input/names';
 import { loadBuiltInContent } from '../src/data/content';
 import { bayModel } from '../src/bay/bayInfo';
 import { openShare } from '../src/bay/motion';
@@ -73,7 +75,10 @@ function setup(): void {
 }
 setup();
 
-const controls = new Controls(host);
+const controls = new Controls(
+  { gameArea: host, screens: host, keys: () => DEFAULT_BINDINGS, pads: () => [] },
+  tuning.pad,
+);
 const picture = new Picture(host, qualityFromQuery(query.get('quality')) ?? 'high');
 picture.renderer.domElement.style.position = 'absolute';
 const stage = new BayStage(new Studio(picture));
@@ -81,6 +86,7 @@ const view = new BayView(
   host,
   (keys) => controls.askRefit(keys),
   () => (tuning.refit.dragDeg * Math.PI) / 180,
+  () => inputNames('keys', DEFAULT_BINDINGS),
 );
 
 const outlines = query.get('boxes') === '1' ? [el(), el()] : [];

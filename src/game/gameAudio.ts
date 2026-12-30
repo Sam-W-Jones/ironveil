@@ -1,5 +1,8 @@
 import type { Tuning } from '../config/tuning';
+import type { MusicDef } from '../data/musicSchemas';
 import type { World } from '../sim/world';
+import { wantOf } from './musicRooms';
+import { MusicPlayer, type MusicState } from './musicPlayer';
 import { CUE_NAMES, CUES, CueReader, type Cue } from './soundCues';
 import { Drone, ease, makeNoise, playSound } from './synth';
 import { VoiceLimit } from './voiceLimit';
@@ -11,10 +14,14 @@ export interface SoundState {
   readonly muted: boolean;
   /** The volume everything is heard at now: 0 while muted. */
   readonly volume: number;
+  /** The volume the sounds of play alone are heard at, before the master volume. */
+  readonly effects: number;
   /** Sounds played so far, of each kind. */
   readonly played: Readonly<Record<Cue, number>>;
   /** Sounds the limit skipped so far. */
   readonly dropped: number;
+  /** The music: null until the audio context is made. */
+  readonly music: MusicState | null;
 }
 
 /**
@@ -23,12 +30,16 @@ export interface SoundState {
  * press or click, so the audio context is made in the first one. After that,
  * each frame plays the sounds for what happened since the last one, within
  * the voice limit, and keeps the drone going. It falls silent while the game
- * is paused in the background.
+ * is paused in the background. The music (musicPlayer.ts) goes through the
+ * same master volume and mute, with a volume of its own, and the sounds go
+ * through a volume of their own, sound.effects.
  */
 export class GameAudio {
   private readonly tuning: Tuning;
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private effects: GainNode | null = null;
+  private musicPlayer: MusicPlayer | null = null;
   private drone: Drone | null = null;
   private noise: AudioBuffer | null = null;
   private readonly cues = new CueReader();
@@ -40,7 +51,10 @@ export class GameAudio {
   private muted = false;
   private paused = false;
 
-  constructor(tuning: Tuning) {
+  constructor(
+    tuning: Tuning,
+    private readonly music: ReadonlyMap<string, MusicDef>,
+  ) {
     this.tuning = tuning;
     // On the window, before anything else sees them, so the debug panel's
     // own handling cannot hide them. They stay, in case the first one was a
@@ -50,22 +64,26 @@ export class GameAudio {
     window.addEventListener('pointerdown', wake, { capture: true });
   }
 
-  /** Each frame: plays the sounds due for what the world's tally counted since the last frame. */
-  update(world: World | undefined): void {
+  /** Each frame: plays the sounds due for what the world's tally counted since the last frame. `quiet` keeps the music down, as at the title. */
+  update(world: World | undefined, quiet = false): void {
     // Read even while silent, so nothing waits to be heard late.
     const due = world ? this.cues.read(world.tally) : [];
-    const { context, master, drone, noise } = this;
-    if (!context || !master || !drone || !noise || context.state !== 'running') return;
+    const { context, master, effects, drone, noise } = this;
+    if (!context || !master || !effects || !drone || !noise) return;
+    if (context.state !== 'running') return;
     const { sound } = this.tuning;
     const now = context.currentTime;
     const smooth = sound.attackMs / 1000;
     ease(master.gain, this.muted ? 0 : sound.volume, now, smooth);
+    ease(effects.gain, sound.effects, now, smooth);
     drone.update(this.tuning.drone, now, smooth);
+    const want = world && wantOf(world, this.music, quiet);
+    if (want) this.musicPlayer?.update(now, want, this.tuning.music, this.muted);
     for (const cue of due) {
       const made = world && CUES[cue].sound(this.tuning, world);
       if (!made) continue;
       if (!this.limit.allow(cue, now * 1000, made.look.ms, sound)) continue;
-      playSound(context, master, noise, made.look, made.wave, smooth, sound.noiseCutoff);
+      playSound(context, effects, noise, made.look, made.wave, smooth, sound.noiseCutoff);
       this.played[cue] += 1;
     }
   }
@@ -95,8 +113,10 @@ export class GameAudio {
       context: this.context?.state ?? 'none',
       muted: this.muted,
       volume: this.master?.gain.value ?? 0,
+      effects: this.effects?.gain.value ?? 0,
       played: { ...this.played },
       dropped: this.limit.dropped,
+      music: this.musicPlayer?.state() ?? null,
     };
   }
 
@@ -118,6 +138,9 @@ export class GameAudio {
     this.master = context.createGain();
     this.master.gain.value = 0;
     this.master.connect(context.destination);
+    this.effects = context.createGain();
+    this.effects.connect(this.master);
+    this.musicPlayer = new MusicPlayer(context, this.master, this.music);
     this.drone = new Drone(context, this.master);
     this.noise = makeNoise(context);
     this.context = context;

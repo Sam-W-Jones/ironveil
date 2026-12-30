@@ -1,18 +1,23 @@
 import Phaser from 'phaser';
 import { tuning } from '../config/tuning';
+import type { PadTarget } from '../input/gamepad';
+import type { Device } from '../input/names';
 import type { Arena } from '../sim/arena';
 import { isDown } from '../sim/armour';
 import { isPhantom } from '../sim/bullets';
 import { NO_INPUT, type PlayerInput } from '../sim/player';
 import { darkness } from '../sim/runState';
 import { STEP_MS } from '../sim/time';
+import type { Enemy } from '../sim/enemies';
 import { rebuildArena, statsOf, step, type World } from '../sim/world';
 import { AbilityView } from './abilityView';
 import { BulletView } from './bulletView';
 import { easeToward, leanTarget } from './cameraLean';
-import { Controls, type Vec } from './controls';
+import { shakeOf } from './cameraShake';
+import { Controls, type ControlsPage, type Vec } from './controls';
 import { FixedStepClock } from './fixedStep';
 import { HitboxView } from './hitboxView';
+import { ReticleView } from './reticleView';
 import { LAYER } from './layers';
 import { phantomStrength } from './phantomLook';
 import type { StageView } from '../stage/space';
@@ -26,7 +31,14 @@ export interface SceneNews {
   stepped(): void;
   /** The codex's key was pressed. */
   codex(): void;
+  /** Esc, or a controller's menu button, was pressed in play. */
+  pause(): void;
+  /** The pictures and the controls are there: it is about to draw for the first time. */
+  ready(): void;
 }
+
+/** An enemy as a controller's aim sees it. */
+const targetOf = ({ x, y, def }: Enemy): PadTarget => ({ x, y, radius: def.radius });
 
 /**
  * The scene that plays the world it was last given, or shows nothing of its
@@ -41,6 +53,7 @@ export class GameScene extends Phaser.Scene {
   private controls?: Controls;
   private pictures?: Pictures;
   private hitbox?: HitboxView;
+  private reticle?: ReticleView;
   private playerShots?: BulletView;
   private enemyShots?: BulletView;
   private phantoms?: BulletView;
@@ -62,17 +75,20 @@ export class GameScene extends Phaser.Scene {
   /** `makePictures` makes the 3D picture, once there is something to ask of its bay. */
   constructor(
     private readonly makePictures: (controls: Controls) => Pictures,
+    private readonly page: Omit<ControlsPage, 'gameArea'>,
     private readonly news: SceneNews,
   ) {
     super('Game');
   }
 
   create(): void {
-    this.controls = new Controls(this.game.canvas.parentElement ?? this.game.canvas);
+    const gameArea = this.game.canvas.parentElement ?? this.game.canvas;
+    this.controls = new Controls({ ...this.page, gameArea }, tuning.pad);
     this.controls.rest(this.holds.size > 0);
     this.pictures = this.makePictures(this.controls);
     this.abilityView = new AbilityView(this);
     this.hitbox = new HitboxView(this);
+    this.reticle = new ReticleView(this);
     this.playerShots = new BulletView(this, 'player-bullet', LAYER.playerBullets);
     const { enemyBullets } = LAYER;
     // Under the real ones, so no phantom ever covers a bullet that hurts.
@@ -85,6 +101,7 @@ export class GameScene extends Phaser.Scene {
     );
     this.sizeCanvas();
     this.applyTuning();
+    this.news.ready();
     this.draw(0, null);
     this.pauseInBackground();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.resize, this);
@@ -100,44 +117,60 @@ export class GameScene extends Phaser.Scene {
     // rawDelta is the real time since the last frame. Phaser's own delta is
     // averaged and clamped, which would blur the fixed step's timing.
     const frameMs = this.game.loop.rawDelta;
-    if (!this.world || this.holds.size > 0) {
+    const { controls } = this;
+    controls.poll(frameMs, !!this.world?.refit);
+    const { dataset } = document.body;
+    if (dataset.device !== controls.device) dataset.device = controls.device;
+    // A controller works the screens as it is read, so it may just have closed one or begun a run.
+    const { world } = this;
+    if (!world || this.holds.size > 0) {
       this.draw(frameMs, null);
       return;
     }
-    const pointer = this.pointer();
-    const move = this.controls.move();
+    const byPad = controls.device === 'pad';
+    const pointer = byPad ? null : this.pointer();
+    // A stick gives a direction and no spot to aim at, so the point moves with the mech.
+    const stickAim = () =>
+      byPad ? controls.aimFrom(world.player, world.enemies.map(targetOf)) : null;
+    let padAim = stickAim();
+    const move = controls.move();
     const input: PlayerInput = {
       ...NO_INPUT,
       moveX: move.x,
       moveY: move.y,
       // The camera as it was last drawn, so the aim is the point you see
       // under the pointer.
-      aimAt:
-        pointer &&
-        this.cameras.main.getWorldPoint(
-          pointer.x * this.pixels,
-          pointer.y * this.pixels,
-          this.aimPoint,
-        ),
-      fire: this.controls.holdingFire(),
+      aimAt: pointer
+        ? this.cameras.main.getWorldPoint(
+            pointer.x * this.pixels,
+            pointer.y * this.pixels,
+            this.aimPoint,
+          )
+        : padAim,
+      fire: controls.holdingFire(),
     };
     const steps = this.clock.advance(frameMs, tuning.loop);
     if (steps > 0) {
       // A press of the dash, Q or a refit key, or a click, goes to the first
       // step only. In a frame with no step, it waits in the controls for the
       // next one.
-      const dash = this.controls.takeDash();
-      const fire = this.controls.takeFire();
-      const ability = this.controls.takeAbility();
-      step(this.world, { ...input, dash, fire, ability, ...this.controls.takeRefit() });
+      const dash = controls.take('dash');
+      const fire = controls.takeFire();
+      const ability = controls.take('ability');
+      step(world, { ...input, dash, fire, ability, ...controls.takeRefit() });
       this.news.stepped();
       for (let i = 1; i < steps; i++) {
-        step(this.world, input);
+        padAim = stickAim();
+        step(world, byPad ? { ...input, aimAt: padAim } : input);
         this.news.stepped();
       }
     }
-    this.draw(frameMs, pointer);
-    if (this.controls.takeCodex()) this.news.codex();
+    this.reticle?.draw(world.refit || isDown(world.player.armour) ? null : padAim, tuning);
+    this.draw(frameMs, byPad ? this.padLean() : pointer);
+    const pause = controls.take('pause');
+    // In the refit bay, Esc leaves the bay.
+    if (pause && !world.refit) this.news.pause();
+    else if (controls.take('codex')) this.news.codex();
   }
 
   /**
@@ -177,6 +210,18 @@ export class GameScene extends Phaser.Scene {
     return this.pixels;
   }
 
+  /** Where a pointer would be that leans the view as far as the right stick is pushed. */
+  private padLean(): Vec {
+    const { x, y } = this.controls?.push() ?? { x: 0, y: 0 };
+    const { width, height } = tuning.view;
+    return { x: (width * (1 + x)) / 2, y: (height * (1 + y)) / 2 };
+  }
+
+  /** What the player holds, for the prompts. */
+  device(): Device {
+    return this.controls?.device ?? 'keys';
+  }
+
   /** The pointer in the view's 960 by 540, or null before it first moves. */
   private pointer(): Vec | null {
     const at = this.controls?.pointerInView(this.scale);
@@ -197,9 +242,10 @@ export class GameScene extends Phaser.Scene {
     this.scale.setGameSize(width * pixels, height * pixels);
   }
 
-  /** Whether phantoms are told apart for you: Second sight does it. */
+  /** Whether phantoms are told apart for you: Second sight does it, and so does a setting. */
   private plainPhantoms(): boolean {
-    return this.world !== undefined && statsOf(this.world).sight !== null;
+    const sees = this.world !== undefined && statsOf(this.world).sight !== null;
+    return sees || tuning.phantoms.plain > 0;
   }
 
   /** What the camera sees now, for the HUD. */
@@ -275,10 +321,11 @@ export class GameScene extends Phaser.Scene {
     // A mech that is down is gone until the room resets.
     this.hitbox?.place(x, y, !isDown(player.armour));
     this.abilityView?.draw(world, statsOf(world), tuning, x, y, alpha);
-    const fade = tuning.bullets.rangeFadePx;
-    this.playerShots?.draw(world.playerBullets, alpha, fade);
-    this.phantoms?.draw(world.enemyBullets, alpha, fade);
-    this.enemyShots?.draw(world.enemyBullets, alpha, fade);
+    const { rangeFadePx, lifeFadeMs } = tuning.bullets;
+    const fade = [rangeFadePx, lifeFadeMs / STEP_MS] as const;
+    this.playerShots?.draw(world.playerBullets, alpha, ...fade);
+    this.phantoms?.draw(world.enemyBullets, alpha, ...fade);
+    this.enemyShots?.draw(world.enemyBullets, alpha, ...fade);
 
     // The view moves in on the mech as the bay opens, and stops leaning.
     const look = tuning.camera;
@@ -287,7 +334,10 @@ export class GameScene extends Phaser.Scene {
       this.lean = easeToward(this.lean, target, frameMs, look.leanSmoothMs);
     }
     const zoom = pictures.zoomOf(world, this.clock.alpha);
-    aimOverlay(camera, x + this.lean.x, y + this.lean.y, zoom, this.pixels);
+    const shake = shakeOf(player.armour.sinceHit, world.tick, look);
+    const middleX = x + this.lean.x + shake.x;
+    const middleY = y + this.lean.y + shake.y;
+    aimOverlay(camera, middleX, middleY, zoom, this.pixels);
     // Phaser holds the view inside the room only as it draws, and the stage
     // under it needs to know where that will be.
     camera.preRender();

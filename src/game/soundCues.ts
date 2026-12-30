@@ -104,7 +104,7 @@ export const CUE_NAMES = Object.keys(CUES) as Cue[];
  * once a frame at most, however many of its events the frame's steps held.
  */
 export class CueReader {
-  private seen = false;
+  private last: Tally | null = null;
   private readonly counts = Object.fromEntries(CUE_NAMES.map((cue) => [cue, 0])) as Record<
     Cue,
     number
@@ -113,17 +113,17 @@ export class CueReader {
 
   /**
    * The sounds for what the tally counted since the last read. The first read
-   * gives none, so nothing that happened before the game could play is heard
-   * late. The list is reused, so read it before the next call.
+   * of each world gives none, so nothing that happened before the game could
+   * play, or before a saved run was left, is heard late. The list is reused, so read it before the next call.
    */
   read(tally: Tally): readonly Cue[] {
     this.due.length = 0;
     for (const cue of CUE_NAMES) {
       const count = CUES[cue].count(tally);
-      if (this.seen && count > this.counts[cue]) this.due.push(cue);
+      if (this.last === tally && count > this.counts[cue]) this.due.push(cue);
       this.counts[cue] = count;
     }
-    this.seen = true;
+    this.last = tally;
     return this.due;
   }
 }

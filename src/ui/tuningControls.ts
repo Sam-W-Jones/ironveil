@@ -3,6 +3,12 @@ import { el, row } from './dom';
 
 export type LiveValues = Record<string, Record<string, number | string>>;
 
+export interface TuningControls {
+  readonly elements: HTMLElement[];
+  /** Shows the values that something else has changed since, such as the settings screen. */
+  sync(): void;
+}
+
 /**
  * One collapsible group per tuning group, with a control for each value:
  * a slider for numbers, a colour picker for colours, and plain text for
@@ -14,56 +20,67 @@ export function tuningControls(
   live: LiveValues,
   defaults: LiveValues,
   onChange: () => void,
-): HTMLElement[] {
-  return Object.entries(spec).map(([group, entries]) => {
+): TuningControls {
+  const syncs: (() => void)[] = [];
+  const elements = Object.entries(spec).map(([group, entries]) => {
     const values = live[group]!;
     const rows = Object.entries(entries).map(([key, entry]) => {
       const name = `${group}.${key}`;
       const readout = el('span', { className: 'value' });
       let control: HTMLElement;
+      let input: HTMLInputElement | null = null;
+      let show = (): void => undefined;
 
       if (entry.kind === 'number') {
-        const input = el('input', {
+        const slider = el('input', {
           type: 'range',
           min: String(entry.min),
           max: String(entry.max),
           step: String(entry.step),
           value: String(values[key]),
         });
-        const show = () => (readout.textContent = format(Number(input.value), entry));
-        input.addEventListener('input', () => {
-          values[key] = Number(input.value);
-          show();
+        show = () => (readout.textContent = format(Number(slider.value), entry));
+        slider.addEventListener('input', () => {
+          values[key] = Number(slider.value);
           changed();
         });
-        show();
-        control = input;
+        control = input = slider;
       } else if (entry.kind === 'color') {
-        const input = el('input', { type: 'color', value: String(values[key]) });
-        input.addEventListener('input', () => {
-          values[key] = input.value;
-          readout.textContent = input.value;
+        const picker = el('input', { type: 'color', value: String(values[key]) });
+        show = () => (readout.textContent = picker.value);
+        picker.addEventListener('input', () => {
+          values[key] = picker.value;
           changed();
         });
-        readout.textContent = input.value;
-        control = input;
+        control = input = picker;
       } else {
         control = el('span', { className: 'fixed', textContent: String(entry.value) });
       }
 
       control.setAttribute('aria-label', name);
       const line = row(key, name, control, readout);
-      const markChanged = () =>
+      // The value last shown, and not what the input holds: a slider rounds to its step.
+      let shown = values[key];
+      const mark = () => {
+        shown = values[key];
+        show();
         line.classList.toggle('changed', values[key] !== defaults[group]![key]);
+      };
       const changed = () => {
-        markChanged();
+        mark();
         onChange();
       };
-      markChanged();
+      mark();
+      syncs.push(() => {
+        if (!input || values[key] === shown || input === document.activeElement) return;
+        input.value = String(values[key]);
+        mark();
+      });
       return line;
     });
     return el('details', { open: true }, el('summary', { textContent: group }), ...rows);
   });
+  return { elements, sync: () => syncs.forEach((sync) => sync()) };
 }
 
 /** Shows a slider's value with as many decimals as its step, plus its unit. */

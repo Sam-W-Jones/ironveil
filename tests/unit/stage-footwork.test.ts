@@ -98,4 +98,19 @@ describe('a mech’s footwork', () => {
     expect(motion.walk.stride).toBe(0);
     expect(motion.leanSide).toBeCloseTo(settings.lean, 3);
   });
+
+  it('faces a new mech’s aim and lifts it at once, also while time stands still', () => {
+    const feet = new Footwork();
+    const hover = { ...settings, hover: 0.7 };
+    const stand = (aim: number) => {
+      const motion = createMotion();
+      feet.step(motion, 0, 0, aim, 0, longest, hover);
+      return motion;
+    };
+    const { yaw } = feet;
+    expect(stand(yaw + 0.5)).toMatchObject({ twist: 0.5, lift: 0.7 });
+    // A torso turns only so far on its legs, and those wait until time goes on.
+    expect(Math.abs(stand(yaw + 3).twist)).toBeLessThan(2);
+    expect(feet.yaw).toBe(yaw);
+  });
 });

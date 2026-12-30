@@ -1,6 +1,7 @@
 import type * as z from 'zod';
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
+import type { Build } from '../sim/build';
 import { resumeRun } from '../sim/snapshot';
 import { createWorld, type World, type WorldOptions } from '../sim/world';
 import { fingerprint, type PastRun, type SavedRun } from './record';
@@ -21,9 +22,11 @@ export interface WaitingRun {
   readonly sectors: number;
   /** The sector's name. */
   readonly place: string;
-  /** How long it has gone on, in steps: clockText in src/ui/summary.ts writes it out. */
+  /** How long it has gone on, in steps: clockText in src/menu/summaryModel.ts writes it out. */
   readonly steps: number;
   readonly kills: number;
+  /** What the mech wears. */
+  readonly build: Build;
 }
 
 /** What is kept of all your runs. */
@@ -66,11 +69,30 @@ export class Saves {
   waiting(): WaitingRun | null {
     const saved = this.saved();
     if (!saved) return null;
-    const { seed, sector, stats } = saved.state.run;
+    const { run, player } = saved.state;
+    const { seed, sector, stats } = run;
     const { sectors } = this.game.content;
     const place = sectors[sector]?.name ?? '';
     const { steps, kills } = stats;
-    return { seed, sector: sector + 1, sectors: sectors.length, place, steps, kills };
+    return {
+      seed,
+      sector: sector + 1,
+      sectors: sectors.length,
+      place,
+      steps,
+      kills,
+      build: player.build,
+    };
+  }
+
+  /** Whether the run being played will still be there to take up if you leave it now. */
+  isKept(): boolean {
+    return this.keeper.keepsRun && this.saved() !== null;
+  }
+
+  /** Stops playing: what the last fight has done since the save goes with it. */
+  leave(): void {
+    this.keeper.leave();
   }
 
   /** Takes up the run left in progress. False when there is none, or it cannot be read, and then it is gone. */
@@ -86,7 +108,7 @@ export class Saves {
       return false;
     }
     this.start = { seed: saved.state.run.seed, build: saved.state.startBuild, mode: 'run' };
-    this.keeper.resume(world);
+    this.keeper.resume(world, saved);
     this.play(world, this.start);
     return true;
   }
@@ -99,9 +121,20 @@ export class Saves {
     this.play(world, this.start);
   }
 
-  /** Begins again with the same build: on the same seed, or on another, which is then a run like any other. */
+  /**
+   * Begins again with the same build: on the same seed, or on another, which
+   * is then a run like any other. The same seed again leaves a run that waits
+   * alone, since it does not ask: only a link or another tab can have left one.
+   */
   again(seed?: number): void {
-    this.newRun(seed === undefined ? this.start : { ...this.start, seed, keeping: 'run' });
+    const { start } = this;
+    if (seed !== undefined) {
+      this.newRun({ ...start, seed, keeping: 'run' });
+      return;
+    }
+    this.newRun(this.waiting() ? { ...start, keeping: 'codex' } : start);
+    // Only this once: with none waiting, the next is kept as the first was.
+    this.start = start;
   }
 
   /** Your runs so far. */
@@ -121,9 +154,13 @@ export class Saves {
     return kept.success ? kept.data : schema.parse({});
   }
 
-  /** Keeps the settings, at once. A fight under way is not disturbed: what it has done so far is not written with them. */
+  /**
+   * Keeps these settings, at once, and leaves the rest as they are kept: one
+   * never touched goes on following its default. A fight under way is not
+   * disturbed: what it has done so far is not written with them.
+   */
   keepSettings(settings: Readonly<Record<string, unknown>>): void {
-    this.store.save.settings = { ...settings };
+    this.store.save.settings = { ...this.store.save.settings, ...settings };
     this.store.write();
   }
 

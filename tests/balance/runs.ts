@@ -1,0 +1,97 @@
+import { it } from 'vitest';
+import { defaultTuning } from '../../src/config/tuning';
+import { loadBuiltInContent, type Content } from '../../src/data/content';
+import { createWorld, type World } from '../../src/sim/world';
+import { playRun, type FightRecord } from '../unit/runBot';
+
+/**
+ * The balance pass (plan, Phase 6): the run bot plays many seeds with each
+ * starting build, and this prints how long rooms, bosses and runs took, how
+ * many parts turned up, and where the bot fell when it could be hurt. RUNS
+ * is how many seeds (30 when left out).
+ *
+ * The bot does not dash, press Q or dodge well, so its times say more than
+ * its deaths, and neither says whether a run is any fun.
+ */
+
+/** Node's own: its types are not among the project's. */
+declare const process: { readonly env: Readonly<Record<string, string | undefined>> };
+
+const SEEDS = Number(process.env.RUNS ?? 30);
+
+/** The value a share of the way up a list, once sorted. */
+function at(values: readonly number[], share: number): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))] ?? NaN;
+}
+
+const spread = (values: readonly number[]): string =>
+  [0.05, 0.5, 0.95, 1].map((share) => at(values, share).toFixed(1).padStart(7)).join('');
+
+function play(content: Content, build: string, seed: number, invulnerable: boolean) {
+  const { slots } = content.builds.get(build)!;
+  const options = { seed, tuning: defaultTuning(), content, mode: 'run', invulnerable } as const;
+  const world = createWorld({ ...options, build: slots });
+  const seen = new Set<number>();
+  let found = 0;
+  let fitting = false;
+  const fights = playRun(world, {
+    onStep: () => {
+      for (const { id } of world.floor.items) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+        // One that turns up while the bay is open is a part taken off.
+        if (!fitting) found += 1;
+      }
+      fitting = world.refit !== null;
+    },
+  });
+  return { world, fights, parts: found };
+}
+
+/** Whether a fight was its sector's boss. */
+const isBoss = ({ encounterId }: FightRecord, { encounters, enemies }: Content): boolean =>
+  JSON.stringify(encounters.get(encounterId))
+    .split('"')
+    .some((word) => enemies.get(word)?.rank === 'boss');
+
+it.each([...loadBuiltInContent().builds.keys()])('%s', (build) => {
+  const content = loadBuiltInContent();
+  const minutes: number[] = [];
+  const parts: number[] = [];
+  const rooms: FightRecord[] = [];
+  const bosses: FightRecord[] = [];
+  const fell = new Map<string, number>();
+  const lasted: number[] = [];
+  const time = (world: World): number => world.tick / 3600;
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    const { world, fights, parts: found } = play(content, build, seed, true);
+    minutes.push(time(world));
+    parts.push(found);
+    for (const fight of fights) (isBoss(fight, content) ? bosses : rooms).push(fight);
+    const hurt = play(content, build, seed, false);
+    const { run } = hurt.world;
+    const last = run!.map.rooms[run!.roomId]?.encounterId;
+    const place = run!.ended === 'won' ? 'won' : `${run!.sector + 1} ${last ?? 'no fight'}`;
+    fell.set(place, (fell.get(place) ?? 0) + 1);
+    lasted.push(time(hurt.world));
+  }
+  const lines = [
+    `${build}, ${SEEDS} seeds          5%    50%    95%   most`,
+    `minutes a run       ${spread(minutes)}`,
+    `parts found a run   ${spread(parts)}`,
+  ];
+  for (const sector of content.sectors.keys()) {
+    const seconds = (from: readonly FightRecord[]): number[] =>
+      from.filter((it) => it.sector === sector).map((it) => it.seconds);
+    lines.push(`sector ${sector + 1}, a fight s  ${spread(seconds(rooms))}`);
+    lines.push(`sector ${sector + 1}, its boss s ${spread(seconds(bosses))}`);
+  }
+  const slow = [...rooms, ...bosses].filter((it) => it.seconds > 90);
+  const names = [...new Set(slow.map((it) => it.encounterId))].join(', ');
+  lines.push(`fights over 90 s: ${slow.length} of ${rooms.length + bosses.length} ${names}`);
+  lines.push(`could be hurt, minutes${spread(lasted)}`);
+  const falls = [...fell].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  lines.push(`where it ended: ${falls.map(([where, n]) => `${where} ×${n}`).join(', ')}`);
+  console.log(`\n${lines.join('\n')}`);
+});

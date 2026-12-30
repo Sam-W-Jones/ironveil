@@ -11,7 +11,7 @@ import type { RunSnapshot } from '../sim/snapshot';
  * The shape of a saved run. Add one whenever World, Run, Player or Tally gain
  * or lose a field: tests/unit/save.test.ts fails until you do.
  */
-export const RUN_VERSION = 3;
+export const RUN_VERSION = 5;
 
 const count = z.number().int().nonnegative();
 
@@ -45,6 +45,8 @@ const GlanceSchema = z.looseObject({
  */
 const SavedRunSchema = z.object({
   version: z.literal(RUN_VERSION),
+  /** Drawn each time a run is begun or taken up, so a tab can tell whether the saved one is still its own. */
+  id: count,
   /** The fingerprint of the content it was played with. */
   content: z.string(),
   state: z.custom<RunSnapshot>((value) => GlanceSchema.safeParse(value).success),

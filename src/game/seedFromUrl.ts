@@ -15,11 +15,19 @@ interface Noted {
 
 const noted = (): Noted => (history.state ?? {}) as Noted;
 
-/** The seed in the address, or a new one if it is missing or invalid, and whether someone asked for it. */
-export function seedFromUrl(): { readonly seed: number; readonly typed: boolean } {
+/**
+ * The seed in the address, or a new one if it is missing or invalid, and
+ * whether someone asked for it. One of your own runs, which `isOwn` knows,
+ * is there because the page put it there: the browser may have kept the
+ * address without the note, as a bookmark does.
+ */
+export function seedFromUrl(isOwn: (seed: number) => boolean): {
+  readonly seed: number;
+  readonly typed: boolean;
+} {
   const seed = parseSeed(new URL(location.href).searchParams.get('seed'));
   if (seed === null) return { seed: newSeed(), typed: false };
-  return { seed, typed: noted().drawnSeed !== seed };
+  return { seed, typed: noted().drawnSeed !== seed && !isOwn(seed) };
 }
 
 export const newSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0];

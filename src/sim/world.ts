@@ -230,6 +230,7 @@ export function step(world: World, input: PlayerInput): void {
   );
   const context = enemyContext(world, stats);
   const { tally } = world;
+  world.enemyBullets.pace = world.tuning.enemies.bulletSpeed;
   tally.enemyVolleys += stepEnemies(world.enemies, world.enemyBullets, context);
   strike(world, input.ability, !down, stats);
   const { dead, floor, content, rng } = world;

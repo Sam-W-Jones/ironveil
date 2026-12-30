@@ -6,7 +6,7 @@ import type { Tuning } from '../config/tuning';
  */
 
 /** Exponential fades cannot reach 0, so they end here: -80 dB, silence. */
-const SILENT = 0.0001;
+export const SILENT = 0.0001;
 
 /** The look of one sound: one of the sound groups in soundTuning.ts, or an arm's sound in parts.json. */
 export interface SoundLook {

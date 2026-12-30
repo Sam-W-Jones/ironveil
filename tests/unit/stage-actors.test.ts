@@ -1,3 +1,4 @@
+import { Mesh, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadBuiltInContent } from '../../src/data/content';
 import { MACHINE_IDS } from '../../src/data/modelIds';
@@ -193,6 +194,31 @@ describe('an enemy on the stage', () => {
   });
 });
 
+describe('shadows', () => {
+  it('come and go on everything as the quality changes', () => {
+    const world = makeWorld(3, 1);
+    world.player.build.back = 'pulse';
+    dropPart(world.floor, 'scattergun', world.player, false, world.tuning.salvage);
+    const stage = show(world);
+    stage.play(200);
+    const casts = (root: Object3D): boolean[] => {
+      const all: boolean[] = [];
+      root.traverse((it) => it instanceof Mesh && all.push(it.castShadow && it.receiveShadow));
+      return all;
+    };
+    const roots = [stage.mech.root, stage.enemies.root, stage.salvage.root];
+    for (const shadow of [false, true, false]) {
+      stage.draw(1, world, shadow);
+      for (const root of roots) {
+        const all = casts(root);
+        expect(all.length).toBeGreaterThan(0);
+        expect(new Set(all)).toEqual(new Set([shadow]));
+      }
+      expect(stage.enemies.report()).toHaveLength(world.enemies.length);
+    }
+  });
+});
+
 describe('salvage on the stage', () => {
   it('shows each part on the floor, and none that has gone', () => {
     const world = makeWorld(1, 0);
@@ -208,5 +234,21 @@ describe('salvage on the stage', () => {
     stage.play(1);
     expect(stage.salvage.size).toBe(1);
     expect(stage.salvage.root.children).toHaveLength(1);
+  });
+
+  it('shows another run’s part under the same id as that part', () => {
+    const [one, two] = [makeWorld(1, 0), makeWorld(2, 0)];
+    dropPart(one.floor, 'scattergun', { x: 300, y: 300 }, false, one.tuning.salvage);
+    dropPart(two.floor, 'slip-legs', { x: 300, y: 300 }, false, two.tuning.salvage);
+    expect(one.floor.items[0]!.id).toBe(two.floor.items[0]!.id);
+    const stage = show(one);
+    const model = () => stage.salvage.root.children[0];
+    stage.draw(1, one);
+    const first = model();
+    stage.draw(1, one);
+    expect(model()).toBe(first);
+    stage.draw(1, two);
+    expect(stage.salvage.size).toBe(1);
+    expect(model()).not.toBe(first);
   });
 });

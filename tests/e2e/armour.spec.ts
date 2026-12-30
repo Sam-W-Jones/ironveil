@@ -15,7 +15,7 @@ import {
   unfreeze,
 } from './game';
 
-const poll = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 15_000, intervals: [50] });
+const poll = <T>(read: () => Promise<T>) => expect.poll(read, { intervals: [50] });
 
 test('with invulnerability off, stress bullets take pips and parts until the room resets', async ({
   page,
@@ -73,7 +73,7 @@ test('a hit covers the mech in its hit colour, fading out', async ({ page }) => 
   const toggle = page.getByRole('checkbox', { name: 'invulnerable' });
   await toggle.uncheck();
   await expect
-    .poll(async () => (await state(page)).player.pips, { timeout: 15_000, intervals: [20] })
+    .poll(async () => (await state(page)).player.pips, { intervals: [20] })
     .toBeLessThan(3);
   // Held still while it is read.
   await freeze(page);
@@ -92,6 +92,6 @@ test('a hit covers the mech in its hit colour, fading out', async ({ page }) => 
   await unfreeze(page);
 
   // It fades out, and is gone once the time is up.
-  await expect.poll(async () => (await fightOf(page)).mech.flash, { timeout: 15_000 }).toBe(0);
+  await expect.poll(async () => (await fightOf(page)).mech.flash).toBe(0);
   expect(errors).toEqual([]);
 });

@@ -220,6 +220,16 @@ const slotPart = z.string().min(1);
  */
 export const BuildDefSchema = z.strictObject({
   id: z.string().min(1),
+  /** How the menu offers it to start a run with. Without this it is not offered. */
+  start: z
+    .strictObject({
+      name: z.string().min(1),
+      /** One or two sentences on what it does. */
+      description: z.string().min(1),
+      /** The boss whose defeat opens it, or null for one that is always open. */
+      opensWith: z.string().min(1).nullable(),
+    })
+    .optional(),
   slots: z.strictObject({
     core: slotPart,
     legs: slotPart,

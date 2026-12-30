@@ -1,28 +1,35 @@
 import Phaser from 'phaser';
 import { Codex } from './codex/codex';
-import { tuning } from './config/tuning';
+import { defaultTuning, tuning } from './config/tuning';
 import { loadBuiltInContent, type Content } from './data/content';
+import { loadBuiltInMusic } from './data/musicContent';
 import { FrameStats } from './game/frameStats';
 import { GameAudio } from './game/gameAudio';
 import { GameScene } from './game/GameScene';
+import { Hints } from './game/hints';
 import { HudScene } from './game/HudScene';
 import { Pictures } from './game/pictures';
 import { rendererName } from './game/rendererName';
 import { newSeed, seedFromUrl, showSeed } from './game/seedFromUrl';
 import { exposeTestHook } from './game/testHook';
+import { isBound } from './input/bindings';
+import { keyLayout, readKeyLayout } from './input/layout';
+import { inputNames, type InputNames } from './input/names';
+import { Menus } from './menu/menus';
+import { applySettings } from './save/applySettings';
+import { LiveSettings } from './save/liveSettings';
 import { Saves } from './save/saves';
-import { SaveStore } from './save/saveStore';
+import { SAVE_KEY, SaveStore } from './save/saveStore';
+import type { Settings } from './save/settings';
 import { offlineSlots, repairAll } from './sim/armour';
 import { fitPart, type Build, type MechStats, type SlotName } from './sim/build';
 import { statsOf } from './sim/world';
 import { visit } from './sim/run';
 import { isCalm } from './sim/snapshot';
 import { parseStress } from './sim/stress';
-import { qualityFromQuery } from './stage/quality';
+import { qualityFromQuery, type QualityLevel } from './stage/quality';
 import { createDebugPanel } from './ui/debugPanel';
-import { Summary } from './ui/summary';
 
-const { seed, typed } = seedFromUrl();
 const query = new URLSearchParams(location.search);
 // Throws if a content file is invalid: the game should not start on bad data.
 const content = loadBuiltInContent();
@@ -38,14 +45,44 @@ const layers = {
 };
 // ?mode=sandbox is one room where Husks keep coming, for trying things out.
 const mode = query.get('mode') === 'sandbox' || stress > 0 ? 'sandbox' : 'run';
-const scene = new GameScene(
+const store = new SaveStore(() => localStorage);
+const saves = new Saves(store, { tuning, content }, (world, start) => {
+  scene.play(world);
+  if (start.keeping !== 'nothing') showSeed(start.seed);
+});
+const { seed, typed } = seedFromUrl(
+  (own) => saves.waiting()?.seed === own || saves.totals().past.some((run) => run.seed === own),
+);
+const settings = new LiveSettings(saves, tuning, (change) => {
+  if (change.quality) scene.currentPictures()?.choose(levelOf(change.quality));
+  if (change.bullets) scene.applyTuning();
+});
+// Another tab may play too. Its key is null when the browser's storage is cleared.
+window.addEventListener('storage', ({ key }) => {
+  if (key !== SAVE_KEY && key !== null) return;
+  store.reread();
+  settings.reread();
+  menus.refresh();
+});
+/** What the keys, or a controller's buttons, are called: whichever was touched last. */
+const names = (): InputNames => inputNames(scene.device(), settings.read().keys, keyLayout());
+void readKeyLayout();
+
+const scene: GameScene = new GameScene(
   (controls) => {
     try {
-      return new Pictures(layers, tuning, quality, (keys) => controls.askRefit(keys));
+      const ask = controls.askRefit.bind(controls);
+      return new Pictures(layers, tuning, quality ?? levelOf(settings.read().quality), ask, names);
     } catch (error) {
       layers.screen.append(noPicture());
       throw error;
     }
+  },
+  {
+    screens: byId('menus'),
+    keys: () => settings.read().keys,
+    // Some browsers have no controllers, and some refuse them to a page in a frame.
+    pads: () => navigator.getGamepads?.() ?? [],
   },
   {
     stepped: () => saves.step(),
@@ -53,36 +90,53 @@ const scene = new GameScene(
       const world = scene.currentWorld();
       if (world && isCalm(world)) codex.open();
     },
+    pause: () => menus.pause(),
+    ready: () => {
+      if (atTitle) menus.title();
+    },
   },
 );
-const saves = new Saves(new SaveStore(() => localStorage), { tuning, content }, (world, start) => {
-  scene.play(world);
-  showSeed(start.seed);
-});
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const still = (): boolean => lessMotion.matches;
 const codex: Codex = new Codex(byId('menus'), {
   content,
   counts: () => saves.counts(),
   hold: (on) => scene.hold(codex, on),
   present: (screen) => scene.currentPictures()?.show(screen) ?? null,
-  still: () => lessMotion.matches,
+  still,
   dragTurn: () => (tuning.refit.dragDeg * Math.PI) / 180,
+  isKey: (code) => isBound(settings.read().keys, 'codex', code),
+  names,
 });
+const menus: Menus = new Menus(byId('menus'), {
+  content,
+  saves,
+  settings,
+  world: () => scene.currentWorld(),
+  hold: (on) => scene.hold(menus, on),
+  present: (screen) => void scene.currentPictures()?.show(screen),
+  // The list the focus was in may have been made afresh meanwhile.
+  codex: () => codex.open(() => menus.refocus()),
+  names,
+  newSeed,
+  still,
+  summaryMs: () => tuning.runHud.summaryMs,
+});
+// Another tab may have learnt some of its own since.
+const hints = new Hints(settings.read().hints, (learnt) =>
+  settings.write({ hints: [...new Set([...settings.read().hints, ...learnt])] }),
+);
 const hud = new HudScene(
   () => scene.currentWorld(),
   () => scene.pixelsPerPoint(),
   () => scene.view(),
-);
-const audio = new GameAudio(tuning);
-const summary = new Summary(
-  byId('menus'),
-  {
-    again: () => saves.again(newSeed()),
-    same: () => saves.again(),
+  (world, frameMs) => {
+    const now = names();
+    return { names: now, hint: hints.next(world, now, tuning.hints, frameMs) };
   },
-  () => tuning.runHud.summaryMs,
 );
-begin();
+const audio = new GameAudio(tuning, loadBuiltInMusic(content.sectors));
+const atTitle = begin();
 
 /** The mech's numbers now, or null before the game has started. */
 const mechNow = (): MechStats | null => {
@@ -127,8 +181,8 @@ game.events.on(Phaser.Core.Events.VISIBLE, () => frames.forgetLastFrame());
 // Sound for what each frame's steps did, silent while the game waits in the background.
 game.events.on(Phaser.Core.Events.POST_STEP, () => {
   const world = scene.currentWorld();
-  audio.update(world);
-  if (world) summary.update(world);
+  audio.update(world, menus.atTitle);
+  if (world) menus.update(world);
   saves.flush();
 });
 game.events.on(Phaser.Core.Events.BLUR, () => audio.pause());
@@ -191,6 +245,12 @@ createDebugPanel(
       const world = scene.currentWorld();
       if (world) world.floor.requests += 1;
     },
+    onReset: () => settings.restore(),
+    settled: () => {
+      const own = defaultTuning();
+      applySettings(settings.read(), own);
+      return own;
+    },
     onChange: () => scene.applyTuning(),
     onLayout: () => {
       if (!game.isBooted) return;
@@ -207,21 +267,43 @@ exposeTestHook({
   state: () => {
     const state = scene.testState();
     if (!state) return null;
-    const added = { renderer: rendererName(game), sound: audio.state(), codex: codex.report() };
+    const added = {
+      renderer: rendererName(game),
+      sound: audio.state(),
+      codex: codex.report(),
+      menu: menus.open,
+    };
     return { ...state, ...added };
   },
   frames: (count) => frames.recent(count),
 });
 
 /**
- * Begins the game, until there is a title screen to ask: with ?continue=1 it
- * takes up the run left in progress, if there is one, and otherwise it starts
- * a new one. A seed someone typed or linked to leaves the saved run alone.
+ * Begins the game. An address that asks for something plays it at once: a
+ * seed someone typed or linked to, which leaves the saved run alone; a build
+ * or a mode; or with ?continue=1, the run left in progress. Any other opens
+ * on the title, over a world nobody plays, and this returns true. So does the
+ * address of the run in progress itself, whatever build it began with. No
+ * address takes the place of that run: only the New run screen does.
  */
-function begin(): void {
-  if (mode === 'run' && query.get('continue') === '1' && saves.continueRun()) return;
+function begin(): boolean {
+  if (mode === 'run' && query.get('continue') === '1' && saves.continueRun()) return false;
   const build = buildFromUrl(query.get('build'), content);
-  saves.newRun({ seed, mode, stress, build, keeping: typed ? 'codex' : 'run' });
+  const waiting = saves.waiting();
+  const asks = (key: string): boolean => query.has(key);
+  const asked =
+    typed ||
+    stress > 0 ||
+    ['mode', 'continue'].some(asks) ||
+    (asks('build') && waiting?.seed !== seed);
+  const keeping = !asked ? 'nothing' : typed || waiting ? 'codex' : 'run';
+  saves.newRun({ seed, mode, stress, build, keeping });
+  return !asked;
+}
+
+/** The level a choice of quality fixes, or null where the game is to guess. */
+function levelOf(quality: Settings['quality']): QualityLevel | null {
+  return quality === 'auto' ? null : quality;
 }
 
 /** What to show where the 3D picture cannot start, in place of a black page. */

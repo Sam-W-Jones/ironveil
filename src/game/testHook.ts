@@ -168,6 +168,8 @@ export interface TestState {
   readonly bursts: readonly { readonly x: number; readonly y: number; readonly radius: number }[];
   /** The codex's page, or null while it is closed. */
   readonly codex: CodexReport | null;
+  /** The menu screen on top, or null while none is open. */
+  readonly menu: string | null;
   /** Whether sound has started, the mute and volume, and how many sounds played or were skipped. */
   readonly sound: SoundState;
   /** What the 3D picture under the bullets is doing. */
@@ -183,7 +185,7 @@ export interface TestState {
 }
 
 /** What main.ts adds to the state, since the scene knows nothing of it. */
-export type AddedByMain = 'renderer' | 'sound' | 'codex';
+export type AddedByMain = 'renderer' | 'sound' | 'codex' | 'menu';
 
 /**
  * The read-only test hook: the game's state, and the times of its last

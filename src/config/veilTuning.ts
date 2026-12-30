@@ -18,7 +18,9 @@ export const veilSpec = {
     /** One swell and fade of a phantom, and how faint it gets between two. */
     fadeMs: num(500, 100, 3000, 50, 'ms'),
     faintest: num(0.45, 0, 1, 0.05, ''),
-    /** How strong it is where phantoms are shown plainly. */
+    /** 1 shows phantoms plainly, as the setting does, whatever you wear... */
+    plain: num(0, 0, 1, 1, ''),
+    /** ...and how strong they are then. */
     plainAlpha: num(0.25, 0, 1, 0.05, ''),
   },
   sight: {

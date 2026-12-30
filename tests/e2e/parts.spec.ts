@@ -11,9 +11,7 @@ test('once the pips are gone, hits take parts offline, and the panel repairs the
   await page.getByLabel('hud.lostFlashMs').fill('0');
   const toggle = page.getByRole('checkbox', { name: 'invulnerable' });
   await toggle.uncheck();
-  await expect
-    .poll(async () => (await state(page)).player.offline.length, { timeout: 15_000 })
-    .toBeGreaterThan(0);
+  await expect.poll(async () => (await state(page)).player.offline.length).toBeGreaterThan(0);
   await toggle.check();
   await freeze(page);
   const { player, build, picture } = await state(page);

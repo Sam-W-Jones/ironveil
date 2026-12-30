@@ -93,6 +93,10 @@ export function parseContent(files: ContentFiles): Content {
         );
       }
     }
+    const boss = build.start?.opensWith ?? null;
+    if (boss !== null && enemies.get(boss)?.rank !== 'boss') {
+      throw new ContentError(`builds.json: ${build.id} opens with "${boss}", which is no boss`);
+    }
     // Power is a hard limit, so no build may start over it.
     const budget = budgetOf(fittedParts(build.slots, parts));
     if (powerLeft(budget) < 0) {
@@ -101,8 +105,10 @@ export function parseContent(files: ContentFiles): Content {
       );
     }
   }
-  if (!builds.has(DEFAULT_BUILD_ID)) {
-    throw new ContentError(`builds.json: the game starts with a "${DEFAULT_BUILD_ID}" build`);
+  if (builds.get(DEFAULT_BUILD_ID)?.start?.opensWith !== null) {
+    throw new ContentError(
+      `builds.json: the game starts with a "${DEFAULT_BUILD_ID}" build, which must always be open`,
+    );
   }
   const run = parseRunContent(files, enemies, elites);
   const loot = parseLoot(files.loot, run.sectors, parts);

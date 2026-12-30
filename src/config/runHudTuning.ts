@@ -26,7 +26,7 @@ export const runHudSpec = {
     edgeInset: num(16, 4, 80, 1, 'px'),
     /** They are weaker the farther off an enemy is, and at their faintest from this far outside the view. */
     edgeFade: num(500, 50, 2000, 10, 'px'),
-    /** The prompt for E, near the foot of the screen. */
+    /** The prompt for E near the foot of the screen, and the hint over it. */
     promptSize: num(9, 6, 20, 0.5, 'px'),
     /** The sector's name as you enter it, and how long it stays. */
     bannerSize: num(22, 10, 60, 1, 'px'),

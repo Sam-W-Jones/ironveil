@@ -63,6 +63,7 @@ export class MechActor {
   private readonly looks = hotLooks();
   /** The glow of a charging arm, in the colour it was made for. */
   private charge: { colour: string; look: MarkLook } | null = null;
+  private shadow = false;
   private lastX = Number.NaN;
   /** How far it moved in the last moment that moved it, for the flames behind it. */
   private stepX = 0;
@@ -88,8 +89,11 @@ export class MechActor {
   /** Builds the mech again when a part has changed since it was built. */
   private dress({ world, mesh }: Moment): Mech {
     const choice = wearOf(world.player.build, world.content);
-    if (this.mech && sameMech(this.mech.choice, choice)) return this.mech;
+    // Shadows come and go with the quality, and each mesh is told of them once.
+    const shadow = mesh.shadow !== false;
+    if (this.mech && this.shadow === shadow && sameMech(this.mech.choice, choice)) return this.mech;
     this.mech?.dispose();
+    this.shadow = shadow;
     this.mech = new Mech(choice, mesh);
     this.root.add(this.mech.rig.root);
     return this.mech;

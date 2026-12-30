@@ -29,6 +29,8 @@ export const soundSpec = {
      * press or click. Mute is a switch in the panel.
      */
     volume: num(0.5, 0, 1, 0.05, ''),
+    /** The sounds of play alone, under the master volume: the settings menu's effects slider. */
+    effects: num(1, 0, 1, 0.05, ''),
     /** The limit, so rapid fire never piles up: at most this many of one sound at once... */
     maxVoices: num(3, 1, 8, 1, ''),
     /** ...and none closer together than this. A sound past either limit is skipped. */

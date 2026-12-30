@@ -11,6 +11,12 @@ export default defineConfig({
   // so nothing else may share the machine with them, and a test drawing
   // 2,000 bullets in software slows any test beside it.
   workers: 1,
+  // GitHub's machine draws a few frames a second, and the game slows down
+  // rather than skip steps, so what takes seconds in play can take a minute
+  // there. These only set how long a test waits, not what it accepts, so tests
+  // leave both alone rather than set shorter ones of their own.
+  timeout: 300_000,
+  expect: { timeout: 60_000 },
   // On GitHub, failures also show as annotations on the run, which anyone
   // can read without signing in, unlike the run's log.
   reporter: process.env.CI

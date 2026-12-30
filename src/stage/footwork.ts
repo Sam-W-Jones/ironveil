@@ -73,7 +73,13 @@ export class Footwork {
     longest: (direction: number) => number,
     settings: FootworkSettings,
   ): void {
-    if (dt <= 0) return;
+    if (dt <= 0) {
+      // A mech built while time stands still, such as in a refit, starts out facing its aim.
+      const twist = turnBetween(this.yaw, aimYaw);
+      motion.twist = Math.max(-FARTHEST, Math.min(FARTHEST, twist));
+      if (motion.lift === 0) motion.lift = settings.hover;
+      return;
+    }
     const distance = Math.hypot(dx, dz);
     this.speed = distance / dt;
     const moving = this.speed > STILL;

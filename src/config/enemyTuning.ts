@@ -15,6 +15,8 @@ export const enemySpec = {
     count: num(3, 0, 10, 1, ''),
     /** How long after one dies, or the sandbox starts, its replacement appears. */
     respawnMs: num(1500, 0, 10000, 100, 'ms'),
+    /** How fast their bullets fly, as a share of what patterns.json says. The settings can slow them. */
+    bulletSpeed: num(1, 0.4, 1.5, 0.05, '×'),
     /** How long a new enemy takes to appear before it moves, fires, hurts or can be hurt. */
     warmupMs: num(600, 0, 3000, 50, 'ms'),
     /** New enemies appear at least this far from you, when the room has space. */

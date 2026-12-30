@@ -15,6 +15,8 @@ export const runSpec = {
     doorDepth: num(36, 34, 60, 1, 'px'),
     /** How far inside the opposite wall the mech stands in the next room. */
     arriveInset: num(72, 40, 100, 2, 'px'),
+    /** A door you stood in as it opened takes you only once you have pushed at it this long. */
+    doorPushMs: num(400, 0, 2000, 50, 'ms'),
     /** Between rooms: the view goes dark over this long, the rooms swap... */
     darkOutMs: num(180, 0, 1000, 20, 'ms'),
     /** ...and the next one lights up over this long. The game waits for both. */

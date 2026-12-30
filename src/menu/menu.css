@@ -1,0 +1,366 @@
+/*
+ * The menus, in the refit bay's type, lines and colours: see src/bay/bay.css,
+ * whose measure --u they share. The title is clear, since the 3D bay shows
+ * behind it. The others lie over a darkened fight.
+ */
+.menu {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  animation: menu-in 260ms ease-out;
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.menu-f {
+  --ink: #ecebe8;
+  --dim: #96959a;
+  --line: #2c2c30;
+  --hot: #ff6200;
+  --u: min(calc(100cqw / 1672), calc(100cqh / 941));
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: max(18px, calc(var(--u) * 44));
+  padding: max(20px, calc(var(--u) * 52)) max(28px, calc(var(--u) * 120));
+  box-sizing: border-box;
+  overflow: hidden;
+  color: var(--ink);
+  font:
+    400 max(13px, calc(var(--u) * 19)) / 1.45 Montserrat,
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:where(.menu-f) :is(button, input) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.menu-heading {
+  margin: 0;
+  font-size: max(20px, calc(var(--u) * 34));
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  line-height: 1.1;
+}
+
+/* The words stand to the left of the mech. A shade under them keeps them clear of the light behind. */
+.menu-title .menu-f {
+  background: linear-gradient(90deg, rgb(5 5 6 / 82%), rgb(5 5 6 / 0%) 62%);
+}
+
+.menu-title .menu-heading {
+  font-size: max(38px, calc(var(--u) * 84));
+  font-weight: 300;
+  letter-spacing: 0.3em;
+}
+
+.menu-new .menu-f {
+  background: linear-gradient(90deg, rgb(5 5 6 / 82%), rgb(5 5 6 / 0%) 70%);
+}
+
+.menu:is(.menu-pause, .menu-settings) .menu-f {
+  background: rgb(5 5 6 / 88%);
+}
+
+.menu-list {
+  display: grid;
+  width: min(100%, max(300px, calc(var(--u) * 560)));
+}
+
+.menu-entry {
+  position: relative;
+  display: grid;
+  gap: 0.15em;
+  align-content: center;
+  min-height: max(40px, calc(var(--u) * 66));
+  border-bottom: 1px solid var(--line);
+  transition: padding 0.16s ease-out;
+}
+
+.menu-list .menu-entry:first-child {
+  border-top: 1px solid var(--line);
+}
+
+.menu-entry .menu-label {
+  font-size: 1.12em;
+}
+
+.menu-note,
+.menu-foot {
+  color: var(--dim);
+  font-size: max(11px, 0.8em);
+}
+
+.menu-foot {
+  min-height: 1.45em;
+  margin: 1.4em 0 0;
+}
+
+/* The entry with the focus, by whatever means: the one place these screens use orange. */
+.menu-f :focus {
+  outline: none;
+}
+
+.menu-entry:is(:focus, :hover) {
+  padding-left: 1.1em;
+}
+
+.menu-entry::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  background: var(--hot);
+  transform: scaleY(0);
+  transition: transform 0.16s ease-out;
+}
+
+.menu-entry:focus::before {
+  transform: none;
+}
+
+.menu-entry.closed .menu-label {
+  color: var(--dim);
+}
+
+.menu-entry.closed {
+  cursor: default;
+}
+
+.menu-entry.sure .menu-label {
+  color: var(--hot);
+}
+
+.menu-back {
+  width: min(100%, max(300px, calc(var(--u) * 560)));
+  border-bottom: 0;
+  grid-template-columns: 1fr;
+}
+
+.menu-back .menu-note {
+  display: none;
+}
+
+/* The settings: a line for each, its value to the right. */
+.menu-settings .menu-f {
+  gap: max(10px, calc(var(--u) * 22));
+}
+
+.menu-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 max(28px, calc(var(--u) * 110));
+  max-width: calc(var(--u) * 1430 + 60px);
+}
+
+.menu-column {
+  display: grid;
+  align-content: start;
+  gap: max(8px, calc(var(--u) * 24));
+}
+
+.menu-group h2 {
+  margin: 0;
+  padding-bottom: 0.5em;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+  font-size: max(11px, 0.78em);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.menu-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1.2em;
+  width: 100%;
+  min-height: max(23px, calc(var(--u) * 41));
+  border-bottom: 1px solid rgb(44 44 48 / 60%);
+}
+
+.menu-value {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 3.4em;
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+
+.menu-row:is(:focus, :focus-within, :hover) :is(.menu-label, .menu-value) {
+  color: var(--ink);
+}
+
+.menu-row:is(:focus, :focus-within)::before {
+  content: '';
+  position: absolute;
+  left: -0.8em;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  background: var(--hot);
+}
+
+.menu-row.waiting .menu-value {
+  color: var(--hot);
+}
+
+.menu-dot {
+  width: 0.62em;
+  height: 0.62em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+}
+
+.menu-row:has(.menu-slider) {
+  grid-template-columns: 1fr minmax(80px, 34%) auto;
+}
+
+.menu-slider {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 1.5em;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0 50% / var(--at, 0%) 2px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 50% / 100% 2px no-repeat;
+}
+
+.menu-slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 4px;
+  height: 0.9em;
+  background: var(--ink);
+}
+
+.menu-slider::-moz-range-thumb {
+  width: 4px;
+  height: 0.9em;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+}
+
+.menu-slider:focus::-webkit-slider-thumb {
+  background: var(--hot);
+}
+
+.menu-slider:focus::-moz-range-thumb {
+  background: var(--hot);
+}
+
+.menu-group .menu-entry {
+  width: 100%;
+  min-height: max(23px, calc(var(--u) * 41));
+  border: 0;
+  color: var(--dim);
+}
+
+.menu-group .menu-entry .menu-label {
+  font-size: 1em;
+}
+
+.menu-new .menu-row {
+  width: min(100%, max(300px, calc(var(--u) * 560)));
+  min-height: max(40px, calc(var(--u) * 66));
+}
+
+.menu-text {
+  width: 11em;
+  user-select: text;
+  -webkit-user-select: text;
+  text-align: right;
+}
+
+.menu-text::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+
+/* The end of a run: what it came to, in the middle of the page. */
+.menu-summary .menu-f {
+  align-items: center;
+  gap: 0.6em;
+  background: radial-gradient(circle at 50% 45%, rgb(5 5 6 / 74%), rgb(5 5 6 / 94%));
+}
+
+.menu-summary :is(.menu-heading, .menu-body) {
+  width: min(100%, max(320px, calc(var(--u) * 620)));
+}
+
+.menu-summary .menu-heading {
+  font-size: max(30px, calc(var(--u) * 54));
+}
+
+.menu-summary.won .menu-heading {
+  color: var(--hot);
+}
+
+.menu-place {
+  margin: 0 0 1.5em;
+  color: var(--dim);
+}
+
+.menu-facts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0 0 1.6em;
+  border-top: 1px solid var(--line);
+}
+
+.menu-facts > * {
+  margin: 0;
+  padding: 0.4em 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.menu-facts dt {
+  color: var(--dim);
+}
+
+.menu-facts dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-across {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 1.2em;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .menu-entry,
+  .menu-entry::before {
+    animation: none;
+    transition: none;
+  }
+}

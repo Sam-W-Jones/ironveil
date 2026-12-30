@@ -82,7 +82,7 @@ test('rides the lift down once the boss is dead', async ({ page }) => {
     }
     return now.run!.phase;
   };
-  await expect.poll(swing, { timeout: 40_000, intervals: [100] }).toBe('cleared');
+  await expect.poll(swing, { intervals: [100] }).toBe('cleared');
   await page.mouse.up();
   await page.keyboard.up('Space');
 

@@ -35,6 +35,8 @@ export interface FightReport {
   /** How many parts lie on the floor. */
   readonly salvage: number;
   readonly fixtures: FixtureReport;
+  /** Whether it is still building shapes ahead of their use, which takes a little of every frame. */
+  readonly preparing: boolean;
 }
 
 /** The space the tuning asks for. */
@@ -140,12 +142,16 @@ export class FightStage {
     marks.end();
     aimStageCamera(this.camera, space, view);
     this.lights.follow(space, view);
-    if (this.preparing) {
-      this.building ??= shapesToBuild(world.content);
-      this.preparing = workFor(this.building, tuning.stage.buildMs);
-    }
+    this.prepare(world);
     const { exposure, bloom } = tuning.stage;
     this.picture.draw(this, { exposure, bloom, ...this.edge(moment) }, dt);
+  }
+
+  /** Spends a little time on the shapes that are not built yet. */
+  prepare({ content, tuning }: World): void {
+    if (!this.preparing) return;
+    this.building ??= shapesToBuild(content);
+    this.preparing = workFor(this.building, tuning.stage.buildMs);
   }
 
   /**
@@ -175,6 +181,7 @@ export class FightStage {
       enemies: this.enemies.report(),
       salvage: this.salvage.size,
       fixtures: this.fixtures?.report() ?? { doors: [], bench: null, lift: null },
+      preparing: this.preparing,
     };
   }
 

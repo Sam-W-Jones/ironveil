@@ -11,13 +11,13 @@ Written 29 Dec 2026. On that day the human handed over every decision for a long
 
 ## The phases
 
-| Phase | What it adds                                                                                             | Plan                                        |
-| ----- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| 2b    | The 3D look: mechs, room, effects, the refit bay and the HUD                                             | [phase-2b.md](phase-2b.md)                  |
-| 3     | A run: sectors made of rooms, doors, waves, salvage bays, an end                                         | `phase-3.md`, written when Phase 2b is done |
-| 4     | Loot tables and tiers, about 26 parts, nine enemies, elites and three bosses                             | `phase-4.md`, written when Phase 3 is done  |
-| 5     | Veil-touched parts, phantom bullets, the codex, saves, lighting and filters                              | `phase-5.md`, written when Phase 4 is done  |
-| 6     | Title, pause and settings menus, controller support, first-run hints, accessibility, music, balance pass | `phase-6.md`, written when Phase 5 is done  |
+| Phase | What it adds                                                                                             | Plan                       |
+| ----- | -------------------------------------------------------------------------------------------------------- | -------------------------- |
+| 2b    | The 3D look: mechs, room, effects, the refit bay and the HUD                                             | [phase-2b.md](phase-2b.md) |
+| 3     | A run: sectors made of rooms, doors, waves, salvage bays, an end                                         | [phase-3.md](phase-3.md)   |
+| 4     | Loot tables and tiers, about 26 parts, nine enemies, elites and three bosses                             | [phase-4.md](phase-4.md)   |
+| 5     | Veil-touched parts, phantom bullets, the codex, saves, lighting and filters                              | [phase-5.md](phase-5.md)   |
+| 6     | Title, pause and settings menus, controller support, first-run hints, accessibility, music, balance pass | [phase-6.md](phase-6.md)   |
 
 ## The game these phases build
 

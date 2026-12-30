@@ -1,6 +1,6 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
-import type { FightKind, RoomKind, RoomTemplate, SectorDef } from '../data/schemas';
+import type { FightKind, Point, RoomKind, RoomTemplate, SectorDef } from '../data/schemas';
 import type { Rng } from './rng';
 
 /**
@@ -24,6 +24,14 @@ export const OPPOSITE: Readonly<Record<Side, Side>> = {
   east: 'west',
   south: 'north',
   west: 'east',
+};
+
+/** The way out through each wall. */
+export const OUTWARD: Readonly<Record<Side, Point>> = {
+  north: { x: 0, y: -1 },
+  east: { x: 1, y: 0 },
+  south: { x: 0, y: 1 },
+  west: { x: -1, y: 0 },
 };
 
 /** One step on the grid through each wall. y runs down, as in a room. */

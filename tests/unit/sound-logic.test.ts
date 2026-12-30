@@ -11,6 +11,15 @@ describe('the sound cues', () => {
     expect(new CueReader().read(tally)).toEqual([]);
   });
 
+  it('play nothing for what had happened in a world before it was taken up', () => {
+    const reader = new CueReader();
+    reader.read(createTally());
+    const resumed = { ...createTally(), kills: 40, dashes: 9 };
+    expect(reader.read(resumed)).toEqual([]);
+    resumed.kills += 1;
+    expect(reader.read(resumed)).toEqual(['kill']);
+  });
+
   it('play each kind of sound once for whatever it counted since the last look', () => {
     const reader = new CueReader();
     const tally = createTally();

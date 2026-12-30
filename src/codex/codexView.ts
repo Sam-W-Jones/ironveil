@@ -1,3 +1,4 @@
+import type { InputNames } from '../input/names';
 import { bar, button, el, Writer, type Bar } from '../bay/bayDom';
 import { bindDrag, type Turn } from '../bay/bayDrag';
 import type { Box } from '../bay/bayView';
@@ -40,6 +41,8 @@ export class CodexView {
   private readonly observer: ResizeObserver;
   private readonly w = new Writer();
   private readonly close: HTMLElement;
+  private readonly closeKey: HTMLElement;
+  private readonly hint: HTMLElement;
   private readonly tabs = new Map<CodexKind, { root: HTMLElement; count: HTMLElement }>();
   private readonly panel: HTMLElement;
   private readonly list: HTMLElement;
@@ -77,7 +80,7 @@ export class CodexView {
     el('h1', '', {}, head).textContent = 'CODEX';
     this.close = button('bay-close', 'Close the codex', head);
     this.close.append('Close');
-    el('b', '', {}, this.close).textContent = 'Esc';
+    this.closeKey = el('b', '', {}, this.close);
     this.close.addEventListener('click', () => asks.close(), { signal });
 
     const side = el('div', 'codex-side', {}, f);
@@ -87,8 +90,7 @@ export class CodexView {
     this.panel = el('div', 'codex-panel', { id: PANEL, role: 'tabpanel' }, side);
     this.list = el('div', 'codex-list', { role: 'listbox', tabindex: '0' }, this.panel);
     this.list.addEventListener('click', (event) => this.click(event), { signal });
-    const hint = el('p', 'codex-hint', {}, side);
-    hint.textContent = 'Arrows or WASD browse, C closes.';
+    this.hint = el('p', 'codex-hint', {}, side);
 
     this.page = el('article', 'codex-page', { tabindex: '0' }, f);
     this.position = el('p', 'bay-count', {}, this.page);
@@ -120,7 +122,9 @@ export class CodexView {
   }
 
   /** Shows the codex, and gives its list the keyboard. */
-  open(): void {
+  open({ back, move }: InputNames): void {
+    this.closeKey.textContent = back;
+    this.hint.textContent = `${move} to browse. ${back} closes.`;
     this.root.hidden = false;
     Object.assign(this.turn, { yaw: 0, pitch: 0, velocity: 0, dragging: false });
     this.measure();

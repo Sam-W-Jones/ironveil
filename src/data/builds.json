@@ -1,6 +1,11 @@
 [
   {
     "id": "start",
+    "start": {
+      "name": "Standard",
+      "description": "One autocannon, plain legs and three empty places.",
+      "opensWith": null
+    },
     "slots": {
       "core": "fission-core",
       "legs": "biped-legs",
@@ -12,6 +17,11 @@
   },
   {
     "id": "light",
+    "start": {
+      "name": "Skimmer",
+      "description": "Hovers over the floor. A cutting beam for close work, and a pulse that clears bullets.",
+      "opensWith": "gatekeeper"
+    },
     "slots": {
       "core": "fission-core",
       "legs": "hover-legs",
@@ -23,6 +33,11 @@
   },
   {
     "id": "heavy",
+    "start": {
+      "name": "Breaker",
+      "description": "A charged lance and a scattergun on a core that runs hot. The scanner shows shots before they come.",
+      "opensWith": "loom"
+    },
     "slots": {
       "core": "overclocked-core",
       "legs": "biped-legs",

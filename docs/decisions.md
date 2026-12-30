@@ -746,3 +746,74 @@ The codex and saves:
 - **A run on a seed from a link counts in the codex and nowhere else.** It leaves the saved run, the count of runs and the best time alone. The sandbox leaves everything alone.
 - **The game marks the seeds it draws in the page's history,** or a reload would take the one in the address for a typed one.
 - **A change to any content file drops the run in progress,** as does a change of the saved shape. The rest of the record is kept.
+
+## Phase 6 (30 Dec 2026)
+
+Menus:
+
+- **The menus are HTML over the game, and one class holds the stack of open ones.** Each opens over the one before and gives the focus back to the entry you left.
+- **The game opens on the title unless the address asks for something:** a seed, a mode, a build or `?continue=1`. So a shared seed still starts at once, and the browser tests from before this phase need no change.
+- **A world nobody plays stands under the title,** held still. That way the rest of the game never has to ask whether there is a world.
+- **Leaving to the title keeps the run as it was when the last fight ended.** Ending it asks a second time, since there is no way back.
+- **The summary has three headings:** complete, lost and ended. R plays the same seed again.
+- **Esc in the refit bay leaves the bay** and does not pause: it did that first.
+
+Settings:
+
+- **A setting is worked into the live tuning,** so nothing that draws or plays has to know of settings, and the debug panel shows what is in force. Moving a slider in the panel is never saved.
+- **Flashes and shake start off when the system asks for less motion.** With flashes off, a hit still throws sparks and still shows in the HUD.
+- **Ctrl and Alt cannot be keys,** since Ctrl and W together would close the page. A key given to two things leaves the first.
+- **Keys are kept by position and shown by the letter your keyboard has there,** where the browser says what that is.
+- **An assist slows bullets as they are fired,** so one already flying keeps its speed. The summary says what speed was used, and nothing else changes.
+- **The two other pairs of bullet colours were picked by a search** over simulated colour blindness, for being unlike each other and everything in the room.
+
+Controller:
+
+- **It works the screens by pressing the keys they already answer to,** so a screen needs no code for it. Real keys and those are told apart, or the prompts would flicker between the two.
+- **The aim's pull only turns it, by a few degrees,** and only toward an enemy already near the line. It never moves the aim by itself.
+- **The mark of where you aim is drawn only for a controller.** The mouse has its own pointer, which never lags.
+
+Hints and builds:
+
+- **A hint shows when it first matters and goes once you have done it.** Each is kept as learnt, for good. They are written with the keys, or buttons, in use.
+- **The builds are the presets from Phase 2 under new names:** Standard, Skimmer and Breaker. A closed one says what opens it.
+
+Music:
+
+- **The music is data in `music.json`:** a scale, a speed and a few patterns for each sector. It is loaded beside the rest of the content rather than with it, since the simulation has no use for it.
+- **The bass comes first, then the pulse, then the high part.** The plan had the pulse alone when quiet, but a beat is what a fight should add. Layers change on a bar line.
+- **It begins with the first key or click,** as the sounds do. A browser allows nothing sooner, and a controller's button does not count.
+
+Two tabs, links and what is kept:
+
+- **A run from a link says that it is not kept,** and leaves the one you had alone. New run after it opens the same screen as the title does, since your own run is still waiting.
+- **The address of a run of your own opens on the title,** not on a fresh copy of that seed. The page writes the seed into the address while you play, so a bookmark or a restored tab would otherwise have started again from nothing.
+- **Two tabs share one record.** Each reads it again when the other writes, and the menu on top is made up afresh, so settings, totals and Continue agree.
+- **A saved run has an id, and the last one begun or taken up has the only place.** A tab whose run has been ended, continued or replaced in another tab plays on, but its run then counts as one from a link does. Its pause menu no longer says that the run is kept. Playing the same seed again from its summary leaves the other tab's run alone too.
+- **No address takes the place of the run in progress.** With one waiting, `?build=` starts a run that is not kept. Only the New run screen replaces it, and says so.
+- **What another tab writes changes only the settings that differ,** so the quality in the address, or one the game stepped down to, outlasts it, as do the debug panel's sliders.
+- **Only the settings you changed are stored.** The rest go on following their defaults, such as the system asking for less motion.
+- **The summary names the slowest speed used,** even if the setting was put back before the end.
+
+Input, after a review:
+
+- **Holding Enter presses an entry once.** A second press ends a run, and a held key repeats.
+- **Unplugging the controller while you play pauses the game.**
+- **A controller of an unknown layout is not read.** Its axes can rest at one end, which would walk the mech into a wall.
+- **With several controllers, the one last touched is used,** where a touch is a new press or a stick pushed past half way. One with a worn stick, or something lying on it, cannot hold on to the game.
+- **A stick's aim point moves with the mech in every step,** where a pointer's stays put. Set once a frame, it left the aim 3° behind on a machine that draws few frames, since each then holds several steps.
+- **Each controller hears its own presses.** All are read in every frame, so a press counts by what was held on the same one before it, also when it takes the game back from another. The first press on one just plugged in only wakes it.
+- **Nothing held through a change of screen does anything in the next:** not a stick, nor a key such as Space, which would have sent you past the summary.
+- **The bay's own keys give way to yours:** with X given to the dash, X no longer takes a part off.
+- **Remove, and its key, work only beside the fitted part.** Beside one from the floor, they looked like a way to be rid of that one.
+- **Ending a run asks afresh if you go to another entry first.**
+- **The bay says "No weapon" of a build that could not hurt anything,** and still lets you fit it. A shield with razor fins is not one: the fins vent the heat the shield takes in. A fight's doors stay shut until it is won, and nothing had warned of that.
+
+Balance:
+
+- **The numbers were left alone, though they miss the plan's aims.** Those were runs of 15 to 25 minutes, no fight over 90 seconds and no boss under 40. Over 300 runs the bot, unhurt, took 10.5 to 12.6 minutes at the median, and 29 to 53 seconds for a boss. Of some 6,500 fights, 19 went over 90 seconds, 15 of them with the starting build. It stands in the fire and never stops shooting, reads nothing and refits at once, so a person will take longer: how much longer decides whether bosses need more health.
+- **The bot cannot say what is too hard.** When it can be hurt it won 0, 8 and 5 runs in 100 with the three builds, but it dodges poorly. That waits for a person too.
+- **`npm run balance` plays the bot over many seeds and prints the numbers,** so a change to the tuning can be measured the same way again. It is not one of the tests, as it checks nothing.
+- **A door you were standing in as it opened now gives way once you push at it for 0.4 s.** Until now you had to step off it first, and nothing on the screen said so. The bot stood at one for an hour.
+- **Browser tests may take five minutes, and wait one for something to happen,** both set in `playwright.config.ts` alone. GitHub's machine draws far fewer frames than this one did, and the game slows down there rather than skip steps. The usual 30 and 5 seconds, or the limits some tests had of their own, would have cut off tests that work.
+- **The CI stress check waits until the models are built.** Building them ahead takes 3 ms of each of the first few hundred frames: seconds at 60 fps, but longer than the whole check on a machine that draws in software. So it had been timing that as much as the bullets, at 7.1 to 8.3 ms of its 8. The limit stays, and the check now finds 4.1 to 4.7 ms here, with the bullets alone. The first seconds of play do cost about 3 ms more than that a frame.

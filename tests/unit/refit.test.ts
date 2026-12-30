@@ -175,6 +175,10 @@ describe('the refit bay', () => {
   it('takes a part out onto the floor, but never the core or legs', () => {
     const world = withPart('scattergun');
     press(world, { interact: true });
+    // The part shown is the one from the floor, and that is not fitted.
+    press(world, { remove: true });
+    expect(world.player.build.leftArm).toBe('autocannon');
+    press(world, { browse: 1 });
     press(world, { remove: true });
     expect(world.player.build.leftArm).toBeNull();
     expect(world.floor.items.map((item) => item.partId)).toEqual(['scattergun', 'autocannon']);

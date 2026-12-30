@@ -64,7 +64,7 @@ test('the mech aims at the pointer, even off the canvas, and the camera leans to
   // settles, and the aim must follow it.
   const aimAt = async (pointer: { x: number; y: number }): Promise<void> => {
     await page.mouse.move(pointer.x, pointer.y);
-    await expect.poll(() => aimMiss(page, pointer), { timeout: 15_000 }).toBeLessThan(0.01);
+    await expect.poll(() => aimMiss(page, pointer)).toBeLessThan(0.01);
   };
 
   // Right of the mech, then above it.
@@ -98,12 +98,12 @@ test('the mech aims at the pointer, even off the canvas, and the camera leans to
   };
   const rightX = panel.x + panel.width / 2;
   await page.mouse.move(rightX, middleY);
-  await expect.poll(lean, { timeout: 15_000 }).toBeCloseTo(await expectedLean(rightX), 0);
+  await expect.poll(lean).toBeCloseTo(await expectedLean(rightX), 0);
 
   // And left, across the canvas.
   const leftX = canvas.x + 1;
   await page.mouse.move(leftX, middleY);
-  await expect.poll(lean, { timeout: 15_000 }).toBeCloseTo(await expectedLean(leftX), 0);
+  await expect.poll(lean).toBeCloseTo(await expectedLean(leftX), 0);
 
   expect(errors).toEqual([]);
 });
@@ -190,7 +190,7 @@ test('a canvas squeezed to nothing leaves the aim and the camera working', async
   const { player } = await state(page);
   const pointer = await toPage(page, player.x + 150, player.y);
   await page.mouse.move(pointer.x, pointer.y);
-  await expect.poll(() => aimMiss(page, pointer), { timeout: 15_000 }).toBeLessThan(0.01);
+  await expect.poll(() => aimMiss(page, pointer)).toBeLessThan(0.01);
   const { camera } = await state(page);
   expect(Number.isFinite(camera.scrollX) && Number.isFinite(camera.scrollY)).toBe(true);
 

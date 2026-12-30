@@ -1,18 +1,19 @@
 import { expect, test, type Page } from 'playwright/test';
-import { freeze, openContent, quietRoom, start, state, tuning, unfreeze } from './game';
+import { freeze, openContent, quietRoom, start, state, tuning, unfreeze, waitSteps } from './game';
 
-const poll = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 15_000, intervals: [50] });
+const poll = <T>(read: () => Promise<T>) => expect.poll(read, { intervals: [50] });
 const sound = async (page: Page) => (await state(page)).sound;
 const volumeIs = (page: Page, want: number) =>
   poll(async () => Math.abs((await sound(page)).volume - want) < 0.01).toBe(true);
 
 /** Holds the left button over the game for `ms`, aiming up and to the right of the mech. */
-async function holdFire(page: Page, ms: number): Promise<void> {
+/** Holds fire for this many steps of the game, however long a slow machine takes over them. */
+async function holdFire(page: Page, steps: number): Promise<void> {
   const box = await page.locator('#game canvas').boundingBox();
   if (!box) throw new Error('no canvas');
   await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.2);
   await page.mouse.down();
-  await page.waitForTimeout(ms);
+  await waitSteps(page, steps);
   await page.mouse.up();
 }
 
@@ -58,7 +59,7 @@ test('each of your shots makes a sound, and fire faster than the limit is held t
   await poll(async () => (await sound(page)).context).toBe('running');
 
   // At 8 shots a second, every one is heard.
-  await holdFire(page, 1000);
+  await holdFire(page, 60);
   const steady = await sound(page);
   expect(steady.played.leftShot).toBeGreaterThanOrEqual(5);
   expect(steady.dropped).toBe(0);
@@ -68,7 +69,7 @@ test('each of your shots makes a sound, and fire faster than the limit is held t
   await page.getByLabel('autocannon.fireRate').fill('30');
   await page.getByLabel('sound.minGapMs').fill('200');
   const started = Date.now();
-  await holdFire(page, 1000);
+  await holdFire(page, 60);
   const elapsed = Date.now() - started;
   const fast = await sound(page);
   expect(fast.dropped).toBeGreaterThan(0);
@@ -99,7 +100,7 @@ test('each arm sounds like its own weapon, and the pulse and a fitted part are h
   await panel.getByLabel('build.leftArm').selectOption('autocannon');
   await panel.getByLabel('build.rightArm').selectOption('scattergun');
   await panel.getByLabel('build.back').selectOption('pulse');
-  await holdFire(page, 1200);
+  await holdFire(page, 72);
   const fired = await sound(page);
   expect(fired.played.leftShot).toBeGreaterThan(0);
   expect(fired.played.rightShot).toBeGreaterThan(0);
@@ -115,9 +116,7 @@ test('a hit that takes a part offline is heard', async ({ page }) => {
   const errors = await start(page, '&stress=200&debug=1');
   // The click on the toggle starts the sound.
   await page.getByRole('checkbox', { name: 'invulnerable' }).uncheck();
-  await expect
-    .poll(async () => (await sound(page)).played.partLost, { timeout: 30_000 })
-    .toBeGreaterThan(0);
+  await expect.poll(async () => (await sound(page)).played.partLost).toBeGreaterThan(0);
   expect((await state(page)).player.offline.length).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

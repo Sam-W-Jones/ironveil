@@ -9,6 +9,7 @@ import {
   stepBullets,
   type BulletStore,
 } from '../../src/sim/bullets';
+import { fadeOf } from '../../src/sim/bulletStore';
 import { MIN_BLOCK_SIZE } from '../../src/sim/limits';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
 import { arena, reach } from './playerRoom';
@@ -156,6 +157,26 @@ describe('stepBullets', () => {
       { x: 101, y: 100 },
       { x: 200, y: 201 },
     ]);
+  });
+});
+
+describe('fadeOf', () => {
+  it('fades a bullet as its range or its life runs out, even one at rest', () => {
+    const store = createBulletStore(4);
+    const of = (range: number, life: number, speed = 60): number => {
+      store.count = 0;
+      spawnBullet(store, 0, 0, 0, speed, 4, { ...PLAIN_BULLET, range, life });
+      return fadeOf(store, 0, 60, 10);
+    };
+    expect(of(Infinity, Infinity)).toBe(1);
+    expect(of(60, 10)).toBe(1);
+    expect(of(15, Infinity)).toBe(0.25);
+    expect(of(Infinity, 5)).toBe(0.5);
+    expect(of(15, 5)).toBe(0.25);
+    expect(of(Infinity, 300, 0)).toBe(1);
+    expect(of(Infinity, 5, 0)).toBe(0.5);
+    // With no time to fade in, it is whole until it goes.
+    expect(fadeOf(store, 0, 0, 0)).toBe(1);
   });
 });
 

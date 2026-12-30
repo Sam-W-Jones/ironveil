@@ -4,6 +4,7 @@ import {
   fitRefusal,
   isRequired,
   mechStats,
+  type MechStats,
   SLOT_NAMES,
   type Build,
   type SlotName,
@@ -13,7 +14,7 @@ import { partsFor } from '../sim/refit';
 import { salvageById } from '../sim/salvage';
 import type { World } from '../sim/world';
 import { fmt, partRows, type BayRow } from './bayStats';
-import { bayTotals, type BayTotal } from './bayTotals';
+import { bayTotals, damageOf, type BayTotal } from './bayTotals';
 
 /**
  * Everything the refit bay shows, worked out from the world as plain data
@@ -106,6 +107,16 @@ export interface BayModel {
 export const canRemove = (build: Build, slot: SlotName): boolean =>
   build[slot] !== null && !isRequired(slot);
 
+/**
+ * Whether a mech could not hurt anything. A vent hurts by the heat you hold,
+ * which takes a gun to make, or a shield that takes heat from what it stops.
+ */
+function isUnarmed(stats: MechStats, content: Content): boolean {
+  const { leftArm, rightArm } = stats.guns;
+  const vents = stats.vent !== null && Boolean(leftArm?.shield ?? rightArm?.shield);
+  return damageOf(stats, content) === 0 && !vents;
+}
+
 const two = (n: number): string => String(n).padStart(2, '0');
 
 /** The bay's picture of the open refit, or null while none is open. */
@@ -170,10 +181,26 @@ export function bayModel(world: World, content: Content): BayModel | null {
     tiers: TIERS.map((id) => ({ id, label: tierLabel(id) })),
     shown,
     rows: shownPart ? partRows(shownPart, fitted, content) : [],
-    action: actionFor(world, content, selected, shownPart, isFitted, offline, fitted),
-    canRemove: canRemove(build, selected),
+    action: noteUnarmed(
+      actionFor(world, content, selected, shownPart, isFitted, offline, fitted),
+      isUnarmed(now, content),
+      preview && isUnarmed(preview, content),
+    ),
+    // The simulation takes it off only while it is the part shown.
+    canRemove: isFitted && canRemove(build, selected),
     totals: bayTotals(now, preview, content),
   };
+}
+
+/**
+ * Says so where the mech could not hurt anything, as it is or with the part
+ * shown fitted (null for none): the next fight's doors stay shut until it is won.
+ */
+function noteUnarmed(action: BayAction, now: boolean, then: boolean | null): BayAction {
+  // A gun you take off is the part shown next, and must not hide that it is off.
+  const words = (then ?? now) ? 'No weapon' : now ? 'No weapon fitted' : '';
+  if (action.refused || !words) return action;
+  return { ...action, note: [action.note, words].filter(Boolean).join('  ·  ') };
 }
 
 /** The equip button for the part shown. */

@@ -80,22 +80,19 @@ test('the debug panel shows status, edits values and copies the changes', async 
   const shot = async () => page.screenshot({ clip: await floor() });
   let before = await shot();
   await expect
-    .poll(
-      async () => {
-        const next = await shot();
-        const same = next.equals(before);
-        before = next;
-        return same;
-      },
-      { timeout: 20_000 },
-    )
+    .poll(async () => {
+      const next = await shot();
+      const same = next.equals(before);
+      before = next;
+      return same;
+    })
     .toBe(true);
   const grid = panel.getByLabel('floor.plateSize');
   const gridRow = panel.locator('.row', { has: page.getByLabel('floor.plateSize') });
   await grid.fill('32');
   await expect(gridRow).toHaveClass(/\bchanged\b/);
   await expect(gridRow).toContainText('32 px');
-  await expect.poll(async () => (await shot()).equals(before), { timeout: 20_000 }).toBe(false);
+  await expect.poll(async () => (await shot()).equals(before)).toBe(false);
 
   // A content number: the schema refuses cover inside the wall, and the game
   // never uses the refused value. Then it accepts a move that stays inside,

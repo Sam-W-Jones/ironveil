@@ -3,6 +3,7 @@ import type { TestState } from '../../src/game/testHook';
 import type { Save } from '../../src/save/record';
 import { bayClosed, bayUp } from './bay';
 import { open, openContent, state, waitSteps } from './game';
+import { beginRun, choose, openTitle, untilMenu } from './menus';
 import { goTo, runState, untilRun } from './run';
 
 /** What the browser keeps from one page to the next: the run in progress, and the record (plan, Phase 5). */
@@ -18,7 +19,8 @@ async function openDrawn(page: Page): Promise<string[]> {
   await page.addInitScript(() => {
     if (location.search.includes('seed=7')) history.replaceState({ drawnSeed: 7 }, '');
   });
-  return open(page, 'seed=7&debug=1');
+  // An address that names a build starts at once, without the title.
+  return open(page, 'seed=7&debug=1&build=start');
 }
 
 /** What of a run must come back. */
@@ -43,7 +45,7 @@ test('?continue=1 brings back the room, the build and the pips', async ({ page }
   // Stand in a fight until something hits you, then leave it for the salvage bay.
   await goTo(page, 0, 'fight');
   await expect
-    .poll(async () => (await state(page)).player.pips, { timeout: 60_000 })
+    .poll(async () => (await state(page)).player.pips)
     .toBeLessThan((await state(page)).mech.armour.pips);
   await page.getByRole('checkbox', { name: 'invulnerable' }).check();
   await goTo(page, 0, 'bay');
@@ -93,7 +95,8 @@ test('a run that was lost is not offered again', async ({ page }) => {
 });
 
 test('a typed seed and the sandbox leave the saved run alone', async ({ page }) => {
-  const errors = await open(page, '');
+  const errors = await openTitle(page);
+  await beginRun(page);
   const { seed } = await runState(page);
   const parts = (await saved(page))!.parts;
   await open(page, `seed=${seed === 7 ? 8 : 7}`);
@@ -108,12 +111,16 @@ test('a typed seed and the sandbox leave the saved run alone', async ({ page }) 
 });
 
 test('a seed the page drew is no typed one after a reload', async ({ page }) => {
-  await open(page, '');
+  await openTitle(page);
+  await beginRun(page);
   const { seed } = await runState(page);
   expect(seedInAddress(page)).toBe(String(seed));
-  await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await expect.poll(async () => (await saved(page))?.run?.state.run.seed).toBe(seed);
+  // A typed one would start at once. This opens on the title, with the run there to continue.
+  await untilMenu(page, 'title');
+  await choose(page, 'Continue');
+  await untilMenu(page, null);
+  expect((await runState(page)).seed).toBe(seed);
 });
 
 test('plays on where the browser refuses to keep anything', async ({ page }) => {

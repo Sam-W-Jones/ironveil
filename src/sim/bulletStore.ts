@@ -53,6 +53,8 @@ export type BulletStore = {
    * i × HIT_MEMORY onward, `hits[i]` of them.
    */
   readonly hitIds: Int32Array;
+  /** How fast its bullets are fired, as a share of the speed their patterns give. */
+  pace: number;
   /** Where the bursts' patterns are looked up, by id: the content's. */
   readonly patterns: ReadonlyMap<string, PatternDef>;
   /** The ids of the bursts any bullet has had. A bullet's `burst` is a place in this list. */
@@ -94,6 +96,7 @@ export function createBulletStore(
     count: 0,
     capacity,
     hitIds: new Int32Array(capacity * HIT_MEMORY),
+    pace: 1,
     patterns,
     burstIds: [],
     ends: {
@@ -134,9 +137,9 @@ export const PLAIN_BULLET: BulletTraits = { damage: 1, range: Infinity, pierce: 
 
 /**
  * Adds a bullet at (x, y) heading at `angle` radians (0 is right, a quarter
- * turn is down) at `speed` px/s. It first moves in the next step. It is the
- * last in the store. Returns false, adding nothing, when the store is full
- * of real bullets: a phantom makes way for one.
+ * turn is down) at `speed` px/s, times the store's pace. It first moves in the
+ * next step. It is the last in the store. Returns false, adding nothing, when
+ * the store is full of real bullets: a phantom makes way for one.
  */
 export function spawnBullet(
   store: BulletStore,
@@ -150,7 +153,7 @@ export function spawnBullet(
   if (store.count >= store.capacity && !dropPhantom(store)) return false;
   const i = store.count;
   store.count += 1;
-  const perStep = speed / STEPS_PER_SECOND;
+  const perStep = (speed * store.pace) / STEPS_PER_SECOND;
   store.x[i] = x;
   store.y[i] = y;
   store.prevX[i] = x;
@@ -170,6 +173,17 @@ export function spawnBullet(
   store.hollow[i] = traits.hollow ? 1 : 0;
   store.phantom[i] = 0;
   return true;
+}
+
+/**
+ * How much of bullet i still shows, from 1 down to 0, as its range or its life
+ * runs out. A resting one has only its life to go by, so that counts in steps.
+ */
+export function fadeOf(store: BulletStore, i: number, px: number, steps: number): number {
+  const { range, life } = store;
+  const far = range[i] < px ? range[i] / px : 1;
+  const late = life[i] < steps ? life[i] / steps : 1;
+  return Math.max(0, Math.min(far, late));
 }
 
 /**

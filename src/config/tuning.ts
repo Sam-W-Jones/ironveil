@@ -1,6 +1,8 @@
 import { codexSpec } from './codexTuning';
 import { enemySpec } from './enemyTuning';
+import { inputSpec } from './inputTuning';
 import { lightSpec } from './lightTuning';
+import { musicSpec } from './musicTuning';
 import { offlinePartSpec, partSpec } from './partTuning';
 import { refitSpec } from './refitTuning';
 import { runHudSpec } from './runHudTuning';
@@ -211,6 +213,7 @@ export const tuningSpec = {
     playerGlowAlpha: num(0.3, 0, 1, 0.05, ''),
     /** A bullet with a range fades out over this last stretch of it. 0 for no fade. */
     rangeFadePx: num(60, 0, 300, 5, 'px'),
+    lifeFadeMs: num(150, 0, 1000, 10, 'ms'),
   },
   stress: {
     /**
@@ -277,10 +280,14 @@ export const tuningSpec = {
      * thirds of the way. 0 follows at once.
      */
     leanSmoothMs: num(80, 0, 500, 10, 'ms'),
+    /** How far a hit on you throws the view, and how long it takes to settle. The settings can turn it off. */
+    shake: num(5, 0, 30, 0.5, 'px'),
+    shakeMs: num(260, 0, 1000, 10, 'ms'),
   },
   ...stageSpec,
   ...telegraphSpec,
   ...lightSpec,
+  ...inputSpec,
   ...refitSpec,
   ...codexSpec,
   ...runSpec,
@@ -288,6 +295,7 @@ export const tuningSpec = {
   ...partSpec,
   ...veilSpec,
   ...soundSpec,
+  ...musicSpec,
   debug: {
     /** How many recent frames the panel's frame times average over. */
     frameSamples: fixed(120),

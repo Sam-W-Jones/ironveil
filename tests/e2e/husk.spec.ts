@@ -4,7 +4,7 @@ import type { EnemyState, TestState } from '../../src/game/testHook';
 import { warningRadius } from '../../src/stage/effects';
 import { freeze, quietRoom, start, state, toPage, tuning, unfreeze } from './game';
 
-const poll = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 15_000, intervals: [50] });
+const poll = <T>(read: () => Promise<T>) => expect.poll(read, { intervals: [50] });
 
 /** What the stage shows of the enemy at index `i` in the state, which it lists in the same order. */
 const shownOf = ({ picture }: TestState, i: number) => picture.fight.enemies[i];

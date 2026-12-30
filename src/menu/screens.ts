@@ -1,0 +1,111 @@
+import { el } from '../bay/bayDom';
+import type { InputNames } from '../input/names';
+import type { WaitingRun } from '../save/saves';
+import { frame } from './dom';
+import type { MenuScreen } from './menuHost';
+import { entry } from './rows';
+import { clockText } from './summaryModel';
+
+/** The title and the pause menu: short lists over the picture. */
+
+export interface TitleAsks {
+  resume(): void;
+  begin(): void;
+  codex(): void;
+  settings(): void;
+}
+
+/** What the title says under its list. */
+export interface TitleFacts {
+  /** The run left in progress, or null. */
+  readonly waiting: WaitingRun | null;
+  readonly runs: number;
+  readonly wins: number;
+  /** The fastest win, in steps, or null. */
+  readonly best: number | null;
+  /** False when the browser lets the game keep nothing. */
+  readonly keeps: boolean;
+}
+
+/** `facts` is asked each time the title comes to the top, since a run may have ended since. */
+export function titleScreen(asks: TitleAsks, facts: () => TitleFacts): MenuScreen {
+  const { root, body } = frame('title', 'IRONVEIL');
+  const enter = (): void => {
+    const { waiting, runs, wins, best, keeps } = facts();
+    const list = el('nav', 'menu-list', { 'aria-label': 'Menu' });
+    if (waiting) {
+      const { sector, sectors, place, steps } = waiting;
+      const note = `Sector ${sector} of ${sectors}, ${place}, ${clockText(steps)}`;
+      list.append(entry('Continue', asks.resume, note));
+    }
+    list.append(
+      entry('New run', asks.begin),
+      entry('Codex', asks.codex),
+      entry('Settings', asks.settings),
+    );
+    const foot = el('p', 'menu-foot');
+    foot.textContent = !keeps
+      ? 'This browser lets the game keep nothing, so runs are lost when the page closes.'
+      : runs === 0
+        ? ''
+        : [
+            `${runs} ${runs === 1 ? 'run' : 'runs'}`,
+            `${wins} complete`,
+            ...(best === null ? [] : [`best ${clockText(best)}`]),
+          ].join(', ');
+    body.replaceChildren(list, foot);
+  };
+  return { name: 'title', root, enter };
+}
+
+export interface PauseAsks {
+  resume(): void;
+  settings(): void;
+  codex(): void;
+  /** Back to the title, with the run kept. */
+  leave(): void;
+  /** Ends the run for good. */
+  end(): void;
+}
+
+/** `kept` says whether leaving keeps the run: the sandbox and a run from a link are not kept. */
+export function pauseScreen(
+  asks: PauseAsks,
+  names: () => InputNames,
+  kept: () => boolean,
+  inRun: () => boolean,
+): MenuScreen {
+  const { root, body } = frame('pause', 'PAUSED');
+  const enter = (): void => {
+    const list = el('nav', 'menu-list', { 'aria-label': 'Menu' });
+    const end = entry('End the run', () => {
+      // The first press asks, and the second does it: there is no way back from this one.
+      if (end.classList.contains('sure')) asks.end();
+      else ask(true);
+    });
+    const ask = (sure: boolean): void => {
+      end.classList.toggle('sure', sure);
+      const words = sure ? 'Press again to end the run' : 'End the run';
+      end.querySelector('.menu-label')!.textContent = words;
+    };
+    // Going elsewhere is an answer too: the next press asks afresh. A finger
+    // leaves as it lifts, just before its press counts, so only a mouse does.
+    end.addEventListener('blur', () => ask(false));
+    end.addEventListener('pointerleave', ({ pointerType }) => {
+      if (pointerType === 'mouse') ask(false);
+    });
+    list.append(
+      entry('Resume', asks.resume, names().back),
+      entry('Settings', asks.settings),
+      entry('Codex', asks.codex),
+      entry(
+        'Leave to the title',
+        asks.leave,
+        kept() ? 'The run is kept as it was when the last fight ended' : '',
+      ),
+    );
+    if (inRun()) list.append(end);
+    body.replaceChildren(list);
+  };
+  return { name: 'pause', root, enter, back: asks.resume };
+}

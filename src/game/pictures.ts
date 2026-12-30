@@ -4,6 +4,8 @@ import { BayView } from '../bay/bayView';
 import { ease, openShare } from '../bay/motion';
 import { Studio } from '../bay/studio';
 import type { Tuning } from '../config/tuning';
+import type { InputNames } from '../input/names';
+import type { RefitKeys } from '../input/refitKeys';
 import type { Arena } from '../sim/arena';
 import { darkness } from '../sim/runState';
 import type { World } from '../sim/world';
@@ -12,7 +14,6 @@ import { FightStage, type FightReport } from '../stage/fightStage';
 import { Picture, type Frame } from '../stage/picture';
 import { guessQuality, QualityGuard, type QualityLevel } from '../stage/quality';
 import type { StageView } from '../stage/space';
-import type { RefitKeys } from './controls';
 
 /** The page's layers, from the bottom: the 3D canvas, Phaser's canvas and the refit bay's words. */
 export interface Layers {
@@ -31,7 +32,7 @@ export type Showing = 'fight' | 'bay' | StudioScreen['name'];
  * studio, in place of the game's picture: see Pictures.show.
  */
 export interface StudioScreen {
-  readonly name: 'codex';
+  readonly name: 'codex' | 'title';
   /** Draws a frame, `dt` seconds after the last, for a page of this size. */
   draw(studio: Studio, width: number, height: number, tuning: Tuning, dt: number): void;
 }
@@ -63,13 +64,15 @@ export class Pictures {
   private readonly studio: Studio;
   private readonly bay: BayStage;
   private readonly words: BayView;
-  private readonly guard = new QualityGuard();
+  private guard = new QualityGuard();
   private showing: Showing = 'fight';
   /** The screen that has the canvas, or null while the game does. */
   private screen: StudioScreen | null = null;
   /** How long ago the canvas changed hands, in milliseconds. */
   private sinceChange = Infinity;
   /** Set when the stage must be built again: a new room, a changed look or a new quality. */
+  /** Whether the quality has been chosen since the last frame. */
+  private chosen = false;
   private stale = true;
   private bayOpen = false;
   /** The room the stage was built for. */
@@ -79,15 +82,18 @@ export class Pictures {
   constructor(
     private readonly layers: Layers,
     private readonly tuning: Tuning,
-    private readonly level: QualityLevel | null,
+    private level: QualityLevel | null,
     ask: (keys: Partial<RefitKeys>) => void,
+    /** What the keys or buttons in use are called. */
+    names: () => InputNames,
   ) {
     this.picture = new Picture(layers.stage, level ?? 'medium');
     if (!level) this.picture.setLevel(guessQuality(this.picture.driver));
     this.fight = new FightStage(this.picture, tuning);
     this.studio = new Studio(this.picture);
     this.bay = new BayStage(this.studio);
-    this.words = new BayView(layers.bay, ask, () => (tuning.refit.dragDeg * Math.PI) / 180);
+    const dragTurn = (): number => (tuning.refit.dragDeg * Math.PI) / 180;
+    this.words = new BayView(layers.bay, ask, dragTurn, names);
     this.picture.onRestored = () => {
       this.fight.restore();
       this.studio.restore();
@@ -98,6 +104,15 @@ export class Pictures {
   /** The most of its own pixels Phaser's canvas should hold for each of the view's. */
   get overlayScale(): number {
     return this.picture.level.overlayScale;
+  }
+
+  /** Fixes the quality from now on, or with null, guesses it again and lets it step down. */
+  choose(level: QualityLevel | null): void {
+    this.level = level;
+    this.guard = new QualityGuard();
+    this.picture.setLevel(level ?? guessQuality(this.picture.driver));
+    this.stale = true;
+    this.chosen = true;
   }
 
   /** Builds the room again before the next frame. */
@@ -111,6 +126,10 @@ export class Pictures {
    * change with it. Returns whether it did.
    */
   pace(frameMs: number): boolean {
+    if (this.chosen) {
+      this.chosen = false;
+      return true;
+    }
     if (this.level) return false;
     // The studio takes time of its own. So do the shapes built as the game starts,
     // though never enough to be why a frame is as slow as this.
@@ -165,7 +184,11 @@ export class Pictures {
     canvas: HTMLElement,
     frameMs: number,
   ): void {
-    if (this.drawScreen(frameMs)) return;
+    if (this.drawScreen(frameMs)) {
+      // While you read, it gets on with the shapes the fights will need.
+      this.fight.prepare(world);
+      return;
+    }
     const up = this.upShare();
     const { refit, run } = world;
     const share = refit ? openShare(refit, this.tuning.refit, now) : 0;

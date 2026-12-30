@@ -118,7 +118,7 @@ export function browseOrder(now: TestState): (number | null)[] {
 export async function pressAndWait(page: Page, key: string, before: TestState): Promise<TestState> {
   await page.keyboard.press(key);
   await expect
-    .poll(async () => JSON.stringify(await changeable(page)), { timeout: 15_000 })
+    .poll(async () => JSON.stringify(await changeable(page)))
     .not.toBe(JSON.stringify(changeableOf(before)));
   return state(page);
 }
@@ -175,8 +175,9 @@ export async function expectWords(page: Page): Promise<void> {
   if (shown && list.length > 1) await expect(bay.next).not.toHaveClass(/\boff\b/);
   else await expect(bay.next).toHaveClass(/\boff\b/);
 
-  // Only an optional part that is fitted can be removed.
-  const removable = build[refit.selected] !== null && !['core', 'legs'].includes(refit.selected);
+  // Only an optional part that is fitted can be removed, and only while it is the one shown.
+  const isFitted = shown !== null && shown.id === null;
+  const removable = isFitted && !['core', 'legs'].includes(refit.selected);
   await expect(bay.remove).toHaveCount(removable ? 1 : 0);
 
   // The equip button, and the line under it.
@@ -205,6 +206,10 @@ export async function expectWords(page: Page): Promise<void> {
       const notes = [
         ...(fitted === null ? [] : [`Replaces ${nameOf(fitted)}`]),
         ...(item?.offline ? ['Fits offline'] : []),
+        // A gun you have just taken off is the one shown.
+        ...(build.leftArm === null && build.rightArm === null
+          ? [SLOT_KIND[refit.selected] === 'arm' ? 'No weapon fitted' : 'No weapon']
+          : []),
       ];
       await expect(bay.note).toHaveText(notes.join(' · '));
     }
