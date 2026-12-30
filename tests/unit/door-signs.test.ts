@@ -70,7 +70,7 @@ function crossroads(behind: Partial<Record<Side, Behind>> = {}, width = 1500, he
       floor: [],
       benchUsed: false,
       offers: [],
-      broken: [],
+      crates: [],
       ...state,
     },
   }));

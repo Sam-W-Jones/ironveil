@@ -37,8 +37,24 @@ describe('crates in a room', () => {
   it('stay broken in a room built again, and keep their place in the data', () => {
     const arena = buildArena(room, [1]);
     expect(arena.crates).toEqual([room.crates?.[0], room.crates?.[2]]);
-    expect(cratesOf(arena, [1]).map(({ index }) => index)).toEqual([0, 2]);
-    expect(cratesOf(arena, [1])[1].rect).toBe(arena.crates[1]);
+    const memory = [{ index: 1, damage: 60, broken: true }];
+    expect(cratesOf(arena, memory).map(({ index }) => index)).toEqual([0, 2]);
+    expect(cratesOf(arena, memory)[1].rect).toBe(arena.crates[1]);
+  });
+
+  it('come back with the damage the run remembers, and no more', () => {
+    const memory = [
+      { index: 0, damage: 25, broken: false },
+      { index: 1, damage: 60, broken: true },
+    ];
+    const crates = cratesOf(buildArena(room, [1]), memory);
+    expect(crates.map(({ index, damage }) => [index, damage])).toEqual([
+      [0, 25],
+      [2, 0],
+    ]);
+    expect(
+      crates.every(({ sinceHit, sinceBroken }) => sinceHit === null && sinceBroken === null),
+    ).toBe(true);
   });
 
   it('are held to what cover is: inside the walls, and out of the doors', () => {

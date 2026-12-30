@@ -54,6 +54,8 @@ export const runSpec = {
   crates: {
     /** The damage one takes before it breaks, from either side. */
     health: num(60, 5, 400, 5, ''),
+    /** What one pip of an enemy shot does to one. Yours do their own damage. */
+    pipDamage: num(6, 0, 60, 0.5, ''),
   },
   /** Near misses: see graze.ts. */
   graze: {

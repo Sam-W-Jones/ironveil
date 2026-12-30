@@ -24,6 +24,7 @@ export function carryBullet(
   arena: Arena,
 ): boolean {
   if (!sweep(store, i, dx, dy, arena)) {
+    noteMuzzleStop(store, i);
     endBullet(store, i, true);
     return false;
   }
@@ -32,19 +33,53 @@ export function carryBullet(
   return true;
 }
 
+/** A shot that cover stopped at the muzzle, before it flew: where, and what it was. */
+export interface MuzzleStop {
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+  readonly damage: number;
+}
+
+/** Most kept for a step: a ring fired point blank is not worth more. */
+const MOST_MUZZLE_STOPS = 64;
+const muzzleStops = new WeakMap<BulletStore, MuzzleStop[]>();
+
+/** Notes that bullet i ended where it started, against cover: a phantom or a hollow one never does. */
+function noteMuzzleStop(store: BulletStore, i: number): void {
+  if (store.hollow[i] === 1 || store.phantom[i] > 0) return;
+  let stops = muzzleStops.get(store);
+  if (!stops) muzzleStops.set(store, (stops = []));
+  if (stops.length >= MOST_MUZZLE_STOPS) return;
+  stops.push({ x: stop.x, y: stop.y, radius: store.radius[i], damage: store.damage[i] });
+}
+
+/**
+ * The shots a store's cover stopped at the muzzle since the last call, which
+ * empties the list. Whoever fires into a room reads them, as a crate is hurt
+ * by one fired against it.
+ */
+export function takeMuzzleStops(store: BulletStore): readonly MuzzleStop[] {
+  const stops = muzzleStops.get(store);
+  if (!stops || stops.length === 0) return [];
+  muzzleStops.set(store, []);
+  return stops;
+}
+
 /**
  * Moves every bullet one step, ending those that reach a wall or cover, or
  * are out of range or life. `targets` is what homing bullets follow. `pace`
  * is the share of a step they get, as under a stillness: their turning, range
  * and life slow with them, so they still go everywhere they would have gone.
- * `struck` is told of each one that a wall or cover stops, just before it ends.
+ * `struck` is told of each one that a wall or cover stops, just before it ends,
+ * and of the place it was stopped at, which is where it would have gone next.
  */
 export function stepBullets(
   store: BulletStore,
   arena: Arena,
   targets: readonly Target[] = [],
   pace = 1,
-  struck?: (store: BulletStore, i: number) => void,
+  struck?: (store: BulletStore, i: number, stoppedAt: Point) => void,
 ): void {
   let i = 0;
   while (i < store.count) {
@@ -57,12 +92,15 @@ export function stepBullets(
     if (store.homing[i] > 0) steer(store, i, targets, pace);
     if (moveBullet(store, i, arena, pace)) i += 1;
     else {
-      struck?.(store, i);
+      struck?.(store, i, stop);
       // The last bullet, not yet moved this step, now sits at i and moves next.
       endBullet(store, i, true);
     }
   }
 }
+
+/** Where sweep last stopped a bullet: the place it would have gone to. Kept here so that none is made each time. */
+const stop: { x: number; y: number } = { x: 0, y: 0 };
 
 /** What a homing bullet can follow. An enemy has an id. */
 export type Target = Point & { readonly id?: number };
@@ -202,7 +240,11 @@ function sweep(store: BulletStore, i: number, dx: number, dy: number, arena: Are
     const share = pass / passes;
     const x = startX + dx * share;
     const y = startY + dy * share;
-    if (isStopped(store, i, x, y, arena)) return false;
+    if (isStopped(store, i, x, y, arena)) {
+      stop.x = x;
+      stop.y = y;
+      return false;
+    }
     store.x[i] = x;
     store.y[i] = y;
   }

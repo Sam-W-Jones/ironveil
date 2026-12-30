@@ -1,4 +1,5 @@
 import type { Build } from './build';
+import { isBroken } from './crates';
 import type { Player } from './player';
 import { rebuildArena } from './room';
 import { Rng } from './rng';
@@ -36,9 +37,19 @@ export interface RunSnapshot {
  * Whether the run is between fights, with nothing alive, no screen open and
  * nothing in the air that could hurt you: the time to save it, or to look
  * something up. Your own shots do not count, or it would never be calm for
- * one who keeps firing. With nothing to hit, they make no difference.
+ * one who keeps firing. With nothing to hit, they make no difference, but
+ * where a crate still stands they might hit it, so they do count then.
  */
-export function isCalm({ run, refit, enemies, enemyBullets, shells }: World): boolean {
+export function isCalm({
+  run,
+  refit,
+  enemies,
+  enemyBullets,
+  playerBullets,
+  shells,
+  echoes,
+  crates,
+}: World): boolean {
   return (
     run !== null &&
     run.ended === null &&
@@ -48,7 +59,10 @@ export function isCalm({ run, refit, enemies, enemyBullets, shells }: World): bo
     refit === null &&
     enemies.length === 0 &&
     enemyBullets.count === 0 &&
-    shells.every(({ side }) => side === 'player')
+    shells.every(({ side }) => side === 'player') &&
+    // Where a crate stands, your own shots make a difference: they may yet break it.
+    (crates.every(isBroken) ||
+      (playerBullets.count === 0 && shells.length === 0 && echoes.length === 0))
   );
 }
 

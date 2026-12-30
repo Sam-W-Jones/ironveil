@@ -57,3 +57,19 @@ export function withoutCrate(arena: Arena, crate: Rect): Arena {
 /** What stands for good: all the solid blocks inside the walls but the bench and the crates. */
 export const fixedCover = ({ cover, bench, crates }: Arena): Rect[] =>
   cover.filter((block) => block !== bench && !crates.includes(block));
+
+const without = new WeakMap<Arena, Arena>();
+
+/** The arena as a charge sees it, which goes through crates: the same room with none standing. */
+export function noCrates(arena: Arena): Arena {
+  let open = without.get(arena);
+  if (!open) {
+    open = {
+      ...arena,
+      cover: arena.cover.filter((block) => !arena.crates.includes(block)),
+      crates: [],
+    };
+    without.set(arena, open);
+  }
+  return open;
+}
