@@ -170,17 +170,26 @@ export const stageSpec = {
   },
   /** The floor and walls. All darker than any mech, so the bullets and mechs stand out. */
   floor: {
-    baseColor: color('#101013'),
+    baseColor: color('#0d0d10'),
     /** The floor under the light. It fades to baseColor away from it. */
-    litColor: color('#28282c'),
+    litColor: color('#2c2c30'),
     /** How far the light reaches from the middle of the room. */
     lightRadius: num(560, 100, 2000, 20, 'px'),
-    /** The seams between floor plates, so movement is visible against the floor. */
+    /** The seams, cracks and slots in it, so that movement shows against it, and how strong they are: 0 hides them. */
     seamColor: color('#08080a'),
+    seamStrength: num(0.6, 0, 1, 0.05, ''),
+    /** About how wide the pieces of a steel deck are. Poured slabs and cracked stone come in larger ones. */
     plateSize: num(128, 32, 320, 8, 'px'),
-    /** How strong the seams are. 0 hides them. */
-    seamStrength: num(0.7, 0, 1, 0.05, ''),
-    /** How worn the floor looks. */
+    /** How worn it looks: stains, clouds and brushing. */
     grain: num(0.3, 0, 1, 0.05, ''),
+    /** How strongly what lies in it shows: painted lanes and a drain, rails and oil, or cables. */
+    marks: num(0.4, 0, 1, 0.05, ''),
+    /** How much light the edges of seams catch. */
+    edgeLight: num(0.6, 0, 2, 0.05, ''),
+    /** How much of the light over the room the floor mirrors, as a share of litColor. */
+    sheen: num(0.35, 0, 2, 0.05, ''),
+    /** The strip of glass along the halls' walls: dimmer than an open door, so that it is never taken for one. */
+    galleryColor: color('#b9b4a6'),
+    galleryLight: num(0.1, 0, 1, 0.01, ''),
   },
 };
