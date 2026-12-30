@@ -83,8 +83,11 @@ export const prizeRng = (seed: number, sector: number): Rng =>
 function pickOfKind(world: World, run: Run, luck: LootLuck | null, fits: (p: PartDef) => boolean) {
   const around = partsAround(world);
   return (
-    pickFrom(world, run, 'clear', luck, { suits: (part) => fits(part) && !around.has(part.id) }) ??
-    pickFrom(world, run, 'clear', luck, { suits: fits })
+    pickFrom(world, run, 'clear', luck, {
+      suits: (part) => fits(part) && !around.has(part.id),
+      // A copy of a part you wear with its own modifier is not a new part either.
+      avoid: around,
+    }) ?? pickFrom(world, run, 'clear', luck, { suits: fits })
   );
 }
 
