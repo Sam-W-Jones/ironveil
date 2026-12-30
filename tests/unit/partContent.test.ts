@@ -8,6 +8,7 @@ import encounters from '../../src/data/encounters.json';
 import enemies from '../../src/data/enemies.json';
 import loot from '../../src/data/loot.json';
 import threats from '../../src/data/threats.json';
+import mods from '../../src/data/mods.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
 import room from '../../src/data/room.json';
@@ -24,7 +25,8 @@ import { fitted, timeToKill, triggerHeld } from './shootingRange';
 /** All 34 parts as data: what the checks refuse, what the bay says of each, and that each weapon works. */
 
 const content = loadBuiltInContent();
-const all = [...content.parts.values()];
+/** The parts in parts.json: those made from modifiers are tested in mods.test.ts. */
+const all = [...content.parts.values()].filter((part) => !part.base);
 const idsOf = (slot: PartDef['slot']) => all.filter((p) => p.slot === slot).map(({ id }) => id);
 
 describe('the 34 parts', () => {
@@ -62,7 +64,7 @@ describe('the checks on load refuse', () => {
   const load = (partId: string | null, changes: Record<string, unknown>) => {
     const files = structuredClone({
       elites,
-      ...{ patterns, enemies, room, parts, builds },
+      ...{ patterns, enemies, room, parts, mods, builds },
       ...{ rooms, encounters, sectors, loot, threats },
     });
     const defs = (partId === null ? files.loot : files.parts) as unknown as Loose[];
@@ -114,6 +116,7 @@ describe('the checks on load refuse', () => {
       enemies,
       elites,
       room,
+      mods,
       builds,
       rooms,
       encounters,
@@ -137,6 +140,7 @@ describe('the checks on load refuse', () => {
       elites,
       room,
       parts,
+      mods,
       builds,
       rooms,
       encounters,

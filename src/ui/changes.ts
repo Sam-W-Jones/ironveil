@@ -1,20 +1,23 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
+import { isMade } from '../data/mods';
 import type { Build } from '../sim/build';
 
 type Groups = Record<string, Record<string, unknown>>;
 
 /**
  * The content the panel can change, as the files in src/data would hold it.
- * builds.json has no numbers, so it never changes.
+ * builds.json has no numbers, so it never changes. The parts and patterns
+ * made from modifiers are not in it: mods.json makes them again.
  */
 export function contentFiles(content: Content): Record<string, unknown> {
   return {
-    'patterns.json': [...content.patterns.values()],
+    'patterns.json': [...content.patterns.values()].filter((pattern) => !isMade(pattern)),
     'enemies.json': [...content.enemies.values()],
     'elites.json': [...content.elites.values()],
     'room.json': content.room,
-    'parts.json': [...content.parts.values()],
+    'parts.json': [...content.parts.values()].filter((part) => !isMade(part)),
+    'mods.json': [...content.mods.values()],
     'loot.json': [...content.loot.values()],
   };
 }
@@ -87,6 +90,9 @@ export function resetContent(current: Content, original: Content): void {
   Object.assign(current.room, structuredClone(original.room));
   for (const [id, def] of current.parts) {
     Object.assign(def, structuredClone(original.parts.get(id)));
+  }
+  for (const [id, def] of current.mods) {
+    Object.assign(def, structuredClone(original.mods.get(id)));
   }
   for (const [id, def] of current.loot) {
     Object.assign(def, structuredClone(original.loot.get(id)));

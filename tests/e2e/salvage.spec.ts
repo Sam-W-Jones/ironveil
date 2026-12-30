@@ -1,5 +1,4 @@
 import { expect, test, type Page } from 'playwright/test';
-import parts from '../../src/data/parts.json' with { type: 'json' };
 import { SLOT_KIND } from '../../src/sim/build';
 import {
   bayClosed,
@@ -8,6 +7,7 @@ import {
   browseOrder,
   dropAtFeet,
   expectWords,
+  kindOf,
   nameOf,
   openBay,
   openBayOnDrop,
@@ -16,9 +16,6 @@ import {
 import { quietRoom, start, state, tuning, viewToPage, waitSteps } from './game';
 
 const poll = <T>(read: () => Promise<T>) => expect.poll(read, { intervals: [50] });
-
-/** The kind of part a slot takes, as parts.json names it. */
-const kindOf = (partId: string) => parts.find((part) => part.id === partId)!.slot;
 
 test('E on a part opens the bay, the game waits in it, and Esc, E or the button close it', async ({
   page,

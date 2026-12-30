@@ -49,7 +49,10 @@ describe('content changes', () => {
 
     expect(Object.keys(changes).sort()).toEqual(['patterns.json', 'room.json']);
     expect(changes['room.json']).toEqual(current.room);
-    expect(changes['patterns.json']).toEqual([...current.patterns.values()]);
+    // What modifiers made is not in the files, so it is not in the changes.
+    expect(changes['patterns.json']).toEqual(
+      [...current.patterns.values()].filter(({ id }) => !id.includes('+')),
+    );
   });
 
   it('reset in place, without sharing objects with the originals', () => {
@@ -80,7 +83,9 @@ describe('describeChanges', () => {
     const core = current.parts.get('fission-core')!;
     if (core.slot === 'core') core.coolRate = 45;
     const changes = contentChanges(current, loadBuiltInContent());
-    expect(changes).toEqual({ 'parts.json': [...current.parts.values()] });
+    expect(changes).toEqual({
+      'parts.json': [...current.parts.values()].filter((part) => !part.base),
+    });
   });
 
   it('writes tuning and content changes as one JSON object', () => {

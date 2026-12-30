@@ -1,6 +1,7 @@
 import { tierLabel, tierLine } from '../bay/bayInfo';
 import { partRows } from '../bay/bayStats';
 import type { Content } from '../data/content';
+import { isPlain } from '../data/mods';
 import { kindsOf, type EnemyDef, type PartDef, type SectorDef } from '../data/schemas';
 import type { Counts } from '../save/runKeeper';
 import { enemyRows, type CodexRow } from './enemyStats';
@@ -59,6 +60,8 @@ export interface CodexPage extends CodexEntry {
   readonly traits: readonly TraitNote[];
   /** Where an elite has two of them, or '' for none. */
   readonly traitsNote: string;
+  /** The modifiers you have met a part with, each with what it does. */
+  readonly mods: readonly TraitNote[];
   /** How often you have met it, in words. */
   readonly count: string;
 }
@@ -82,11 +85,36 @@ interface Shelf {
   readonly ids: readonly string[];
 }
 
+/** A part with a modifier has no page of its own: it is on the page of the plain part. */
 function partShelves({ parts }: Content): Shelf[] {
   return Object.entries(SLOT_GROUPS).map(([slot, label]) => ({
     label,
-    ids: [...parts.values()].filter((part) => part.slot === slot).map(({ id }) => id),
+    ids: [...parts.values()]
+      .filter((part) => isPlain(part) && part.slot === slot)
+      .map(({ id }) => id),
   }));
+}
+
+/**
+ * How often you have met each part, with each part that has a modifier
+ * counted toward the plain part it was made from. A record has parts by id,
+ * so an older one holds only plain parts and reads the same.
+ */
+function metParts(counts: Counts, { parts }: Content): Counts {
+  const folded: Record<string, number> = {};
+  for (const [id, times] of Object.entries(counts.parts)) {
+    const at = parts.get(id)?.base ?? id;
+    folded[at] = (folded[at] ?? 0) + times;
+  }
+  return { ...counts, parts: folded };
+}
+
+/** The modifiers a plain part has been fitted with, in the order of mods.json. */
+function modsMet(id: string, content: Content, counts: Counts): TraitNote[] {
+  return (content.variants.get(id) ?? [])
+    .filter((part) => (counts.parts[part.id] ?? 0) > 0)
+    .flatMap(({ mod }) => content.mods.get(mod ?? '') ?? [])
+    .map(({ name, line }) => ({ label: name, text: line }));
 }
 
 /** Every enemy a sector's fights bring in, and those they call in themselves. */
@@ -136,7 +164,8 @@ function entryOf(kind: CodexKind, id: string, content: Content, counts: Counts):
 }
 
 /** One of the two lists, with everything in its place, met or not. */
-export function codexList(kind: CodexKind, content: Content, counts: Counts): CodexList {
+export function codexList(kind: CodexKind, content: Content, record: Counts): CodexList {
+  const counts = metParts(record, content);
   const groups = shelvesOf(kind, content).map(({ label, ids }) => ({
     label,
     entries: ids.map((id) => entryOf(kind, id, content, counts)),
@@ -162,8 +191,9 @@ export function codexPage(
   list: CodexList,
   id: string,
   content: Content,
-  counts: Counts,
+  record: Counts,
 ): CodexPage {
+  const counts = metParts(record, content);
   const { kind, groups, total } = list;
   const at = entriesOf(list).findIndex((entry) => entry.id === id);
   const two = (n: number): string => String(n).padStart(2, '0');
@@ -174,7 +204,7 @@ export function codexPage(
     position: `${two(at + 1)} / ${two(total)}`,
     count: timesText(kind, counts[kind][id] ?? 0),
   };
-  const bare = { tierLine: '', traits: [], traitsNote: '' };
+  const bare = { tierLine: '', traits: [], traitsNote: '', mods: [] };
   if (!place.known) return { ...place, ...bare, tier: UNKNOWN, description: UNKNOWN, rows: [] };
   const part = kind === 'parts' ? content.parts.get(id) : undefined;
   if (part) {
@@ -187,6 +217,7 @@ export function codexPage(
       description,
       rows,
       tierLine: tierLine(tier),
+      mods: modsMet(id, content, record),
     };
   }
   const enemy = content.enemies.get(id);

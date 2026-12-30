@@ -72,6 +72,9 @@ export const runHudSpec = {
     /** A part on the floor shows its name and tier once the mech is this near: how near, and how far below the part they stand, clear of its ring. */
     partReach: num(120, 0, 400, 5, 'px'),
     partDrop: num(47, 0, 80, 1, 'px'),
+    /** A part with a modifier has a small diamond before its name: how far it reaches from its middle, and how far it stands from the name. */
+    modSize: num(4.5, 1, 12, 0.5, 'px'),
+    modGap: num(7, 0, 20, 1, 'px'),
     /** How long after a run ends its summary appears, so that you see how it ended. */
     summaryMs: num(1300, 0, 5000, 100, 'ms'),
   },

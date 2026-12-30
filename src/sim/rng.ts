@@ -55,6 +55,7 @@ export const STREAM = {
   prizes: 6,
   turns: 7,
   crowns: 8,
+  mods: 9,
 } as const;
 
 /**

@@ -68,6 +68,10 @@ export class BayView {
   private readonly prev: HTMLElement;
   private readonly next: HTMLElement;
   private readonly tierLine: HTMLElement;
+  private readonly modLine: HTMLElement;
+  private readonly modName: HTMLElement;
+  private readonly modWords: HTMLElement;
+  private readonly vs: HTMLElement;
   private readonly offers: HTMLElement;
   private readonly cost: HTMLElement;
   private readonly blurb: HTMLElement;
@@ -137,6 +141,10 @@ export class BayView {
     this.click(this.next, () => this.ask({ browse: 1 }));
     this.tierRow = el('div', 'bay-tiers', { role: 'group', 'aria-label': 'Tier' }, this.part);
     this.tierLine = el('p', 'bay-tierline', {}, this.part);
+    this.modLine = el('p', 'bay-modline', {}, this.part);
+    this.modName = el('b', '', {}, this.modLine);
+    this.modWords = el('span', '', {}, this.modLine);
+    this.vs = el('p', 'bay-vs', {}, this.part);
     this.blurb = el('p', 'bay-blurb', {}, this.part);
     const stats = el('div', 'bay-stats', {}, this.part);
     for (let i = 0; i < MAX_ROWS; i++) this.rows.push(this.buildRow(stats));
@@ -275,6 +283,7 @@ export class BayView {
       this.w.text(els.key, String(slot.key));
       this.w.text(els.label, slot.label);
       this.w.text(els.part, slot.part);
+      this.w.flag(els.part, 'mod', slot.modified);
       this.w.text(els.floor, slot.onFloor > 0 ? `  ·  ${slot.onFloor} on the floor` : '');
       this.w.text(els.offline, slot.offline ? '  ·  offline' : '');
       this.w.text(els.offered, slot.offered > 0 ? `  ·  ${slot.offered} offered` : '');
@@ -289,7 +298,14 @@ export class BayView {
     this.w.text(this.name, shown ? shown.name : 'Empty');
     // A long name is set smaller, so that it is not cut short between the arrows.
     this.w.flag(this.name, 'long', (shown?.name.length ?? 0) > LONG_NAME);
+    this.w.flag(this.name, 'longer', (shown?.name.length ?? 0) > LONGER_NAME);
+    this.w.flag(this.name, 'mod', shown?.mod != null);
     this.w.text(this.tierLine, shown ? shown.tierLine : '');
+    this.modLine.hidden = !shown?.mod;
+    this.w.text(this.modName, shown?.mod?.name ?? '');
+    this.w.text(this.modWords, shown?.mod?.line ?? '');
+    this.vs.hidden = !shown?.vsPlain;
+    this.w.text(this.vs, shown?.vsPlain ?? '');
     this.w.text(this.blurb, shown ? shown.description : '');
     const off = !shown || shown.total <= 1;
     this.w.flag(this.prev, 'off', off);
@@ -337,6 +353,9 @@ const VEIL = 'veil';
 
 /** Names longer than this are set in a smaller size. */
 const LONG_NAME = 13;
+
+/** Names longer than this are set smaller still: the longest modified ones. */
+const LONGER_NAME = 19;
 
 const ZERO: Box = { x: 0, y: 0, width: 0, height: 0 };
 

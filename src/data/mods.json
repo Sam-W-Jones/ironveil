@@ -1,0 +1,154 @@
+[
+  {
+    "id": "twin",
+    "name": "Twin",
+    "line": "One bullet more a volley, side by side. 20% more bullets and 10% more heat a second; 1 heavier.",
+    "slots": ["arm"],
+    "needs": "gun",
+    "effects": [
+      {
+        "stat": "bullets",
+        "add": 1,
+        "row": 14,
+        "pace": 1.2,
+        "heat": 1.1
+      },
+      {
+        "stat": "weight",
+        "add": 1
+      }
+    ],
+    "skip": [
+      {
+        "part": "siege-mortar",
+        "why": "Its shells land where it aims, so a second one only adds blast."
+      }
+    ]
+  },
+  {
+    "id": "piercing",
+    "name": "Piercing",
+    "line": "Bullets go through one more enemy. 20% more heat a shot.",
+    "slots": ["arm"],
+    "needs": "gun",
+    "effects": [
+      {
+        "stat": "pierce",
+        "add": 1
+      },
+      {
+        "stat": "heatPerShot",
+        "mul": 1.2
+      }
+    ],
+    "skip": [
+      {
+        "part": "siege-mortar",
+        "why": "A shell hits nothing on its way, so it has nothing to go through."
+      }
+    ]
+  },
+  {
+    "id": "seeking",
+    "name": "Seeking",
+    "line": "Bullets turn toward enemies, 90° a second, and fly 15% slower.",
+    "slots": ["arm"],
+    "needs": "gun",
+    "effects": [
+      {
+        "stat": "homing",
+        "add": 90
+      },
+      {
+        "stat": "bulletSpeed",
+        "mul": 0.85
+      }
+    ],
+    "skip": [
+      {
+        "part": "siege-mortar",
+        "why": "A shell flies over everything and lands where it was aimed, so it cannot turn."
+      },
+      {
+        "part": "missile-pod",
+        "why": "Its missiles already turn toward enemies."
+      }
+    ]
+  },
+  {
+    "id": "cool",
+    "name": "Cool",
+    "line": "30% less heat a shot. 1 heavier.",
+    "slots": ["arm"],
+    "needs": "heat",
+    "effects": [
+      {
+        "stat": "heatPerShot",
+        "mul": 0.7
+      },
+      {
+        "stat": "weight",
+        "add": 1
+      }
+    ],
+    "skip": [
+      {
+        "part": "spotter-drone",
+        "why": "It adds so little heat that nothing would ever be lost to it."
+      }
+    ]
+  },
+  {
+    "id": "quick",
+    "name": "Quick",
+    "line": "Ready 20% sooner. 1 heavier, and draws 1 more power.",
+    "slots": ["back"],
+    "needs": "recharge",
+    "effects": [
+      {
+        "stat": "recharge",
+        "mul": 0.8
+      },
+      {
+        "stat": "weight",
+        "add": 1
+      },
+      {
+        "stat": "powerDraw",
+        "add": 1
+      }
+    ]
+  },
+  {
+    "id": "chained",
+    "name": "Chained",
+    "line": "One more dash held, and each takes 20% longer to come back.",
+    "slots": ["legs"],
+    "effects": [
+      {
+        "stat": "dashCharges",
+        "add": 1
+      },
+      {
+        "stat": "dashRecharge",
+        "mul": 1.2
+      }
+    ]
+  },
+  {
+    "id": "plated",
+    "name": "Plated",
+    "line": "One more armour pip. 3 heavier.",
+    "slots": ["core"],
+    "effects": [
+      {
+        "stat": "pips",
+        "add": 1
+      },
+      {
+        "stat": "weight",
+        "add": 3
+      }
+    ]
+  }
+]

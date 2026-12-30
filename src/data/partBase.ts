@@ -24,6 +24,13 @@ export const partBase = {
    * the veil tier adds some, and no other part does.
    */
   exposure: z.int().min(0).max(MAX_EXPOSURE).default(0),
+  /**
+   * Added in Phase 10: the modifier a part was made with, from mods.json, and
+   * the plain part it was made from. Only parseContent sets them, and no part
+   * in parts.json has either.
+   */
+  mod: z.string().min(1).optional(),
+  base: z.string().min(1).optional(),
 };
 
 /** Power a part other than the core draws. The core supplies it: see budget.ts. */

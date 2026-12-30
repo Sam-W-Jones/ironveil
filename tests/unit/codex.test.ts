@@ -41,7 +41,9 @@ describe('the lists', () => {
     );
     for (const kind of CODEX_KINDS) {
       const ids = entriesOf(codexList(kind, content, nothing)).map(({ id }) => id);
-      expect([...ids].sort()).toEqual([...content[kind].keys()].sort());
+      // A modified part has no page of its own: it counts toward the plain one.
+      const plain = [...content[kind].keys()].filter((id) => !id.includes('+'));
+      expect([...ids].sort()).toEqual(plain.sort());
     }
     // The boss of each sector is under it.
     const under = enemies.groups.map(({ entries }) => entries.map(({ id }) => id));
@@ -72,7 +74,10 @@ describe('the lists', () => {
     expect(met).toEqual([
       { id: 'scattergun', known: true, name: content.parts.get('scattergun')!.name },
     ]);
-    expect(list).toMatchObject({ known: 1, total: content.parts.size });
+    expect(list).toMatchObject({
+      known: 1,
+      total: [...content.parts.keys()].filter((id) => !id.includes('+')).length,
+    });
     for (const { known, name } of entriesOf(list)) if (!known) expect(name).toBe(UNKNOWN);
   });
 

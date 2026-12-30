@@ -6,6 +6,7 @@ import elites from '../../src/data/elites.json';
 import enemies from '../../src/data/enemies.json';
 import loot from '../../src/data/loot.json';
 import threats from '../../src/data/threats.json';
+import mods from '../../src/data/mods.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
 import room from '../../src/data/room.json';
@@ -23,6 +24,7 @@ const files = () =>
     elites,
     room,
     parts,
+    mods,
     builds,
     rooms,
     encounters,
@@ -55,7 +57,8 @@ describe('built-in content', () => {
       'paragon',
     ]);
     expect([...content.elites.keys()]).toEqual(['plated', 'overcharged', 'swift', 'volatile']);
-    expect([...content.parts.keys()]).toEqual([
+    // The parts made from modifiers follow, in the order of mods.json.
+    expect([...content.parts.values()].filter((part) => !part.base).map(({ id }) => id)).toEqual([
       ...['fission-core', 'overclocked-core', 'cold-core', 'bastion-core', 'skirmish-core'],
       'null-core',
       ...['biped-legs', 'hover-legs', 'siege-legs', 'sprint-legs', 'quad-legs', 'slip-legs'],

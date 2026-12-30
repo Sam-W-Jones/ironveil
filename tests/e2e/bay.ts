@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from 'playwright/test';
+import mods from '../../src/data/mods.json' with { type: 'json' };
 import parts from '../../src/data/parts.json' with { type: 'json' };
 import type { TestState } from '../../src/game/testHook';
 import { SLOT_KIND, SLOT_NAMES, type SlotName } from '../../src/sim/build';
@@ -21,12 +22,35 @@ const SLOT_LABEL: Readonly<Record<SlotName, string>> = {
   back: 'Back',
 };
 
-const PART = new Map(parts.map((part) => [part.id, part]));
-export const nameOf = (id: string): string => PART.get(id)?.name ?? id;
-const drawOf = (id: string | null): number => {
-  const part = id === null ? undefined : PART.get(id);
-  return part && 'powerDraw' in part ? (part.powerDraw ?? 0) : 0;
+const PLAIN = new Map(parts.map((part) => [part.id, part]));
+
+/**
+ * A part by id. One with a modifier is worked out from its plain part and the
+ * modifier, as `base+mod`: the same slot, a name led by the modifier's, and
+ * its power changed by what the modifier adds to it.
+ */
+const PART = {
+  get(id: string): { slot: string; name: string; powerDraw: number } | undefined {
+    const [baseId, modId] = id.split('+');
+    const base = PLAIN.get(baseId!);
+    if (!base) return undefined;
+    const draw = 'powerDraw' in base ? (base.powerDraw ?? 0) : 0;
+    if (modId === undefined) return { slot: base.slot, name: base.name, powerDraw: draw };
+    const mod = mods.find((entry) => entry.id === modId);
+    if (!mod) return undefined;
+    const more = mod.effects.find((effect) => effect.stat === 'powerDraw');
+    const name = `${mod.name} ${base.name.charAt(0).toLowerCase()}${base.name.slice(1)}`;
+    return {
+      slot: base.slot,
+      name,
+      powerDraw: draw + ((more as { add?: number } | undefined)?.add ?? 0),
+    };
+  },
 };
+/** The kind of part a part is, for one with a modifier too. */
+export const kindOf = (id: string): string => PART.get(id)!.slot;
+export const nameOf = (id: string): string => PART.get(id)?.name ?? id;
+const drawOf = (id: string | null): number => (id === null ? 0 : (PART.get(id)?.powerDraw ?? 0));
 const two = (n: number): string => String(n).padStart(2, '0');
 
 /** The bay's controls and words, found as a reader of the page would. */

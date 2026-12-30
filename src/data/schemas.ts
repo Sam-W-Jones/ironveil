@@ -12,6 +12,7 @@
 // file of their own.
 export * from './enemySchemas';
 export * from './lootSchemas';
+export * from './modSchemas';
 export * from './partSchemas';
 export * from './roomSchemas';
 export * from './runSchemas';
