@@ -14,6 +14,7 @@
     "balance:mods": "vitest run --config tests/balance/vitest.config.ts --root . mods",
     "balance:pairs": "vitest run --config tests/balance/vitest.config.ts --root . pairs",
     "balance:threat": "vitest run --config tests/balance/vitest.config.ts --root . threat",
+    "balance:pilot": "vitest run --config tests/balance/pilotConfig.ts --root .",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write ."
   },
