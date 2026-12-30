@@ -848,13 +848,21 @@ What a hit looks like:
 The room and your mech:
 
 - **A locked door is a thin strip, dim from afar and brighter as you near it.** It had been the brightest thing in the room.
-- **A part's tier is told by its ring:** the parts themselves are half as large again, and fly from the wreck to where they lie.
+- **A part's tier is told by its ring:** the parts themselves are half as large again, and are thrown to where they lie.
 - **Bay stands keep their old size,** as their offers already stand apart.
 
 The words:
 
 - **The HUD starts half as large again,** so its three sizes are 1.5, 1.9 and 2.25 times the old one. A test holds the largest to a screen of 960 by 540 with the longest map and names.
 - **The foot of the HUD moves right of the middle at the largest size,** rather than lie on the rows beside it.
-- **A closed build now names the boss that opens it.** Phase 6 kept the name back, but a goal you cannot read is no goal.
+- **A closed build says which boss opens it by its turn:** "Beat the first boss to unlock". Phase 6 said only that it was locked, and a goal you cannot read is no goal. The boss's name stays back, as the codex keeps it, until you have met it.
 - **The summary names what destroyed you only when something did.** A run you end yourself says nothing.
 - **How to play takes its numbers from the tuning,** and its keys from your own.
+
+What the review of the joined phase changed:
+
+- **A boss's bar goes the moment it dies,** and does not stay empty while the body comes apart. Its going is the first sign that you have won.
+- **A part flies out from the middle of a boss's wreck, and straight up where any other enemy stood.** It used to start outside and land on the wreck.
+- **A wreck belongs to its run, sector and room.** It used to go by the arena, which is built again when a setting or a tuning value changes, so the wreck vanished.
+- **The heart of a muzzle's flash is about a third smaller.** It was a pale disc wider than your hitbox, which should be the only white dot.
+- **"Damage taken" is a plain number again.** It had been called armour pips, but once the pips are gone a hit costs a part.

@@ -1,6 +1,6 @@
 # Playtest list
 
-Everything built from Phase 2b to Phase 6, in the order you meet it. Tests
+Everything built from Phase 2b to Phase 7, in the order you meet it. Tests
 show that it works; only you can say whether it feels right. Values in
 `this type` are in the debug panel: add `?debug=1` to the address, and use
 "Copy changes" to send back what you settled on.
@@ -32,6 +32,26 @@ Run it with `npm run dev`, or play the live build once `main` has moved.
       `refit.printMs`.
 - [ ] **The third sector.** It is dark, and a mech in Veil-touched parts is
       close to a silhouette there. `light.lampLight`, `light.lampFloor`.
+
+## Fights
+
+- [ ] **Hits.** Does a shot on an enemy read as a hit, and can you still tell
+      a hit from a warning that it is about to fire? `hits.flash`,
+      `hits.gapMs`, `hits.glowPx`.
+- [ ] **A boss's way in.** It stands in view, and holds its fire while its name
+      is up. Is that long enough to get your bearings, or a wait?
+      `enemies.bossWarmupMs`, `enemies.bossGraceMs`, `enemies.bossNear`.
+- [ ] **A boss's end.** Nothing can hurt you while it comes apart, and its
+      parts come after. `run.bossFallMs`, `fall.pieces`, `fall.lastSize`.
+- [ ] **The elites.** Plated has two rings, overcharged a crackling one, swift
+      leaves streaks, and volatile beats like a heart. Can you tell them apart
+      in a fight? `telegraph.eliteReach`, `telegraph.eliteWidth`.
+- [ ] **The HUD,** which is half as large again as it was. Settings has its
+      size. `hud.shade`, `runHud.offlineMs`.
+- [ ] **Parts on the floor,** which are drawn larger and hop when they drop.
+      `salvage.scale`, `salvage.throwMs`, `salvage.throwHeight`.
+- [ ] **Locked doors:** dark from afar, bright when you walk up to one.
+      `fixtures.lockedLight`, `fixtures.lockedNearLight`.
 
 ## A run
 

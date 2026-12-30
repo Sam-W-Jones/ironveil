@@ -4,7 +4,7 @@ How to pick this project up on another computer, and where it stands. This
 file is public and holds no story: see "The private docs" below. It is
 updated with every task, alongside [log.md](log.md).
 
-_Last updated: 30 Dec 2026, after Phase 6._
+_Last updated: 30 Dec 2026, after Phase 7._
 
 ## What it is
 
@@ -64,7 +64,7 @@ itself on GitHub, and fails locally if the browser draws in software.
 
 ## Playing and the debug panel
 
-The game opens on the title: Continue, New run, Codex and Settings. New run
+The game opens on the title: Continue, New run, How to play, Codex and Settings. New run
 picks a starting build, of which two are closed at first, and takes a seed.
 Settings are kept: sound, picture, bullet colours, an assist, and the keys.
 
@@ -126,22 +126,29 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   has is data. Bullets are in `bulletStore.ts` and `bullets.ts`, and lobbed
   shells in `shells.ts`. The Veil-touched parts have a file each: `phantoms.ts`,
   `echoes.ts`, `stillness.ts`, `sight.ts` and `heat.ts` (the core that burns),
-  with the slip legs in `dash.ts`.
+  with the slip legs in `dash.ts`. A boss's way in is `bossSpot.ts` and its end
+  `bossFall.ts`; `makers.ts` remembers who fired what, so that the summary can
+  name what ended a run.
 - `src/game`: Phaser, and what joins the pieces. `GameScene` steps the
   world, and draws the bullets and the hitbox. `HudScene` draws the HUD.
   `pictures.ts` draws the 3D picture under them, and fades between the fight
   and the bay. Sound is in `gameAudio.ts`, `soundCues.ts` and `synth.ts`,
-  and music in the four files that begin with `music`.
+  and music in the four files that begin with `music`. The HUD's sizes and
+  places are in `hudLayout.ts`, and its short notes in `hudNotes.ts`.
 - `src/stage`: the fight in 3D, in three.js: the room, the mechs, the enemies,
   the parts on the floor and the effects. It reads the world and never
   changes it. `space.ts` is the only place that maps the room to 3D. The light
   is in `sectorLight.ts` (each sector's own), `fightLights.ts` and
-  `glows.ts` (what the bullets throw on the floor).
+  `glows.ts` (what the bullets throw on the floor). What a hit lights is in
+  `enemyHits.ts`, the elites' signs in `eliteSigns.ts`, your own mech's lights
+  in `mechLights.ts`, and how machines come apart in `bossFall.ts`, `wreck.ts`
+  and `mechBreakup.ts`.
 - `src/bay`: the refit bay. `bayStage.ts` is its 3D scene, `bayView.ts` its
   words and buttons (HTML), and `bayInfo.ts` works out what they say.
   `studio.ts` is the dark studio it stands in, which the codex shares.
 - `src/codex`: the codex. `codexModel.ts` works out what it says, `codex.ts`
-  opens and closes it, and the rest is its model and its page.
+  opens and closes it, `traits.ts` tells what an elite does, and the rest is
+  its model and its page.
 - `src/save`: what the browser keeps. `saves.ts` is the one object to ask,
   `runKeeper.ts` decides when a run is saved and what counts, and `record.ts`
   is the shape of it all. The saved state of a run is `src/sim/snapshot.ts`.
@@ -150,7 +157,8 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   Content picks shapes by the names in `src/data/modelIds.ts`.
 - `dev`: pages for looking at one thing at a time on the dev server:
   `/dev/viewer.html` (models), `/dev/room.html` (the fight's stage),
-  `/dev/run.html` (any room of a run), `/dev/bay.html` (the bay) and
+  `/dev/run.html` (any room of a run), `/dev/foes.html` (enemies: elites, hits
+  and a boss's fall, by its options), `/dev/bay.html` (the bay) and
   `/dev/menu.html` (any menu). They are not in the build.
 - `src/data`: content as JSON, checked by the Zod schemas in `schemas.ts`.
   New content should not need new code.
@@ -216,14 +224,20 @@ as a run artifact for 14 days.
 - **Phase 4 (loot and enemies):** built. The plan is `docs/plans/phase-4.md`.
 - **Phase 5 (the veil, the codex and saves):** built. The plan is `docs/plans/phase-5.md`.
 - **Phase 6 (menus, settings, a controller, music):** built. The plan is `docs/plans/phase-6.md`.
+- **Phase 7 (fights you can read):** built. The plan is `docs/plans/phase-7.md`.
 
 Phases 2b to 6 were built in one long unattended run: see
-`docs/plans/roadmap.md`. None of them has been played by a person yet, and
-no plan follows Phase 6. The next step is a playtest: [playtest.md](playtest.md)
-lists what to try.
+`docs/plans/roadmap.md`. Phase 7 began a second one, after five reviews of the
+game: `docs/plans/roadmap-2.md` runs to Phase 11. None of it has been played by
+a person yet. [playtest.md](playtest.md) lists what to try.
 
 ## Open questions and known issues
 
+- **A boss's wreck** is about 35 loose meshes, so its room draws about twice as
+  much as before, steadily. If a real graphics card minds, join the pieces into
+  one mesh once they have landed.
+- **A boss can be set down under its own name card,** or behind the panel at
+  the bottom left: it is placed inside the view, which knows nothing of the HUD.
 - **Waiting on feedback:** the 3D look and its camera tilt (Phase 2b), the
   new sounds' levels (Phase 2, task 10), and the presets' weight (task 11).
 - **Both presets weigh more than their legs carry,** as the plan set them:
@@ -243,7 +257,8 @@ lists what to try.
 - **Real controllers** have not been tried: the tests make one up.
 - **A mech in Veil-touched parts** reads as a near-black shape in the third
   sector, where little is lit. Its lamp and pale eyes are what show.
-- **`tuning.ts`** is 315 lines, over the 300-line guide.
+- **A dozen files** are over the 300-line guide, `GameScene.ts` the longest at
+  about 375. Phase 11 tidies them.
 - **Two close colours:** the Husk's warning and its hit flash, both from
   Phase 1, are only ΔE 19.5 apart. They are never on screen at the same
   moment.
