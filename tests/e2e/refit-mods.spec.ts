@@ -5,6 +5,7 @@ import { start, state } from './game';
 /** A modified part shown from the floor has the most to say: its button must stay clear of the totals. */
 for (const [width, height] of [
   [960, 540],
+  [1280, 720],
   [1366, 768],
 ] as const) {
   test(`at ${width} by ${height}, a modified part from the floor leaves the panel clear of the totals, and the slots of the lines below`, async ({
@@ -43,6 +44,17 @@ for (const [width, height] of [
     await expect(page.locator('.bay-cost')).toContainText('over the limit');
     expect(edge.slots.top).toBeGreaterThanOrEqual(edge.heading);
     expect(edge.slots.bottom).toBeLessThanOrEqual(edge.aside);
+    // Shown for the other arm, it has a part to replace, and says so under the button.
+    await pressAndWait(page, 'Digit3', await state(page));
+    for (let i = 0; i < 6 && (await bay.name.textContent()) !== 'Piercing rotary cannon'; i++) {
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(300);
+    }
+    await expect(bay.name).toHaveText('Piercing rotary cannon');
+    const note = page.locator('.bay-note');
+    await expect(note).toContainText('Replaces');
+    const { y, height: tall } = (await note.boundingBox())!;
+    expect(y + tall).toBeLessThanOrEqual(edge.totals);
     expect(errors).toEqual([]);
   });
 }

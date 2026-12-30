@@ -2,15 +2,7 @@ import type Phaser from 'phaser';
 import { tuning } from '../config/tuning';
 import type { StageView } from '../stage/space';
 import type { World } from '../sim/world';
-import {
-  blockBox,
-  markX,
-  placeLabel,
-  rowY,
-  spreadLabels,
-  type Box,
-  type HudRow,
-} from './hudLayout';
+import { blockBox, markX, placeLabel, rowY, standLabels, type Box, type HudRow } from './hudLayout';
 import {
   nearPart,
   OfflineNotes,
@@ -74,28 +66,17 @@ export class NoteView {
       outline: true,
       spacing: 1,
     };
-    const tags = this.traitNow;
-    const at = tags.map(({ enemy }) => {
-      const p = viewPoint(view, enemy);
-      return { x: p.x, y: p.y - (enemy.def.radius * view.zoom + look.tagGap) };
-    });
-    // Each is as wide as its letters, about; stepping apart needs no more than that.
-    const width = hud.labelSize * 7;
-    const ys = spreadLabels(
-      at.map(({ x, y }) => ({ x, y, width })),
-      hud.labelSize + 2,
-    );
-    let n = 0;
-    tags.forEach(({ text, alpha }, i) => {
-      const { x } = at[i]!;
+    const tags: Phaser.GameObjects.Text[] = [];
+    for (const { enemy, text, alpha } of this.traitNow) {
+      const { x, y } = viewPoint(view, enemy);
       // One whose enemy is off the screen has its arrow at the edge instead.
-      if (x < 0 || x > view.width) return;
-      const tag = this.tags.put(n++, text, x, ys[i]!, { ...shown, alpha });
-      // Kept in the view, as near the enemy as that allows.
-      const half = tag.width / 2 + hud.shadePad / 2;
-      tag.setX(Math.min(Math.max(x, half), view.width - half));
-    });
-    this.tags.hideFrom(n);
+      if (x < 0 || x > view.width) continue;
+      const over = y - (enemy.def.radius * view.zoom + look.tagGap);
+      tags.push(this.tags.put(tags.length, text, x, over, { ...shown, alpha }));
+    }
+    const places = standLabels(tags, hud.labelSize + 2, view.width, hud.shadePad);
+    places.forEach(({ x, y }, i) => tags[i]!.setPosition(x, y));
+    this.tags.hideFrom(tags.length);
   }
 
   /**
@@ -154,7 +135,7 @@ export class NoteView {
     this.drawSign(near.modified, name);
   }
 
-  /** The diamond of a part with a modifier, in the name's colour and edge, before the name. */
+  /** The diamond of a part with a modifier, before its name: orange, as in the refit bay. */
   private drawSign(modified: boolean, name: Phaser.GameObjects.Text): void {
     const { runHud: look } = tuning;
     this.sign.clear();
@@ -169,6 +150,6 @@ export class NoteView {
       this.sign.fillTriangle(x, y - reach, x - reach, y, x, y + reach);
     };
     diamond(r + look.outline / 2, look.outlineColor);
-    diamond(r, look.hereColor);
+    diamond(r, look.modColor);
   }
 }

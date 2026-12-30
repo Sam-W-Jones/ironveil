@@ -1,6 +1,8 @@
 import type { AttackDef, PatternDef } from '../../src/data/schemas';
 import { isLocked, windupSteps } from '../../src/sim/attacks';
 import { isActive, type Enemy } from '../../src/sim/enemies';
+import { timesOf } from '../../src/sim/windups';
+import { turnRateOf, turnsItself } from '../../src/sim/turning';
 import type { World } from '../../src/sim/world';
 
 /**
@@ -55,6 +57,9 @@ export interface SeenEnemy {
   /** Steps until each volley still to come, from the first. */
   readonly due: readonly number[];
   readonly skew: number;
+  /** Which way it faces, and how far it turns a step by itself (0 when it faces you). */
+  readonly facing: number;
+  readonly turn: number;
   /** Where its aim is held, and for how many steps it still follows you: 0 when it is locked. */
   readonly aimX: number;
   readonly aimY: number;
@@ -137,7 +142,9 @@ function seeEnemy(
   const pattern =
     attack?.kind === 'fire' ? (emitter.pattern ?? patterns.get(attack.patternId) ?? null) : null;
   const winding = attack !== null && windup !== null;
-  const launchIn = winding ? windupSteps(attack) - windup : null;
+  // A charge that follows another has a windup and a lock of its own.
+  const times = timesOf(e) ?? attack;
+  const launchIn = winding ? windupSteps(times!) - windup : null;
   const due: number[] = [];
   if (pattern && attack?.kind === 'fire' && (winding || emitter.pattern)) {
     // The step a volley fires in: the first with age × 1000 >= k × interval × 60.
@@ -150,11 +157,11 @@ function seeEnemy(
       );
     }
   }
-  const lockSteps = attack ? Math.ceil((attack.lockMs * 60) / 1000) : 0;
+  const lockSteps = times ? Math.ceil((times.lockMs * 60) / 1000) : 0;
   const follow = isLocked(e)
     ? 0
     : lockSteps > 0
-      ? Math.max(0, windupSteps(attack!) - (windup ?? 0) - lockSteps)
+      ? Math.max(0, windupSteps(times!) - (windup ?? 0) - lockSteps)
       : 1e9;
   return {
     id: e.id,
@@ -172,6 +179,8 @@ function seeEnemy(
     pattern,
     due,
     skew: e.skew,
+    facing: e.facing,
+    turn: turnsItself(e) ? (e.turn * turnRateOf(e)) / 60 : 0,
     aimX: e.aimX,
     aimY: e.aimY,
     followFor: follow,

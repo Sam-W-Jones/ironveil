@@ -7,7 +7,9 @@ import { defineConfig } from 'vitest/config';
  */
 export default defineConfig({
   test: {
-    include: ['tests/balance/{fights,graze,layouts,mods,pairs,runs,threat}.ts'],
+    include: [
+      'tests/balance/{bossFuzz,bossOrbit,bosses,endings,fights,graze,layouts,mods,pairs,runs,threat}.ts',
+    ],
     testTimeout: 7_200_000,
     reporters: ['default'],
   },

@@ -681,6 +681,11 @@
     height: 120px;
   }
 
+  /* The lines about a modifier need the room, or the note runs into the totals. */
+  .bay-part:has(.bay-modline:not([hidden])) .bay-anchor {
+    height: 84px;
+  }
+
   .bay-pick button {
     height: 36px;
   }
