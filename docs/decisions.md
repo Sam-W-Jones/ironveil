@@ -875,9 +875,18 @@ Prizes, maps and elite rooms:
 - **Rooms that share a neighbour hold different prizes where they can.** Two rooms next door to each other may hold the same: only the doors you choose between must differ.
 - **A prize part is first drawn from those you neither wear nor have lying in the room.** If its kind has none left, it can be one you know.
 - **A repair prize with parts offline picks one of them by the seed,** and mends two pips more. With nothing offline it mends every pip.
-- **A room's grade is how far along the way to the boss it stands, in thirds.** With no fight of that grade the nearest is taken, and the lower of two.
+- **A room's grade is how far along the way to the boss it stands, in thirds.** When all of that grade have come, one of the nearest grade that has not comes before any comes again.
 - **An elite room's two parts lie where its last enemy fell,** and are offers just as a salvage bay's are: fitting one takes the other away, also after you leave, come back or play on from a save.
 - **The bot now finds about 41 parts a run and not 27,** as every fight pays. Runs of every room are longer by some two and a half minutes, and one straight for the bosses takes 6 to 8 minutes. Whether that is too much salvage is for a playtest.
+
+Fights:
+
+- **A fight's grade was measured, not guessed.** The bot played each one 30 times over up to ten of its draws, in its sector's rooms with a middling build, and was mended every step. The score is the seconds taken plus ten for each hit. `npm run balance:fights` does it again.
+- **No two draws of one fight differ by more than a third** in that score.
+- **Each sector has 11 or 12 plain fights and 3 elite ones.** Every elite fight now scores higher than its sector's hardest plain one: 52 to 61 against 36 in the first sector. They had scored lower.
+- **"No more than three kinds at once" is held for each wave with the one before it,** where that one may still be there. It used to be held for the whole fight, which would have ruled out most of the new ones.
+- **An elite fight's elites are always the same two.** Only plain fights vary.
+- **One old fight was made easier:** the Bulwark and Warden together in the Deep Floor took the bot 45 seconds and 5 hits, twice what any other did.
 
 What you see:
 

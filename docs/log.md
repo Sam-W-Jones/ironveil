@@ -14,6 +14,14 @@ NVIDIA RTX 3060, where the check needs at least 59 fps with no more than
 in that run. From task 11 on, the software-drawing CI check's numbers on
 this machine are given too.
 
+## Phase 8: choices
+
+Four helpers built it side by side, and two reviewers went over the joined result.
+
+| Date        | Commit | Task                                                                                                                                                                                                                                                                                    | Checks                                                             |
+| ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 30 Dec 2026 | latest | **Choices.** A prize behind every door, shown by a sign; an elite room in every sector that pays a choice of two; maps that branch; 12 new fights, all graded by measuring them, most of them drawn afresh each run; near misses that shed heat; a gun that cools fast once you let go. | 2,664 unit tests, lint and build. The browser tests run on GitHub. |
+
 ## Phase 7: fights you can read
 
 The first phase of [roadmap 2](plans/roadmap-2.md), which came out of five
@@ -22,7 +30,7 @@ side, four more reviewed the joined result, and what they proved is mended.
 
 | Date        | Commit    | Task                                                                                                                                                                                                     | Checks                                                                                                                                        |
 | ----------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 30 Dec 2026 | latest    | **The review's mends.** 20 faults proved and 18 mended: parts thrown out of a wreck and not into it, wrecks and thrown arms that vanished or hung when a setting changed, a slow leak, false sentences.  | 2,483 unit tests, lint and build. The browser tests run on GitHub.                                                                            |
+| 30 Dec 2026 | `4d97663` | **The review's mends.** 20 faults proved and 18 mended: parts thrown out of a wreck and not into it, wrecks and thrown arms that vanished or hung when a setting changed, a slow leak, false sentences.  | 2,483 unit tests, lint and build. The browser tests run on GitHub.                                                                            |
 | 30 Dec 2026 | `05b9636` | **Fights you can read.** Hits that light plates, bosses that enter in view and come apart, a sign on the floor for each kind of elite, lights on your own mech, larger parts and doors that show a lock. | Nine boss falls in a row held at 157 to 159 geometries: no leak. A fall draws about 107 calls against 70 before, not measured on a real card. |
 | 30 Dec 2026 | `05b9636` | **Words.** A HUD half as large again, notes when a part goes offline, How to play, and a summary that names what ended the run.                                                                          | Text of at least 12 px everywhere, checked at 1024x768 to 2560x1440.                                                                          |
 | 30 Dec 2026 | `fee88aa` | The simulation's side of the bosses' entrance and fall, and roadmap 2. GitHub's browser tests split over eight machines.                                                                                 | CI passed.                                                                                                                                    |

@@ -10,6 +10,7 @@ import patterns from '../../src/data/patterns.json';
 import room from '../../src/data/room.json';
 import rooms from '../../src/data/rooms.json';
 import sectors from '../../src/data/sectors.json';
+import { kindsOf } from '../../src/data/schemas';
 
 /** What the files of enemies, traits and encounters must get right, and that they do. */
 
@@ -148,7 +149,7 @@ describe('parseContent rejects an encounter', () => {
           { enemyId: 'gnat', count: 1 },
           { enemyId: 'mortar', count: 1 },
         ),
-      /mined-floor mixes more than 3 kinds/,
+      /mined-floor, wave 1 may mix more than 3 kinds/,
     ],
     [
       'with an unknown trait',
@@ -189,7 +190,7 @@ describe('the shipped enemies', () => {
     new Set(
       [...content.encounters.values()]
         .filter(({ sectors: own, kinds }) => own.includes(sector) && !kinds.includes('boss'))
-        .flatMap(({ waves }) => waves.flatMap((wave) => wave.enemies.map((some) => some.enemyId))),
+        .flatMap(({ waves }) => waves.flatMap((wave) => wave.enemies.flatMap(kindsOf))),
     );
 
   it('come in the sectors the plan gives them', () => {
@@ -200,12 +201,11 @@ describe('the shipped enemies', () => {
     expect(kindsIn('deep-floor')).toEqual(new Set([...middle, 'warden']));
   });
 
-  it('come with six to eight fights, two or three elite ones, and one boss a sector', () => {
+  it('come with eleven or twelve fights, three elite ones, and one boss a sector', () => {
     for (const { encounters: own, bossEncounterId } of content.sectors) {
-      expect(own.fight.length).toBeGreaterThanOrEqual(6);
-      expect(own.fight.length).toBeLessThanOrEqual(8);
-      expect(own.elite.length).toBeGreaterThanOrEqual(2);
-      expect(own.elite.length).toBeLessThanOrEqual(3);
+      expect(own.fight.length).toBeGreaterThanOrEqual(11);
+      expect(own.fight.length).toBeLessThanOrEqual(12);
+      expect(own.elite.length).toBe(3);
       expect(content.enemies.get(bossEncounterId)?.rank).toBe('boss');
       for (const id of own.elite) {
         const waves = content.encounters.get(id)!.waves.flatMap((wave) => wave.enemies);
@@ -219,7 +219,10 @@ describe('the shipped enemies', () => {
     for (const { id, waves } of content.encounters.values()) {
       for (const wave of waves) {
         const of = (kind: string): number =>
-          wave.enemies.reduce((n, some) => n + (some.enemyId === kind ? some.count : 0), 0);
+          wave.enemies.reduce(
+            (n, some) => n + (kindsOf(some).includes(kind) ? (some.upTo ?? some.count) : 0),
+            0,
+          );
         expect(of('warden') > 0 && of('bulwark') > 1, id).toBe(false);
       }
     }

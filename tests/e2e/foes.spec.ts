@@ -26,7 +26,9 @@ interface Encounter {
   id: string;
   kinds: string[];
   sectors: string[];
-  waves: { enemies: { enemyId: string; count: number; elite?: string }[] }[];
+  waves: {
+    enemies: { enemyId: string; or?: string[]; count: number; upTo?: number; elite?: string }[];
+  }[];
 }
 const ENCOUNTERS = encounters as Encounter[];
 const baseHealth = (id: string): number => enemies.find((def) => def.id === id)!.health;
@@ -86,7 +88,10 @@ test('an elite room holds elites, which are the ones its encounter says', async 
     (each) =>
       each.kinds.includes('elite') &&
       each.sectors.includes(sector) &&
-      each.waves[0]!.enemies.every(({ enemyId, count }) => here.get(enemyId) === count) &&
+      // A wave names a range of counts and may leave its kind open.
+      each.waves[0]!.enemies.every(({ enemyId, or = [], count, upTo = count }) =>
+        [enemyId, ...or].some((id) => (here.get(id) ?? 0) >= count && (here.get(id) ?? 0) <= upTo),
+      ) &&
       each.waves[0]!.enemies.length === here.size,
   );
   expect(match.map((each) => each.id)).toHaveLength(1);
@@ -186,7 +191,9 @@ function firstWaveKinds(index: number): Set<string> {
   const kinds = new Set<string>();
   for (const id of sectors[index]!.encounters.fight) {
     const found = ENCOUNTERS.find((each) => each.id === id)!;
-    for (const { enemyId } of found.waves[0]!.enemies) kinds.add(enemyId);
+    for (const { enemyId, or = [] } of found.waves[0]!.enemies) {
+      for (const id of [enemyId, ...or]) kinds.add(id);
+    }
   }
   return kinds;
 }

@@ -46,15 +46,16 @@ build, test and play, but not judge story or design questions.
 
 ## Commands
 
-| Command            | What it does                                                                                                                            |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`      | Dev server at http://localhost:5173                                                                                                     |
-| `npm test`         | Unit tests (Vitest). Add `-- --maxWorkers 2` to keep the load down                                                                      |
-| `npm run test:e2e` | Browser tests (Playwright). Builds first, then serves on port 4173                                                                      |
-| `npm run lint`     | ESLint and the Prettier check                                                                                                           |
-| `npm run format`   | Prettier, writing the fixes                                                                                                             |
-| `npm run build`    | Production build into `dist/`                                                                                                           |
-| `npm run balance`  | A bot plays 30 seeds with each build and prints how long all took. `RUNS=100` plays more, and `STRAIGHT=1` goes straight for the bosses |
+| Command                  | What it does                                                                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`            | Dev server at http://localhost:5173                                                                                                     |
+| `npm test`               | Unit tests (Vitest). Add `-- --maxWorkers 2` to keep the load down                                                                      |
+| `npm run test:e2e`       | Browser tests (Playwright). Builds first, then serves on port 4173                                                                      |
+| `npm run lint`           | ESLint and the Prettier check                                                                                                           |
+| `npm run format`         | Prettier, writing the fixes                                                                                                             |
+| `npm run build`          | Production build into `dist/`                                                                                                           |
+| `npm run balance`        | A bot plays 30 seeds with each build and prints how long all took. `RUNS=100` plays more, and `STRAIGHT=1` goes straight for the bosses |
+| `npm run balance:fights` | The bot plays every fight many times, and prints a score for each: what the grades rest on. `ONLY=husk` plays some of them              |
 
 The browser tests run one at a time (`workers: 1`) against the production
 build. All of them take about 20 minutes on a machine that draws in software.

@@ -27,14 +27,18 @@
     "encounters": {
       "fight": [
         "first-husks",
+        "husk-trickle",
+        "late-husks",
         "gnat-cloud",
         "husks-and-gnats",
         "first-ram",
         "sentry-post",
+        "ram-and-sentry",
         "rams-and-gnats",
-        "sentry-swarm"
+        "sentry-swarm",
+        "sentry-then-swarm"
       ],
-      "elite": ["elite-husks", "elite-ram"]
+      "elite": ["elite-husks", "elite-ram", "elite-sentry"]
     },
     "bossEncounterId": "gatekeeper"
   },
@@ -72,7 +76,11 @@
         "mines-and-rams",
         "sentry-battery",
         "shield-and-lance",
-        "husks-under-fire"
+        "husks-under-fire",
+        "lancers-and-gnats",
+        "mortar-and-rams",
+        "mines-behind-plates",
+        "plate-trickle"
       ],
       "elite": ["elite-lancer", "elite-bulwark", "elite-mines"]
     },
@@ -114,7 +122,11 @@
         "warded-wall",
         "warded-battery",
         "warded-mines",
-        "warded-posts"
+        "warded-posts",
+        "twin-wardens",
+        "late-warden",
+        "warded-trickle",
+        "warded-crossfire"
       ],
       "elite": ["elite-warded-husks", "elite-warded-rams", "elite-warden"]
     },
