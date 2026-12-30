@@ -105,6 +105,25 @@ function charge(f: Frame, hz: Hazards, e: SeenEnemy): void {
     const gone = Math.min(e.charge.left, s * dd);
     [x, y, left] = [x + dx * gone, y + dy * gone, e.charge.left - gone];
   } else if (e.lane && e.launchIn !== null) {
+    // Its lane still follows where the mech goes, so it is a shot not yet fired: it runs wherever the mech stands when the lane locks.
+    if (e.followFor - dd > 0 && e.launchIn - dd > 0 && hz.coming.length < 160) {
+      hz.coming.push({
+        mx: x,
+        my: y,
+        reach: 0,
+        off: e.skew,
+        ts: e.launchIn - dd,
+        speed: s,
+        r: e.radius,
+        w: 24,
+        fly: attack.distance / s,
+        follow: e.followFor - dd,
+        lockX: e.aimX,
+        lockY: e.aimY,
+        locked: false,
+      });
+      return;
+    }
     [dx, dy, left, wait] = [
       Math.cos(e.lane.angle),
       Math.sin(e.lane.angle),
@@ -149,7 +168,9 @@ function volley(f: Frame, hz: Hazards, e: SeenEnemy, x: number, y: number): void
     life,
     pattern.range === undefined ? Infinity : pattern.range / Math.max(1e-6, speed),
   );
-  const locked = e.followFor < 1e8 && e.followFor - dd <= 0;
+  // One that turns by itself fires along where it faces then, not at you.
+  const turning = e.turn !== 0 && pattern.aim === 'fixed';
+  const locked = turning || (e.followFor < 1e8 && e.followFor - dd <= 0);
   const dist = Math.hypot(px - x, py - y);
   const total = pattern.volleys;
   for (let k = 0; k < e.due.length; k++) {
@@ -162,8 +183,9 @@ function volley(f: Frame, hz: Hazards, e: SeenEnemy, x: number, y: number): void
       const off = spreadOffset(pattern, i) + spin + e.skew;
       const gap = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
       // Only bullets that could cross the ground the mech can reach: its aim moves a little.
+      const heading = turning ? e.facing + e.turn * e.due[k] : Math.atan2(e.aimY - y, e.aimX - x);
       if (locked) {
-        const h = Math.atan2(e.aimY - y, e.aimX - x) + off;
+        const h = heading + off;
         const [ux, uy] = [Math.cos(h), Math.sin(h)];
         const along = (px - x) * ux + (py - y) * uy;
         const aside = Math.abs((px - x) * uy - (py - y) * ux);
@@ -183,8 +205,8 @@ function volley(f: Frame, hz: Hazards, e: SeenEnemy, x: number, y: number): void
         w: pattern.damage,
         fly,
         follow: e.followFor - dd,
-        lockX: e.aimX,
-        lockY: e.aimY,
+        lockX: turning ? x + Math.cos(heading) * 100 : e.aimX,
+        lockY: turning ? y + Math.sin(heading) * 100 : e.aimY,
         locked,
       });
     }
