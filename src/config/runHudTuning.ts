@@ -20,6 +20,12 @@ export const runHudSpec = {
     bossWidth: num(380, 100, 800, 10, 'px'),
     bossHeight: num(3, 1, 12, 0.5, 'px'),
     bossColor: color('#ff6200'),
+    /** The arrows at the edge of the view toward enemies outside it: a boss's is twice the size. */
+    edgeColor: color('#ff6200'),
+    edgeSize: num(7, 0, 20, 0.5, 'px'),
+    edgeInset: num(16, 4, 80, 1, 'px'),
+    /** They are weaker the farther off an enemy is, and at their faintest from this far outside the view. */
+    edgeFade: num(500, 50, 2000, 10, 'px'),
     /** The prompt for E, near the foot of the screen. */
     promptSize: num(9, 6, 20, 0.5, 'px'),
     /** The sector's name as you enter it, and how long it stays. */

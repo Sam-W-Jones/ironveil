@@ -7,20 +7,46 @@ import type { ArmSlot } from './weapon';
  * in between. Nothing in the simulation reads them.
  */
 export interface Tally {
-  /** Volleys your arms have fired, both arms together. */
+  /** Volleys your arms have fired, and sweeps they have begun, both arms together. */
   shots: number;
-  /** Volleys each arm has fired, so each can sound like its own weapon. */
+  /** The same for each arm, and the bullets its shield has stopped, so each can sound like its own weapon. */
   armShots: Record<ArmSlot, number>;
   /** Volleys enemies have fired. A three-shot burst is three. */
   enemyVolleys: number;
-  /** Your bullets that hit an enemy, the killing ones included. */
+  /** Hits on enemies, by your bullets, shells, blades and vents, the killing ones included. */
   enemyHits: number;
-  /** Enemies your bullets killed. */
+  /** Enemies you killed. */
   kills: number;
-  /** Hits on you, by bullet or by touch. */
+  /** Hits on you, by bullet, shell or touch. One your aegis took is not one. */
   playerHits: number;
+  /** Your bullets that an enemy's plate stopped. */
+  plateHits: number;
+  /** Lobbed shells of either side that have landed, and a boss's stamps. */
+  shellLandings: number;
+  /** Warnings enemies have begun to show before an attack. */
+  warnings: number;
+  /** Charges enemies have set off on. */
+  charges: number;
+  /** Enemies called in by others. */
+  summons: number;
+  /** New phases bosses have begun, not counting their first. */
+  bossPhases: number;
   /** Pulses your back part has fired. */
   pulses: number;
+  /** Vents your back part has let out. */
+  vents: number;
+  /** Times your back part has raised its aegis... */
+  aegisRaised: number;
+  /** ...and times a hit broke it. */
+  aegisBroken: number;
+  /** Sweeps your blades have begun... */
+  sweeps: number;
+  /** ...and the enemy bullets they destroyed. */
+  cuts: number;
+  /** Enemy bullets your shields have stopped. */
+  blocks: number;
+  /** Dashes you have begun. */
+  dashes: number;
   /** Hits that took one of your parts offline. */
   partsLost: number;
   /** Parts fitted at the refit screen, counted as each one finishes sliding on. */
@@ -45,7 +71,20 @@ export function createTally(): Tally {
     enemyHits: 0,
     kills: 0,
     playerHits: 0,
+    plateHits: 0,
+    shellLandings: 0,
+    warnings: 0,
+    charges: 0,
+    summons: 0,
+    bossPhases: 0,
     pulses: 0,
+    vents: 0,
+    aegisRaised: 0,
+    aegisBroken: 0,
+    sweeps: 0,
+    cuts: 0,
+    blocks: 0,
+    dashes: 0,
     partsLost: 0,
     partsFitted: 0,
     doorsOpened: 0,

@@ -3,11 +3,12 @@ import type { Arena } from '../../src/sim/arena';
 import { bodyFits } from '../../src/sim/body';
 import { circleTouchesRect } from '../../src/sim/collision';
 import { zoneRect } from '../../src/sim/doors';
-import type { Enemy } from '../../src/sim/enemies';
+import { isShielded, isTarget, type Enemy } from '../../src/sim/enemies';
 import { isOverheated } from '../../src/sim/heat';
 import { actionFor } from '../../src/sim/interact';
 import { SIDES, type RoomId, type Side } from '../../src/sim/map';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
+import type { Refit } from '../../src/sim/refit';
 import { currentRoom, type Run } from '../../src/sim/runState';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
 import { step, type World } from '../../src/sim/world';
@@ -101,12 +102,28 @@ export class RunBot {
     if (world.refit) {
       for (const item of world.floor.items) this.tried.add(item.id);
       // Take the part it opened on, then leave.
-      return { ...NO_INPUT, confirm: world.refit.age === 0, leave: world.refit.age > 0 };
+      const take = world.refit.age === 0 && this.canFightWith(world.refit);
+      return { ...NO_INPUT, confirm: take, leave: world.refit.age > 0 };
     }
     if (run.transition) return NO_INPUT;
     if (world.enemies.length > 0) return this.fight();
     if (run.phase === 'arriving' || run.phase === 'fighting') return NO_INPUT;
     return this.explore(run);
+  }
+
+  /**
+   * Whether it would still have a gun to aim with the part shown fitted. It
+   * keeps its distance, so a blade, a shield or a drone alone wins it nothing.
+   */
+  private canFightWith({ selected, salvageId }: Refit): boolean {
+    const { player, content, floor } = this.world;
+    const shown = floor.items.find((item) => item.id === salvageId);
+    if (!shown) return true;
+    const after = { ...player.build, [selected]: shown.partId };
+    return [after.leftArm, after.rightArm].some((id) => {
+      const arm = content.parts.get(id ?? '');
+      return arm?.slot === 'arm' && arm.patternId !== undefined && !arm.auto;
+    });
   }
 
   private fight(): PlayerInput {
@@ -127,10 +144,22 @@ export class RunBot {
     };
   }
 
-  /** The nearest enemy it can shoot from here, or else the one it was after already. */
+  /**
+   * The nearest enemy it can shoot from here, or else the one it was after
+   * already. A Warden or a boss counts as nearer, and one a Warden shields,
+   * or that shows it a plate, as farther off.
+   */
   private pickTarget(): Enemy {
-    const { player, arena, enemies } = this.world;
-    const far = ({ x, y }: Point): number => Math.hypot(x - player.x, y - player.y);
+    const { player, arena, enemies, tuning } = this.world;
+    const far = (enemy: Enemy): number => {
+      let distance = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+      if (enemy.def.aura || enemy.def.rank === 'boss') distance -= 150;
+      if (isShielded(enemy)) distance += 150;
+      if (isPlated(enemy, player) || isScreened(enemy, player, enemies)) distance += 200;
+      // Nothing hurts one that is still appearing, or a boss between phases.
+      if (!isTarget(enemy, tuning.enemies)) distance += 1000;
+      return distance;
+    };
     const nearest = (some: readonly Enemy[]): Enemy | null =>
       some.reduce<Enemy | null>((a, b) => (a && far(a) <= far(b) ? a : b), null);
     const kept = this.target && enemies.includes(this.target) ? this.target : null;
@@ -145,11 +174,15 @@ export class RunBot {
   }
 
   /** Of nine ways to go, the one that looks safest and keeps the target in sight, near its range. */
-  private bestMove(target: Point): Point {
-    const { player, arena, enemyBullets: shots } = this.world;
+  private bestMove(target: Enemy): Point {
+    const { player, arena, enemies, enemyBullets: shots } = this.world;
     const gap = Math.hypot(target.x - player.x, target.y - player.y);
-    if ((this.isStale() && gap > 60) || !inSight(arena, player, target, AIM))
+    const plated = target.def.plate !== undefined;
+    // Closing in on a plate gets it nowhere: it goes round instead, near
+    // enough to be quicker than the plate turns.
+    if ((this.isStale() && gap > 60 && !plated) || !inSight(arena, player, target, AIM))
       return this.toward(target);
+    const range = plated ? 95 : RANGE;
     // Only the bullets that could reach it in the time it looks ahead.
     const close: number[] = [];
     for (let i = 0; i < shots.count; i++) {
@@ -170,8 +203,11 @@ export class RunBot {
           const dy = shots.y[i] + shots.vy[i] * ahead - at.y;
           if (dx * dx + dy * dy < 24 * 24) score -= 40;
         }
-        score -= Math.abs(Math.hypot(at.x - target.x, at.y - target.y) - RANGE) / 20;
+        score -= Math.abs(Math.hypot(at.x - target.x, at.y - target.y) - range) / 20;
         if (ahead === 14 && !inSight(arena, at, target, AIM)) score -= 50;
+        // Round to where no plate is in the way.
+        if (isScreened(target, at, enemies)) score -= 25;
+        if (plated) score += 90 * offFront(target, at);
       }
       if (score > bestScore) {
         best = go;
@@ -270,6 +306,28 @@ export class RunBot {
     return { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
   }
 }
+
+/** How far round from an enemy's front a point is: 0 dead ahead, 1 behind it. */
+function offFront({ x, y, facing }: Enemy, at: Point): number {
+  const off = Math.atan2(at.y - y, at.x - x) - facing;
+  return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) / Math.PI;
+}
+
+/** Whether a shot from here would meet an enemy's plate. */
+const isPlated = (enemy: Enemy, from: Point): boolean =>
+  enemy.def.plate !== undefined && offFront(enemy, from) < enemy.def.plate.arcDeg / 360;
+
+/** Whether another enemy's plate is between it and the one it would shoot. */
+const isScreened = (target: Enemy, from: Point, enemies: readonly Enemy[]): boolean =>
+  enemies.some((other) => {
+    if (other === target || !isPlated(other, from)) return false;
+    const x = target.x - from.x;
+    const y = target.y - from.y;
+    const length = Math.max(1, Math.hypot(x, y));
+    const along = ((other.x - from.x) * x + (other.y - from.y) * y) / length;
+    const aside = Math.abs((other.x - from.x) * y - (other.y - from.y) * x) / length;
+    return along > 0 && along < length && aside < other.def.radius;
+  });
 
 /**
  * Whether a circle of `radius` could go straight from one point to the other

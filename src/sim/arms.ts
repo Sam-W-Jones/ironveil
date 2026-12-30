@@ -1,8 +1,13 @@
 import type { Tuning } from '../config/tuning';
-import type { Point } from '../data/schemas';
+import type { PatternDef, Point } from '../data/schemas';
+import { isDown } from './armour';
 import type { MechStats } from './build';
+import type { Enemy } from './enemies';
 import { singleShot, startPattern, stepEmitter, type Muzzle } from './patterns';
 import type { Player } from './player';
+import type { Sky } from './shells';
+import { nearestInSight } from './sight';
+import { startSweep } from './sweep';
 import {
   ARM_SLOTS,
   pullTriggers,
@@ -54,11 +59,42 @@ export function armMuzzle(
   return { x: mount.x, y: mount.y, facing, reach: gun.barrelLength, target: aimAt };
 }
 
+/** Where an arm that aims itself shoots from, straight at what it has found. With nothing, as any other arm. */
+function autoMuzzle(
+  player: Player,
+  slot: ArmSlot,
+  target: Point | null,
+  gun: GunSettings,
+  arms: Tuning['arms'],
+): Muzzle {
+  const muzzle = armMuzzle(player, slot, target, gun, arms);
+  if (!target) return muzzle;
+  return { ...muzzle, facing: Math.atan2(target.y - muzzle.y, target.x - muzzle.x) };
+}
+
+/** The pattern an arm's shot fires: cut down for an offline arm, and homing by as much as the tracker adds. */
+function shotOf({ content }: World, gun: GunSettings, homing: number): PatternDef {
+  const pattern = content.patterns.get(gun.patternId ?? '');
+  // parseContent refuses a gun whose pattern does not exist.
+  if (!pattern) throw new Error(`no "${gun.patternId}" pattern`);
+  const shot = gun.single ? singleShot(pattern) : pattern;
+  return homing > 0 && !shot.lob ? { ...shot, homing: shot.homing + homing } : shot;
+}
+
+/** What an arm that aims itself shoots at: the nearest enemy in its range with a clear line. Null for any other arm. */
+function targetOf(world: World, slot: ArmSlot, gun: GunSettings | null): Enemy | null {
+  if (!gun?.auto || isDown(world.player.armour)) return null;
+  const { player, enemies, arena, content, tuning } = world;
+  const from = armMount(player, slot, tuning.arms.spread);
+  const width = content.patterns.get(gun.patternId ?? '')?.bulletRadius ?? 0;
+  return nearestInSight(enemies, from, gun.auto.range, width, arena, tuning.enemies);
+}
+
 /**
  * Runs both arms for one step: fires a shot from each arm whose trigger
  * allows it, a charged one with its charge's damage, and every volley due
- * from either arm's pattern, from the tip of that arm's barrel. Returns how
- * many volleys fired.
+ * from either arm's pattern, from the tip of that arm's barrel. A blade
+ * begins its sweep instead. Returns how many volleys and sweeps there were.
  */
 export function fireArms(
   world: World,
@@ -69,27 +105,44 @@ export function fireArms(
 ): number {
   const { player } = world;
   const { weapon } = player;
-  const shots = pullTriggers(weapon, trigger, stats.guns, stats.heat);
-  let volleys = 0;
+  const targets = {
+    leftArm: targetOf(world, 'leftArm', stats.guns.leftArm),
+    rightArm: targetOf(world, 'rightArm', stats.guns.rightArm),
+  };
+  const found = { leftArm: targets.leftArm !== null, rightArm: targets.rightArm !== null };
+  const shots = pullTriggers(weapon, trigger, stats.guns, stats.heat, found);
+  let fired = 0;
   for (const slot of ARM_SLOTS) {
     const settings = stats.guns[slot];
-    const { emitter } = weapon.guns[slot];
-    if (shots[slot] > 0 && settings) {
-      const pattern = world.content.patterns.get(settings.patternId);
-      // parseContent refuses an arm whose pattern does not exist.
-      if (!pattern) throw new Error(`no "${settings.patternId}" pattern`);
-      const shot = settings.single ? singleShot(pattern) : pattern;
-      startPattern(emitter, shot, shotDamage(settings, pattern.damage, shots[slot]));
+    const gun = weapon.guns[slot];
+    // An arm emptied part way through a pattern stops firing it, as does one
+    // whose gun has been changed for a blade or a shield.
+    if (settings?.patternId === undefined) gun.emitter.pattern = null;
+    if (!settings) continue;
+    let count = 0;
+    if (settings.sweep) {
+      if (shots[slot] === 0) continue;
+      startSweep(gun.sweep, player.aim);
+      gun.shotAngle = player.aim;
+      world.tally.sweeps += 1;
+      count = 1;
+    } else if (settings.patternId !== undefined) {
+      const muzzle = settings.auto
+        ? autoMuzzle(player, slot, targets[slot], settings, world.tuning.arms)
+        : armMuzzle(player, slot, aimAt, settings, world.tuning.arms);
+      if (shots[slot] > 0) {
+        const shot = shotOf(world, settings, stats.homing);
+        startPattern(gun.emitter, shot, shotDamage(settings, shot.damage, shots[slot]));
+      }
+      const { playerBullets, arena, rng, shells } = world;
+      const sky: Sky = { shells, side: 'player' };
+      count = stepEmitter(gun.emitter, muzzle, playerBullets, arena, rng, sky);
+      if (count > 0) gun.shotAngle = muzzle.facing;
     }
-    // An arm emptied part way through a pattern stops firing it.
-    if (!settings) {
-      emitter.pattern = null;
-      continue;
-    }
-    const muzzle = armMuzzle(player, slot, aimAt, settings, world.tuning.arms);
-    const fired = stepEmitter(emitter, muzzle, world.playerBullets, world.arena, world.rng);
-    volleys += fired;
-    if (perArm) perArm[slot] += fired;
+    if (count === 0) continue;
+    gun.sinceShot = 0;
+    fired += count;
+    if (perArm) perArm[slot] += count;
   }
-  return volleys;
+  return fired;
 }

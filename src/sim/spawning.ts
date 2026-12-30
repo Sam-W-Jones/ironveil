@@ -1,6 +1,7 @@
-import type { Point } from '../data/schemas';
+import type { EnemyDef, Point, TraitDef } from '../data/schemas';
 import { bodyFits } from './body';
-import { createEnemy, type Enemy, type EnemyContext } from './enemies';
+import { suits } from './elites';
+import { createEnemy, type Enemy, type EnemyContext, type EnemyExtras } from './enemy';
 import { MAX_ENEMIES } from './limits';
 import { stepsIn } from './time';
 
@@ -28,6 +29,8 @@ export interface Spawner {
 
 /** How many random spots a spawn tries before taking the best it found. */
 const SPOT_TRIES = 32;
+/** How many places round its caller an enemy called in may appear at. */
+const NEAR_TRIES = 12;
 
 export function createSpawner(): Spawner {
   return { waits: [], requests: 0, nextId: 0 };
@@ -62,39 +65,100 @@ export function clearSpawner(spawner: Spawner): void {
   spawner.waits.length = 0;
 }
 
-/**
- * Adds an enemy of a random common type: the elites and bosses come only
- * where a run's fights name them. Returns whether it did: see addEnemy.
- */
+/** Adds an enemy of a random type the sandbox keeps. Returns whether it did: see addEnemy. */
 function spawnEnemy(spawner: Spawner, enemies: Enemy[], context: EnemyContext): boolean {
-  const defs = [...context.content.enemies.values()].filter((def) => def.rank === 'common');
+  const defs = [...context.content.enemies.values()].filter((def) => def.sandbox);
   if (enemies.length >= MAX_ENEMIES || defs.length === 0) return false;
   return addEnemy(spawner, defs[context.rng.int(0, defs.length - 1)].id, enemies, context);
 }
 
 /**
  * Adds an enemy of the type with this id, facing you, at a seeded spot away
- * from you, unless the room is full or has no spot for it. Returns whether
- * it did.
+ * from you, unless the room is full or has no spot for it. `elite` is the
+ * trait it has, or 'any' for one that suits it, picked by the seed. Returns
+ * whether it was added.
  */
 export function addEnemy(
   spawner: Spawner,
   enemyId: string,
   enemies: Enemy[],
   context: EnemyContext,
+  elite?: string,
 ): boolean {
   if (enemies.length >= MAX_ENEMIES) return false;
-  const { rng, target } = context;
-  const def = context.content.enemies.get(enemyId);
-  // parseContent refuses fights that name a missing enemy.
-  if (!def) throw new Error(`no "${enemyId}" enemy`);
+  const def = defOf(enemyId, context);
   const at = findSpot(def.radius, enemies, context);
   if (!at) return false;
-  const facing = Math.atan2(target.y - at.y, target.x - at.x);
-  enemies.push(createEnemy(spawner.nextId, def, at, facing, rng));
-  spawner.nextId += 1;
+  add(spawner, def, at, enemies, context, { trait: traitFor(def, elite, context) });
   return true;
 }
+
+/**
+ * Adds an enemy called in by another: beside it if there is a place, or else
+ * anywhere, as addEnemy. Returns whether there was one.
+ */
+export function addNear(
+  spawner: Spawner,
+  enemyId: string,
+  caller: Enemy,
+  context: EnemyContext,
+): boolean {
+  const { enemies, rng, arena, settings } = context;
+  if (enemies.length >= MAX_ENEMIES) return false;
+  const def = defOf(enemyId, context);
+  const distance = caller.def.radius + settings.summonGap + def.radius;
+  const first = rng.next() * 2 * Math.PI;
+  let at: Point | null = null;
+  for (let k = 0; k < NEAR_TRIES && !at; k++) {
+    const angle = first + (2 * Math.PI * k) / NEAR_TRIES;
+    const spot = {
+      x: caller.x + Math.cos(angle) * distance,
+      y: caller.y + Math.sin(angle) * distance,
+    };
+    if (bodyFits(spot, def.radius, arena) && !isCrowded(spot, def.radius, enemies)) at = spot;
+  }
+  at ??= findSpot(def.radius, enemies, context);
+  if (!at) return false;
+  add(spawner, def, at, enemies, context, { owner: caller.id });
+  return true;
+}
+
+function add(
+  spawner: Spawner,
+  def: EnemyDef,
+  at: Point,
+  enemies: Enemy[],
+  { target, rng }: EnemyContext,
+  extras: EnemyExtras,
+): void {
+  const facing = Math.atan2(target.y - at.y, target.x - at.x);
+  enemies.push(createEnemy(spawner.nextId, def, at, facing, rng, extras));
+  spawner.nextId += 1;
+}
+
+function defOf(id: string, { content }: EnemyContext): EnemyDef {
+  const def = content.enemies.get(id);
+  // parseContent refuses fights and summons that name a missing enemy.
+  if (!def) throw new Error(`no "${id}" enemy`);
+  return def;
+}
+
+/** The trait an enemy comes with: the one named, one of those that suit it, or none. */
+function traitFor(
+  def: EnemyDef,
+  elite: string | undefined,
+  { content, rng }: EnemyContext,
+): TraitDef | null {
+  if (elite === undefined) return null;
+  if (elite !== 'any') return content.elites.get(elite) ?? null;
+  const suited = [...content.elites.values()].filter((trait) => suits(trait, def));
+  return suited.length > 0 ? suited[rng.int(0, suited.length - 1)] : null;
+}
+
+const isCrowded = (spot: Point, radius: number, enemies: readonly Enemy[]): boolean =>
+  enemies.some(
+    (enemy) => Math.hypot(enemy.x - spot.x, enemy.y - spot.y) < enemy.def.radius + radius,
+  );
 
 /**
  * A random spot where a body of `radius` fits on the floor, clear of cover
@@ -116,10 +180,7 @@ function findSpot(radius: number, enemies: Enemy[], context: EnemyContext): Poin
       y: floor.y + radius + rng.next() * spanY,
     };
     if (!bodyFits(spot, radius, arena)) continue;
-    const crowded = enemies.some(
-      (enemy) => Math.hypot(enemy.x - spot.x, enemy.y - spot.y) < enemy.def.radius + radius,
-    );
-    if (crowded) continue;
+    if (isCrowded(spot, radius, enemies)) continue;
     const distance = Math.hypot(spot.x - target.x, spot.y - target.y);
     if (distance >= settings.spawnDistance) return spot;
     if (distance > bestDistance) {

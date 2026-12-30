@@ -52,6 +52,7 @@ export class MechRig extends Skeleton {
     super(choice);
     for (const piece of BODY_PIECES) {
       const slot = SLOT_OF_PIECE[piece];
+      if (choice.four && slot === 'legs') continue;
       addMeshes(bodyShapes(choice[slot])[piece], this.skins[slot], this.nodes[piece], options);
     }
     this.pose(0, true);

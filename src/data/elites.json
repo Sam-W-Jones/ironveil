@@ -1,0 +1,23 @@
+[
+  {
+    "id": "plated",
+    "name": "Plated",
+    "healthScale": 2,
+    "speedScale": 0.75
+  },
+  {
+    "id": "overcharged",
+    "name": "Overcharged",
+    "cooldownScale": 0.55
+  },
+  {
+    "id": "swift",
+    "name": "Swift",
+    "speedScale": 1.6
+  },
+  {
+    "id": "volatile",
+    "name": "Volatile",
+    "burst": "volatile-ring"
+  }
+]

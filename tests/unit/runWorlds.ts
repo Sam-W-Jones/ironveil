@@ -1,6 +1,7 @@
 import { defaultTuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import type { RoomKind } from '../../src/data/schemas';
+import { healthOf } from '../../src/sim/enemies';
 import { doorZones, zoneRect } from '../../src/sim/doors';
 import { SIDES, type RoomId, type Side } from '../../src/sim/map';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
@@ -18,9 +19,16 @@ export function makeRun(seed: number, invulnerable = true): { world: World; run:
     mode: 'run',
     invulnerable,
   });
-  // Every kill rolls for a part, which would change what lies on the floor.
-  world.tuning.salvage.dropChance = 0;
+  // Every kill and every win rolls for a part, which would change what lies on the floor.
+  setLoot(world, 0);
   return { world, run: world.run! };
+}
+
+/** Sets the chance that a kill, or winning an ordinary fight, leaves a part. What bosses and bays give stays. */
+export function setLoot(world: World, chance: number): void {
+  for (const loot of world.content.loot.values()) {
+    for (const source of ['enemy', 'clear', 'elite'] as const) loot[source].chance = chance;
+  }
 }
 
 /** Takes one step with these keys, and none of the rest. */
@@ -90,7 +98,7 @@ export function startFight(world: World): void {
 export function win(world: World): void {
   startFight(world);
   for (let i = 0; i < 6000 && world.run!.phase === 'fighting'; i++) {
-    for (const enemy of world.enemies) enemy.harm = enemy.def.health;
+    for (const enemy of world.enemies) enemy.harm = healthOf(enemy);
     press(world);
   }
 }

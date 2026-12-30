@@ -1,4 +1,5 @@
 import { expect, test } from 'playwright/test';
+import parts from '../../src/data/parts.json' with { type: 'json' };
 import { oneShot, quietRoom, start, state, waitSteps } from './game';
 
 /** The start build in builds.json. */
@@ -18,17 +19,12 @@ test('the panel fits a part in each slot, and each arm fires its own gun', async
   expect((await state(page)).build).toEqual(START);
   await expect(panel.getByLabel('build.leftArm')).toHaveValue('autocannon');
   await expect(panel.getByLabel('build.rightArm')).toHaveValue('');
-  // The core and legs cannot be emptied.
-  await expect(panel.getByLabel('build.core').locator('option')).toHaveText([
-    'fission-core',
-    'overclocked-core',
-  ]);
+  // The core and legs cannot be emptied, and every part of a kind can be fitted.
+  const idsOf = (slot: string) => parts.filter((part) => part.slot === slot).map(({ id }) => id);
+  await expect(panel.getByLabel('build.core').locator('option')).toHaveText(idsOf('core'));
   await expect(panel.getByLabel('build.leftArm').locator('option')).toHaveText([
     'empty',
-    'autocannon',
-    'scattergun',
-    'beam-cutter',
-    'charge-lance',
+    ...idsOf('arm'),
   ]);
 
   expect(await oneShot(page)).toBe(1);

@@ -69,7 +69,7 @@ describe('the sound cues', () => {
   it('give every weapon a sound of its own', () => {
     const world = makeWorld(1, 0);
     const arms = [...world.content.parts.values()].filter((part) => part.slot === 'arm');
-    expect(arms.length).toBe(4);
+    expect(arms.length).toBe(10);
     const heard = new Set(arms.map((arm) => JSON.stringify(arm.slot === 'arm' && arm.sound)));
     expect(heard.size).toBe(arms.length);
   });

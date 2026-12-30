@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { suits } from '../sim/elites';
 import { templatesFor } from '../sim/map';
 import { ContentError, indexById } from './checks';
 import {
@@ -11,7 +12,11 @@ import {
   type RoomKind,
   type RoomTemplate,
   type SectorDef,
+  type TraitDef,
 } from './schemas';
+
+/** The most kinds of enemy one fight may mix (plan, Phase 4). */
+const MAX_KINDS = 3;
 
 /** What a run is made of: its room templates, fights and sectors. */
 export interface RunContent {
@@ -32,11 +37,15 @@ export interface RunFiles {
 export function parseRunContent(
   files: RunFiles,
   enemies: ReadonlyMap<string, EnemyDef>,
+  elites: ReadonlyMap<string, TraitDef>,
 ): RunContent {
   const rooms = indexById('rooms.json', z.array(RoomTemplateSchema), files.rooms);
   const encounters = indexById('encounters.json', z.array(EncounterDefSchema), files.encounters);
   const sectors = indexById('sectors.json', z.array(SectorDefSchema).min(1), files.sectors);
-  for (const encounter of encounters.values()) checkEncounter(encounter, enemies, sectors);
+  for (const encounter of encounters.values()) {
+    checkElites(encounter, enemies, elites);
+    checkEncounter(encounter, enemies, sectors);
+  }
   for (const sector of sectors.values()) {
     checkSectorRooms(sector, rooms);
     checkSectorFights(sector, encounters);
@@ -55,6 +64,11 @@ function checkEncounter(
       throw new ContentError(`encounters.json: ${id} uses unknown enemy "${name}"`);
     }
   }
+  if (new Set(names).size > MAX_KINDS) {
+    throw new ContentError(
+      `encounters.json: ${id} mixes more than ${MAX_KINDS} kinds of enemy, too many to read at once`,
+    );
+  }
   // The boss's death is what drops parts and opens the lift.
   if (kinds.includes('boss') && !names.some((name) => enemies.get(name)?.rank === 'boss')) {
     throw new ContentError(`encounters.json: ${id} is a boss fight with no enemy of rank "boss"`);
@@ -69,6 +83,34 @@ function checkEncounter(
         `encounters.json: ${id} suits sector "${name}", which does not list it`,
       );
     }
+  }
+}
+
+/** Checks a fight's elites: each trait exists and changes something, and an elite room has one at least. */
+function checkElites(
+  { id, kinds, waves }: EncounterDef,
+  enemies: ReadonlyMap<string, EnemyDef>,
+  elites: ReadonlyMap<string, TraitDef>,
+): void {
+  let count = 0;
+  for (const { enemyId, elite } of waves.flatMap((wave) => wave.enemies)) {
+    if (elite === undefined) continue;
+    count += 1;
+    const enemy = enemies.get(enemyId);
+    if (enemy?.rank === 'boss') {
+      throw new ContentError(`encounters.json: ${id} makes an elite of "${enemyId}", a boss`);
+    }
+    if (elite === 'any') continue;
+    const trait = elites.get(elite);
+    if (!trait) throw new ContentError(`encounters.json: ${id} uses unknown trait "${elite}"`);
+    if (enemy && !suits(trait, enemy)) {
+      throw new ContentError(
+        `encounters.json: ${id} makes "${enemyId}" ${elite}, which changes nothing about it`,
+      );
+    }
+  }
+  if (kinds.includes('elite') && count === 0) {
+    throw new ContentError(`encounters.json: ${id} is an elite fight with no elite in it`);
   }
 }
 

@@ -1,8 +1,9 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { PatternDef, Point } from '../data/schemas';
-import type { Enemy } from './enemies';
-import { isFiring, spreadOffset } from './patterns';
+import { headingOf, windupSteps } from './attacks';
+import { attacksOf, restAfter, type Enemy } from './enemy';
+import { spreadOffset } from './patterns';
 import { stepsIn } from './time';
 
 /**
@@ -27,27 +28,31 @@ export interface Forecast {
 /**
  * The next pattern an enemy will start, and how many steps from now, as
  * stepEnemies will run it: after any warmup left, once the cooldown of the
- * pattern before has passed. Null while a pattern is under way: the scanner
- * warns before a pattern, not between its volleys.
+ * attack before has passed and its own windup is over. Null while a pattern
+ * is under way, since the scanner warns before a pattern, not between its
+ * volleys, and null when what comes next fires nothing. An attack that waits
+ * for you, by range or sight, may come later than this says.
  */
 export function nextPattern(
   enemy: Enemy,
   content: Content,
   settings: Tuning['enemies'],
 ): { readonly pattern: PatternDef; readonly steps: number } | null {
-  if (isFiring(enemy.emitter)) return null;
-  const entries = enemy.def.patterns;
-  const previous = entries[(enemy.next + entries.length - 1) % entries.length];
-  const pattern = content.patterns.get(entries[enemy.next].patternId);
+  const attacks = attacksOf(enemy);
+  const attack = enemy.attack ?? attacks[enemy.next];
+  if (attack.kind !== 'fire' || enemy.stun > 0) return null;
+  const pattern = content.patterns.get(attack.patternId);
   // parseContent refuses enemies that use a missing pattern.
   if (!pattern) return null;
+  const windup = windupSteps(attack);
+  if (enemy.attack) return enemy.windup === null ? null : { pattern, steps: windup - enemy.windup };
   // Its age goes up first in each step, and it acts in every step from the
   // one its age reaches the warmup: the next step if it already has.
   const firstActive = Math.max(1, Math.ceil(stepsIn(settings.warmupMs) - enemy.age));
-  // From then on, its idle count goes up each step, and the pattern starts
+  // From then on, its idle count goes up each step, and the attack begins
   // in the step it reaches the cooldown.
-  const wait = Math.max(1, Math.ceil(stepsIn(previous.cooldownMs) - enemy.idle));
-  return { pattern, steps: firstActive - 1 + wait };
+  const wait = Math.max(1, Math.ceil(restAfter(enemy, attacks[enemy.last]) - enemy.idle));
+  return { pattern, steps: firstActive - 1 + enemy.pause + wait + windup };
 }
 
 /**
@@ -67,15 +72,22 @@ export function forecast(
 }
 
 /**
- * The headings of a pattern's first volley from this enemy. A chasing enemy
- * turns to face you before it fires, so a 'fixed' pattern is centred on
- * you, like a 'player' one.
+ * The headings of a pattern's first volley from this enemy. An enemy turns to
+ * face you before it fires, so a 'fixed' pattern is centred on you, like a
+ * 'player' one. A lobbed shell shows where it will land once it is fired.
  */
 function firstVolley(pattern: PatternDef, enemy: Enemy, target: Point): number[] {
-  if (pattern.aim === 'random') return [];
+  const attack = enemy.attack ?? attacksOf(enemy)[enemy.next];
+  const fromEdges = attack.kind === 'fire' && attack.origin === 'edges';
+  if (pattern.aim === 'random' || pattern.lob || fromEdges) return [];
+  // One line at you would say nothing true of a mine, or of a wall with a gap somewhere in it.
+  if (pattern.speed === 0 || pattern.wall) return [];
   const dx = target.x - enemy.x;
   const dy = target.y - enemy.y;
-  const centre = dx === 0 && dy === 0 ? enemy.facing : Math.atan2(dy, dx);
+  // A plate turns slowly, and an attack that winds up has its aim already.
+  const turned = (dx === 0 && dy === 0) || (enemy.def.plate && pattern.aim === 'fixed');
+  let centre = turned ? enemy.facing : Math.atan2(dy, dx);
+  if (enemy.attack) centre = headingOf(enemy, pattern);
   return Array.from(
     { length: pattern.bulletsPerVolley },
     (_, i) => centre + spreadOffset(pattern, i),

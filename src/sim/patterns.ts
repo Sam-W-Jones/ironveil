@@ -2,7 +2,8 @@ import type { PatternDef, Point } from '../data/schemas';
 import type { Arena } from './arena';
 import { carryBullet, spawnBullet, type BulletStore, type BulletTraits } from './bullets';
 import type { Rng } from './rng';
-import { STEPS_PER_SECOND } from './time';
+import { launchShell, type Sky } from './shells';
+import { STEPS_PER_SECOND, stepsIn } from './time';
 
 /**
  * The pattern runner: it turns pattern data into bullets (handover). Every
@@ -50,9 +51,19 @@ export function startPattern(emitter: Emitter, pattern: PatternDef, damage = pat
   emitter.damage = damage;
 }
 
-/** A pattern's weakest form, as an offline arm fires it: one bullet, once, at its centre. */
+/**
+ * A pattern's weakest form, as an offline arm fires it: one bullet, once, at
+ * its centre. A shell that does harm by itself does not burst.
+ */
 export function singleShot(pattern: PatternDef): PatternDef {
-  return { ...pattern, bulletsPerVolley: 1, spreadDeg: 0, volleys: 1 };
+  const { lob, burst } = pattern;
+  return {
+    ...pattern,
+    bulletsPerVolley: 1,
+    spreadDeg: 0,
+    volleys: 1,
+    burst: lob && lob.landDamage > 0 ? undefined : burst,
+  };
 }
 
 export function isFiring(emitter: Emitter): boolean {
@@ -63,7 +74,8 @@ export function isFiring(emitter: Emitter): boolean {
  * Fires the volleys due in this step. Volley k is due k × volleyIntervalMs
  * after the pattern starts and fires in the first step at or after that, so
  * the first fires in the step the pattern starts. The emitter is idle again
- * once the last volley has fired. Returns how many volleys fired.
+ * once the last volley has fired. Returns how many volleys fired. `sky` is
+ * where a pattern that lobs sends its shells: without one, it fires nothing.
  */
 export function stepEmitter(
   emitter: Emitter,
@@ -71,27 +83,27 @@ export function stepEmitter(
   bullets: BulletStore,
   arena: Arena,
   rng: Rng,
+  sky: Sky | null = null,
 ): number {
   const { pattern } = emitter;
   if (!pattern) return 0;
-  // In whole numbers, so a volley due exactly on a step is never put a step
-  // late by rounding: the 51st of a 37 ms pattern is due in step 111.
-  const due = (volley: number) =>
-    emitter.age * 1000 >= volley * pattern.volleyIntervalMs * STEPS_PER_SECOND;
   const before = emitter.fired;
-  const traits: BulletTraits = {
-    damage: emitter.damage,
-    range: pattern.range ?? Infinity,
-    pierce: pattern.pierce,
-  };
-  while (emitter.fired < pattern.volleys && due(emitter.fired)) {
-    fireVolley(pattern, emitter.fired, muzzle, traits, bullets, arena, rng);
+  while (isVolleyDue(emitter)) {
+    fireVolley(pattern, emitter.fired, emitter.damage, muzzle, bullets, arena, rng, sky);
     emitter.fired += 1;
   }
   const fired = emitter.fired - before;
   if (emitter.fired >= pattern.volleys) emitter.pattern = null;
   else emitter.age += 1;
   return fired;
+}
+
+/** Whether a volley fires in the coming stepEmitter. */
+export function isVolleyDue({ pattern, age, fired }: Emitter): boolean {
+  if (!pattern || fired >= pattern.volleys) return false;
+  // In whole numbers, so a volley due exactly on a step is never put a step
+  // late by rounding: the 51st of a 37 ms pattern is due in step 111.
+  return age * 1000 >= fired * pattern.volleyIntervalMs * STEPS_PER_SECOND;
 }
 
 /**
@@ -111,19 +123,42 @@ export function spreadOffset(
   return -spread / 2 + (spread * i) / (n - 1);
 }
 
-/** Fires volley `volley` of a pattern: all its bullets, at once. */
-function fireVolley(
+/** What each of a pattern's bullets does besides fly. */
+const traitsOf = (pattern: PatternDef, damage: number): BulletTraits => ({
+  damage,
+  range: pattern.range ?? Infinity,
+  pierce: pattern.pierce,
+  homing: radians(pattern.homing) / STEPS_PER_SECOND,
+  life: pattern.lifeMs === undefined ? Infinity : stepsIn(pattern.lifeMs),
+  burst: pattern.burst,
+  burstOnHit: pattern.burstOnHit,
+  piercesShields: pattern.piercesShields,
+});
+
+/** Fires volley `volley` of a pattern: all its bullets or shells, at once. */
+export function fireVolley(
   pattern: PatternDef,
   volley: number,
+  damage: number,
   muzzle: Muzzle,
-  traits: BulletTraits,
   bullets: BulletStore,
   arena: Arena,
   rng: Rng,
+  sky: Sky | null,
 ): void {
   // The emitter turns by spinDegPerSec for each second since the first volley.
-  const spin = radians((pattern.spinDegPerSec * volley * pattern.volleyIntervalMs) / 1000);
+  const turned = radians((pattern.spinDegPerSec * volley * pattern.volleyIntervalMs) / 1000);
+  const spin = pattern.mirror && volley % 2 === 1 ? -turned : turned;
   const centre = aimOf(pattern, muzzle, rng) + spin;
+  if (pattern.lob) {
+    if (sky) lobVolley(pattern, centre, muzzle, arena, sky);
+    return;
+  }
+  const traits = traitsOf(pattern, damage);
+  if (pattern.wall) {
+    wallVolley(pattern, centre, muzzle, traits, bullets, arena, rng);
+    return;
+  }
   for (let i = 0; i < pattern.bulletsPerVolley; i++) {
     const angle = centre + spreadOffset(pattern, i);
     const { speed, bulletRadius } = pattern;
@@ -137,6 +172,85 @@ function fireVolley(
       Math.sin(angle) * reach,
       arena,
     );
+  }
+}
+
+/**
+ * Fires a wall: the bullets start side by side, square to the way they all
+ * go, but for those that would be in the gap. One with cover between it and
+ * the shooter is lost, as it would be from the end of a gun.
+ */
+function wallVolley(
+  pattern: PatternDef,
+  angle: number,
+  muzzle: Muzzle,
+  traits: BulletTraits,
+  bullets: BulletStore,
+  arena: Arena,
+  rng: Rng,
+): void {
+  const { wall, bulletsPerVolley: n, speed, bulletRadius } = pattern;
+  if (!wall) return;
+  const { x, y, reach } = muzzle;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  // The gap is always somewhere you could go: over the floor, not in a wall of the room.
+  const half = wall.width / 2;
+  const { floor } = arena;
+  const low = Math.max(
+    -half,
+    reachTo(x, -sin, floor.x, floor.w),
+    reachTo(y, cos, floor.y, floor.h),
+  );
+  const high = Math.min(
+    half,
+    -reachTo(x, sin, floor.x, floor.w),
+    -reachTo(y, -cos, floor.y, floor.h),
+  );
+  const room = Math.max(0, high - low - wall.gap);
+  const open = low + wall.gap / 2 + rng.next() * room;
+  for (let i = 0; i < n; i++) {
+    const side = n === 1 ? 0 : wall.width * (i / (n - 1) - 0.5);
+    if (Math.abs(side - open) < wall.gap / 2) continue;
+    if (!spawnBullet(bullets, x, y, angle, speed, bulletRadius, traits)) return;
+    const dx = cos * reach - sin * side;
+    const dy = sin * reach + cos * side;
+    carryBullet(bullets, bullets.count - 1, dx, dy, arena);
+  }
+}
+
+/**
+ * How far back along one axis a line may run before it leaves the floor: the
+ * least s, 0 or less, for which start + s × step is still between from and
+ * from + size. -Infinity for a line that never leaves that way.
+ */
+function reachTo(start: number, step: number, from: number, size: number): number {
+  if (step > 1e-9) return Math.min(0, (from - start) / step);
+  if (step < -1e-9) return Math.min(0, (from + size - start) / step);
+  return -Infinity;
+}
+
+/**
+ * Lobs a volley: each shell goes its own way from the shooter, as a bullet
+ * would, and lands as far off as the target is, or at its range if that is
+ * nearer or there is no target.
+ */
+function lobVolley(
+  pattern: PatternDef,
+  centre: number,
+  muzzle: Muzzle,
+  arena: Arena,
+  sky: Sky,
+): void {
+  const { x, y, reach, target } = muzzle;
+  const range = pattern.range ?? 0;
+  const distance = target ? Math.min(range, Math.hypot(target.x - x, target.y - y)) : range;
+  for (let i = 0; i < pattern.bulletsPerVolley; i++) {
+    const angle = centre + spreadOffset(pattern, i);
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const from = { x: x + cos * reach, y: y + sin * reach };
+    launchShell(sky, pattern, from, { x: x + cos * distance, y: y + sin * distance }, arena);
   }
 }
 

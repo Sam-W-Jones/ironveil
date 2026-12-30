@@ -144,14 +144,14 @@ export const nearer = (colour: number[], a: number[], b: number[]): boolean =>
  * holds it. Its bars are thin, and a pixel that only half covers one shows a
  * blend, so a point is never rounded to the next pixel over.
  */
-async function hudPixel(page: Page, x: number, y: number): Promise<number[]> {
+export async function hudPixel(page: Page, x: number, y: number): Promise<number[]> {
   const at = await viewToPage(page, x, y);
   return colourAt(page, { x: Math.floor(at.x), y: Math.floor(at.y) });
 }
 
 /** The HUD's rows now: the pulse has one only with a back part fitted. */
 async function rowsNow(page: Page) {
-  return hudRows((await state(page)).pulse !== null);
+  return hudRows((await state(page)).ability !== null);
 }
 
 /**

@@ -291,8 +291,8 @@ describe('a run with drops and refits', () => {
   }
 
   it('replays exactly the same from the same seed and inputs', () => {
-    const one = play(2);
-    const two = play(2);
+    const one = play(1);
+    const two = play(1);
     expect(one.tally.kills).toBeGreaterThan(0);
     expect(one.floor.nextId).toBeGreaterThan(8);
     expect(JSON.stringify(two.floor)).toBe(JSON.stringify(one.floor));

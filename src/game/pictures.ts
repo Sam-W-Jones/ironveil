@@ -35,6 +35,9 @@ export interface PictureReport {
   readonly fight: FightReport;
 }
 
+/** A little more than two frames of a 60 Hz screen, in milliseconds. */
+const TWO_BEATS_MS = 36;
+
 /**
  * Everything drawn in 3D, and the bay's words over it. Opening the bay fades
  * the fight to black, and the bay comes up out of it; closing goes the same
@@ -89,8 +92,9 @@ export class Pictures {
    */
   pace(frameMs: number): boolean {
     if (this.level) return false;
-    // The bay, and the shapes built as the game starts, take time of their own.
-    if (this.showing === 'bay' || this.fight.preparing) {
+    // The bay takes time of its own. So do the shapes built as the game starts,
+    // though never enough to be why a frame is as slow as this.
+    if (this.showing === 'bay' || (this.fight.preparing && frameMs < TWO_BEATS_MS)) {
       this.guard.restart();
       return false;
     }

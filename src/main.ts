@@ -49,6 +49,7 @@ const scene = new GameScene(
 const hud = new HudScene(
   () => scene.currentWorld(),
   () => scene.pixelsPerPoint(),
+  () => scene.view(),
 );
 const audio = new GameAudio(tuning);
 const summary = new Summary(

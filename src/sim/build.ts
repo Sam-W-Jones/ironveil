@@ -3,9 +3,16 @@ import type { Content } from '../data/content';
 import type { BuildDef, PartDef } from '../data/schemas';
 import type { ArmourSettings } from './armour';
 import { budgetOf, powerLeft, speedShare, type Budget } from './budget';
-import type { PulseSettings } from './pulse';
 import type { DashSettings } from './dash';
 import type { HeatSettings } from './heat';
+import {
+  backStats,
+  dashCharges,
+  gunOf,
+  headStats,
+  type BackStats,
+  type HeadStats,
+} from './partStats';
 import type { PlayerSettings } from './player';
 import type { GunSettings, PerArm } from './weapon';
 
@@ -62,19 +69,16 @@ export const DEFAULT_BUILD_ID = 'start';
 /** The part of one kind with this id: the content check makes sure there is one. */
 export type PartOf<K extends PartKind> = Extract<PartDef, { slot: K }>;
 
-/** The mech's numbers, from its parts and the rules in tuning.ts. */
-export interface MechStats extends PlayerSettings {
+/** The mech's numbers, from its parts and the rules in tuning.ts. What the head and back give is in partStats.ts. */
+export interface MechStats extends PlayerSettings, HeadStats, BackStats {
   readonly heat: HeatSettings;
+  readonly aegis: BackStats['aegis'];
   /** The gun in each arm, or null while that arm is empty. */
   readonly guns: PerArm<GunSettings | null>;
   /** Power, weight and heat load: see budget.ts. */
   readonly budget: Budget;
-  /** The share of the legs' speed and dash distance the weight leaves: 1 within their limit. */
+  /** The share of the legs' speed and dash distance the weight leaves: 1 within their limit, or on steady legs. */
   readonly speedShare: number;
-  /** The head's scanner, or null without one. */
-  readonly scanner: { readonly warnMs: number } | null;
-  /** The back part's pulse, or null without one. */
-  readonly pulse: PulseSettings | null;
 }
 
 /**
@@ -98,11 +102,15 @@ export function mechStats(
   const budget = budgetOf(fittedParts(build, content.parts));
   const weak = tuning.offline;
   // Weight over what the legs carry slows the walk and shortens the dash.
-  const share = speedShare(budget, tuning.weight);
+  const share = legs.steady ? 1 : speedShare(budget, tuning.weight);
+  const head = fittedPart(content, build, 'head', offline);
+  const back = fittedPart(content, build, 'back', offline);
   const dash: DashSettings = {
     ...legs.dash,
     distance: legs.dash.distance * share,
     cooldownMs: legs.dash.cooldownMs * (offline.legs ? weak.legsCooldownScale : 1),
+    charges: legs.dash.charges + dashCharges(back),
+    gapMs: tuning.parts.dashGapMs,
     bufferMs: tuning.dash.bufferMs,
   };
   const armour: ArmourSettings = {
@@ -127,24 +135,29 @@ export function mechStats(
       floor: budget.heatLoad,
     },
     guns: {
-      leftArm: gunOf(content, build.leftArm, offline.leftArm ? weak : null),
-      rightArm: gunOf(content, build.rightArm, offline.rightArm ? weak : null),
+      leftArm: armOf(content, build.leftArm, offline.leftArm, tuning),
+      rightArm: armOf(content, build.rightArm, offline.rightArm, tuning),
     },
     budget,
     speedShare: share,
-    scanner:
-      build.head === null || offline.head
-        ? null
-        : { warnMs: partOf(content, build.head, 'head').warnMs },
-    pulse: offline.back ? null : pulseOf(content, build.back),
+    ...headStats(head),
+    ...backStats(back),
   };
 }
 
-/** The pulse of the back part with this id, or null for none. */
-function pulseOf(content: Content, id: string | null): PulseSettings | null {
-  if (id === null) return null;
-  const { radius, cooldownMs } = partOf(content, id, 'back');
-  return { radius, cooldownMs };
+/** The gun of the arm with this id, or null for an empty arm. */
+const armOf = (content: Content, id: string | null, offline: boolean, tuning: Tuning) =>
+  id === null ? null : gunOf(partOf(content, id, 'arm'), offline, tuning);
+
+/** The working part in the head or back slot, or null when it is empty or offline. */
+function fittedPart<S extends 'head' | 'back'>(
+  content: Content,
+  build: Build,
+  slot: S,
+  offline: Offline,
+): PartOf<S> | null {
+  const id = build[slot];
+  return id === null || offline[slot] ? null : partOf(content, id, slot);
 }
 
 /** The parts a build has fitted, from the core to the back. Empty slots are left out. */
@@ -158,31 +171,6 @@ export function fittedParts(build: Build, parts: ReadonlyMap<string, PartDef>): 
     fitted.push(part);
   }
   return fitted;
-}
-
-/**
- * The gun of the arm with this id, or null for an empty arm. Offline, given
- * `weak`, it fires a single bullet of its pattern each shot, uncharged, no
- * faster and no hotter than `weak` allows.
- */
-function gunOf(
-  content: Content,
-  id: string | null,
-  weak: Tuning['offline'] | null,
-): GunSettings | null {
-  if (id === null) return null;
-  const { patternId, fireRate, heatPerShot, barrelLength, charge } = partOf(content, id, 'arm');
-  const gun: GunSettings = weak
-    ? {
-        patternId,
-        fireRate: Math.min(fireRate, weak.armFireRate),
-        heatPerShot: Math.min(heatPerShot, weak.armHeat),
-        barrelLength,
-        charge: null,
-        single: true,
-      }
-    : { patternId, fireRate, heatPerShot, barrelLength, charge: charge ?? null, single: false };
-  return gun;
 }
 
 /** The part with this id, which must be of this kind. */

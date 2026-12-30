@@ -17,10 +17,18 @@
       "wide-floor"
     ],
     "encounters": {
-      "fight": ["two-then-three", "two-threes", "all-at-once", "three-pairs", "two-then-four"],
-      "elite": ["lone-heavy"]
+      "fight": [
+        "first-husks",
+        "gnat-cloud",
+        "husks-and-gnats",
+        "first-ram",
+        "sentry-post",
+        "rams-and-gnats",
+        "sentry-swarm"
+      ],
+      "elite": ["elite-husks", "elite-ram"]
     },
-    "bossEncounterId": "prime"
+    "bossEncounterId": "gatekeeper"
   },
   {
     "id": "middle-halls",
@@ -41,16 +49,18 @@
     ],
     "encounters": {
       "fight": [
-        "two-threes",
-        "two-three-four",
-        "two-fours",
-        "six-at-once",
-        "quick-threes",
-        "late-heavy"
+        "first-lancer",
+        "mortar-nest",
+        "bulwark-line",
+        "mined-floor",
+        "mines-and-rams",
+        "sentry-battery",
+        "shield-and-lance",
+        "husks-under-fire"
       ],
-      "elite": ["heavy-escort"]
+      "elite": ["elite-lancer", "elite-bulwark", "elite-mines"]
     },
-    "bossEncounterId": "prime-and-two"
+    "bossEncounterId": "loom"
   },
   {
     "id": "deep-floor",
@@ -73,15 +83,17 @@
     ],
     "encounters": {
       "fight": [
-        "two-fours",
-        "late-heavy",
-        "heavy-first",
-        "three-four-five",
-        "quick-fours",
-        "crowd"
+        "first-warden",
+        "warded-gnats",
+        "warded-rams",
+        "warded-lances",
+        "warded-wall",
+        "warded-battery",
+        "warded-mines",
+        "warded-posts"
       ],
-      "elite": ["two-heavies"]
+      "elite": ["elite-warded-husks", "elite-warded-rams", "elite-warden"]
     },
-    "bossEncounterId": "prime-and-heavy"
+    "bossEncounterId": "paragon"
   }
 ]

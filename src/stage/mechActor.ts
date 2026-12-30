@@ -142,16 +142,20 @@ export class MechActor {
       arm.kick *= 1 - closed(dt, walk.kickMs / 1000);
       motion.arms[side].kick = arm.kick;
       motion.arms[side].aim = mech.holds(side) ? 1 : 0;
+      const gun = player.weapon.guns[ARM_OF[side]];
+      motion.arms[side].guard += ((gun.up ? 1 : 0) - motion.arms[side].guard) * closed(dt, 0.05);
+      motion.arms[side].swing = swingOf(gun.sweep.age, stats.guns[ARM_OF[side]]?.sweep?.ms);
     }
     rig.root.scale.setScalar(scale);
     rig.root.rotation.y = this.feet.yaw;
     place(rig.root.position, space, this.x, this.y, 0);
-    rig.pose(time);
+    const depth = depthOf(space, this.y) / scale;
+    mech.pose(time, dt, { x: this.x / scale, z: depth, yaw: this.feet.yaw });
   }
 
   /** Shots, flames and sparks. */
   private fight(mech: Mech, moment: Moment): void {
-    const { world, tuning, marks, dt, time, stats } = moment;
+    const { world, tuning, marks, dt, time, stats, space } = moment;
     const { player } = world;
     const { sparks } = tuning;
     const looks = this.looks(tuning);
@@ -167,12 +171,17 @@ export class MechActor {
       show.shots = shots;
       const part = mech.parts[side];
       if (!part) continue;
-      animateParts(part, time, dt, 1, { fast: show.flash > 0 });
+      const { spin, shotAngle } = player.weapon.guns[ARM_OF[side]];
+      animateParts(part, time, dt, 1, { fast: show.flash > 0 || spin > 0.4 });
       const { recoil } = part.moving;
       if (recoil) recoil.node.position.z = recoil.restPosition.z - show.kick * RECOIL;
       const muzzle = part.muzzles[shots % Math.max(1, part.muzzles.length)];
       if (show.flash > 0 && muzzle && !down) {
         placeOutlet(muzzle, from, way);
+        // One that finds its own targets fires where they are, not where you aim.
+        if (stats.guns[ARM_OF[side]]?.auto) {
+          way.set(Math.cos(shotAngle), 0, depthOf(space, Math.sin(shotAngle))).normalize();
+        }
         const share = show.flash / (sparks.muzzleMs / 1000);
         const size = sparks.muzzlePx;
         marks.jet(from, way, size, size * 0.42, looks.flame, share);
@@ -316,6 +325,16 @@ export class MechActor {
 }
 
 const UP = new Vector3(0, 1, 0);
+/** How long an arm takes to come back from a blow, in steps. */
+const SWING_BACK = 12;
+
+/** How far through a blow an arm is, as its motion wants it: wound back, carried through, then back to rest. */
+function swingOf(age: number | null, ms: number | undefined): number {
+  if (age === null || ms === undefined) return 0;
+  const cut = Math.max(1, stepsIn(ms));
+  if (age < cut) return 0.8 - 1.8 * (age / cut);
+  return -Math.max(0, 1 - (age - cut) / SWING_BACK);
+}
 
 /** The sparks a hit on you throws. */
 const hurtSparks = (look: Moment['tuning']['sparks']): SparkBurst => ({

@@ -14,15 +14,24 @@ NVIDIA RTX 3060, where the check needs at least 59 fps with no more than
 in that run. From task 11 on, the software-drawing CI check's numbers on
 this machine are given too.
 
+## Phase 4: loot and enemies
+
+In one commit, like the two phases before it. The bot of Phase 3 plays the
+whole game with it: 100 seeds with each preset, invulnerable.
+
+| Date        | Commit | Task                                                                                                                                                                                                                                                                                                                                                                                                    | Checks                                                                                                                                                                                                                                               |
+| ----------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 30 Dec 2026 | latest | **Loot and enemies.** 28 parts, up from ten: arms that sweep, block, spin up, seek and lob, a drone, two more backs with abilities of their own, four legs, and heads and cores that change a rule. Loot by sector and tier. Nine kinds of enemy, elites with four traits, and three bosses in three phases each, in 34 fights. Warnings, shells and arrows at the edge of the view. All of it in data. | 1765 unit tests and 76 browser tests, lint and build, all on the build machine. 2,000 bullets there: 7.1 ms work a frame, 11.0 ms at the 95th percentile, drawing in software. Not checked: the frame rate, the difficulty, and how any of it feels. |
+
 ## Phase 3: a run
 
 Built like Phase 2b, in one commit. A test bot plays whole runs in the unit
 tests. Over 85 seeds, invulnerable, it always reached the end: about 11.5
 minutes a run, fights of 8 to 41 seconds and bosses of 43 to 88.
 
-| Date        | Commit | Task                                                                                                                                                                                                                                                                                                                          | Checks                                                                                                                                      |
-| ----------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| 29 Dec 2026 | latest | **A run.** Three sectors of rooms grown from the seed, from 17 room templates and 20 encounters. Doors that lock for a fight, waves, the salvage bay with its bench and three offers, a stand-in boss, the lift, the end. Doors, bench, stands and lift on the stage. The map, wave and boss bar in the HUD, and the summary. | 1241 unit tests and 56 browser tests, lint and build, all on the build machine. Not checked there: the frame rate, and how any of it feels. |
+| Date        | Commit    | Task                                                                                                                                                                                                                                                                                                                          | Checks                                                                                                                                      |
+| ----------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 29 Dec 2026 | `c24790e` | **A run.** Three sectors of rooms grown from the seed, from 17 room templates and 20 encounters. Doors that lock for a fight, waves, the salvage bay with its bench and three offers, a stand-in boss, the lift, the end. Doors, bench, stands and lift on the stage. The map, wave and boss bar in the HUD, and the summary. | 1241 unit tests and 56 browser tests, lint and build, all on the build machine. Not checked there: the frame rate, and how any of it feels. |
 
 ## Phase 2b: the 3D look
 

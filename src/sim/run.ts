@@ -5,12 +5,13 @@ import { arrivalAt, sideAt } from './doors';
 import type { Enemy, EnemyContext } from './enemies';
 import { actionFor } from './interact';
 import { growSectorMap, OPPOSITE, type RoomId, type Side } from './map';
+import { leaveFrom, lootOf, pays, pickFrom } from './loot';
 import type { PlayerInput } from './player';
 import { openRefit } from './refit';
 import { STREAM, streamRng } from './rng';
 import { clearAllBullets, emptyRoom, holdStill, rebuildArena } from './room';
 import { currentRoom, type Run, type RoomPhase, type Transition } from './runState';
-import { clearFloor, dropPart, randomPartId, randomParts } from './salvage';
+import { clearFloor, dropPart } from './salvage';
 import { setOutOffers, useBench } from './salvageBay';
 import { stepsIn } from './time';
 import { createWaves, startWaves, stepWaves } from './waves';
@@ -39,6 +40,7 @@ export function beginRun(world: World, seed: number): void {
     transition: null,
     ended: null,
     stats: { steps: 0, roomsCleared: 0, kills: 0, partsFitted: 0, damageTaken: 0 },
+    loot: streamRng(seed, STREAM.loot, 0),
     dryClears: 0,
     firstDropId: 0,
   };
@@ -98,10 +100,22 @@ export function endRun(world: World, run: Run, how: 'won' | 'lost'): void {
   holdStill(world);
 }
 
-/** Drops a boss's parts, all different, round the edge of where it stood, so none is inside cover. */
-export function dropBossParts(world: World, boss: Enemy): void {
-  const { content, rng, tuning, floor } = world;
-  const parts = randomParts(content, rng, tuning.run.bossDrops);
+/**
+ * Drops a boss's parts, all different, round the edge of where it stood, so
+ * none is inside cover. The first is of the tier loot.json promises.
+ */
+export function dropBossParts(world: World, run: Run, boss: Enemy, { luck }: MechStats): void {
+  const { tuning, floor } = world;
+  const { boss: odds } = lootOf(world, run);
+  const parts: string[] = [];
+  for (let i = 0; i < tuning.run.bossDrops; i++) {
+    if (!pays(odds, luck, run.loot)) continue;
+    const id = pickFrom(world, run, 'boss', luck, {
+      suits: (part) => !parts.includes(part.id),
+      tier: parts.length === 0 ? odds.first : undefined,
+    });
+    if (id !== null) parts.push(id);
+  }
   parts.forEach((partId, i) => {
     const angle = (2 * Math.PI * i) / parts.length;
     const at = {
@@ -158,6 +172,7 @@ function stepTransition(world: World, run: Run, transition: Transition): void {
 function enterSector(world: World, run: Run, index: number): void {
   const { content, tuning } = world;
   run.sector = index;
+  run.loot = streamRng(run.seed, STREAM.loot, index);
   const rng = streamRng(run.seed, STREAM.map, index);
   run.map = growSectorMap(rng, content.sectors[index], content, tuning.run);
   run.rooms = run.map.rooms.map(() => ({
@@ -217,7 +232,7 @@ function winFight(world: World, run: Run, stats: MechStats): void {
   const { clearPips, bossMendShare } = tuning.run;
   const mended = room.kind === 'boss' ? Math.ceil(stats.armour.pips * bossMendShare) : clearPips;
   mendPips(player.armour, mended, stats.armour);
-  leavePart(world, run);
+  payForClear(world, run, stats);
   run.lift = liftOf(world);
   // A door you fought beside must not take you away the moment it opens.
   run.heldDoor = sideAt(world.arena, room, player, tuning.run);
@@ -226,22 +241,24 @@ function winFight(world: World, run: Run, stats: MechStats): void {
 }
 
 /**
- * Keeps a run from ever going dry: of any `pityClears` fights won in a row,
- * one at least leaves a part. An elite room always leaves one, since going
- * there is your choice. If none dropped, the last enemy to die leaves it.
+ * What winning a fight pays, where its last enemy fell. An elite room always
+ * leaves a part from the elites' odds, since going there is your choice. Any
+ * other room rolls its own chance, and so that a run never goes dry, one at
+ * least of any `pityClears` won in a row leaves a part. A boss pays its own.
  */
-function leavePart(world: World, run: Run): void {
-  const { floor, content, rng, tuning, dead, player } = world;
-  const due = currentRoom(run).kind === 'elite' || run.dryClears + 1 >= tuning.run.pityClears;
-  if (floor.nextId === run.firstDropId) {
-    if (!due) {
-      run.dryClears += 1;
-      return;
-    }
-    const at = dead[dead.length - 1] ?? player;
-    dropPart(floor, randomPartId(content, rng), at, false, tuning.salvage);
+function payForClear(world: World, run: Run, { luck }: MechStats): void {
+  const { floor, tuning, dead, player } = world;
+  const { kind } = currentRoom(run);
+  const at = dead[dead.length - 1] ?? player;
+  if (kind === 'elite') {
+    leaveFrom(world, run, 'elite', luck, at);
+  } else if (kind !== 'boss') {
+    const paid = pays(lootOf(world, run).clear, luck, run.loot);
+    const dry = floor.nextId === run.firstDropId;
+    const due = dry && run.dryClears + 1 >= tuning.run.pityClears;
+    if (paid || due) leaveFrom(world, run, 'clear', luck, at);
   }
-  run.dryClears = 0;
+  run.dryClears = floor.nextId === run.firstDropId ? run.dryClears + 1 : 0;
 }
 
 /** Where this room's lift is, or null in a room without one. The content check gives every boss room one. */

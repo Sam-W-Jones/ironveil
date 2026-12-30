@@ -27,7 +27,11 @@ export class Marks {
   private readonly across: InstancedBufferAttribute;
   private readonly along: InstancedBufferAttribute;
   private readonly colour: InstancedBufferAttribute;
-  /** The hole's radius as a share of the mark's, its softness, and how much it adds light rather than covering. */
+  /**
+   * The hole's radius as a share of the mark's, or -1 for a band, its
+   * softness, how much it adds light rather than covering, and the cosine of
+   * half the angle it fills.
+   */
   private readonly shape: InstancedBufferAttribute;
   private readonly most: number;
   private count = 0;
@@ -41,7 +45,7 @@ export class Marks {
     this.across = each(3);
     this.along = each(3);
     this.colour = each(4);
-    this.shape = each(3);
+    this.shape = each(4);
     const plane = new PlaneGeometry(2, 2);
     const geometry = new InstancedBufferGeometry();
     geometry.setIndex(plane.getIndex());
@@ -80,9 +84,17 @@ export class Marks {
 
   /**
    * Adds one mark, its `across` and `along` reaching from its middle to its
-   * edges. `share` scales its look's alpha, so that one look can fade.
+   * edges. `share` scales its look's alpha, so that one look can fade. A
+   * round mark fills only `half` radians either side of `along`.
    */
-  add(at: Vector3, across: Vector3, along: Vector3, look: MarkLook, share = 1): void {
+  add(
+    at: Vector3,
+    across: Vector3,
+    along: Vector3,
+    look: MarkLook,
+    share = 1,
+    half = Math.PI,
+  ): void {
     const i = this.count;
     if (i >= this.most || look.alpha * share <= 0) return;
     this.count += 1;
@@ -91,7 +103,10 @@ export class Marks {
     this.along.setXYZ(i, along.x, along.y, along.z);
     const { r, g, b } = look.colour;
     this.colour.setXYZW(i, r, g, b, look.alpha * share);
-    this.shape.setXYZ(i, look.hole ?? 0, look.soft ?? 0.1, look.light ?? 0);
+    const hole = look.band ? -1 : (look.hole ?? 0);
+    // Past any cosine, so that a whole one has no seam behind.
+    const angle = half < Math.PI ? Math.cos(half) : -2;
+    this.shape.setXYZW(i, hole, look.soft ?? 0.1, look.light ?? 0, angle);
   }
 
   /** Sends the marks added since `clear` to be drawn. */
@@ -120,6 +135,8 @@ export interface MarkLook {
   readonly alpha: number;
   /** The radius of the hole in the middle, as a share of the mark's: 0, a disc, unless given. */
   readonly hole?: number;
+  /** Fills the whole square instead of a round shape: `soft` then fades its two long sides. */
+  readonly band?: boolean;
   /** How much of the shape is its fading edge, from 0 to 1: 0.1 unless given. */
   readonly soft?: number;
   /** 0 covers what is under it, 1 only adds light to it: 0 unless given. */
@@ -131,11 +148,11 @@ export const markColour = (colour: ColorRepresentation, strength = 1): Color =>
   new Color(colour).multiplyScalar(strength);
 
 const VERTEX = `
-attribute vec3 middle, across, along, shape;
-attribute vec4 colour;
+attribute vec3 middle, across, along;
+attribute vec4 colour, shape;
 varying vec2 vAt;
 varying vec4 vColour;
-varying vec3 vShape;
+varying vec4 vShape;
 void main() {
   vAt = position.xy;
   vColour = colour;
@@ -147,18 +164,27 @@ void main() {
 const FRAGMENT = `
 varying vec2 vAt;
 varying vec4 vColour;
-varying vec3 vShape;
+varying vec4 vShape;
 void main() {
   float d = length(vAt);
   float edge = fwidth(d);
   float soft = max(vShape.y, edge * 1.5);
   float cover = 1. - smoothstep(1. - soft, 1., d);
-  if (vShape.x > 0.) {
+  if (vShape.x < 0.) {
+    vec2 q = abs(vAt);
+    vec2 thin = fwidth(vAt) * 1.5;
+    cover = (1. - smoothstep(1. - max(vShape.y, thin.x), 1., q.x)) * (1. - smoothstep(1. - thin.y, 1., q.y));
+  } else if (vShape.x > 0.) {
     // A ring fades from its middle line to both edges, by the same amount.
     float inner = max(soft * (1. - vShape.x), edge * 1.5);
     cover = (1. - smoothstep(1. - inner, 1., d)) * smoothstep(vShape.x, vShape.x + inner, d);
   } else {
     cover *= cover;
+  }
+  if (vShape.w > -1.5) {
+    float turn = vAt.y / max(d, 1e-4);
+    float side = fwidth(turn) * 1.5;
+    cover *= smoothstep(vShape.w - side, vShape.w + side, turn);
   }
   float a = cover * vColour.a;
   if (a < .002) discard;

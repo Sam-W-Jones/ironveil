@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAIN_BULLET, spawnBullet } from '../../src/sim/bullets';
 import { doorZones } from '../../src/sim/doors';
-import { createEnemy } from '../../src/sim/enemies';
+import { createEnemy, healthOf } from '../../src/sim/enemies';
 import { OPPOSITE, SIDES } from '../../src/sim/map';
 import { NO_INPUT } from '../../src/sim/player';
 import { currentRoom, currentSector, waveOf } from '../../src/sim/runState';
@@ -15,6 +15,7 @@ import {
   place,
   press,
   roomOf,
+  setLoot,
   standInDoor,
   startFight,
   wait,
@@ -112,7 +113,7 @@ describe('a fight', () => {
     const { world, run } = atFight();
     startFight(world);
     while (run.phase === 'fighting') {
-      for (const enemy of world.enemies) enemy.harm = enemy.def.health;
+      for (const enemy of world.enemies) enemy.harm = healthOf(enemy);
       const { x, y } = world.player;
       spawnBullet(world.enemyBullets, x, y, 0, 60, 5, PLAIN_BULLET);
       press(world, { fire: true, aimAt: { x: 0, y: 0 } });
@@ -190,10 +191,11 @@ describe('parts from fights', () => {
   it('start the count again whenever one drops by itself', () => {
     const { world, run } = atFight();
     startFight(world);
-    world.tuning.salvage.dropChance = 1;
+    setLoot(world, 1);
     win(world);
     expect(run.dryClears).toBe(0);
-    expect(world.floor.items).toHaveLength(run.stats.kills);
+    // One from every kill, and one more for winning.
+    expect(world.floor.items).toHaveLength(run.stats.kills + 1);
   });
 
   it('always come from an elite room', () => {

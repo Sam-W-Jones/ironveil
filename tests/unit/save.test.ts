@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest';
+import { defaultTuning } from '../../src/config/tuning';
+import { loadBuiltInContent } from '../../src/data/content';
+import {
+  emptySave,
+  fingerprint,
+  recordRun,
+  RUN_VERSION,
+  SaveSchema,
+  type PastRun,
+} from '../../src/save/record';
+import { SaveStore, type Shelf } from '../../src/save/saveStore';
+import { visit } from '../../src/sim/run';
+import { resumeRun, takeSnapshot, type RunSnapshot } from '../../src/sim/snapshot';
+import { step, type World } from '../../src/sim/world';
+import { playRun } from './runBot';
+import { makeRun, wait } from './runWorlds';
+
+/** What the browser's storage does to a snapshot. */
+const stored = (snapshot: RunSnapshot): RunSnapshot =>
+  JSON.parse(JSON.stringify(snapshot)) as RunSnapshot;
+
+const resume = (snapshot: RunSnapshot, invulnerable = true): World => {
+  const world = resumeRun(
+    { tuning: defaultTuning(), content: loadBuiltInContent(), invulnerable },
+    stored(snapshot),
+  );
+  world.tuning.salvage.dropChance = 0;
+  return world;
+};
+
+/** Everything in a world that decides what happens next, without the content it shares. */
+const stateOf = ({ tick, rng, run, player, enemies, floor, tally, spawner, arena }: World) => ({
+  tick,
+  rng: rng.state,
+  run,
+  player,
+  floor,
+  tally,
+  spawner,
+  arena,
+  enemies: enemies.map(({ def, ...rest }) => ({ ...rest, def: def.id })),
+});
+
+describe('a saved run', () => {
+  it('plays on exactly as it would have', () => {
+    for (const seed of [2, 11]) {
+      const { world } = makeRun(seed);
+      playRun(world, { maxSteps: 60 * 90 });
+      while (!takeSnapshot(world)) playRun(world, { maxSteps: 1 });
+      const again = resume(takeSnapshot(world)!);
+      expect(stateOf(again)).toEqual(stateOf(world));
+      const inputs: Parameters<typeof step>[1][] = [];
+      playRun(world, { maxSteps: 60 * 60, onStep: (input) => inputs.push(structuredClone(input)) });
+      for (const input of inputs) step(again, input);
+      expect(stateOf(again)).toEqual(stateOf(world));
+    }
+  });
+
+  it('is only taken while nothing is in flight', () => {
+    const { world, run } = makeRun(4);
+    expect(takeSnapshot(world)).not.toBeNull();
+    visit(world, 0, 'fight');
+    expect(run.phase).toBe('arriving');
+    expect(takeSnapshot(world)).not.toBeNull();
+    wait(world, 60);
+    expect(run.phase).toBe('fighting');
+    expect(takeSnapshot(world)).toBeNull();
+    run.ended = 'lost';
+    expect(takeSnapshot(world)).toBeNull();
+  });
+
+  it('is a copy, on both sides', () => {
+    const { world } = makeRun(4);
+    const snapshot = takeSnapshot(world)!;
+    const before = JSON.stringify(snapshot);
+    wait(world, 5);
+    wait(resumeRun({ tuning: defaultTuning(), content: loadBuiltInContent() }, snapshot), 5);
+    expect(JSON.stringify(snapshot)).toBe(before);
+  });
+
+  it('has the shape its version stands for', () => {
+    // If this fails, the state has gained or lost a field. Add one to
+    // RUN_VERSION, so that older saves are dropped, and put the new list here.
+    const names = (value: unknown, path = ''): string[] =>
+      value === null || typeof value !== 'object' || Array.isArray(value)
+        ? [path]
+        : Object.entries(value).flatMap(([key, inner]) => names(inner, `${path}.${key}`));
+    const shape = fingerprint(
+      names(takeSnapshot(makeRun(4).world))
+        .sort()
+        .join(),
+    );
+    expect([RUN_VERSION, shape]).toMatchInlineSnapshot(`
+      [
+        1,
+        "b70a2151",
+      ]
+    `);
+  });
+});
+
+const past = (seed: number, won: boolean, steps: number): PastRun => ({
+  seed,
+  won,
+  steps,
+  sector: 1,
+  kills: 0,
+});
+
+/** A shelf in memory. */
+function memory(start: Record<string, string> = {}): Shelf & { held: Record<string, string> } {
+  const held = { ...start };
+  return {
+    held,
+    getItem: (key) => held[key] ?? null,
+    setItem: (key, value) => void (held[key] = value),
+  };
+}
+
+describe('the record', () => {
+  it('counts runs, keeps the last ten and the fastest win', () => {
+    const save = emptySave();
+    for (let i = 0; i < 12; i++) recordRun(save, past(i, i % 4 === 0, 1000 - i));
+    expect(save).toMatchObject({ runs: 12, wins: 3, best: 992, run: null });
+    expect(save.past.map(({ seed }) => seed)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
+  });
+
+  it('comes back as it was written', () => {
+    const shelf = memory();
+    const store = new SaveStore(() => shelf);
+    store.save.parts['autocannon'] = 3;
+    recordRun(store.save, past(5, true, 900));
+    store.write();
+    expect(new SaveStore(() => shelf).save).toEqual(store.save);
+  });
+
+  it('keeps what still makes sense of a record with a bad piece', () => {
+    const old = { parts: { autocannon: 2 }, runs: 'many', run: { version: 0 }, extra: 1 };
+    expect(SaveSchema.parse(old)).toEqual({ ...emptySave(), parts: { autocannon: 2 } });
+  });
+
+  it('puts a record it cannot read aside, and begins another', () => {
+    const shelf = memory({ 'ironveil.save': '{ not json' });
+    const store = new SaveStore(() => shelf);
+    expect(store.save).toEqual(emptySave());
+    store.write();
+    expect(shelf.held['ironveil.save.unread']).toBe('{ not json');
+  });
+
+  it('plays on where storage is refused', () => {
+    const store = new SaveStore(() => {
+      throw new Error('denied');
+    });
+    store.write();
+    expect(store.save).toEqual(emptySave());
+    expect(store.works).toBe(false);
+  });
+});

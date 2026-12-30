@@ -1,0 +1,222 @@
+import type { Tuning } from '../config/tuning';
+import type { Content } from '../data/content';
+import type { AttackDef, EnemyDef, MoveDef, Point, TraitDef } from '../data/schemas';
+import type { Arena } from './arena';
+import type { Flow } from './flow';
+import { createEmitter, type Emitter } from './patterns';
+import type { Rng } from './rng';
+import type { Sky } from './shells';
+import type { Spawner } from './spawning';
+import type { Tally } from './tally';
+import { STEPS_PER_SECOND, stepsIn } from './time';
+
+/**
+ * One enemy: what it is, and the questions the rest of the game asks about
+ * it. What it does in a step is in enemies.ts.
+ */
+
+/** What an enemy winding up shows, for the stage to draw. */
+export interface EnemyWarning {
+  /**
+   * - `glow`: something is coming from the enemy itself;
+   * - `line`: a shot will go this way;
+   * - `lane`: the enemy will;
+   * - `stamp`: a circle round it will hurt.
+   */
+  readonly kind: 'glow' | 'line' | 'lane' | 'stamp';
+  /** The way a line or a lane goes, in radians. */
+  angle: number;
+  /** How long a line or a lane is, from the enemy's centre, or a stamp's radius. In pixels, and 0 for a glow. */
+  length: number;
+  /** How wide a line or a lane is, or a stamp's circle. 0 for a glow. */
+  width: number;
+  /** How far through the warning it is, from 0 to just under 1. */
+  share: number;
+}
+
+/** A charge under way. */
+export interface Charge {
+  readonly dirX: number;
+  readonly dirY: number;
+  /** How much farther it goes, in pixels. */
+  left: number;
+}
+
+export interface Enemy {
+  /** Its own number, never shared with another enemy in the same world: piercing bullets remember it. */
+  readonly id: number;
+  /** Its type. The debug panel edits defs in place, so edits reach live enemies. */
+  readonly def: EnemyDef;
+  /** What makes it an elite, or null. */
+  readonly trait: TraitDef | null;
+  /** The id of the enemy that called it in, or null. */
+  readonly owner: number | null;
+  x: number;
+  y: number;
+  /** Where it was at the start of the last step. */
+  prevX: number;
+  prevY: number;
+  /** In radians, like the player's aim. Toward you once it is active, unless its aim is locked or it turns slowly. */
+  facing: number;
+  /** Steps since it appeared: 0 in the step it does. */
+  age: number;
+  /** Damage taken. It dies once this reaches its health: see healthOf. */
+  harm: number;
+  /** Steps since your bullet last hit it: 0 in the step it does. Null before the first. */
+  sinceHit: number | null;
+  /** The same for your bullets that its plate stopped. */
+  sincePlateHit: number | null;
+  /** The share of damage it takes now: 1, or less while a Warden shields it. */
+  damageShare: number;
+  /** Its place in its list of attacks: the one it tries next, and the one it did last. */
+  next: number;
+  last: number;
+  /** Steps since its last attack ended: 0 in the step it did. */
+  idle: number;
+  /** The attack under way, from the start of its windup to the end of what it does. */
+  attack: AttackDef | null;
+  /** Steps into the attack's windup: 0 in the step it begins. Null outside one. */
+  windup: number | null;
+  warning: EnemyWarning | null;
+  /** Where it aims: at you, until its aim locks. */
+  aimX: number;
+  aimY: number;
+  /** How far off that this attack goes, in radians. */
+  skew: number;
+  readonly emitter: Emitter;
+  charge: Charge | null;
+  /** Steps it still has to stand there after a charge. */
+  stun: number;
+  /** Which of a boss's phases it is in, from 0. */
+  phase: number;
+  /** Whether its harm has just reached the next phase. */
+  phaseDue: boolean;
+  /** Steps left of the pause a new phase begins with. */
+  pause: number;
+  /** Which way round you it goes: 1 or -1. */
+  turn: 1 | -1;
+  /** A wanderer's leg: steps left of it, the way it goes, and whether that is toward you. */
+  legLeft: number;
+  legAngle: number;
+  legToYou: boolean;
+}
+
+/** What enemies read from the world in a step, and what they may change in it. */
+export interface EnemyContext {
+  readonly arena: Arena;
+  readonly content: Content;
+  readonly rng: Rng;
+  readonly settings: Tuning['enemies'];
+  /** Where you are: what enemies chase and aim at. */
+  readonly target: Point;
+  /** Where the shells they lob go. */
+  readonly sky: Sky;
+  /** The way round cover to you. */
+  readonly flow: Flow;
+  /** All of them, oldest first. Those called in join the end. */
+  readonly enemies: Enemy[];
+  readonly spawner: Spawner;
+  readonly tally: Tally;
+}
+
+/** What a new enemy may be besides its type. */
+export interface EnemyExtras {
+  readonly trait?: TraitDef | null;
+  readonly owner?: number | null;
+}
+
+/** Makes enemy `id` at `at`, facing `facing`, at the start of its warmup. */
+export function createEnemy(
+  id: number,
+  def: EnemyDef,
+  at: Point,
+  facing: number,
+  rng: Rng,
+  { trait = null, owner = null }: EnemyExtras = {},
+): Enemy {
+  const last = def.attacks.length - 1;
+  const rest = def.attacks[last].cooldownMs * (trait?.cooldownScale ?? 1);
+  return {
+    id,
+    def,
+    trait,
+    owner,
+    x: at.x,
+    y: at.y,
+    prevX: at.x,
+    prevY: at.y,
+    facing,
+    age: 0,
+    harm: 0,
+    sinceHit: null,
+    sincePlateHit: null,
+    damageShare: 1,
+    next: 0,
+    last,
+    // Its first attack comes a random part of a cooldown after it warms up,
+    // so enemies that appear together do not fire together.
+    idle: rng.int(0, Math.floor(stepsIn(rest))),
+    attack: null,
+    windup: null,
+    warning: null,
+    aimX: at.x,
+    aimY: at.y,
+    skew: 0,
+    emitter: createEmitter(),
+    charge: null,
+    stun: 0,
+    phase: 0,
+    phaseDue: false,
+    pause: 0,
+    turn: 1,
+    legLeft: 0,
+    legAngle: 0,
+    legToYou: false,
+  };
+}
+
+/** Whether the enemy has warmed up, so it moves, fires, hurts and can be hurt. */
+export function isActive(enemy: Enemy, settings: Tuning['enemies']): boolean {
+  return enemy.age >= stepsIn(settings.warmupMs);
+}
+
+/** The damage it takes to kill it, its trait's share included. */
+export const healthOf = ({ def, trait }: Enemy): number => def.health * (trait?.healthScale ?? 1);
+
+export function isDead(enemy: Enemy): boolean {
+  return enemy.harm >= healthOf(enemy);
+}
+
+/** Whether your shots can harm it, and find it: it is whole, still alive, and not between two phases. */
+export function isTarget(enemy: Enemy, settings: Tuning['enemies']): boolean {
+  return isActive(enemy, settings) && !isDead(enemy) && enemy.pause === 0 && !enemy.phaseDue;
+}
+
+/** Whether a Warden shields it now. */
+export const isShielded = (enemy: Enemy): boolean => enemy.damageShare < 1;
+
+/** The phase a boss is in, from 1, and how many it has. Any other enemy has one. */
+export const phaseOf = ({ phase, def }: Enemy): { phase: number; of: number } => ({
+  phase: phase + 1,
+  of: def.phases.length + 1,
+});
+
+/** How it moves in the phase it is in. */
+export const moveOf = ({ phase, def }: Enemy): MoveDef =>
+  phase === 0 ? def.move : def.phases[phase - 1].move;
+
+/** Its attacks in the phase it is in. */
+export const attacksOf = ({ phase, def }: Enemy): readonly AttackDef[] =>
+  phase === 0 ? def.attacks : def.phases[phase - 1].attacks;
+
+/** How far it walks in a step. */
+export const strideOf = ({ def, trait }: Enemy): number =>
+  (def.moveSpeed * (trait?.speedScale ?? 1)) / STEPS_PER_SECOND;
+
+/** How many steps it waits after an attack before the next. */
+export const restAfter = (enemy: Enemy, attack: AttackDef): number =>
+  stepsIn(attack.cooldownMs) * (enemy.trait?.cooldownScale ?? 1);
+
+/** The armour pips you lose when it touches you now: more, for some, during a charge. */
+export const contactOf = ({ def, charge, attack }: Enemy): number =>
+  charge && attack?.kind === 'charge' ? attack.contactDamage : def.contactDamage;

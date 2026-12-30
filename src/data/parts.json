@@ -34,6 +34,57 @@
     }
   },
   {
+    "id": "cold-core",
+    "name": "Cold core",
+    "slot": "core",
+    "tier": "military",
+    "description": "Cools very fast, but holds little heat before it locks your arms.",
+    "powerSupply": 9,
+    "weight": 4,
+    "heatLoad": 0,
+    "pips": 3,
+    "heatCapacity": 70,
+    "coolRate": 60,
+    "coolDelayMs": 250,
+    "model": {
+      "frame": "swift"
+    }
+  },
+  {
+    "id": "bastion-core",
+    "name": "Bastion core",
+    "slot": "core",
+    "tier": "civil",
+    "description": "Five armour pips. Heavy, and supplies little power.",
+    "powerSupply": 8,
+    "weight": 8,
+    "heatLoad": 0,
+    "pips": 5,
+    "heatCapacity": 100,
+    "coolRate": 26,
+    "coolDelayMs": 450,
+    "model": {
+      "frame": "condor"
+    }
+  },
+  {
+    "id": "skirmish-core",
+    "name": "Skirmish core",
+    "slot": "core",
+    "tier": "prototype",
+    "description": "Light, and cools even while you fire. Only two armour pips.",
+    "powerSupply": 11,
+    "weight": 2,
+    "heatLoad": 0,
+    "pips": 2,
+    "heatCapacity": 90,
+    "coolRate": 18,
+    "coolDelayMs": 0,
+    "model": {
+      "frame": "swift"
+    }
+  },
+  {
     "id": "biped-legs",
     "name": "Biped legs",
     "slot": "legs",
@@ -77,6 +128,71 @@
     "model": {
       "frame": "swift",
       "gait": "hover"
+    }
+  },
+  {
+    "id": "siege-legs",
+    "name": "Siege legs",
+    "slot": "legs",
+    "tier": "civil",
+    "description": "Carry the most of any legs. Slow, with a long wait between dashes.",
+    "powerDraw": 2,
+    "carry": 20,
+    "heatLoad": 0,
+    "moveSpeed": 170,
+    "dash": {
+      "distance": 120,
+      "durationMs": 200,
+      "invulnMs": 200,
+      "cooldownMs": 1600
+    },
+    "model": {
+      "frame": "condor",
+      "gait": "walk"
+    }
+  },
+  {
+    "id": "sprint-legs",
+    "name": "Sprint legs",
+    "slot": "legs",
+    "tier": "military",
+    "description": "Fast, with three short dashes you can chain. Carry very little.",
+    "powerDraw": 3,
+    "carry": 8,
+    "heatLoad": 2,
+    "moveSpeed": 265,
+    "dash": {
+      "distance": 95,
+      "durationMs": 120,
+      "invulnMs": 120,
+      "cooldownMs": 1000,
+      "charges": 3
+    },
+    "model": {
+      "frame": "swift",
+      "gait": "walk"
+    }
+  },
+  {
+    "id": "quad-legs",
+    "name": "Quad legs",
+    "slot": "legs",
+    "tier": "prototype",
+    "description": "Never slowed by weight. Bullets can still hit you during the dash.",
+    "powerDraw": 3,
+    "carry": 14,
+    "steady": true,
+    "heatLoad": 0,
+    "moveSpeed": 195,
+    "dash": {
+      "distance": 130,
+      "durationMs": 200,
+      "invulnMs": 0,
+      "cooldownMs": 800
+    },
+    "model": {
+      "frame": "condor",
+      "gait": "quad"
     }
   },
   {
@@ -189,6 +305,172 @@
     }
   },
   {
+    "id": "rotary-cannon",
+    "name": "Rotary cannon",
+    "slot": "arm",
+    "tier": "military",
+    "description": "Fires faster the longer you hold the trigger, and slows again when you let go.",
+    "powerDraw": 4,
+    "weight": 6,
+    "heatLoad": 4,
+    "patternId": "rotary-cannon",
+    "fireRate": 16,
+    "heatPerShot": 3,
+    "spinUpMs": 1200,
+    "barrelLength": 26,
+    "sound": {
+      "wave": "square",
+      "volume": 0.17,
+      "hz": 620,
+      "ms": 45,
+      "drop": 0.5,
+      "noise": 0.3
+    },
+    "model": {
+      "form": "rotary-cannon",
+      "mount": "hand"
+    }
+  },
+  {
+    "id": "missile-pod",
+    "name": "Missile pod",
+    "slot": "arm",
+    "tier": "military",
+    "description": "Fires a volley of slow missiles that home in on the nearest enemy.",
+    "powerDraw": 3,
+    "weight": 5,
+    "heatLoad": 5,
+    "patternId": "missile-pod",
+    "fireRate": 0.8,
+    "heatPerShot": 22,
+    "barrelLength": 12,
+    "sound": {
+      "wave": "sawtooth",
+      "volume": 0.3,
+      "hz": 320,
+      "ms": 260,
+      "drop": 0.55,
+      "noise": 0.8
+    },
+    "model": {
+      "form": "missile-pod",
+      "mount": "shoulder"
+    }
+  },
+  {
+    "id": "siege-mortar",
+    "name": "Siege mortar",
+    "slot": "arm",
+    "tier": "military",
+    "description": "Lobs a shell over cover to where you aim. It bursts into fragments where it lands.",
+    "powerDraw": 4,
+    "weight": 7,
+    "heatLoad": 4,
+    "patternId": "siege-mortar",
+    "fireRate": 0.6,
+    "heatPerShot": 24,
+    "barrelLength": 14,
+    "sound": {
+      "wave": "sine",
+      "volume": 0.45,
+      "hz": 130,
+      "ms": 300,
+      "drop": 0.4,
+      "noise": 0.4
+    },
+    "model": {
+      "form": "siege-mortar",
+      "mount": "shoulder"
+    }
+  },
+  {
+    "id": "arc-blade",
+    "name": "Arc blade",
+    "slot": "arm",
+    "tier": "civil",
+    "description": "Sweeps an arc in front of you. It hurts every enemy in reach and destroys bullets.",
+    "powerDraw": 2,
+    "weight": 3,
+    "heatLoad": 0,
+    "fireRate": 1.6,
+    "heatPerShot": 10,
+    "sweep": {
+      "radius": 78,
+      "arcDeg": 130,
+      "damage": 6,
+      "ms": 120
+    },
+    "sound": {
+      "wave": "triangle",
+      "volume": 0.3,
+      "hz": 520,
+      "ms": 160,
+      "drop": 0.3,
+      "noise": 0.6
+    },
+    "model": {
+      "form": "arc-blade",
+      "mount": "hand"
+    }
+  },
+  {
+    "id": "bulwark-shield",
+    "name": "Bulwark shield",
+    "slot": "arm",
+    "tier": "civil",
+    "description": "Hold fire to stop bullets from the front. Each adds heat, and you walk slower.",
+    "powerDraw": 1,
+    "weight": 6,
+    "heatLoad": 0,
+    "shield": {
+      "radius": 26,
+      "arcDeg": 120,
+      "heatPerBullet": 5,
+      "speedShare": 0.65
+    },
+    "sound": {
+      "wave": "square",
+      "volume": 0.25,
+      "hz": 340,
+      "ms": 90,
+      "drop": 0.7,
+      "noise": 0.35
+    },
+    "model": {
+      "form": "bulwark-shield",
+      "mount": "hand"
+    }
+  },
+  {
+    "id": "spotter-drone",
+    "name": "Spotter drone",
+    "slot": "arm",
+    "tier": "prototype",
+    "description": "Shoots the nearest enemy it can see by itself. The fire button does nothing.",
+    "powerDraw": 3,
+    "weight": 2,
+    "heatLoad": 3,
+    "patternId": "spotter-drone",
+    "fireRate": 3,
+    "heatPerShot": 1.5,
+    "barrelLength": 8,
+    "auto": {
+      "range": 320
+    },
+    "sound": {
+      "wave": "sine",
+      "volume": 0.13,
+      "hz": 1250,
+      "ms": 60,
+      "drop": 0.6,
+      "noise": 0.05
+    },
+    "model": {
+      "form": "spotter-drone",
+      "mount": "shoulder"
+    }
+  },
+  {
     "id": "scanner",
     "name": "Scanner",
     "slot": "head",
@@ -199,6 +481,52 @@
     "heatLoad": 2,
     "behaviour": "scanner",
     "warnMs": 450,
+    "model": {
+      "frame": "swift"
+    }
+  },
+  {
+    "id": "tracker",
+    "name": "Tracker",
+    "slot": "head",
+    "tier": "military",
+    "description": "Your bullets bend a little toward enemies. Lobbed shells do not.",
+    "powerDraw": 2,
+    "weight": 2,
+    "heatLoad": 3,
+    "behaviour": "tracker",
+    "homing": 60,
+    "model": {
+      "frame": "condor"
+    }
+  },
+  {
+    "id": "prospector",
+    "name": "Prospector",
+    "slot": "head",
+    "tier": "prototype",
+    "description": "You find more parts, and more of them are of the higher tiers.",
+    "powerDraw": 1,
+    "weight": 1,
+    "heatLoad": 0,
+    "behaviour": "prospector",
+    "dropScale": 1.5,
+    "tierScale": 1.5,
+    "model": {
+      "frame": "kestrel"
+    }
+  },
+  {
+    "id": "coolant-head",
+    "name": "Coolant head",
+    "slot": "head",
+    "tier": "civil",
+    "description": "Each enemy you kill takes some heat off your arms.",
+    "powerDraw": 1,
+    "weight": 2,
+    "heatLoad": 0,
+    "behaviour": "coolant",
+    "heatPerKill": 20,
     "model": {
       "frame": "swift"
     }
@@ -216,7 +544,56 @@
     "radius": 130,
     "cooldownMs": 8000,
     "model": {
-      "form": "atlas-boosters"
+      "form": "sensor-mast"
+    }
+  },
+  {
+    "id": "vector-jets",
+    "name": "Vector jets",
+    "slot": "back",
+    "tier": "civil",
+    "description": "Hold one more dash ready, whatever your legs.",
+    "powerDraw": 2,
+    "weight": 3,
+    "heatLoad": 3,
+    "behaviour": "jets",
+    "dashCharges": 1,
+    "model": {
+      "form": "vector-jets"
+    }
+  },
+  {
+    "id": "razor-fins",
+    "name": "Razor fins",
+    "slot": "back",
+    "tier": "military",
+    "description": "Press Q to vent all your heat. The more there was, the more it hurts what is near.",
+    "powerDraw": 2,
+    "weight": 1,
+    "heatLoad": 0,
+    "behaviour": "vent",
+    "radius": 110,
+    "fullDamage": 12,
+    "cooldownMs": 9000,
+    "model": {
+      "form": "razor-fins"
+    }
+  },
+  {
+    "id": "aegis-projector",
+    "name": "Aegis projector",
+    "slot": "back",
+    "tier": "prototype",
+    "description": "Press Q to raise a shield that takes one whole hit. Slow to recharge.",
+    "powerDraw": 3,
+    "weight": 3,
+    "heatLoad": 4,
+    "behaviour": "aegis",
+    "upMs": 5000,
+    "graceMs": 500,
+    "cooldownMs": 14000,
+    "model": {
+      "form": "aegis-projector"
     }
   }
 ]

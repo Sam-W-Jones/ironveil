@@ -23,7 +23,7 @@ test('Q fires the pulse once a back part is fitted, and its bar recharges', asyn
   await page.getByLabel('build.back').selectOption('pulse');
   await expect.poll(async () => (await state(page)).pulse?.charge).toBe(1);
   await freeze(page);
-  expect(near(await hudColour(page, 'PULSE', 0.5), rgb(tuning.pulse.color))).toBe(true);
+  expect(near(await hudColour(page, 'ABILITY', 0.5), rgb(tuning.pulse.color))).toBe(true);
   await unfreeze(page);
 
   await page.keyboard.press('KeyQ');
@@ -32,7 +32,7 @@ test('Q fires the pulse once a back part is fitted, and its bar recharges', asyn
   // The cooldown is 8 s: the bar has only just begun to fill.
   expect(after.charge).toBeLessThan(0.1);
   await freeze(page);
-  expect(near(await hudColour(page, 'PULSE', 0.5), rgb(tuning.hud.trackColor))).toBe(true);
+  expect(near(await hudColour(page, 'ABILITY', 0.5), rgb(tuning.hud.trackColor))).toBe(true);
   await unfreeze(page);
 
   // Pressed again while it recharges, it does nothing.

@@ -31,6 +31,15 @@ export const MAX_MOVE_PER_PASS = MIN_BLOCK_SIZE / 2;
 export const MAX_ENEMY_BULLETS = 4096;
 export const MAX_PLAYER_BULLETS = 1024;
 
+/** The most lobbed shells of both sides in the air at once. One fired past this is not fired. */
+export const MAX_SHELLS = 64;
+
+/**
+ * How many bursts may follow from one bullet: a bullet that bursts into
+ * bullets that burst is as deep as it goes, so nothing multiplies for ever.
+ */
+export const MAX_BURST_CHAIN = 2;
+
 /**
  * The most enemies a bullet may pass through (a pattern's `pierce`). Each
  * bullet remembers every enemy it has hit, in room for one more than this,
@@ -46,7 +55,16 @@ export const HIT_MEMORY = MAX_PIERCE + 1;
 export const GRID_CELL_SIZE = 64;
 
 /**
+ * The side of the square cells enemies find their way round cover by, in
+ * pixels: see flow.ts. A body fits through any gap a cell wider than itself.
+ */
+export const FLOW_CELL_SIZE = 20;
+
+/**
  * The most enemies alive at once. The count slider stays far below it; only
  * the debug panel's spawn button can reach it, and spawns past it are dropped.
  */
 export const MAX_ENEMIES = 32;
+
+/** The most dashes a pair of legs, or a back part, may hold ready. */
+export const MAX_DASH_CHARGES = 5;

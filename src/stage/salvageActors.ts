@@ -20,8 +20,10 @@ export function looseOf(part: PartDef): LooseChoice {
     case 'arm':
     case 'back':
       return { form: part.model.form };
-    case 'core':
     case 'legs':
+      if (part.model.gait === 'quad') return { four: true };
+      return { piece: 'legs', frame: part.model.frame };
+    case 'core':
     case 'head':
       return { piece: part.slot, frame: part.model.frame };
   }

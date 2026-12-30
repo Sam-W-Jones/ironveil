@@ -64,14 +64,53 @@ export function stepHeat(heat: Heat, settings: HeatSettings): void {
   heat.value = Math.max(floor, heat.value);
 }
 
-/** Adds one shot's heat. A shot that reaches the capacity overheats the gun. */
-export function addShotHeat(heat: Heat, perShot: number, settings: HeatSettings): void {
-  heat.sinceShot = 0;
+/**
+ * Adds one shot's heat. A shot that reaches the capacity overheats the gun.
+ * A shot you did not ask for, as from an arm that aims itself, does not hold
+ * up the cooling (`pauses` false), or its heat would never leave.
+ */
+export function addShotHeat(
+  heat: Heat,
+  perShot: number,
+  settings: HeatSettings,
+  pauses = true,
+): void {
+  if (pauses) heat.sinceShot = 0;
   heat.value += perShot;
   if (heat.value >= settings.capacity) {
     heat.value = settings.capacity;
     heat.lockAge = 0;
   }
+}
+
+/**
+ * Takes heat off at once, never past the floor. During an overheat the
+ * drain moves on by as much, so the lockout ends that much sooner.
+ */
+export function shedHeat(heat: Heat, amount: number, settings: HeatSettings): void {
+  const { capacity, floor } = settings;
+  heat.value = Math.max(floor, heat.value - amount);
+  if (heat.lockAge === null || amount <= 0) return;
+  const lockout = stepsIn(settings.lockoutMs);
+  const drained = capacity > floor ? amount / (capacity - floor) : 1;
+  heat.lockAge = Math.min(lockout, heat.lockAge + Math.ceil(drained * lockout));
+  if (heat.lockAge >= lockout) endLock(heat, floor);
+}
+
+/** Takes all the heat above the floor off, and ends any overheat. */
+export function ventHeat(heat: Heat, settings: HeatSettings): void {
+  endLock(heat, settings.floor);
+}
+
+/** How much of the room above the floor the heat fills, from 0 to 1: what a vent would let out. */
+export function looseShare(heat: Heat, { capacity, floor }: HeatSettings): number {
+  if (capacity <= floor) return isOverheated(heat) ? 1 : 0;
+  return Math.min(1, Math.max(0, (heat.value - floor) / (capacity - floor)));
+}
+
+function endLock(heat: Heat, floor: number): void {
+  heat.lockAge = null;
+  heat.value = floor;
 }
 
 /** Whether the gun is locked by an overheat. */

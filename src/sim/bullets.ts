@@ -1,130 +1,12 @@
+import type { Point } from '../data/schemas';
 import type { Arena } from './arena';
+import { endBullet, hasHit, type BulletStore } from './bulletStore';
 import { circleTouchesRect } from './collision';
-import { HIT_MEMORY, MAX_MOVE_PER_PASS } from './limits';
-import { STEPS_PER_SECOND } from './time';
+import { MAX_MOVE_PER_PASS } from './limits';
 
-/**
- * Bullets (architecture rule 4): one typed array per property, so thousands
- * can move each step without making garbage. Live bullets fill indexes 0 to
- * count - 1; removing one moves the last into its place, so the order changes.
- *
- * Bullets pass through each other. One is removed the moment it reaches into
- * a wall or a cover block, from whichever side it comes (handover: walls and
- * cover stop bullets from both sides). A bullet with a range is removed
- * once it has flown that far. A piercing bullet passes through enemies, and
- * remembers each one it hits so it never hits one twice.
- */
-const COLUMNS = [
-  'x',
-  'y',
-  'prevX',
-  'prevY',
-  'vx',
-  'vy',
-  'radius',
-  'damage',
-  'range',
-  'pierce',
-  'hits',
-] as const;
-type Column = (typeof COLUMNS)[number];
+/** How bullets move. What they are, and how they are kept, is in bulletStore.ts. */
 
-export type BulletStore = {
-  /** How many bullets are alive. */
-  count: number;
-  readonly capacity: number;
-} & {
-  /**
-   * The ids of the enemies each bullet has hit: bullet i's are at
-   * i × HIT_MEMORY onward, `hits[i]` of them.
-   */
-  readonly hitIds: Int32Array;
-} & {
-  /**
-   * x and y: the centre now. prevX and prevY: where the last step started,
-   * so the game can draw between steps. vx and vy: velocity in pixels per
-   * step. radius: in pixels. damage: armour pips or health it removes on a
-   * hit. range: how much farther it may fly, in pixels, Infinity for no
-   * limit. pierce: how many more enemies it may pass through. hits: how many
-   * enemies it has hit.
-   */
-  readonly [C in Column]: Float64Array;
-};
-
-export function createBulletStore(capacity: number): BulletStore {
-  const store: Record<string, number | Float64Array | Int32Array> = {
-    count: 0,
-    capacity,
-    hitIds: new Int32Array(capacity * HIT_MEMORY),
-  };
-  for (const column of COLUMNS) store[column] = new Float64Array(capacity);
-  return store as BulletStore;
-}
-
-/** What a bullet does besides fly: see spawnBullet. */
-export interface BulletTraits {
-  readonly damage: number;
-  /** How far it flies before it is gone, in pixels. Infinity for no limit. */
-  readonly range: number;
-  /** How many enemies it passes through before one stops it. */
-  readonly pierce: number;
-}
-
-/** A plain bullet: 1 damage, no range, no piercing. */
-export const PLAIN_BULLET: BulletTraits = { damage: 1, range: Infinity, pierce: 0 };
-
-/**
- * Adds a bullet at (x, y) heading at `angle` radians (0 is right, a quarter
- * turn is down) at `speed` px/s. It first moves in the next step. Returns
- * false, adding nothing, when the store is full.
- */
-export function spawnBullet(
-  store: BulletStore,
-  x: number,
-  y: number,
-  angle: number,
-  speed: number,
-  radius: number,
-  traits: BulletTraits = PLAIN_BULLET,
-): boolean {
-  if (store.count >= store.capacity) return false;
-  const i = store.count;
-  store.count += 1;
-  const perStep = speed / STEPS_PER_SECOND;
-  store.x[i] = x;
-  store.y[i] = y;
-  store.prevX[i] = x;
-  store.prevY[i] = y;
-  store.vx[i] = Math.cos(angle) * perStep;
-  store.vy[i] = Math.sin(angle) * perStep;
-  store.radius[i] = radius;
-  store.damage[i] = traits.damage;
-  store.range[i] = traits.range;
-  store.pierce[i] = Math.min(traits.pierce, HIT_MEMORY - 1);
-  store.hits[i] = 0;
-  return true;
-}
-
-/** Whether bullet i has already hit the enemy with this id. */
-export function hasHit(store: BulletStore, i: number, id: number): boolean {
-  const start = i * HIT_MEMORY;
-  const end = start + store.hits[i];
-  for (let k = start; k < end; k++) if (store.hitIds[k] === id) return true;
-  return false;
-}
-
-/**
- * Records that bullet i hit the enemy with this id. Returns whether it
- * passes through and flies on, using up one of its pierces; if not, the
- * caller removes it.
- */
-export function passThrough(store: BulletStore, i: number, id: number): boolean {
-  if (store.pierce[i] <= 0) return false;
-  store.pierce[i] -= 1;
-  store.hitIds[i * HIT_MEMORY + store.hits[i]] = id;
-  store.hits[i] += 1;
-  return true;
-}
+export * from './bulletStore';
 
 /**
  * Carries bullet i (dx, dy) further at once, checking for walls and cover on
@@ -141,7 +23,7 @@ export function carryBullet(
   arena: Arena,
 ): boolean {
   if (!sweep(store, i, dx, dy, arena)) {
-    removeBullet(store, i);
+    endBullet(store, i, true);
     return false;
   }
   store.prevX[i] = store.x[i];
@@ -149,27 +31,52 @@ export function carryBullet(
   return true;
 }
 
-/** Moves every bullet one step, removing those that reach a wall or cover. */
-export function stepBullets(store: BulletStore, arena: Arena): void {
+/**
+ * Moves every bullet one step, ending those that reach a wall or cover, or
+ * are out of range or life. `targets` is what homing bullets follow.
+ */
+export function stepBullets(
+  store: BulletStore,
+  arena: Arena,
+  targets: readonly Target[] = [],
+): void {
   let i = 0;
   while (i < store.count) {
+    // Spent before it moves, so it was there to hit something for its last step.
+    if (store.range[i] <= 0 || store.life[i] <= 0) {
+      endBullet(store, i, false);
+      continue;
+    }
+    if (store.homing[i] > 0) steer(store, i, targets);
     if (moveBullet(store, i, arena)) i += 1;
     // The last bullet, not yet moved this step, now sits at i and moves next.
-    else removeBullet(store, i);
+    else endBullet(store, i, true);
   }
 }
 
-/** Removes bullet i by moving the last bullet into its place. */
-export function removeBullet(store: BulletStore, i: number): void {
-  store.count -= 1;
-  const last = store.count;
-  if (i === last) return;
-  for (const column of COLUMNS) {
-    const values = store[column];
-    values[i] = values[last];
+/** What a homing bullet can follow. An enemy has an id. */
+export type Target = Point & { readonly id?: number };
+
+/** The target nearest (x, y) that is not to be passed over, or null when there is none. */
+export function nearestTarget(
+  targets: readonly Target[],
+  x: number,
+  y: number,
+  passOver?: (id: number) => boolean,
+): Target | null {
+  let nearest: Target | null = null;
+  let best = Infinity;
+  for (let k = 0; k < targets.length; k++) {
+    const { id } = targets[k];
+    if (passOver && id !== undefined && passOver(id)) continue;
+    const dx = targets[k].x - x;
+    const dy = targets[k].y - y;
+    const squared = dx * dx + dy * dy;
+    if (squared >= best) continue;
+    best = squared;
+    nearest = targets[k];
   }
-  const { hitIds } = store;
-  hitIds.copyWithin(i * HIT_MEMORY, last * HIT_MEMORY, last * HIT_MEMORY + store.hits[i]);
+  return nearest;
 }
 
 /**
@@ -193,17 +100,38 @@ export function touchesSolid(x: number, y: number, radius: number, arena: Arena)
 }
 
 /**
+ * Turns bullet i toward the nearest target, by no more than its homing. Its
+ * speed stays the same. One that has passed through an enemy goes on to the
+ * next, and does not turn back to the one it can no longer hit.
+ */
+function steer(store: BulletStore, i: number, targets: readonly Target[]): void {
+  const passed = store.hits[i] > 0 ? (id: number): boolean => hasHit(store, i, id) : undefined;
+  const target = nearestTarget(targets, store.x[i], store.y[i], passed);
+  if (!target) return;
+  const vx = store.vx[i];
+  const vy = store.vy[i];
+  const dx = target.x - store.x[i];
+  const dy = target.y - store.y[i];
+  // The angle from its heading to the target, from -π to π.
+  const off = Math.atan2(vx * dy - vy * dx, vx * dx + vy * dy);
+  const turn = Math.min(store.homing[i], Math.max(-store.homing[i], off));
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  store.vx[i] = vx * cos - vy * sin;
+  store.vy[i] = vx * sin + vy * cos;
+}
+
+/**
  * Moves bullet i through one step. Returns false if it reached a wall or
- * cover, or had already flown its range. Its last stretch stops exactly at
- * its range, and it is gone in the step after, so it can still hit
- * something on that stretch.
+ * cover. Its last stretch stops exactly at its range, and it is gone in the
+ * step after, so it can still hit something on that stretch.
  */
 function moveBullet(store: BulletStore, i: number, arena: Arena): boolean {
   store.prevX[i] = store.x[i];
   store.prevY[i] = store.y[i];
+  store.life[i] -= 1;
   const left = store.range[i];
   if (left === Infinity) return sweep(store, i, store.vx[i], store.vy[i], arena);
-  if (left <= 0) return false;
   const length = Math.hypot(store.vx[i], store.vy[i]);
   const share = length > left ? left / length : 1;
   store.range[i] = share < 1 ? 0 : left - length;
@@ -212,8 +140,9 @@ function moveBullet(store: BulletStore, i: number, arena: Arena): boolean {
 
 /**
  * Moves bullet i by (dx, dy) in passes of at most MAX_MOVE_PER_PASS, checking
- * after each, so a fast bullet cannot jump a thin block. Returns false, and
- * leaves the bullet where it was, if it reached a wall or cover on the way.
+ * after each, so a fast bullet cannot jump a thin block. Returns false if it
+ * reached a wall or cover on the way, and leaves it at the last place it was
+ * clear of them, which is where it bursts if it does.
  */
 function sweep(store: BulletStore, i: number, dx: number, dy: number, arena: Arena): boolean {
   const startX = store.x[i];
@@ -221,16 +150,14 @@ function sweep(store: BulletStore, i: number, dx: number, dy: number, arena: Are
   const radius = store.radius[i];
   // One pass even when still, so a block moved onto a bullet removes it.
   const passes = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dy * dy) / MAX_MOVE_PER_PASS));
-  let x = startX;
-  let y = startY;
   for (let pass = 1; pass <= passes; pass++) {
     // From the start each time, so the last pass lands exactly on the full step.
     const share = pass / passes;
-    x = startX + dx * share;
-    y = startY + dy * share;
+    const x = startX + dx * share;
+    const y = startY + dy * share;
     if (touchesSolid(x, y, radius, arena)) return false;
+    store.x[i] = x;
+    store.y[i] = y;
   }
-  store.x[i] = x;
-  store.y[i] = y;
   return true;
 }

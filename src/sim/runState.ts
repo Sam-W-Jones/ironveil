@@ -2,6 +2,7 @@ import type { Tuning } from '../config/tuning';
 import type { Point, SectorDef } from '../data/schemas';
 import type { Enemy } from './enemies';
 import type { MapRoom, RoomId, SectorMap, Side } from './map';
+import type { Rng } from './rng';
 import type { Salvage } from './salvage';
 import { stepsIn } from './time';
 import type { Waves } from './waves';
@@ -87,6 +88,8 @@ export interface Run {
   /** How the run ended, or null while it goes on. Nothing moves once it has. */
   ended: 'won' | 'lost' | null;
   readonly stats: RunStats;
+  /** What the sector's loot is drawn from: a generator of its own, so only what you kill and carry changes it. */
+  loot: Rng;
   /** Fights won in a row that left no part. */
   dryClears: number;
   /** The id the next part to drop had when the fight began, so its end can tell whether one did. */

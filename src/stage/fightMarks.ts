@@ -75,9 +75,51 @@ export class FightMarks {
    * circle: for anything whose size matters to the fight.
    */
   onPlane(x: number, y: number, radius: number, look: MarkLook, share?: number): void {
-    place(at, this.space, x, y, this.space.plane);
+    // Just over it, as it is also the height of the tops of cover.
+    place(at, this.space, x, y, this.space.plane + FLOOR_MARK);
     across.set(radius, 0, 0);
     along.set(0, 0, depthOf(this.space, radius));
+    this.air.add(at, across, along, look, share);
+  }
+
+  /** A part of an `onPlane` mark: `half` radians either side of `angle`, as the fight measures them. */
+  arc(
+    x: number,
+    y: number,
+    angle: number,
+    half: number,
+    radius: number,
+    look: MarkLook,
+    share?: number,
+  ): void {
+    const { space } = this;
+    const cos = Math.cos(angle) * radius;
+    const sin = Math.sin(angle) * radius;
+    place(at, space, x, y, space.plane + FLOOR_MARK);
+    along.set(cos, 0, depthOf(space, sin));
+    across.set(-sin, 0, depthOf(space, cos));
+    this.air.add(at, across, along, look, share, half);
+  }
+
+  /**
+   * A straight band at the bullets' height, from room point (x, y), `length`
+   * pixels the way of `angle` and `width` wide, just as the fight measures it.
+   */
+  band(
+    x: number,
+    y: number,
+    angle: number,
+    length: number,
+    width: number,
+    look: MarkLook,
+    share?: number,
+  ): void {
+    const { space } = this;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    place(at, space, x + (cos * length) / 2, y + (sin * length) / 2, space.plane + FLOOR_MARK);
+    along.set((cos * length) / 2, 0, depthOf(space, (sin * length) / 2));
+    across.set((-sin * width) / 2, 0, depthOf(space, (cos * width) / 2));
     this.air.add(at, across, along, look, share);
   }
 

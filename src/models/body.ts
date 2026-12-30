@@ -5,8 +5,9 @@ import { pelvis, shin, thigh } from './forms/legs';
 import { FRAMES, handScale, type FrameFamily } from './frame';
 import type { Point } from './hull';
 import { Kit } from './kit';
-import { occlude } from './occlusion';
+import { occluding } from './occlusion';
 import { BODY_PIECES, Skeleton, type BodyPiece } from './skeleton';
+import { finish, type InSteps } from './steps';
 
 /** One family's whole body, piece by piece. */
 export type BodyShapes = Readonly<Record<BodyPiece, Baked>>;
@@ -22,19 +23,27 @@ const baked = new Map<FrameFamily, BodyShapes>();
  * another family's legs keeps it: only the waist and the neck differ, which
  * nobody sees, and a mixed body then costs nothing.
  */
-export function bodyShapes(family: FrameFamily): BodyShapes {
-  let shapes = baked.get(family);
-  if (!shapes) {
-    shapes = buildBody(family);
-    baked.set(family, shapes);
-  }
-  return shapes;
+export const bodyShapes = (family: FrameFamily): BodyShapes =>
+  baked.get(family) ?? finish(buildingBody(family));
+
+/** Builds a family's pieces a little at a time, unless it has been done. */
+export function* buildingBody(family: FrameFamily): InSteps<BodyShapes> {
+  const shapes = baked.get(family) ?? (yield* buildBody(family));
+  // Someone may have needed them, and built a set of their own, in the meantime.
+  const kept = baked.get(family) ?? shapes;
+  baked.set(family, kept);
+  return kept;
 }
 
 /** Builds a family's body afresh. Use `bodyShapes`, which keeps it. */
-export function buildBody(family: FrameFamily): BodyShapes {
+export function* buildBody(family: FrameFamily): InSteps<BodyShapes> {
   const frame = FRAMES[family];
-  const shapes = drawPieces(family);
+  const shapes = {} as Record<BodyPiece, Baked>;
+  const draw = drawPieces(family);
+  for (const piece of BODY_PIECES) {
+    shapes[piece] = draw[piece]();
+    yield;
+  }
   const skeleton = new Skeleton({ core: family, legs: family, head: family });
   skeleton.pose(0, true);
   skeleton.root.updateMatrixWorld(true);
@@ -42,21 +51,25 @@ export function buildBody(family: FrameFamily): BodyShapes {
     geometry: shapes[piece].geometry,
     place: skeleton.nodes[piece].matrixWorld,
   }));
-  occlude(placed, frame.cell);
+  yield* occluding(placed, frame.cell);
   return shapes;
 }
 
-function drawPieces(family: FrameFamily): BodyShapes {
+/** How to draw each piece. Each has a seed of its own, so their order changes nothing. */
+function drawPieces(family: FrameFamily): Readonly<Record<BodyPiece, () => Baked>> {
   const { seed, torso, legs, head } = FRAMES[family];
-  const piece = (number: number, draw: (kit: Kit) => void): Baked => {
-    const kit = new Kit(seed + number);
-    draw(kit);
-    return bake(kit);
-  };
+  type Drawing = () => Baked;
+  const piece =
+    (number: number, draw: (kit: Kit) => void): Drawing =>
+    () => {
+      const kit = new Kit(seed + number);
+      draw(kit);
+      return bake(kit);
+    };
   // Limbs are drawn once, thickened to suit the frame, and mirrored for the right.
-  const scaled = (number: number, scale: Point | number, draw: (kit: Kit) => void): Baked =>
+  const scaled = (number: number, scale: Point | number, draw: (kit: Kit) => void): Drawing =>
     piece(number, (kit) => kit.at([0, 0, 0], 0, () => draw(kit), scale));
-  const mirrored = (number: number, scale: Point | number, draw: (kit: Kit) => void): Baked =>
+  const mirrored = (number: number, scale: Point | number, draw: (kit: Kit) => void): Drawing =>
     piece(number, (kit) =>
       kit.at([0, 0, 0], 0, () => kit.at([0, 0, 0], 0, () => draw(kit), scale), [-1, 1, 1]),
     );

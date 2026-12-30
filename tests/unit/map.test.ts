@@ -126,7 +126,7 @@ describe('streamRng', () => {
         for (let index = 0; index < 3; index++) first.add(streamRng(seed, stream, index).next());
       }
     }
-    expect(first.size).toBe(50 * 2 * 3);
+    expect(first.size).toBe(50 * Object.keys(STREAM).length * 3);
     expect(streamRng(5, 1, 2).next()).toBe(streamRng(5, 1, 2).next());
   });
 });

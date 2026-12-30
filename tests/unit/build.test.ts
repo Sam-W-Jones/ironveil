@@ -34,7 +34,10 @@ describe('the starting build', () => {
     // starting mech plays.
     expect(mechStats(startBuild(), content, defaultTuning())).toEqual({
       player: { moveSpeed: 220, glide: null, bodyRadius: 14, hitboxRadius: 4 },
-      dash: { distance: 140, durationMs: 180, invulnMs: 200, cooldownMs: 900, bufferMs: 100 },
+      dash: {
+        ...{ distance: 140, durationMs: 180, invulnMs: 200, cooldownMs: 900 },
+        ...{ charges: 1, gapMs: 30, bufferMs: 100 },
+      },
       armour: { pips: 3, hitInvulnMs: 1000, resetDelayMs: 1000 },
       heat: { capacity: 100, coolRate: 30, coolDelayMs: 400, lockoutMs: 1500, floor: 0 },
       guns: {
@@ -50,8 +53,8 @@ describe('the starting build', () => {
       },
       budget: { powerSupply: 10, powerDraw: 4, weight: 7, carry: 12, heatLoad: 0 },
       speedShare: 1,
-      scanner: null,
-      pulse: null,
+      ...{ scanner: null, homing: 0, luck: null, heatPerKill: 0 },
+      ...{ pulse: null, vent: null, aegis: null },
     });
   });
 });

@@ -1,0 +1,29 @@
+import { num } from './spec';
+
+/**
+ * The tuning of parts that no one part owns. tuning.ts takes these in, so
+ * they show in the debug panel with the rest. Each part's own numbers are in
+ * src/data/parts.json, and what a run pays is in src/data/loot.json.
+ */
+export const partSpec = {
+  /** Rules for every part that has them. */
+  parts: {
+    /** An arm that spins up starts at this share of its full fire rate... */
+    spinStartShare: num(0.25, 0.05, 1, 0.05, ''),
+    /** ...and takes this long to come to rest from its full spin. */
+    spinDownMs: num(700, 0, 3000, 50, 'ms'),
+    /** With a dash charge left, the next dash can start this long after the last one ends. */
+    dashGapMs: num(30, 0, 500, 10, 'ms'),
+  },
+  /** How a run picks its parts. */
+  loot: {
+    /** A part you have fitted, or that lies in the room, is this many times as likely as another. */
+    repeatShare: num(0.5, 0, 1, 0.05, ''),
+  },
+};
+
+/** What an offline part can still do, for the kinds of arm that tuning.ts does not list. */
+export const offlinePartSpec = {
+  /** An offline shield covers this share of its arc. */
+  shieldArcShare: num(0.5, 0, 1, 0.05, ''),
+};

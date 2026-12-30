@@ -18,7 +18,16 @@ export class Skin {
   private readonly uniforms = createSkinUniforms();
   private readonly lettering = new Map<string, MeshStandardMaterial>();
 
-  constructor() {
+  /**
+   * Given another skin, it follows everything that one does, but for the hit
+   * flash and the glow, which are its own.
+   */
+  constructor(follow?: Skin) {
+    if (follow) {
+      const { uFlash, uFlashColour, uGlow, uHeat } = this.uniforms;
+      // The numbers are shared, not copied, so that a later change reaches both.
+      Object.assign(this.uniforms, follow.uniforms, { uFlash, uFlashColour, uGlow, uHeat });
+    }
     this.material = new MeshStandardMaterial();
     wearSkin(this.material, this.uniforms);
   }

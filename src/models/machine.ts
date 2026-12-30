@@ -4,14 +4,21 @@ import { Footfalls, type Stand, type Stepping } from './footfalls';
 import type { Point } from './hull';
 import { Kit } from './kit';
 import { layLeg, type LegBones } from './limb';
-import { occlude } from './occlusion';
-import { Part, partShapes, type PartModel } from './part';
+import { animateParts, type PartDrive } from './motion';
+import { occluding } from './occlusion';
+import { buildingPart, Part, type PartModel } from './part';
 import type { Skin } from './skin';
+import { finish, type InSteps } from './steps';
 
 /** One leg: where its hip is on the body, and where its foot stands. */
 export interface MachineLeg {
   readonly hip: Point;
   readonly stand: Stand;
+  /**
+   * The way its toes point and its knee bends, in radians from straight ahead
+   * toward the machine's left. Left out, it points ahead and a little out.
+   */
+  readonly toe?: number;
 }
 
 /** The legs of a machine. All of them are the same leg, mirrored on the right. */
@@ -50,34 +57,39 @@ interface LegShapes {
 
 const baked = new WeakMap<MachineLegs, LegShapes>();
 
-/** A set of legs' shapes, built and shaded the first time they are asked for. */
-function legShapes(legs: MachineLegs): LegShapes {
-  let shapes = baked.get(legs);
-  if (!shapes) {
-    const pair = (number: number, draw: (kit: Kit) => void): readonly [Baked, Baked] => {
-      const side = (mirror: 1 | -1): Baked => {
-        const kit = new Kit(legs.seed + number);
-        kit.at([0, 0, 0], 0, () => draw(kit), [mirror, 1, 1]);
-        const shape = bake(kit);
-        occlude([{ geometry: shape.geometry, place: new Matrix4() }], 0.1, 0.9);
-        return shape;
-      };
-      return [side(1), side(-1)];
-    };
-    shapes = {
-      thigh: pair(1, (kit) => legs.thigh(kit, legs.bones.thigh)),
-      shin: pair(2, (kit) => legs.shin(kit, legs.bones.shin)),
-      foot: pair(3, (kit) => legs.foot(kit, legs.ankle)),
-    };
-    baked.set(legs, shapes);
-  }
-  return shapes;
+/** A set of legs' shapes, built and shaded now if they have not been. */
+const legShapes = (legs: MachineLegs): LegShapes => baked.get(legs) ?? finish(buildingLegs(legs));
+
+function* buildingLegs(legs: MachineLegs): InSteps<LegShapes> {
+  const shapes = baked.get(legs) ?? {
+    thigh: yield* limbs(legs.seed + 1, (kit) => legs.thigh(kit, legs.bones.thigh)),
+    shin: yield* limbs(legs.seed + 2, (kit) => legs.shin(kit, legs.bones.shin)),
+    foot: yield* limbs(legs.seed + 3, (kit) => legs.foot(kit, legs.ankle)),
+  };
+  // Someone may have needed them, and built a set of their own, in the meantime.
+  const kept = baked.get(legs) ?? shapes;
+  baked.set(legs, kept);
+  return kept;
 }
 
-/** Builds a machine's shapes now, if they have not been, so that the first one appears at once. */
-export function machineShapes({ body, legs }: MachineModel): void {
-  partShapes(body);
-  if (legs) legShapes(legs);
+/** One piece of a leg, for the left and mirrored for the right. */
+function* limbs(seed: number, draw: (kit: Kit) => void): InSteps<readonly [Baked, Baked]> {
+  const sides: Baked[] = [];
+  for (const mirror of [1, -1]) {
+    const kit = new Kit(seed);
+    kit.at([0, 0, 0], 0, () => draw(kit), [mirror, 1, 1]);
+    const shape = bake(kit);
+    yield;
+    yield* occluding([{ geometry: shape.geometry, place: new Matrix4() }], 0.1, 0.9);
+    sides.push(shape);
+  }
+  return [sides[0], sides[1]];
+}
+
+/** Builds a machine's shapes a little at a time, if they have not been, so that the first one appears at once. */
+export function* buildingMachine({ body, legs }: MachineModel): InSteps<void> {
+  yield* buildingPart(body);
+  if (legs) yield* buildingLegs(legs);
 }
 
 const hip = new Vector3();
@@ -115,6 +127,8 @@ export class Machine {
     leanSide: 0,
     crouch: 0,
   };
+  /** How its moving pieces are driven, beyond idling: change it at any time. */
+  readonly drive: PartDrive = {};
   private casting = true;
   private readonly falls: Footfalls | null;
   private readonly limbs: readonly { thigh: Object3D; shin: Object3D; foot: Object3D }[];
@@ -178,6 +192,7 @@ export class Machine {
     const drift = falls ? Math.sin(time * 2.1) * 0.04 - up * 0.12 : Math.sin(time * 1.7) * 0.16;
     body.root.position.y = model.height + drift - motion.crouch * 0.8;
     body.root.rotation.set(motion.leanForward, 0, -motion.leanSide);
+    animateParts(body, time, dt, 0.5, this.drive);
     if (falls && model.legs) this.poseLegs(model.legs, falls);
   }
 
@@ -186,7 +201,7 @@ export class Machine {
     const sin = Math.sin(motion.yaw);
     const cos = Math.cos(motion.yaw);
     body.root.updateMatrix();
-    legs.legs.forEach(({ hip: at }, i) => {
+    legs.legs.forEach(({ hip: at, toe }, i) => {
       const foot = falls.feet[i];
       const limb = this.limbs[i];
       hip.set(...at).applyMatrix4(body.root.matrix);
@@ -194,7 +209,7 @@ export class Machine {
       const dx = foot.x - motion.x;
       const dz = foot.z - motion.z;
       ankle.set(dx * cos - dz * sin, foot.lift + legs.ankle, dx * sin + dz * cos);
-      const out = Math.atan2(at[0], Math.max(0.6, Math.abs(at[2]) + 0.6)) * 0.35;
+      const out = toe ?? Math.atan2(at[0], Math.max(0.6, Math.abs(at[2]) + 0.6)) * 0.35;
       layLeg(legs.bones, hip, ankle, out, limb.thigh, limb.shin);
       limb.foot.position.copy(ankle);
       limb.foot.rotation.set(foot.lift * 0.35, out, 0);

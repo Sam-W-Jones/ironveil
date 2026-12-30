@@ -222,7 +222,7 @@ test('a killed Husk drops a part, which you walk to and fit', async ({ page }) =
   await page.getByLabel('salvage.reach', { exact: true }).fill('60');
   // Close, so no cover comes between you.
   await page.getByText('enemies.json', { exact: true }).click();
-  await page.getByLabel('husk.preferredRange').fill('120');
+  await page.getByLabel('husk.move.range').fill('120');
   await page.getByRole('button', { name: 'Spawn enemy' }).click();
   await poll(async () => (await state(page)).enemies[0]?.active).toBe(true);
 

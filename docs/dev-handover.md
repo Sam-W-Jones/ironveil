@@ -4,7 +4,7 @@ How to pick this project up on another computer, and where it stands. This
 file is public and holds no story: see "The private docs" below. It is
 updated with every task, alongside [log.md](log.md).
 
-_Last updated: 29 Dec 2026, after Phase 2b._
+_Last updated: 30 Dec 2026, after Phase 4._
 
 ## What it is
 
@@ -62,7 +62,7 @@ GitHub, and fails locally if the browser draws in software.
 ## Playing and the debug panel
 
 Move with WASD, aim with the mouse, fire with the left button, and dash
-with Space or the right button. Q fires the back part's pulse.
+with Space or the right button. Q uses the part on your back, if it has a use.
 
 The game opens on a run: three sectors of rooms, each with a boss at its far
 end. A fight locks the doors until it is won. E then opens the refit bay on
@@ -96,7 +96,10 @@ URL options:
   no `Date`. It steps at a fixed 60 Hz with the seeded generator in
   `rng.ts`. `world.ts` holds the step order. A run is in `run.ts` (what
   changes it) and `runState.ts` (what others ask about it), its maps in
-  `map.ts`, and its fights in `waves.ts`.
+  `map.ts`, its fights in `waves.ts` and what they pay in `loot.ts`. An enemy's
+  way of moving is in `enemyMoves.ts` and its attacks in `attacks.ts`; which it
+  has is data. Bullets are in `bulletStore.ts` and `bullets.ts`, and lobbed
+  shells in `shells.ts`.
 - `src/game`: Phaser, and what joins the pieces. `GameScene` steps the
   world, and draws the bullets and the hitbox. `HudScene` draws the HUD.
   `pictures.ts` draws the 3D picture under them, and fades between the fight
@@ -169,7 +172,8 @@ as a run artifact for 14 days.
 - **Phase 2 (parts):** done, and approved on 29 Dec 2026.
 - **Phase 2b (the 3D look):** built. The plan is `docs/plans/phase-2b.md`.
 - **Phase 3 (a run):** built. The plan is `docs/plans/phase-3.md`.
-- **Phases 4 to 6:** being built in one long unattended run. See
+- **Phase 4 (loot and enemies):** built. The plan is `docs/plans/phase-4.md`.
+- **Phases 5 and 6:** being built in one long unattended run. See
   `docs/plans/roadmap.md` for what each holds and how the work is run while
   the human is away.
 
@@ -179,13 +183,16 @@ as a run artifact for 14 days.
   new sounds' levels (Phase 2, task 10), and the presets' weight (task 11).
 - **Both presets weigh more than their legs carry,** as the plan set them:
   the light build runs at 96% speed, the heavy one at 76%.
-- **Husks can get stuck behind long cover** until you move, since they walk
-  straight at you. Phase 4 teaches enemies the way round.
-- **Parts are plentiful:** about 48 a run, by the test bot's count. Phase 4's
-  loot tables set this.
+- **How hard a run is has not been judged.** The test bot lost every run in
+  which it could be hurt, but it dodges poorly. Unhurt, its runs take 12 to
+  16 minutes, its boss fights 44 to 62 seconds at the median, and it finds
+  about 19 parts and 9 offers a run.
+- **To watch for in a playtest:** the Bulwark's fights vary most in length;
+  the Paragon lands the most hits on the bot; and a badly damaged mech may
+  need long to clear the Loom's Gnats.
 - **`tuning.ts`** is 325 lines, over the 300-line guide.
 - **Two close colours:** the Husk's warning and its hit flash, both from
   Phase 1, are only ΔE 19.5 apart. They are never on screen at the same
   moment.
-- **The salvage's mint and the scanner's lime** are as bright as your cyan
-  bullets, so only the hue separates them where they cross.
+- **The scanner's lime** is as bright as your cyan bullets, so only the hue
+  separates them where they cross.

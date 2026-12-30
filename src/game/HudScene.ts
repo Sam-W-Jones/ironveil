@@ -1,14 +1,16 @@
 import Phaser from 'phaser';
 import { tuning } from '../config/tuning';
+import { abilityOf, type AbilityState } from '../sim/abilities';
 import { pipsLeft } from '../sim/armour';
 import { SLOT_NAMES } from '../sim/build';
-import { dashCharge } from '../sim/dash';
+import { dashesLeft, nextCharge } from '../sim/dash';
 import { floorShare, heatShare, isOverheated } from '../sim/heat';
-import { pulseCharge } from '../sim/pulse';
 import { statsOf, type World } from '../sim/world';
 import { flashStrength } from '../stage/effects';
 import '../ui/fonts.css';
+import type { StageView } from '../stage/space';
 import { toColor } from './color';
+import { edgeMark } from './edgeMarks';
 import { barX, HUD_ROWS, hudRows, markX, pipSpan, rowY, type HudRow } from './hudLayout';
 import { fitScreen } from './overlay';
 import { RunHud } from './runHud';
@@ -17,7 +19,7 @@ import { RunHud } from './runHud';
  * The HUD, drawn over the game in screen space, in the refit bay's thin bars
  * and lettering. It is a scene of its own, so its camera never follows or
  * leans. In the bottom-left corner it has a row each for the parts, the
- * armour pips, the heat, the dash and, with a back part fitted, its pulse.
+ * armour pips, the heat, the dash and, with a back part that has one, its ability.
  */
 export class HudScene extends Phaser.Scene {
   private graphics?: Phaser.GameObjects.Graphics;
@@ -26,10 +28,14 @@ export class HudScene extends Phaser.Scene {
   /** The canvas's pixels for each of the view's, as the labels were last drawn for. */
   private sharpness = 0;
 
-  /** `world` gives the game's world, once it exists, and `pixels` the canvas's pixels for each of the view's. */
+  /**
+   * `world` gives the game's world, once it exists, `pixels` the canvas's
+   * pixels for each of the view's, and `view` what the camera sees of the room.
+   */
   constructor(
     private readonly world: () => World | undefined,
     private readonly pixels: () => number,
+    private readonly view: () => StageView,
   ) {
     super({ key: 'Hud', active: true });
   }
@@ -49,17 +55,19 @@ export class HudScene extends Phaser.Scene {
     const g = this.graphics;
     if (!world || !g) return;
     fitScreen(this.cameras.main, this.pixels());
-    const { dash, weapon, armour, pulse, build } = world.player;
+    const { dash, weapon, armour, build } = world.player;
     const look = tuning.hud;
     const stats = statsOf(world);
     g.clear();
-    const rows = hudRows(stats.pulse !== null);
+    const ability = abilityOf(world.player, stats);
+    const rows = hudRows(ability !== null);
     const pixels = this.pixels();
     // Text is drawn once at a size, so a sharper canvas needs it drawn again.
     const redraw = pixels !== this.sharpness;
     this.sharpness = pixels;
     this.write(rows, pixels, redraw);
     this.run?.draw(g, world, frameMs, pixels, redraw);
+    this.point(g, world);
     const x = barX(tuning);
     const at = (row: HudRow): number => rowY(tuning, rows, row);
     const bar = (row: HudRow, share: number, colour: string): void => {
@@ -70,12 +78,24 @@ export class HudScene extends Phaser.Scene {
       g.fillRect(x, top, look.barWidth * share, look.barHeight);
     };
 
-    // The dash and the pulse fill as they recharge, and light up once ready.
-    const charge = dashCharge(dash, stats.dash);
-    bar('DASH', charge, charge >= 1 ? look.readyColor : look.chargingColor);
-    if (stats.pulse) {
-      const share = pulseCharge(pulse, stats.pulse);
-      bar('PULSE', share, share >= 1 ? tuning.pulse.color : look.chargingColor);
+    // The dashes and the ability fill as they recharge, and light up once
+    // ready. The bar is in as many pieces as there are dashes to charge.
+    const { charges } = stats.dash;
+    const whole = dashesLeft(dash, stats.dash);
+    for (let i = 0; i < charges; i++) {
+      const piece = pipSpan(tuning, i, charges);
+      const share = i < whole ? 1 : i === whole ? nextCharge(dash, stats.dash) : 0;
+      const top = at('DASH') - look.barHeight / 2;
+      g.fillStyle(toColor(look.trackColor));
+      g.fillRect(piece.x, top, piece.width, look.barHeight);
+      g.fillStyle(toColor(share >= 1 ? look.readyColor : look.chargingColor));
+      g.fillRect(piece.x, top, piece.width * share, look.barHeight);
+    }
+    if (ability) {
+      const { charge, active, kind } = ability;
+      const lit = active || charge >= 1;
+      bar('ABILITY', active ? 1 : charge, lit ? abilityColour(kind) : look.chargingColor);
+      this.labels.get('ABILITY')?.setText(kind.toUpperCase());
     }
 
     // The heat turns red while an overheat locks the arms. Its left end, as
@@ -90,9 +110,9 @@ export class HudScene extends Phaser.Scene {
 
     // The bar in as many pieces as there are pips. Those lost show their track, from the right.
     const { pips } = stats.armour;
-    const whole = pipsLeft(armour, stats.armour);
+    const left = pipsLeft(armour, stats.armour);
     for (let i = 0; i < pips; i++) {
-      g.fillStyle(toColor(i < whole ? look.pipColor : look.trackColor));
+      g.fillStyle(toColor(i < left ? look.pipColor : look.trackColor));
       const pip = pipSpan(tuning, i, pips);
       g.fillRect(pip.x, at('ARMOUR') - look.pipHeight / 2, pip.width, look.pipHeight);
     }
@@ -104,20 +124,43 @@ export class HudScene extends Phaser.Scene {
     const top = at('PARTS') - size / 2;
     const lost = flashStrength(armour.sinceHit, look.lostFlashMs);
     SLOT_NAMES.forEach((slot, i) => {
-      const left = markX(tuning, i);
+      const x = markX(tuning, i);
       if (build[slot] === null) {
         // Inside the mark's square, so it is no bigger than a lit one.
         g.lineStyle(1, toColor(look.slotEmptyColor));
-        g.strokeRect(left + 0.5, top + 0.5, size - 1, size - 1);
+        g.strokeRect(x + 0.5, top + 0.5, size - 1, size - 1);
         return;
       }
       g.fillStyle(toColor(armour.offline[slot] ? look.slotOfflineColor : look.slotColor));
-      g.fillRect(left, top, size, size);
+      g.fillRect(x, top, size, size);
       if (slot === armour.lastLost && lost > 0) {
         g.fillStyle(toColor(tuning.mech.hitColor), lost);
-        g.fillRect(left, top, size, size);
+        g.fillRect(x, top, size, size);
       }
     });
+  }
+
+  /** Points at each enemy that is outside the view, so that a room never seems empty while it is not. */
+  private point(g: Phaser.GameObjects.Graphics, world: World): void {
+    const { edgeColor, edgeSize } = tuning.runHud;
+    const view = this.view();
+    for (const enemy of world.enemies) {
+      const mark = edgeMark(enemy, enemy.def.radius, view, tuning);
+      if (!mark) continue;
+      const { x, y, angle, strength } = mark;
+      const size = edgeSize * (enemy.def.rank === 'boss' ? 2 : 1);
+      const cos = Math.cos(angle) * size;
+      const sin = Math.sin(angle) * size;
+      g.fillStyle(toColor(edgeColor), strength);
+      g.fillTriangle(
+        x + cos,
+        y + sin,
+        x - cos * 0.6 - sin * 0.8,
+        y - sin * 0.6 + cos * 0.8,
+        x - cos * 0.6 + sin * 0.8,
+        y - sin * 0.6 - cos * 0.8,
+      );
+    }
   }
 
   /** Puts the labels beside the rows shown. */
@@ -135,3 +178,8 @@ export class HudScene extends Phaser.Scene {
 }
 
 const FONT = 'Montserrat, sans-serif';
+
+const abilityColour = (kind: AbilityState['kind']): string =>
+  ({ pulse: tuning.pulse.color, vent: tuning.gear.ventColor, aegis: tuning.bullets.playerColor })[
+    kind
+  ];

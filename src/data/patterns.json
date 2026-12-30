@@ -43,6 +43,67 @@
     "bulletRadius": 6
   },
   {
+    "id": "rotary-cannon",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 680,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 2.5
+  },
+  {
+    "id": "missile-pod",
+    "bulletsPerVolley": 4,
+    "spreadDeg": 60,
+    "speed": 330,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 4,
+    "damage": 2,
+    "homing": 200,
+    "lifeMs": 2600
+  },
+  {
+    "id": "siege-mortar",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 0,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 6,
+    "range": 440,
+    "lob": {
+      "flightMs": 700,
+      "landRadius": 44,
+      "landDamage": 4
+    },
+    "burst": "mortar-burst"
+  },
+  {
+    "id": "mortar-burst",
+    "bulletsPerVolley": 8,
+    "spreadDeg": 360,
+    "speed": 420,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 3,
+    "range": 110
+  },
+  {
+    "id": "spotter-drone",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 620,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 2.5
+  },
+  {
     "id": "husk-burst",
     "bulletsPerVolley": 1,
     "spreadDeg": 0,
@@ -63,56 +124,271 @@
     "bulletRadius": 5
   },
   {
-    "id": "husk-fan",
-    "bulletsPerVolley": 5,
-    "spreadDeg": 50,
+    "id": "gnat-shot",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
     "speed": 190,
-    "volleys": 2,
-    "volleyIntervalMs": 250,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
     "aim": "player",
-    "bulletRadius": 5
+    "bulletRadius": 4
   },
   {
-    "id": "husk-double-ring",
-    "bulletsPerVolley": 16,
+    "id": "sentry-spiral",
+    "bulletsPerVolley": 3,
     "spreadDeg": 360,
     "speed": 130,
-    "spinDegPerSec": 32,
-    "volleys": 2,
-    "volleyIntervalMs": 350,
+    "volleys": 22,
+    "volleyIntervalMs": 120,
+    "aim": "fixed",
+    "bulletRadius": 5,
+    "spinDegPerSec": 75
+  },
+  {
+    "id": "sentry-return",
+    "bulletsPerVolley": 3,
+    "spreadDeg": 360,
+    "speed": 130,
+    "volleys": 22,
+    "volleyIntervalMs": 120,
+    "aim": "fixed",
+    "bulletRadius": 5,
+    "spinDegPerSec": -75
+  },
+  {
+    "id": "lancer-shot",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 700,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
     "aim": "fixed",
     "bulletRadius": 5
   },
   {
-    "id": "prime-fan",
-    "bulletsPerVolley": 7,
-    "spreadDeg": 70,
-    "speed": 200,
-    "volleys": 3,
+    "id": "mortar-shell",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 0,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "player",
+    "bulletRadius": 5,
+    "range": 640,
+    "lob": {
+      "flightMs": 1200,
+      "landRadius": 46,
+      "landDamage": 1
+    },
+    "burst": "mortar-ring"
+  },
+  {
+    "id": "mortar-ring",
+    "bulletsPerVolley": 10,
+    "spreadDeg": 360,
+    "speed": 125,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 5
+  },
+  {
+    "id": "bulwark-fan",
+    "bulletsPerVolley": 5,
+    "spreadDeg": 60,
+    "speed": 150,
+    "volleys": 2,
     "volleyIntervalMs": 300,
-    "aim": "player",
-    "bulletRadius": 5
-  },
-  {
-    "id": "prime-ring",
-    "bulletsPerVolley": 24,
-    "spreadDeg": 360,
-    "speed": 130,
-    "spinDegPerSec": 18.75,
-    "volleys": 3,
-    "volleyIntervalMs": 400,
     "aim": "fixed",
     "bulletRadius": 5
   },
   {
-    "id": "prime-spiral",
-    "bulletsPerVolley": 4,
-    "spreadDeg": 360,
+    "id": "mine",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 0,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 6,
+    "lifeMs": 7000
+  },
+  {
+    "id": "warden-fan",
+    "bulletsPerVolley": 3,
+    "spreadDeg": 40,
     "speed": 140,
-    "spinDegPerSec": 110,
-    "volleys": 30,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "player",
+    "bulletRadius": 5
+  },
+  {
+    "id": "volatile-ring",
+    "bulletsPerVolley": 14,
+    "spreadDeg": 360,
+    "speed": 130,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 5
+  },
+  {
+    "id": "gate-sweep",
+    "bulletsPerVolley": 5,
+    "spreadDeg": 60,
+    "speed": 160,
+    "volleys": 14,
+    "volleyIntervalMs": 130,
+    "aim": "fixed",
+    "bulletRadius": 5,
+    "spinDegPerSec": 50
+  },
+  {
+    "id": "gate-sweep-back",
+    "bulletsPerVolley": 5,
+    "spreadDeg": 60,
+    "speed": 160,
+    "volleys": 14,
+    "volleyIntervalMs": 130,
+    "aim": "fixed",
+    "bulletRadius": 5,
+    "spinDegPerSec": -50
+  },
+  {
+    "id": "gate-shears",
+    "bulletsPerVolley": 3,
+    "spreadDeg": 30,
+    "speed": 170,
+    "volleys": 20,
     "volleyIntervalMs": 100,
     "aim": "fixed",
+    "bulletRadius": 5,
+    "spinDegPerSec": 55,
+    "mirror": true
+  },
+  {
+    "id": "gate-wall",
+    "bulletsPerVolley": 34,
+    "spreadDeg": 0,
+    "speed": 110,
+    "volleys": 2,
+    "volleyIntervalMs": 1200,
+    "aim": "fixed",
+    "bulletRadius": 6,
+    "wall": {
+      "width": 640,
+      "gap": 130
+    }
+  },
+  {
+    "id": "gate-ring",
+    "bulletsPerVolley": 26,
+    "spreadDeg": 360,
+    "speed": 140,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
     "bulletRadius": 5
+  },
+  {
+    "id": "gate-rings",
+    "bulletsPerVolley": 26,
+    "spreadDeg": 360,
+    "speed": 140,
+    "volleys": 2,
+    "volleyIntervalMs": 400,
+    "aim": "fixed",
+    "bulletRadius": 5,
+    "spinDegPerSec": 17.3
+  },
+  {
+    "id": "loom-weave",
+    "bulletsPerVolley": 4,
+    "spreadDeg": 360,
+    "speed": 130,
+    "volleys": 36,
+    "volleyIntervalMs": 110,
+    "aim": "fixed",
+    "bulletRadius": 5,
+    "spinDegPerSec": 42,
+    "mirror": true
+  },
+  {
+    "id": "loom-fan",
+    "bulletsPerVolley": 5,
+    "spreadDeg": 56,
+    "speed": 180,
+    "volleys": 2,
+    "volleyIntervalMs": 350,
+    "aim": "player",
+    "bulletRadius": 5
+  },
+  {
+    "id": "loom-threads",
+    "bulletsPerVolley": 3,
+    "spreadDeg": 30,
+    "speed": 130,
+    "volleys": 26,
+    "volleyIntervalMs": 130,
+    "aim": "fixed",
+    "bulletRadius": 5
+  },
+  {
+    "id": "loom-curtain",
+    "bulletsPerVolley": 78,
+    "spreadDeg": 0,
+    "speed": 115,
+    "volleys": 2,
+    "volleyIntervalMs": 1900,
+    "aim": "fixed",
+    "bulletRadius": 6,
+    "wall": {
+      "width": 1560,
+      "gap": 150
+    }
+  },
+  {
+    "id": "paragon-fan",
+    "bulletsPerVolley": 7,
+    "spreadDeg": 70,
+    "speed": 210,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "player",
+    "bulletRadius": 5
+  },
+  {
+    "id": "paragon-lance",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 720,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 7,
+    "damage": 2
+  },
+  {
+    "id": "paragon-cut",
+    "bulletsPerVolley": 9,
+    "spreadDeg": 120,
+    "speed": 250,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 6,
+    "range": 120
+  },
+  {
+    "id": "paragon-ring",
+    "bulletsPerVolley": 22,
+    "spreadDeg": 360,
+    "speed": 150,
+    "volleys": 2,
+    "volleyIntervalMs": 300,
+    "aim": "fixed",
+    "bulletRadius": 5,
+    "spinDegPerSec": 27
   }
 ]

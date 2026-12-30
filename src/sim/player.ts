@@ -1,4 +1,5 @@
 import type { Point } from '../data/schemas';
+import { createAegis, isAegisGrace, type Aegis, type AegisSettings } from './aegis';
 import type { Arena } from './arena';
 import { createArmour, isArmourInvulnerable, type Armour, type ArmourSettings } from './armour';
 import { moveBody } from './body';
@@ -15,6 +16,7 @@ import {
 import { steerVelocity, stopAgainstBlocks, type GlideSettings } from './glide';
 import { createPulse, type Pulse } from './pulse';
 import { STEPS_PER_SECOND } from './time';
+import { createVent, type Vent } from './vent';
 import { createWeapon, type Weapon } from './weapon';
 
 /** The player's mech. */
@@ -34,6 +36,9 @@ export interface Player {
   readonly weapon: Weapon;
   /** The back part's pulse, if one is fitted: see pulse.ts. */
   readonly pulse: Pulse;
+  /** The same for a vent, and for an aegis: see vent.ts and aegis.ts. */
+  readonly vent: Vent;
+  readonly aegis: Aegis;
   readonly armour: Armour;
   /** The parts fitted now. The debug panel can change them. */
   readonly build: Build;
@@ -101,6 +106,8 @@ export interface PlayerSettings {
   };
   readonly dash: DashSettings;
   readonly armour: ArmourSettings;
+  /** The back part's aegis. Null, or left out, without one. */
+  readonly aegis?: AegisSettings | null;
 }
 
 /** Aims up the screen until the pointer first moves. */
@@ -119,17 +126,24 @@ export function createPlayer(start: Point, build: Build): Player {
     dash: createDash(),
     weapon: createWeapon(),
     pulse: createPulse(),
+    vent: createVent(),
+    aegis: createAegis(),
     armour: createArmour(),
     build: { ...build },
   };
 }
 
-/** Moves, dashes and aims the player for one step. The world fires the gun (see world.ts). */
+/**
+ * Moves, dashes and aims the player for one step. The world fires the gun
+ * (see world.ts). `pace` is the share of its speed it walks at, as while it
+ * holds a shield up. A dash is as fast as ever.
+ */
 export function stepPlayer(
   player: Player,
   input: PlayerInput,
   arena: Arena,
   settings: PlayerSettings,
+  pace = 1,
 ): void {
   player.prevX = player.x;
   player.prevY = player.y;
@@ -159,7 +173,7 @@ export function stepPlayer(
     player.vx = dash.dirX * legs.moveSpeed;
     player.vy = dash.dirY * legs.moveSpeed;
   } else {
-    steerVelocity(player, moveX, moveY, legs.moveSpeed, legs.glide);
+    steerVelocity(player, moveX, moveY, legs.moveSpeed * pace, legs.glide);
   }
   const walk = (1 - share) / STEPS_PER_SECOND;
   const dx = player.vx * walk + dash.dirX * burst;
@@ -176,12 +190,14 @@ export function stepPlayer(
 
 /**
  * Whether bullets pass through the mech in the current step: early in a
- * dash, for a while after a hit, and while it is down.
+ * dash, for a while after a hit or after an aegis took one, and while it is
+ * down.
  */
 export function isInvulnerable(player: Player, settings: PlayerSettings): boolean {
   return (
     isDashInvulnerable(player.dash, settings.dash) ||
-    isArmourInvulnerable(player.armour, settings.armour)
+    isArmourInvulnerable(player.armour, settings.armour) ||
+    isAegisGrace(player.aegis, settings.aegis ?? null)
   );
 }
 

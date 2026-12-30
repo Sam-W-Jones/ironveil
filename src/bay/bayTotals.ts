@@ -1,7 +1,7 @@
 import type { Content } from '../data/content';
 import type { PartDef } from '../data/schemas';
 import type { MechStats } from '../sim/build';
-import { compare, deltaText, fmt, gunDps, type Change } from './bayStats';
+import { armDps, compare, deltaText, fmt, gunDps, type Change } from './bayStats';
 
 /**
  * The six totals along the foot of the bay: the mech as it is, and as it
@@ -43,8 +43,8 @@ interface Measure {
   readonly unit: string;
   /** Whether the value is shown as a whole number. */
   readonly whole?: boolean;
-  /** Whether the value is past its limit. */
-  readonly over: (reading: Reading) => boolean;
+  /** Whether the value is past its limit, and it matters. */
+  readonly over: (reading: Reading, stats: MechStats) => boolean;
 }
 
 const maxOf = (content: Content, pick: (part: PartDef) => number): number =>
@@ -72,21 +72,7 @@ const MEASURES: readonly Measure[] = [
       limit: null,
     }),
     // Two of the strongest arm.
-    top: (content) =>
-      2 *
-      maxOf(content, (p) =>
-        p.slot === 'arm'
-          ? gunDps(
-              {
-                patternId: p.patternId,
-                fireRate: p.fireRate,
-                charge: p.charge ?? null,
-                single: false,
-              },
-              content,
-            )
-          : 0,
-      ),
+    top: (content) => 2 * maxOf(content, (p) => (p.slot === 'arm' ? armDps(p, content) : 0)),
     unit: '',
     over: noLimit,
   },
@@ -112,7 +98,8 @@ const MEASURES: readonly Measure[] = [
     label: 'Load',
     read: (stats) => ({ value: stats.budget.weight, limit: stats.budget.carry }),
     unit: '',
-    over: pastLimit,
+    // Weight past the limit does nothing to steady legs.
+    over: (r, stats) => pastLimit(r) && stats.speedShare < 1,
   },
   {
     id: 'power',
@@ -158,7 +145,7 @@ export function bayTotals(now: MechStats, after: MechStats | null, content: Cont
       afterShare: same ? null : shareOf(next, top),
       change,
       delta,
-      over: measure.over(next),
+      over: measure.over(next, after ?? now),
     };
   });
 }

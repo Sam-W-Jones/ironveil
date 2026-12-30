@@ -1,0 +1,224 @@
+import type { PatternDef } from '../data/schemas';
+import { HIT_MEMORY } from './limits';
+import { STEPS_PER_SECOND } from './time';
+
+/**
+ * Bullets (architecture rule 4): one typed array per property, so thousands
+ * can move each step without making garbage. Live bullets fill indexes 0 to
+ * count - 1; removing one moves the last into its place, so the order changes.
+ *
+ * Bullets pass through each other. One is removed the moment it reaches into
+ * a wall or a cover block, from whichever side it comes (handover: walls and
+ * cover stop bullets from both sides). A bullet with a range is removed
+ * once it has flown that far, and one with a life once that is over. A
+ * piercing bullet passes through enemies, and remembers each one it hits so
+ * it never hits one twice. A homing one turns toward the nearest target.
+ *
+ * A bullet may burst where it ends: endBullet notes the place, and
+ * fireBursts, in bursts.ts, fires its burst there.
+ */
+const COLUMNS = [
+  'x',
+  'y',
+  'prevX',
+  'prevY',
+  'vx',
+  'vy',
+  'radius',
+  'damage',
+  'range',
+  'pierce',
+  'hits',
+  'homing',
+  'life',
+  'burst',
+  'burstOnHit',
+  'piercesShields',
+] as const;
+type Column = (typeof COLUMNS)[number];
+
+export type BulletStore = {
+  /** How many bullets are alive. */
+  count: number;
+  readonly capacity: number;
+} & {
+  /**
+   * The ids of the enemies each bullet has hit: bullet i's are at
+   * i × HIT_MEMORY onward, `hits[i]` of them.
+   */
+  readonly hitIds: Int32Array;
+  /** Where the bursts' patterns are looked up, by id: the content's. */
+  readonly patterns: ReadonlyMap<string, PatternDef>;
+  /** The ids of the bursts any bullet has had. A bullet's `burst` is a place in this list. */
+  readonly burstIds: string[];
+  /** Bullets that have ended and not burst yet. */
+  readonly ends: BulletEnds;
+} & {
+  /**
+   * x and y: the centre now. prevX and prevY: where the last step started,
+   * so the game can draw between steps. vx and vy: velocity in pixels per
+   * step. radius: in pixels. damage: armour pips or health it removes on a
+   * hit. range: how much farther it may fly, in pixels, Infinity for no
+   * limit. pierce: how many more enemies it may pass through. hits: how many
+   * enemies it has hit. homing: how far it can turn in a step, in radians.
+   * life: how many more steps it lasts, Infinity for no limit. burst: its
+   * place in burstIds, or -1. burstOnHit and piercesShields: 1 for yes.
+   */
+  readonly [C in Column]: Float64Array;
+};
+
+/** Bullets waiting to burst: where each ended, which way it was heading, and its place in burstIds. */
+export interface BulletEnds {
+  count: number;
+  readonly x: Float64Array;
+  readonly y: Float64Array;
+  readonly heading: Float64Array;
+  readonly burst: Int32Array;
+}
+
+/** `patterns` is where bursts are looked up. A store that has none never bursts anything. */
+export function createBulletStore(
+  capacity: number,
+  patterns: ReadonlyMap<string, PatternDef> = new Map(),
+): BulletStore {
+  const store: Record<string, unknown> = {
+    count: 0,
+    capacity,
+    hitIds: new Int32Array(capacity * HIT_MEMORY),
+    patterns,
+    burstIds: [],
+    ends: {
+      count: 0,
+      x: new Float64Array(capacity),
+      y: new Float64Array(capacity),
+      heading: new Float64Array(capacity),
+      burst: new Int32Array(capacity),
+    } satisfies BulletEnds,
+  };
+  for (const column of COLUMNS) store[column] = new Float64Array(capacity);
+  return store as BulletStore;
+}
+
+/** What a bullet does besides fly: see spawnBullet. */
+export interface BulletTraits {
+  readonly damage: number;
+  /** How far it flies before it is gone, in pixels. Infinity for no limit. */
+  readonly range: number;
+  /** How many enemies it passes through before one stops it. */
+  readonly pierce: number;
+  /** How far it can turn toward the nearest target in a step, in radians. Straight on when left out. */
+  readonly homing?: number;
+  /** How many steps it lasts. No limit when left out. */
+  readonly life?: number;
+  /** The id of the pattern it fires where its life or range ends. */
+  readonly burst?: string;
+  /** Whether it bursts on whatever stops it too. */
+  readonly burstOnHit?: boolean;
+  /** Whether plates and wardens' shields do nothing against it. */
+  readonly piercesShields?: boolean;
+}
+
+/** A plain bullet: 1 damage, no range, no piercing. */
+export const PLAIN_BULLET: BulletTraits = { damage: 1, range: Infinity, pierce: 0 };
+
+/**
+ * Adds a bullet at (x, y) heading at `angle` radians (0 is right, a quarter
+ * turn is down) at `speed` px/s. It first moves in the next step. Returns
+ * false, adding nothing, when the store is full.
+ */
+export function spawnBullet(
+  store: BulletStore,
+  x: number,
+  y: number,
+  angle: number,
+  speed: number,
+  radius: number,
+  traits: BulletTraits = PLAIN_BULLET,
+): boolean {
+  if (store.count >= store.capacity) return false;
+  const i = store.count;
+  store.count += 1;
+  const perStep = speed / STEPS_PER_SECOND;
+  store.x[i] = x;
+  store.y[i] = y;
+  store.prevX[i] = x;
+  store.prevY[i] = y;
+  store.vx[i] = Math.cos(angle) * perStep;
+  store.vy[i] = Math.sin(angle) * perStep;
+  store.radius[i] = radius;
+  store.damage[i] = traits.damage;
+  store.range[i] = traits.range;
+  store.pierce[i] = Math.min(traits.pierce, HIT_MEMORY - 1);
+  store.hits[i] = 0;
+  store.homing[i] = traits.homing ?? 0;
+  store.life[i] = traits.life ?? Infinity;
+  store.burst[i] = traits.burst === undefined ? -1 : burstPlace(store, traits.burst);
+  store.burstOnHit[i] = traits.burstOnHit ? 1 : 0;
+  store.piercesShields[i] = traits.piercesShields ? 1 : 0;
+  return true;
+}
+
+/** A burst's place in burstIds, which grows by one entry the first time each is used. */
+function burstPlace({ burstIds }: BulletStore, id: string): number {
+  const place = burstIds.indexOf(id);
+  return place >= 0 ? place : burstIds.push(id) - 1;
+}
+
+/** Whether bullet i has already hit the enemy with this id. */
+export function hasHit(store: BulletStore, i: number, id: number): boolean {
+  const start = i * HIT_MEMORY;
+  const end = start + store.hits[i];
+  for (let k = start; k < end; k++) if (store.hitIds[k] === id) return true;
+  return false;
+}
+
+/**
+ * Records that bullet i hit the enemy with this id. Returns whether it
+ * passes through and flies on, using up one of its pierces; if not, the
+ * caller removes it.
+ */
+export function passThrough(store: BulletStore, i: number, id: number): boolean {
+  if (store.pierce[i] <= 0) return false;
+  store.pierce[i] -= 1;
+  store.hitIds[i * HIT_MEMORY + store.hits[i]] = id;
+  store.hits[i] += 1;
+  return true;
+}
+
+/** Removes bullet i by moving the last bullet into its place. */
+export function removeBullet(store: BulletStore, i: number): void {
+  store.count -= 1;
+  const last = store.count;
+  if (i === last) return;
+  for (const column of COLUMNS) {
+    const values = store[column];
+    values[i] = values[last];
+  }
+  const { hitIds } = store;
+  hitIds.copyWithin(i * HIT_MEMORY, last * HIT_MEMORY, last * HIT_MEMORY + store.hits[i]);
+}
+
+/**
+ * Takes away bullet i, which has come to its own end: spent, or `struck`,
+ * stopped by something. If it bursts then, the place is noted for
+ * fireBursts. A bullet cleared away, as by a pulse, goes by removeBullet
+ * instead and never bursts.
+ */
+export function endBullet(store: BulletStore, i: number, struck: boolean): void {
+  const { ends } = store;
+  if (store.burst[i] >= 0 && (!struck || store.burstOnHit[i]) && ends.count < store.capacity) {
+    const k = ends.count;
+    ends.count += 1;
+    ends.x[k] = store.x[i];
+    ends.y[k] = store.y[i];
+    ends.heading[k] = Math.atan2(store.vy[i], store.vx[i]);
+    ends.burst[k] = store.burst[i];
+  }
+  removeBullet(store, i);
+}
+
+/** Every bullet vanishes, and so do the bursts still to come. */
+export function clearStore(store: BulletStore): void {
+  store.count = 0;
+  store.ends.count = 0;
+}

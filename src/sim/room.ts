@@ -1,5 +1,5 @@
 import { buildArena } from './arena';
-import type { BulletStore } from './bullets';
+import { clearStore, type BulletStore } from './bullets';
 import { buildBulletGrid, createBulletGrid } from './grid';
 import { MAX_ENEMY_BULLETS } from './limits';
 import { clearSpawner } from './spawning';
@@ -33,10 +33,11 @@ export function emptyRoom(world: World): void {
   clearAllBullets(world);
 }
 
-/** Every bullet of both sides vanishes. */
+/** Every bullet and shell of both sides vanishes. */
 export function clearAllBullets(world: World): void {
-  world.enemyBullets.count = 0;
-  world.playerBullets.count = 0;
+  clearStore(world.enemyBullets);
+  clearStore(world.playerBullets);
+  world.shells.length = 0;
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
 }
 
@@ -53,6 +54,7 @@ export function holdStill(world: World): void {
     enemy.prevX = enemy.x;
     enemy.prevY = enemy.y;
   }
+  for (const shell of world.shells) shell.prevAge = shell.age;
   holdBullets(world.enemyBullets);
   holdBullets(world.playerBullets);
 }

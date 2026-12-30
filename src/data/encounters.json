@@ -1,206 +1,1011 @@
 [
   {
-    "id": "two-then-three",
+    "id": "first-husks",
     "kinds": ["fight"],
     "sectors": ["upper-yards"],
-    "waves": [
-      { "enemies": [{ "enemyId": "husk", "count": 2 }] },
-      { "enemies": [{ "enemyId": "husk", "count": 3 }] }
-    ]
-  },
-  {
-    "id": "two-threes",
-    "kinds": ["fight"],
-    "sectors": ["upper-yards", "middle-halls"],
-    "waves": [
-      { "enemies": [{ "enemyId": "husk", "count": 3 }], "nextWhenLeft": 1 },
-      { "enemies": [{ "enemyId": "husk", "count": 3 }] }
-    ]
-  },
-  {
-    "id": "all-at-once",
-    "kinds": ["fight"],
-    "sectors": ["upper-yards"],
-    "waves": [{ "enemies": [{ "enemyId": "husk", "count": 5 }] }]
-  },
-  {
-    "id": "three-pairs",
-    "kinds": ["fight"],
-    "sectors": ["upper-yards"],
-    "waves": [
-      { "enemies": [{ "enemyId": "husk", "count": 2 }], "nextWhenLeft": 1, "nextAfterMs": 8000 },
-      { "enemies": [{ "enemyId": "husk", "count": 2 }], "nextWhenLeft": 1, "nextAfterMs": 8000 },
-      { "enemies": [{ "enemyId": "husk", "count": 2 }] }
-    ]
-  },
-  {
-    "id": "two-then-four",
-    "kinds": ["fight"],
-    "sectors": ["upper-yards"],
-    "waves": [
-      { "enemies": [{ "enemyId": "husk", "count": 2 }], "nextWhenLeft": 1 },
-      { "enemies": [{ "enemyId": "husk", "count": 4 }] }
-    ]
-  },
-  {
-    "id": "two-three-four",
-    "kinds": ["fight"],
-    "sectors": ["middle-halls"],
-    "waves": [
-      { "enemies": [{ "enemyId": "husk", "count": 2 }], "nextWhenLeft": 1 },
-      { "enemies": [{ "enemyId": "husk", "count": 3 }], "nextWhenLeft": 1 },
-      { "enemies": [{ "enemyId": "husk", "count": 4 }] }
-    ]
-  },
-  {
-    "id": "two-fours",
-    "kinds": ["fight"],
-    "sectors": ["middle-halls", "deep-floor"],
-    "waves": [
-      { "enemies": [{ "enemyId": "husk", "count": 4 }], "nextWhenLeft": 1 },
-      { "enemies": [{ "enemyId": "husk", "count": 4 }] }
-    ]
-  },
-  {
-    "id": "six-at-once",
-    "kinds": ["fight"],
-    "sectors": ["middle-halls"],
-    "waves": [{ "enemies": [{ "enemyId": "husk", "count": 6 }] }]
-  },
-  {
-    "id": "quick-threes",
-    "kinds": ["fight"],
-    "sectors": ["middle-halls"],
-    "waves": [
-      { "enemies": [{ "enemyId": "husk", "count": 3 }], "nextWhenLeft": 1, "nextAfterMs": 9000 },
-      { "enemies": [{ "enemyId": "husk", "count": 3 }], "nextWhenLeft": 1, "nextAfterMs": 9000 },
-      { "enemies": [{ "enemyId": "husk", "count": 3 }] }
-    ]
-  },
-  {
-    "id": "late-heavy",
-    "kinds": ["fight"],
-    "sectors": ["middle-halls", "deep-floor"],
-    "waves": [
-      { "enemies": [{ "enemyId": "husk", "count": 4 }], "nextWhenLeft": 1 },
-      {
-        "enemies": [
-          { "enemyId": "husk-heavy", "count": 1 },
-          { "enemyId": "husk", "count": 1 }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "heavy-first",
-    "kinds": ["fight"],
-    "sectors": ["deep-floor"],
     "waves": [
       {
         "enemies": [
-          { "enemyId": "husk-heavy", "count": 1 },
-          { "enemyId": "husk", "count": 2 }
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
         ],
         "nextWhenLeft": 1
       },
-      { "enemies": [{ "enemyId": "husk", "count": 4 }] }
-    ]
-  },
-  {
-    "id": "three-four-five",
-    "kinds": ["fight"],
-    "sectors": ["deep-floor"],
-    "waves": [
-      { "enemies": [{ "enemyId": "husk", "count": 3 }], "nextWhenLeft": 1 },
-      { "enemies": [{ "enemyId": "husk", "count": 4 }], "nextWhenLeft": 1 },
-      { "enemies": [{ "enemyId": "husk", "count": 5 }] }
-    ]
-  },
-  {
-    "id": "quick-fours",
-    "kinds": ["fight"],
-    "sectors": ["deep-floor"],
-    "waves": [
-      { "enemies": [{ "enemyId": "husk", "count": 4 }], "nextWhenLeft": 2, "nextAfterMs": 10000 },
-      { "enemies": [{ "enemyId": "husk", "count": 4 }], "nextWhenLeft": 2, "nextAfterMs": 10000 },
-      { "enemies": [{ "enemyId": "husk", "count": 4 }] }
-    ]
-  },
-  {
-    "id": "crowd",
-    "kinds": ["fight"],
-    "sectors": ["deep-floor"],
-    "waves": [
-      { "enemies": [{ "enemyId": "husk", "count": 6 }], "nextWhenLeft": 2 },
-      { "enemies": [{ "enemyId": "husk", "count": 5 }] }
-    ]
-  },
-  {
-    "id": "lone-heavy",
-    "kinds": ["elite"],
-    "sectors": ["upper-yards"],
-    "waves": [
       {
         "enemies": [
-          { "enemyId": "husk-heavy", "count": 1 },
-          { "enemyId": "husk", "count": 1 }
+          {
+            "enemyId": "husk",
+            "count": 3
+          }
         ]
       }
     ]
   },
   {
-    "id": "heavy-escort",
-    "kinds": ["elite"],
-    "sectors": ["middle-halls"],
+    "id": "gnat-cloud",
+    "kinds": ["fight"],
+    "sectors": ["upper-yards"],
     "waves": [
       {
         "enemies": [
-          { "enemyId": "husk-heavy", "count": 1 },
-          { "enemyId": "husk", "count": 3 }
+          {
+            "enemyId": "gnat",
+            "count": 4
+          }
         ],
         "nextWhenLeft": 1
       },
-      { "enemies": [{ "enemyId": "husk", "count": 3 }] }
-    ]
-  },
-  {
-    "id": "two-heavies",
-    "kinds": ["elite"],
-    "sectors": ["deep-floor"],
-    "waves": [
-      { "enemies": [{ "enemyId": "husk-heavy", "count": 2 }], "nextWhenLeft": 1 },
-      { "enemies": [{ "enemyId": "husk", "count": 4 }] }
-    ]
-  },
-  {
-    "id": "prime",
-    "kinds": ["boss"],
-    "sectors": ["upper-yards"],
-    "waves": [{ "enemies": [{ "enemyId": "husk-prime", "count": 1 }] }]
-  },
-  {
-    "id": "prime-and-two",
-    "kinds": ["boss"],
-    "sectors": ["middle-halls"],
-    "waves": [
       {
         "enemies": [
-          { "enemyId": "husk-prime", "count": 1 },
-          { "enemyId": "husk", "count": 2 }
+          {
+            "enemyId": "gnat",
+            "count": 4
+          },
+          {
+            "enemyId": "husk",
+            "count": 1
+          }
         ]
       }
     ]
   },
   {
-    "id": "prime-and-heavy",
+    "id": "husks-and-gnats",
+    "kinds": ["fight"],
+    "sectors": ["upper-yards"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "husk",
+            "count": 2
+          },
+          {
+            "enemyId": "gnat",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "first-ram",
+    "kinds": ["fight"],
+    "sectors": ["upper-yards"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "ram",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 0
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "ram",
+            "count": 1
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sentry-post",
+    "kinds": ["fight"],
+    "sectors": ["upper-yards"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "sentry",
+            "count": 1
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "sentry",
+            "count": 1
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rams-and-gnats",
+    "kinds": ["fight"],
+    "sectors": ["upper-yards"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "gnat",
+            "count": 3
+          },
+          {
+            "enemyId": "ram",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "gnat",
+            "count": 2
+          },
+          {
+            "enemyId": "ram",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sentry-swarm",
+    "kinds": ["fight"],
+    "sectors": ["upper-yards"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "sentry",
+            "count": 1
+          },
+          {
+            "enemyId": "gnat",
+            "count": 3
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "sentry",
+            "count": 1
+          },
+          {
+            "enemyId": "ram",
+            "count": 1
+          },
+          {
+            "enemyId": "gnat",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "elite-husks",
+    "kinds": ["elite"],
+    "sectors": ["upper-yards"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "husk",
+            "count": 2,
+            "elite": "any"
+          },
+          {
+            "enemyId": "gnat",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "elite-ram",
+    "kinds": ["elite"],
+    "sectors": ["upper-yards"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "ram",
+            "count": 1,
+            "elite": "any"
+          },
+          {
+            "enemyId": "husk",
+            "count": 1,
+            "elite": "any"
+          },
+          {
+            "enemyId": "gnat",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "first-lancer",
+    "kinds": ["fight"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "lancer",
+            "count": 1
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "lancer",
+            "count": 2
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mortar-nest",
+    "kinds": ["fight"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "mortar",
+            "count": 1
+          },
+          {
+            "enemyId": "gnat",
+            "count": 3
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "mortar",
+            "count": 2
+          },
+          {
+            "enemyId": "gnat",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bulwark-line",
+    "kinds": ["fight"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "bulwark",
+            "count": 1
+          },
+          {
+            "enemyId": "husk",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "bulwark",
+            "count": 2
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mined-floor",
+    "kinds": ["fight"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "minelayer",
+            "count": 1
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "minelayer",
+            "count": 2
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mines-and-rams",
+    "kinds": ["fight"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "minelayer",
+            "count": 1
+          },
+          {
+            "enemyId": "ram",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "minelayer",
+            "count": 1
+          },
+          {
+            "enemyId": "ram",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sentry-battery",
+    "kinds": ["fight"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "sentry",
+            "count": 1
+          },
+          {
+            "enemyId": "mortar",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "sentry",
+            "count": 1
+          },
+          {
+            "enemyId": "mortar",
+            "count": 1
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "shield-and-lance",
+    "kinds": ["fight"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "bulwark",
+            "count": 1
+          },
+          {
+            "enemyId": "lancer",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "bulwark",
+            "count": 1
+          },
+          {
+            "enemyId": "lancer",
+            "count": 1
+          },
+          {
+            "enemyId": "gnat",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "husks-under-fire",
+    "kinds": ["fight"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "husk",
+            "count": 3
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "mortar",
+            "count": 1
+          },
+          {
+            "enemyId": "lancer",
+            "count": 1
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "elite-lancer",
+    "kinds": ["elite"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "husk",
+            "count": 2
+          },
+          {
+            "enemyId": "lancer",
+            "count": 1,
+            "elite": "any"
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "lancer",
+            "count": 1,
+            "elite": "any"
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "elite-bulwark",
+    "kinds": ["elite"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "bulwark",
+            "count": 1,
+            "elite": "any"
+          },
+          {
+            "enemyId": "mortar",
+            "count": 1,
+            "elite": "any"
+          },
+          {
+            "enemyId": "gnat",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "elite-mines",
+    "kinds": ["elite"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "minelayer",
+            "count": 2,
+            "elite": "any"
+          },
+          {
+            "enemyId": "gnat",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "first-warden",
+    "kinds": ["fight"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "husk",
+            "count": 3
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "husk",
+            "count": 3
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warded-gnats",
+    "kinds": ["fight"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "gnat",
+            "count": 5
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 2
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "gnat",
+            "count": 4
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          },
+          {
+            "enemyId": "mortar",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warded-rams",
+    "kinds": ["fight"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "ram",
+            "count": 2
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "ram",
+            "count": 2
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          },
+          {
+            "enemyId": "gnat",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warded-lances",
+    "kinds": ["fight"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "lancer",
+            "count": 2
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "lancer",
+            "count": 2
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warded-wall",
+    "kinds": ["fight"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "bulwark",
+            "count": 1
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ],
+        "nextWhenLeft": 0
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "bulwark",
+            "count": 1
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warded-battery",
+    "kinds": ["fight"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "mortar",
+            "count": 2
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "mortar",
+            "count": 2
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          },
+          {
+            "enemyId": "sentry",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warded-mines",
+    "kinds": ["fight"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "minelayer",
+            "count": 2
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "minelayer",
+            "count": 2
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warded-posts",
+    "kinds": ["fight"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "sentry",
+            "count": 2
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "sentry",
+            "count": 1
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          },
+          {
+            "enemyId": "husk",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "elite-warded-husks",
+    "kinds": ["elite"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "husk",
+            "count": 2,
+            "elite": "any"
+          },
+          {
+            "enemyId": "husk",
+            "count": 1
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          }
+        ],
+        "nextWhenLeft": 1
+      },
+      {
+        "enemies": [
+          {
+            "enemyId": "husk",
+            "count": 3
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "elite-warded-rams",
+    "kinds": ["elite"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "ram",
+            "count": 2,
+            "elite": "any"
+          },
+          {
+            "enemyId": "warden",
+            "count": 1
+          },
+          {
+            "enemyId": "gnat",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "elite-warden",
+    "kinds": ["elite"],
+    "sectors": ["deep-floor"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "warden",
+            "count": 1,
+            "elite": "any"
+          },
+          {
+            "enemyId": "mortar",
+            "count": 1,
+            "elite": "any"
+          },
+          {
+            "enemyId": "husk",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gatekeeper",
+    "kinds": ["boss"],
+    "sectors": ["upper-yards"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "gatekeeper",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loom",
+    "kinds": ["boss"],
+    "sectors": ["middle-halls"],
+    "waves": [
+      {
+        "enemies": [
+          {
+            "enemyId": "loom",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "paragon",
     "kinds": ["boss"],
     "sectors": ["deep-floor"],
     "waves": [
       {
         "enemies": [
-          { "enemyId": "husk-prime", "count": 1 },
-          { "enemyId": "husk-heavy", "count": 1 },
-          { "enemyId": "husk", "count": 2 }
+          {
+            "enemyId": "paragon",
+            "count": 1
+          }
         ]
       }
     ]

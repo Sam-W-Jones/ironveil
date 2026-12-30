@@ -73,6 +73,17 @@ describe('footfalls', () => {
     expect(steps).toBeGreaterThan(20);
   });
 
+  it.each([10, 20, 40])('leaves no planted foot far behind at %d units a second', (speed) => {
+    const falls = new Footfalls(two, stepping);
+    walk(falls, [0, speed], 3, (x, z) => {
+      for (const foot of falls.feet) {
+        if (foot.step !== null) continue;
+        // Its slack, and what the body covers in the few frames before it lifts.
+        expect(z - foot.z).toBeLessThan(stepping.slack + speed * DT * 3);
+      }
+    });
+  });
+
   it('comes to rest when the body stops', () => {
     const falls = new Footfalls(two, stepping);
     let at = [0, 0];

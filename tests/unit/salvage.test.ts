@@ -11,14 +11,14 @@ import { makeWorld } from './worlds';
 const quiet = (seed = 1): World => makeWorld(seed, 0);
 
 describe('drops', () => {
-  it('come from about 30% of kills, picked evenly from all ten parts', () => {
+  it('come from about 30% of kills, picked evenly from every part', () => {
     const world = quiet();
     const floor = createFloor();
     const settings = { ...world.tuning.salvage, maxOnFloor: 10_000 };
     const rng = new Rng(5);
-    for (let i = 0; i < 3000; i++) rollDrop(floor, { x: 0, y: 0 }, world.content, settings, rng);
-    expect(floor.items.length / 3000).toBeGreaterThan(0.27);
-    expect(floor.items.length / 3000).toBeLessThan(0.33);
+    for (let i = 0; i < 8400; i++) rollDrop(floor, { x: 0, y: 0 }, world.content, settings, rng);
+    expect(floor.items.length / 8400).toBeGreaterThan(0.27);
+    expect(floor.items.length / 8400).toBeLessThan(0.33);
     const counts = new Map<string, number>();
     for (const item of floor.items) counts.set(item.partId, (counts.get(item.partId) ?? 0) + 1);
     expect([...counts.keys()].sort()).toEqual([...world.content.parts.keys()].sort());

@@ -1,0 +1,134 @@
+[
+  {
+    "id": "upper-yards",
+    "enemy": {
+      "chance": 0.015,
+      "tiers": {
+        "civil": 75,
+        "military": 22,
+        "prototype": 3
+      }
+    },
+    "clear": {
+      "chance": 0.15,
+      "tiers": {
+        "civil": 70,
+        "military": 26,
+        "prototype": 4
+      }
+    },
+    "elite": {
+      "chance": 0.25,
+      "tiers": {
+        "civil": 0,
+        "military": 90,
+        "prototype": 10
+      }
+    },
+    "boss": {
+      "chance": 1,
+      "tiers": {
+        "civil": 0,
+        "military": 85,
+        "prototype": 15
+      },
+      "first": "prototype"
+    },
+    "bay": {
+      "chance": 1,
+      "tiers": {
+        "civil": 60,
+        "military": 34,
+        "prototype": 6
+      }
+    }
+  },
+  {
+    "id": "middle-halls",
+    "enemy": {
+      "chance": 0.015,
+      "tiers": {
+        "civil": 45,
+        "military": 45,
+        "prototype": 10
+      }
+    },
+    "clear": {
+      "chance": 0.15,
+      "tiers": {
+        "civil": 40,
+        "military": 48,
+        "prototype": 12
+      }
+    },
+    "elite": {
+      "chance": 0.25,
+      "tiers": {
+        "civil": 0,
+        "military": 80,
+        "prototype": 20
+      }
+    },
+    "boss": {
+      "chance": 1,
+      "tiers": {
+        "civil": 0,
+        "military": 75,
+        "prototype": 25
+      },
+      "first": "prototype"
+    },
+    "bay": {
+      "chance": 1,
+      "tiers": {
+        "civil": 30,
+        "military": 55,
+        "prototype": 15
+      }
+    }
+  },
+  {
+    "id": "deep-floor",
+    "enemy": {
+      "chance": 0.015,
+      "tiers": {
+        "civil": 20,
+        "military": 60,
+        "prototype": 20
+      }
+    },
+    "clear": {
+      "chance": 0.15,
+      "tiers": {
+        "civil": 15,
+        "military": 63,
+        "prototype": 22
+      }
+    },
+    "elite": {
+      "chance": 0.25,
+      "tiers": {
+        "civil": 0,
+        "military": 70,
+        "prototype": 30
+      }
+    },
+    "boss": {
+      "chance": 1,
+      "tiers": {
+        "civil": 0,
+        "military": 65,
+        "prototype": 35
+      },
+      "first": "prototype"
+    },
+    "bay": {
+      "chance": 1,
+      "tiers": {
+        "civil": 10,
+        "military": 65,
+        "prototype": 25
+      }
+    }
+  }
+]

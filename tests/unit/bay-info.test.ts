@@ -179,14 +179,14 @@ describe('the stat rows', () => {
     const world = bay('scattergun');
     pick(world, 'legs');
     const made = model(world);
-    // Hover legs are the fastest legs: 250.
+    // Sprint legs are the fastest legs: 265.
     expect(row(made, 'Speed')).toMatchObject({
       text: '220',
       fittedShare: null,
       change: null,
       delta: '',
     });
-    expect(row(made, 'Speed').share).toBeCloseTo(220 / 250);
+    expect(row(made, 'Speed').share).toBeCloseTo(220 / 265);
     for (const r of made.rows) {
       expect(r.share).toBeGreaterThanOrEqual(0);
       expect(r.share).toBeLessThanOrEqual(1);
@@ -201,12 +201,12 @@ describe('the stat rows', () => {
     expect(made.shown?.partId).toBe('hover-legs');
     // Faster and a longer dash are better.
     expect(row(made, 'Speed')).toMatchObject({ text: '250', change: 'better', delta: '+30' });
-    expect(row(made, 'Speed').fittedShare).toBeCloseTo(220 / 250);
+    expect(row(made, 'Speed').fittedShare).toBeCloseTo(220 / 265);
     expect(row(made, 'Dash, px')).toMatchObject({ change: 'better', delta: '+90' });
-    // It carries less, which is worse, and draws more power and heat, also worse.
+    // It carries less, waits longer between dashes and draws more power, all worse.
     expect(row(made, 'Carry')).toMatchObject({ text: '10', change: 'worse', delta: '−2' });
     expect(row(made, 'Power draw')).toMatchObject({ change: 'worse', delta: '+1' });
-    expect(row(made, 'Heat load')).toMatchObject({ text: '4', change: 'worse', delta: '+4' });
+    expect(row(made, 'Recharge, s')).toMatchObject({ text: '1.5', change: 'worse', delta: '+0.6' });
   });
 
   it('count a lower weight or heat as better', () => {

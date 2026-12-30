@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { EncounterDef, WaveDef } from '../../src/data/schemas';
-import { isActive, type EnemyContext } from '../../src/sim/enemies';
+import { isActive } from '../../src/sim/enemies';
 import { createWaves, startWaves, stepWaves } from '../../src/sim/waves';
+import { enemyContext } from '../../src/sim/world';
 import { makeWorld } from './worlds';
 
 const husks = (count: number, next: Partial<WaveDef> = {}): WaveDef => ({
@@ -12,8 +13,8 @@ const husks = (count: number, next: Partial<WaveDef> = {}): WaveDef => ({
 /** A quiet room, and a fight of these waves in it, stepped on its own. */
 function fight(...waves: WaveDef[]) {
   const world = makeWorld(3, 0);
-  const { arena, content, rng, tuning, player, enemies, spawner } = world;
-  const context: EnemyContext = { arena, content, rng, settings: tuning.enemies, target: player };
+  const { enemies, spawner } = world;
+  const context = enemyContext(world);
   const state = createWaves();
   const encounter: EncounterDef = { id: 'test', kinds: ['fight'], sectors: ['here'], waves };
   startWaves(state, encounter);

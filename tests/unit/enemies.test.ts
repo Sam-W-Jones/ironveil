@@ -172,7 +172,7 @@ describe('touching a Husk', () => {
   it('costs a pip when its body meets your cockpit', () => {
     const { world, husk } = withHusk(540, 580);
     world.invulnerable = false;
-    husk.def.preferredRange = 0;
+    husk.def.move = { kind: 'chase', range: 0 };
     // It never fires in this test.
     husk.idle = -1e6;
     let steps = 0;

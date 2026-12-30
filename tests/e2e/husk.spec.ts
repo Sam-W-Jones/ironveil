@@ -88,7 +88,7 @@ test('the spawn button adds one at once, and your bullets flash it and wear it d
   await page.getByRole('checkbox', { name: 'invulnerable' }).check();
   // Close, so no cover comes between you.
   await page.getByText('enemies.json', { exact: true }).click();
-  await page.getByLabel('husk.preferredRange').fill('120');
+  await page.getByLabel('husk.move.range').fill('120');
   // A long hit flash and a slow burst, so the checks land inside them on a
   // slow machine.
   await page.getByLabel('husk.hitFlashMs').fill('500');

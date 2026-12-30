@@ -47,7 +47,7 @@ export function moveBody(
     const fromY = pos.y;
     pos.x += dx / passes;
     pos.y += dy / passes;
-    const settled = settle(pos, radius, arena);
+    const settled = settleBody(pos, radius, arena);
     if (fitted && !settled) {
       // There is no room for the body where this pass was taking it, such as
       // between two blocks closer together than its width. It stays put.
@@ -72,9 +72,10 @@ export function bodyFits(pos: Position, radius: number, arena: Arena): boolean {
  * first, until it fits. Deepest first means a flat face made of two touching
  * blocks pushes like one face. This also runs when the body stands still, so
  * a block moved onto it in the debug panel, or a room made smaller, pushes it
- * clear. Returns whether the body fits.
+ * clear. Fliers use it to find the open floor beside cover, too. Returns
+ * whether the body fits.
  */
-function settle(pos: Position, radius: number, arena: Arena): boolean {
+export function settleBody(pos: Position, radius: number, arena: Arena): boolean {
   for (let push = 0; push < MAX_PUSHES; push++) {
     keepCircleInRect(pos, radius, arena.floor);
     let deepest: Rect | null = null;

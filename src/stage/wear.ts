@@ -18,11 +18,15 @@ export const MODEL_SLOT: Readonly<Record<SlotName, MechSlot>> = {
  */
 export function wearOf(build: Build, content: Content): MechChoice {
   const core = partOf(content, build.core, 'core').model.frame;
+  const legs = partOf(content, build.legs, 'legs').model;
+  const four = legs.gait === 'quad';
   const arm = (id: string | null) => (id === null ? null : partOf(content, id, 'arm').model);
   return {
     body: {
       core,
-      legs: partOf(content, build.legs, 'legs').model.frame,
+      // Four legs carry the waist just as high as the Kestrel's two.
+      legs: four ? 'kestrel' : legs.frame,
+      ...(four && { four }),
       head: build.head === null ? core : partOf(content, build.head, 'head').model.frame,
     },
     left: arm(build.leftArm),

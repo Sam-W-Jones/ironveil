@@ -19,7 +19,14 @@ export type FightKind = z.infer<typeof FightKindSchema>;
 export const WaveDefSchema = z
   .strictObject({
     enemies: z
-      .array(z.strictObject({ enemyId: id, count: z.int().min(1).max(MAX_ENEMIES) }))
+      .array(
+        z.strictObject({
+          enemyId: id,
+          count: z.int().min(1).max(MAX_ENEMIES),
+          /** Added in Phase 4: what makes them elites, a trait's id from elites.json, or 'any' for one at random. */
+          elite: id.optional(),
+        }),
+      )
       .min(1),
     /** The next wave comes once this many enemies are left in the room. 0 when left out. */
     nextWhenLeft: z.int().min(0).optional(),

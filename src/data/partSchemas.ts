@@ -1,0 +1,200 @@
+import * as z from 'zod';
+import { MAX_DASH_CHARGES } from '../sim/limits';
+import { ArmPartSchema } from './armSchemas';
+import { FORM_IDS, FRAME_IDS } from './modelIds';
+import { partBase, powerDraw, weight } from './partBase';
+
+/**
+ * The shapes of parts.json and builds.json. schemas.ts passes these on, so
+ * the rest of the game reads every shape from there. Arms, the kind with the
+ * most to say, are in armSchemas.ts.
+ */
+
+export * from './armSchemas';
+export { TierSchema, type Tier } from './partBase';
+
+/** A core: armour pips, heat capacity and cooling. */
+export const CorePartSchema = z.strictObject({
+  ...partBase,
+  slot: z.literal('core'),
+  /** The power every other part draws on. A build may not draw more. */
+  powerSupply: z.number().min(0),
+  weight,
+  /** Hits the mech takes before parts start going offline. */
+  pips: z.int().min(1),
+  /** The heat at which the arms overheat and lock. */
+  heatCapacity: z.number().positive(),
+  /** How fast heat falls once it starts cooling, per second. */
+  coolRate: z.number().min(0),
+  /** The pause after the last shot before heat starts cooling. */
+  coolDelayMs: z.number().min(0),
+  /** The torso and arms it is drawn as. */
+  model: z.strictObject({ frame: z.enum(FRAME_IDS) }),
+});
+
+/** How legs move. The four legs of `quad` have a shape of their own, whatever their frame. */
+export const GaitSchema = z.enum(['walk', 'hover', 'quad']);
+
+/** Legs: walking speed and the dash. */
+export const LegsPartSchema = z.strictObject({
+  ...partBase,
+  slot: z.literal('legs'),
+  powerDraw,
+  /** The weight the legs carry at full speed. More slows the walk and the dash. */
+  carry: z.number().min(0),
+  /** Weight never slows steady legs, however far over their carry it goes. */
+  steady: z.boolean().default(false),
+  /** Pixels per second. */
+  moveSpeed: z.number().min(0),
+  /**
+   * Gliding legs speed up and slow down rather than starting and stopping
+   * at once, and come out of a dash gliding. Left out, the legs walk.
+   */
+  glide: z
+    .strictObject({
+      /** From a standstill to full speed, with a direction held. */
+      speedUpMs: z.number().min(0),
+      /** From full speed to a standstill, with no direction held. */
+      slowDownMs: z.number().min(0),
+    })
+    .optional(),
+  /** The legs they are drawn as, and whether they step or float. */
+  model: z.strictObject({ frame: z.enum(FRAME_IDS), gait: GaitSchema }),
+  dash: z.strictObject({
+    /** How far a dash goes, in pixels. */
+    distance: z.number().min(0),
+    durationMs: z.number().min(0),
+    /** How long the mech cannot be hit, from the start of the dash. */
+    invulnMs: z.number().min(0),
+    /** From the start of one dash to the earliest start of the next, or how long one charge takes to come back. */
+    cooldownMs: z.number().min(0),
+    /**
+     * How many dashes they hold ready. With one left, the next can start as
+     * soon as the last is over. Charges come back one at a time.
+     */
+    charges: z.int().min(1).max(MAX_DASH_CHARGES).default(1),
+  }),
+});
+
+/** What every head has. Each names its behaviour, with that behaviour's numbers. */
+const headBase = {
+  ...partBase,
+  slot: z.literal('head'),
+  powerDraw,
+  weight,
+  /** The head it is drawn as. */
+  model: z.strictObject({ frame: z.enum(FRAME_IDS) }),
+};
+
+/** A head: it shows you something, or changes how a fight pays. */
+export const HeadPartSchema = z.discriminatedUnion('behaviour', [
+  z.strictObject({
+    ...headBase,
+    /** Shows where each enemy's next pattern will go, before it fires. */
+    behaviour: z.literal('scanner'),
+    /** How long before an enemy's next pattern starts the scanner shows it. */
+    warnMs: z.number().min(0),
+  }),
+  z.strictObject({
+    ...headBase,
+    /** Bends your bullets toward enemies. Shells, which are thrown, fly as they were. */
+    behaviour: z.literal('tracker'),
+    /** How far each bullet may turn, in degrees a second, on top of its pattern's own homing. */
+    homing: z.number().min(0),
+  }),
+  z.strictObject({
+    ...headBase,
+    /** More salvage, and better. */
+    behaviour: z.literal('prospector'),
+    /** Every chance of a part is this many times as good. */
+    dropScale: z.number().min(0),
+    /** The odds of each tier are this many times those of the tier below it, against what loot.json says. */
+    tierScale: z.number().min(0),
+  }),
+  z.strictObject({
+    ...headBase,
+    /** A kill takes heat off your arms. */
+    behaviour: z.literal('coolant'),
+    heatPerKill: z.number().min(0),
+  }),
+]);
+
+/** What every back part has. Each names its behaviour, with that behaviour's numbers. */
+const backBase = {
+  ...partBase,
+  slot: z.literal('back'),
+  powerDraw,
+  weight,
+  /** What it is drawn as, on the mech's back. */
+  model: z.strictObject({ form: z.enum(FORM_IDS) }),
+};
+
+/** A back part: an ability on Q, with a recharge, or a boost that is always on. */
+export const BackPartSchema = z.discriminatedUnion('behaviour', [
+  z.strictObject({
+    ...backBase,
+    /** Q clears the enemy bullets near the mech. */
+    behaviour: z.literal('pulse'),
+    /** Enemy bullets reaching within this many pixels of the mech's centre are cleared. */
+    radius: z.number().min(0),
+    /** From one pulse to the earliest next one. */
+    cooldownMs: z.number().min(0),
+  }),
+  z.strictObject({
+    ...backBase,
+    /** More dashes held ready, whatever the legs. */
+    behaviour: z.literal('jets'),
+    dashCharges: z.int().min(1).max(MAX_DASH_CHARGES),
+  }),
+  z.strictObject({
+    ...backBase,
+    /** Q sheds all your heat, an overheat too, and hurts the enemies near you by how much there was. */
+    behaviour: z.literal('vent'),
+    /** Enemies reaching within this many pixels of the mech's centre are hurt. */
+    radius: z.number().min(0),
+    /** The damage of a vent from full heat. Less heat does its share. */
+    fullDamage: z.int().min(1),
+    /** From one vent to the earliest next one. */
+    cooldownMs: z.number().min(0),
+  }),
+  z.strictObject({
+    ...backBase,
+    /** Q raises a shield all round the mech, which takes one hit whole. */
+    behaviour: z.literal('aegis'),
+    /** How long it stays up with nothing hitting it. */
+    upMs: z.number().positive(),
+    /** How long nothing can hit the mech after the shield has taken a hit. */
+    graceMs: z.number().min(0),
+    /** From the shield going down, by a hit or by itself, to the earliest next one. */
+    cooldownMs: z.number().min(0),
+  }),
+]);
+
+/** Any part. */
+export const PartDefSchema = z.discriminatedUnion('slot', [
+  CorePartSchema,
+  LegsPartSchema,
+  ArmPartSchema,
+  HeadPartSchema,
+  BackPartSchema,
+]);
+export type PartDef = z.infer<typeof PartDefSchema>;
+
+const slotPart = z.string().min(1);
+
+/**
+ * A build: the part in each slot, by id. The core and legs are never empty.
+ * src/sim/build.ts lists the slots and the kind of part each takes.
+ */
+export const BuildDefSchema = z.strictObject({
+  id: z.string().min(1),
+  slots: z.strictObject({
+    core: slotPart,
+    legs: slotPart,
+    leftArm: slotPart.nullable(),
+    rightArm: slotPart.nullable(),
+    head: slotPart.nullable(),
+    back: slotPart.nullable(),
+  }),
+});
+export type BuildDef = z.infer<typeof BuildDefSchema>;

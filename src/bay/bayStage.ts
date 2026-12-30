@@ -169,7 +169,7 @@ export class BayStage {
     this.yaw += (this.facing + turn.yaw - this.yaw) * closed(dt, time);
     this.tilt += (TILT + turn.pitch - this.tilt) * closed(dt, 0.12);
     this.table.rotation.y = this.yaw + (turn.dragging ? 0 : Math.sin(this.time * 0.35) * 0.05);
-    this.mech?.rig.pose(this.time);
+    this.mech?.pose(this.time, dt);
     const { left = null, right = null, back = null } = this.mech?.parts ?? {};
     for (const part of [left, right, back]) if (part) animateParts(part, this.time, dt, 1);
   }

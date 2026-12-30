@@ -1,0 +1,155 @@
+import { expect, test } from 'playwright/test';
+import enemies from '../../src/data/enemies.json' with { type: 'json' };
+import { aimAt, poll } from './foes';
+import {
+  hudPixel,
+  nearer,
+  near,
+  open,
+  openContent,
+  rgb,
+  state,
+  tuning,
+  freeze,
+  unfreeze,
+} from './game';
+import { goTo, runState, untilRun } from './run';
+
+/** The three bosses (plan, Phase 4): each in its own room, with a bar, phases and a lift. */
+
+const BOSSES = [
+  [0, 'gatekeeper'],
+  [1, 'loom'],
+  [2, 'paragon'],
+] as const;
+
+const defOf = (id: string) => {
+  const def = enemies.find((each) => each.id === id) as
+    { health: number; phases: { belowHealth: number }[] } | undefined;
+  if (!def) throw new Error(`no ${id} enemy`);
+  return def;
+};
+
+/** A boss's health, as small as the game allows a few hits to matter. */
+const FEEBLE = 20;
+
+for (const [sector, id] of BOSSES) {
+  test(`the ${id} is in its room with a notched bar, clears its bullets at a phase, and drops parts when it dies`, async ({
+    page,
+  }) => {
+    test.slow();
+    const errors = await open(page, 'seed=7&debug=1&quality=low');
+    await page.getByRole('checkbox', { name: 'invulnerable' }).check();
+    // The bar tall, so that a pixel in the middle of it is never a blend.
+    await page.getByLabel('runHud.bossHeight', { exact: true }).fill('8');
+    const def = defOf(id);
+    const room = await goTo(page, sector, 'boss');
+    expect(room.lift, 'the lift is shut until the boss is dead').toBeNull();
+    const { boss } = await untilRun(page, `the ${id} comes`, (run) => run.boss !== null);
+    expect(boss).toEqual({ id, health: def.health });
+
+    // Its health is a bar across the top, full, with a notch where each phase begins.
+    const { hud, runHud: look, view } = tuning;
+    const left = view.width / 2 - look.bossWidth / 2;
+    const top = hud.margin + look.promptSize + 7;
+    const middle = top + look.bossHeight / 2;
+    await freeze(page);
+    for (const share of [0.05, 0.95]) {
+      const colour = await hudPixel(page, left + look.bossWidth * share, middle);
+      expect(near(colour, rgb(look.bossColor)), `bar at ${share}`).toBe(true);
+    }
+    expect(def.phases.length).toBeGreaterThan(1);
+    for (const { belowHealth } of def.phases) {
+      const x = left + look.bossWidth * belowHealth;
+      // The notch is thin, so the best of three pixels across it is the one it covers most.
+      const best = async (at: number): Promise<number[]> => {
+        const pixels = await Promise.all(
+          [-1, 0, 1].map((step) => hudPixel(page, at + step, top - 1.5)),
+        );
+        return pixels.reduce((a, b) => (nearer(a, rgb(look.hereColor), b) ? a : b));
+      };
+      const notch = await best(x);
+      const bare = await best(x + 14);
+      expect(nearer(notch, rgb(look.hereColor), bare), `notch at ${belowHealth}`).toBe(true);
+    }
+    await unfreeze(page);
+
+    // Weaken it, and shoot it until the first phase is past.
+    await openContent(page, 'enemies.json');
+    await page.getByLabel(`${id}.health`, { exact: true }).fill(String(FEEBLE));
+    await page.locator('#game').click();
+    await page.mouse.down();
+    const watch = await page.evaluateHandle(() => {
+      const seen = {
+        done: false,
+        frames: [] as { tick: number; health: number; bullets: number; x: number; y: number }[],
+      };
+      const look = (): void => {
+        const now = window.ironveil?.state();
+        const boss = now?.enemies.find((enemy) => enemy.active && enemy.radius > 20);
+        if (now && boss) {
+          seen.frames.push({
+            tick: now.tick,
+            health: boss.health,
+            bullets: now.bullets.enemy,
+            x: boss.x,
+            y: boss.y,
+          });
+        }
+        if (!seen.done) requestAnimationFrame(look);
+      };
+      look();
+      return seen;
+    });
+    const first = def.phases[0]!.belowHealth;
+    const aimAtBoss = async (): Promise<number> => {
+      const now = await state(page);
+      const target = now.enemies.find((enemy) => enemy.id === id && enemy.active);
+      if (target) await aimAt(page, target);
+      return now.run?.boss?.health ?? FEEBLE;
+    };
+    await poll(aimAtBoss).toBeLessThanOrEqual(FEEBLE * first + 1e-6);
+
+    // The bullets it had in the air are gone the moment the phase turns, and it
+    // stands still and fires none for a moment (the pause is 1 s).
+    await poll(async () => (await state(page)).bullets.enemy).toBe(0);
+    await page.mouse.up();
+    const frames = await watch.evaluate((seen) => seen.frames);
+    const turned = frames.find((frame) => frame.health <= FEEBLE * first + 1e-6);
+    expect(turned, 'the phase turned').toBeDefined();
+    expect(
+      Math.max(
+        ...frames.filter((frame) => frame.tick < turned!.tick).map((frame) => frame.bullets),
+      ),
+      'bullets in the air before the phase',
+    ).toBeGreaterThan(0);
+    const pause = frames.filter(
+      (frame) => frame.tick >= turned!.tick + 5 && frame.tick <= turned!.tick + 40,
+    );
+    expect(pause.length).toBeGreaterThan(0);
+    for (const frame of pause) {
+      expect(frame.bullets, `bullets at ${frame.tick - turned!.tick} steps in`).toBe(0);
+      expect(Math.hypot(frame.x - pause[0]!.x, frame.y - pause[0]!.y)).toBeLessThan(1);
+    }
+    await watch.evaluate((seen) => {
+      seen.done = true;
+    });
+
+    // Shoot it dead: its parts lie on the floor and the lift opens.
+    await page.mouse.down();
+    const floorBefore = (await state(page)).salvage.length;
+    await poll(async () => {
+      await aimAtBoss();
+      return (await runState(page)).phase;
+    }).toBe('cleared');
+    await page.mouse.up();
+    const won = await state(page);
+    expect(won.run!.boss).toBeNull();
+    expect(won.run!.lift).not.toBeNull();
+    const dropped = won.salvage.slice(floorBefore);
+    expect(dropped.length).toBeGreaterThanOrEqual(1);
+    expect(dropped.length).toBeLessThanOrEqual(tuning.run.bossDrops);
+    expect(new Set(dropped.map((part) => part.partId)).size).toBe(dropped.length);
+    expect(errors).toEqual([]);
+  });
+}

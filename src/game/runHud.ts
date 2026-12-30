@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { tuning } from '../config/tuning';
+import { healthOf } from '../sim/enemies';
 import { actionFor, type Action } from '../sim/interact';
 import { bossOf, currentSector, waveOf, type Run } from '../sim/runState';
 import type { World } from '../sim/world';
@@ -111,13 +112,18 @@ export class RunHud {
     const name = boss ? boss.def.name.toUpperCase() : '';
     this.write('boss', name, middle, top, look.promptSize, look.hereColor);
     if (!boss) return;
-    const share = Math.max(0, 1 - boss.harm / boss.def.health);
+    const share = Math.max(0, 1 - boss.harm / healthOf(boss));
     const y = top + look.promptSize + 7;
     const x = middle - look.bossWidth / 2;
     g.fillStyle(toColor(hud.trackColor));
     g.fillRect(x, y, look.bossWidth, look.bossHeight);
     g.fillStyle(toColor(look.bossColor));
     g.fillRect(x, y, look.bossWidth * share, look.bossHeight);
+    // A notch at each point where it changes how it fights.
+    g.fillStyle(toColor(look.hereColor));
+    for (const { belowHealth } of boss.def.phases) {
+      g.fillRect(x + look.bossWidth * belowHealth - 0.75, y - 3, 1.5, look.bossHeight + 6);
+    }
   }
 
   /** The sector's number and name, as you enter it. It fades in and out, and waits out the dark. */

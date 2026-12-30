@@ -1,0 +1,33 @@
+import { num } from './spec';
+
+/**
+ * The rules every enemy keeps to, for tuning.ts to take in. What belongs to
+ * one kind of enemy, such as its health or how long it warns before it fires,
+ * is in src/data/enemies.json, and an elite's traits are in elites.json.
+ */
+export const enemySpec = {
+  enemies: {
+    /**
+     * How many enemies the sandbox keeps alive. Stress mode keeps none, and a
+     * run's fights are in encounters.json. Lowering it removes none: the extra
+     * ones are simply not replaced.
+     */
+    count: num(3, 0, 10, 1, ''),
+    /** How long after one dies, or the sandbox starts, its replacement appears. */
+    respawnMs: num(1500, 0, 10000, 100, 'ms'),
+    /** How long a new enemy takes to appear before it moves, fires, hurts or can be hurt. */
+    warmupMs: num(600, 0, 3000, 50, 'ms'),
+    /** New enemies appear at least this far from you, when the room has space. */
+    spawnDistance: num(400, 0, 1000, 10, 'px'),
+    /** An enemy can see you when a shot this big, in radius, could reach you past the cover. */
+    sightRadius: num(6, 0, 20, 1, 'px'),
+    /** One that circles you closes on its distance evenly over this last stretch, and at full speed outside it. */
+    orbitBand: num(60, 10, 200, 5, 'px'),
+    /** How long a boss stands still, unhurt, as each new phase begins. */
+    phasePauseMs: num(1000, 0, 4000, 50, 'ms'),
+    /** What fires from the room's edges never does so from an edge closer to you than this. */
+    edgeClear: num(200, 0, 400, 10, 'px'),
+    /** Enemies called in appear round whoever called them, this far from its edge. */
+    summonGap: num(24, 0, 120, 2, 'px'),
+  },
+};

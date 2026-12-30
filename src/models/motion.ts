@@ -1,4 +1,4 @@
-import type { Part } from './part';
+import type { MovingPiece, Part } from './part';
 
 /** The two arms, or legs, by the mech's own left and right. */
 export const SIDES = ['left', 'right'] as const;
@@ -89,6 +89,8 @@ export interface PartDrive {
   fast?: boolean;
   /** Lifts a floating piece by this many model units, or tips an aiming one up by this many radians. */
   raise?: number;
+  /** Holds a turning piece at this angle in radians, and a counter-turning one at its opposite. */
+  turn?: number;
   /** Holds every piece still, for a picture that must not change. */
   still?: boolean;
 }
@@ -106,11 +108,12 @@ const barrelSpeed = new WeakMap<Part, number>();
 /**
  * Gives a part's moving pieces their idle motion, as the reference page does:
  * barrels creep round, a sensor head turns, a drone bobs and sways in the
- * air, a dish pans, and an aiming piece nods and sweeps. Call it once a
- * frame with the clock in seconds, the time since the last call, and how
- * awake the part is, 0 to 1: a part on offer idles at 0, and a fitted one
- * that is chosen at 1. Pieces a part lacks are skipped. It reads nothing
- * but the part's own pieces, so it may run before or after the rig's pose.
+ * air, a dish pans, and an aiming piece nods and sweeps. A machine's rings and
+ * turning head idle here too. Call it once a frame with the clock in seconds,
+ * the time since the last call, and how awake the part is, 0 to 1: a part on
+ * offer idles at 0, and a fitted one that is chosen at 1. Pieces a part lacks
+ * are skipped. It reads nothing but the part's own pieces, so it may run
+ * before or after the rig's pose.
  */
 export function animateParts(
   part: Part,
@@ -122,14 +125,16 @@ export function animateParts(
   const { moving } = part;
   const t = drive.still ? 0 : time;
   const step = drive.still ? 0 : dt;
-  const { barrels, spin, float, aim, dish } = moving;
+  const { barrels, spin, counter, float, aim, dish } = moving;
   if (barrels) {
     const target = drive.fast ? BARREL_SPEED.fast : BARREL_SPEED.idle * activity;
     const speed = mix(barrelSpeed.get(part) ?? 0, target, 1 - Math.exp(-dt * BARREL_SPEED.follow));
     barrelSpeed.set(part, speed);
     barrels.node.rotation.z += speed * step;
   }
-  if (spin) spin.node.rotation.y += step * (drive.fast ? SPIN_SPEED.fast : SPIN_SPEED.idle);
+  const round = step * (drive.fast ? SPIN_SPEED.fast : SPIN_SPEED.idle);
+  if (spin) turnPiece(spin, round, drive.turn);
+  if (counter) turnPiece(counter, -round, drive.turn === undefined ? undefined : -drive.turn);
   if (float) {
     const { node, restPosition } = float;
     node.position.y = restPosition.y + Math.sin(t * 1.7) * 0.07 + (drive.raise ?? 0);
@@ -142,6 +147,11 @@ export function animateParts(
     node.rotation.y = Math.sin(t * 0.5) * 0.05 * activity;
   }
   if (dish) dish.node.rotation.y = Math.sin(t * 0.7) * 0.3;
+}
+
+/** Turns a piece on by `by`, or to `to` if that is given. */
+function turnPiece({ node, restRotation }: MovingPiece, by: number, to?: number): void {
+  node.rotation.y = to === undefined ? node.rotation.y + by : restRotation.y + to;
 }
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;

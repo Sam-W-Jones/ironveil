@@ -1,0 +1,59 @@
+import { takeOnAegis } from './aegis';
+import { takeHit } from './armour';
+import { shellOnPlayer } from './ballistics';
+import type { MechStats } from './build';
+import { endBullet } from './bullets';
+import { contactOf, isActive } from './enemy';
+import { buildBulletGrid } from './grid';
+import { findHit, moversMeet } from './hits';
+import type { World } from './world';
+
+/**
+ * What can hit you in a step. The world asks only while you can be hit.
+ *
+ * One thing at most does: an enemy bullet that met the hitbox, at the
+ * cockpit, anywhere along its path this step, or failing that a shell landing
+ * on it, or an active enemy whose body met it. The hit takes pips or a part
+ * (see armour.ts), and a bullet is used up. Others at the same moment do
+ * nothing, since the hit makes the mech unhittable for a while.
+ */
+export function takeHits(world: World, stats: MechStats): void {
+  const { player, enemyBullets, tuning } = world;
+  const radius = stats.player.hitboxRadius;
+  const hit = findHit(world.enemyGrid, enemyBullets, player, radius, world.found);
+  if (hit >= 0) {
+    hurt(world, enemyBullets.damage[hit], stats);
+    endBullet(enemyBullets, hit, true);
+    // The removal moved a bullet, so the grid no longer matches the store.
+    buildBulletGrid(world.enemyGrid, enemyBullets);
+    return;
+  }
+  const shell = shellOnPlayer(world, radius);
+  if (shell) {
+    hurt(world, shell.damage, stats);
+    return;
+  }
+  const body = world.enemies.find(
+    (enemy) =>
+      contactOf(enemy) > 0 &&
+      isActive(enemy, tuning.enemies) &&
+      moversMeet(player, enemy, radius + enemy.def.radius),
+  );
+  if (body) hurt(world, contactOf(body), stats);
+}
+
+/**
+ * One hit on the player: a raised aegis takes it whole, or else it takes pips
+ * or a part (see armour.ts). The tally counts it either way.
+ */
+function hurt(world: World, damage: number, stats: MechStats): void {
+  const { player, tally } = world;
+  if (takeOnAegis(player.aegis)) {
+    tally.aegisBroken += 1;
+    return;
+  }
+  takeHit(player.armour, damage, stats.armour, player.build, world.rng);
+  tally.playerHits += 1;
+  if (world.run) world.run.stats.damageTaken += damage;
+  if (player.armour.lastLost !== null) tally.partsLost += 1;
+}

@@ -21,6 +21,7 @@ import { Controls, type Vec } from './controls';
 import { FixedStepClock } from './fixedStep';
 import { HitboxView } from './hitboxView';
 import { LAYER } from './layers';
+import type { StageView } from '../stage/space';
 import { aimOverlay, overlayScale, viewOf } from './overlay';
 import type { Pictures } from './pictures';
 import { testStateOf, type TestState } from './testHook';
@@ -165,6 +166,11 @@ export class GameScene extends Phaser.Scene {
     this.scale.setGameSize(width * pixels, height * pixels);
   }
 
+  /** What the camera sees now, for the HUD. */
+  view(): StageView {
+    return viewOf(this.cameras.main, this.pixels);
+  }
+
   /** Follows a change of the window's size. A game waiting in the background is drawn once more to fit it. */
   private resize(): void {
     this.sizeCanvas();
@@ -197,7 +203,7 @@ export class GameScene extends Phaser.Scene {
    */
   testState(): Omit<TestState, 'sound' | 'renderer'> | null {
     if (!this.world || !this.pictures) return null;
-    const { x, y, width, height, zoom } = viewOf(this.cameras.main, this.pixels);
+    const { x, y, width, height, zoom } = this.view();
     const camera = { scrollX: x - width / 2, scrollY: y - height / 2, width, height, zoom };
     const bursts = this.pictures.bursts().map(({ x, y, radius }) => ({ x, y, radius }));
     return { ...testStateOf(this.world, camera, bursts), picture: this.pictures.report() };

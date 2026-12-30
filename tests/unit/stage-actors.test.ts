@@ -1,57 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { loadBuiltInContent } from '../../src/data/content';
 import { MACHINE_IDS } from '../../src/data/modelIds';
+import { machineOf } from '../../src/models/machines';
 import { Mech } from '../../src/models/mech';
 import { SLOT_NAMES } from '../../src/sim/build';
-import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { dropPart } from '../../src/sim/salvage';
-import { STEPS_PER_SECOND, stepsIn } from '../../src/sim/time';
-import { statsOf, step, type World } from '../../src/sim/world';
-import { EnemyActors } from '../../src/stage/enemyActor';
-import { FightMarks } from '../../src/stage/fightMarks';
-import { spaceOf } from '../../src/stage/fightStage';
-import { MechActor } from '../../src/stage/mechActor';
-import type { Moment } from '../../src/stage/moment';
-import { SalvageActors } from '../../src/stage/salvageActors';
+import { stepsIn } from '../../src/sim/time';
 import { MODEL_SLOT, wearOf } from '../../src/stage/wear';
+import { show } from './stages';
 import { makeWorld } from './worlds';
-
-/** None of this needs a graphics card: only the renderer does, and it is not here. */
-
-/** Steps a world and shows it to the actors, one frame to a step, as the stage does. */
-function show(world: World) {
-  const space = spaceOf(world.tuning.stage);
-  const marks = new FightMarks(space);
-  const mech = new MechActor();
-  const enemies = new EnemyActors();
-  const salvage = new SalvageActors();
-  const draw = (alpha = 1): void => {
-    const moment: Moment = {
-      world,
-      stats: statsOf(world),
-      tuning: world.tuning,
-      space,
-      marks,
-      alpha,
-      time: world.tick / STEPS_PER_SECOND,
-      dt: 1 / STEPS_PER_SECOND,
-      mesh: { shadow: false, decals: false },
-    };
-    marks.begin(moment.dt, world.tuning.sparks);
-    mech.draw(moment);
-    enemies.draw(moment);
-    salvage.draw(moment);
-    marks.end();
-  };
-  /** Plays on, drawing each step `frames` times, as a screen faster than 60 Hz does. */
-  const play = (steps: number, input: Partial<PlayerInput> = {}, frames = 1): void => {
-    for (let i = 0; i < steps; i++) {
-      step(world, { ...NO_INPUT, ...input });
-      for (let f = 1; f <= frames; f++) draw(f / frames);
-    }
-  };
-  return { mech, enemies, salvage, marks, draw, play };
-}
 
 describe('what a build looks like', () => {
   const content = loadBuiltInContent();
@@ -68,8 +25,16 @@ describe('what a build looks like', () => {
     expect(wearOf(heavy, content)).toMatchObject({
       body: { core: 'condor', legs: 'kestrel', head: 'swift' },
       right: { form: 'flak-battery', mount: 'shoulder' },
-      back: 'atlas-boosters',
+      back: 'sensor-mast',
     });
+  });
+
+  it('stands on four legs for the quad’s, whose skin is the legs’ own', () => {
+    const slots = { ...content.builds.get('start')!.slots, legs: 'quad-legs' };
+    const wear = wearOf(slots, content);
+    expect(wear.body).toMatchObject({ legs: 'kestrel', four: true });
+    const mech = new Mech(wear, { decals: false });
+    expect(mech.skinOf('legs')).not.toBe(mech.rig.skins.legs);
   });
 
   it('has a skin for each slot with a part, so each can go dark alone', () => {
@@ -164,6 +129,20 @@ describe('an enemy on the stage', () => {
     expect(stage.enemies.bursts()).toEqual([]);
   });
 
+  it('leaves nothing of the last run’s dead standing in the next', () => {
+    const world = makeWorld(3, 1);
+    const stage = show(world);
+    stage.play(200);
+    const enemy = world.enemies[0]!;
+    enemy.harm = enemy.def.health;
+    world.enemies.splice(0, 1);
+    stage.draw();
+    expect(stage.enemies.bursts()).toHaveLength(1);
+    // The new run's clock starts again from nothing.
+    stage.draw(1, makeWorld(4, 0));
+    expect(stage.enemies.bursts()).toHaveLength(0);
+  });
+
   it('throws one burst of sparks for each hit, however fast the screen', () => {
     const bursts = (frames: number): number => {
       const world = makeWorld(3, 1);
@@ -190,8 +169,11 @@ describe('an enemy on the stage', () => {
 
   it('has a model for every name content may use, clear of the floor', () => {
     expect(MACHINE_IDS.length).toBeGreaterThan(0);
-    for (const { model } of loadBuiltInContent().enemies.values()) {
-      expect(MACHINE_IDS).toContain(model.machine);
+    const content = loadBuiltInContent();
+    for (const { model } of content.enemies.values()) {
+      // A machine of its own, or a mech in one of the game's builds.
+      if ('mech' in model) expect([...content.builds.keys()]).toContain(model.mech);
+      else expect(MACHINE_IDS).toContain(machineOf(model));
       expect(model.tint).toMatch(/^#[0-9a-f]{6}$/i);
     }
   });
@@ -201,6 +183,8 @@ describe('salvage on the stage', () => {
   it('shows each part on the floor, and none that has gone', () => {
     const world = makeWorld(1, 0);
     const stage = show(world);
+    // Every part at once is more than the floor holds.
+    world.tuning.salvage.maxOnFloor = world.content.parts.size;
     for (const id of world.content.parts.keys()) {
       dropPart(world.floor, id, { x: 300, y: 300 }, false, world.tuning.salvage);
     }

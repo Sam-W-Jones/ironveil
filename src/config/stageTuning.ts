@@ -24,6 +24,8 @@ export const stageSpec = {
     reflections: num(1.5, 0, 3, 0.05, ''),
     /** How strongly hot orange light glows. Low quality has none. */
     bloom: num(0.34, 0, 1.5, 0.02, ''),
+    /** How much of each frame goes on building shapes ahead of their use, when the game starts. */
+    buildMs: num(3, 0, 20, 0.5, 'ms'),
   },
   /** How the mechs carry themselves. All of it is for show: the simulation moves a circle. */
   walk: {

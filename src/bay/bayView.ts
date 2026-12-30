@@ -4,6 +4,7 @@ import '../ui/fonts.css';
 import { bar, button, chevron, el, Writer, type Bar } from './bayDom';
 import { bindDrag, type Turn } from './bayDrag';
 import type { BayModel, BayRow, BayTotal } from './bayInfo';
+import { MAX_ROWS } from './bayStats';
 import './bay.css';
 
 /**
@@ -21,9 +22,6 @@ export interface Box {
   readonly width: number;
   readonly height: number;
 }
-
-/** The most stat rows any kind of part has. */
-const MAX_ROWS = 5;
 
 interface RowEls {
   readonly root: HTMLElement;

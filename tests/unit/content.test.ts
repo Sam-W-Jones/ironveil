@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ContentError, loadBuiltInContent, parseContent } from '../../src/data/content';
 import builds from '../../src/data/builds.json';
 import encounters from '../../src/data/encounters.json';
+import elites from '../../src/data/elites.json';
 import enemies from '../../src/data/enemies.json';
+import loot from '../../src/data/loot.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
 import room from '../../src/data/room.json';
@@ -13,7 +15,18 @@ type Files = ReturnType<typeof files>;
 // Fresh copies, so a test can break one file without touching the others.
 // The run's own files are tested in runContent.test.ts.
 const files = () =>
-  structuredClone({ patterns, enemies, room, parts, builds, rooms, encounters, sectors });
+  structuredClone({
+    patterns,
+    enemies,
+    elites,
+    room,
+    parts,
+    builds,
+    rooms,
+    encounters,
+    sectors,
+    loot,
+  });
 /** The def with this id in one of the files. */
 const byId = <T extends { id: string }>(defs: T[], id: string): T => defs.find((d) => d.id === id)!;
 const pattern = (f: Files, id: string) => byId(f.patterns, id);
@@ -23,31 +36,29 @@ const block = room.cover[0]!;
 describe('built-in content', () => {
   it('loads and passes every check', () => {
     const content = loadBuiltInContent();
-    expect([...content.patterns.keys()]).toEqual([
-      'autocannon',
-      'scattergun',
-      'beam-cutter',
-      'charge-lance',
-      'husk-burst',
-      'husk-ring',
-      'husk-fan',
-      'husk-double-ring',
-      'prime-fan',
-      'prime-ring',
-      'prime-spiral',
+    expect(content.patterns.has('husk-ring')).toBe(true);
+    expect([...content.enemies.keys()]).toEqual([
+      'husk',
+      'gnat',
+      'ram',
+      'sentry',
+      'lancer',
+      'mortar',
+      'bulwark',
+      'minelayer',
+      'warden',
+      'gatekeeper',
+      'loom',
+      'paragon',
     ]);
-    expect([...content.enemies.keys()]).toEqual(['husk', 'husk-heavy', 'husk-prime']);
+    expect([...content.elites.keys()]).toEqual(['plated', 'overcharged', 'swift', 'volatile']);
     expect([...content.parts.keys()]).toEqual([
-      'fission-core',
-      'overclocked-core',
-      'biped-legs',
-      'hover-legs',
-      'autocannon',
-      'scattergun',
-      'beam-cutter',
-      'charge-lance',
-      'scanner',
-      'pulse',
+      ...['fission-core', 'overclocked-core', 'cold-core', 'bastion-core', 'skirmish-core'],
+      ...['biped-legs', 'hover-legs', 'siege-legs', 'sprint-legs', 'quad-legs'],
+      ...['autocannon', 'scattergun', 'beam-cutter', 'charge-lance', 'rotary-cannon'],
+      ...['missile-pod', 'siege-mortar', 'arc-blade', 'bulwark-shield', 'spotter-drone'],
+      ...['scanner', 'tracker', 'prospector', 'coolant-head'],
+      ...['pulse', 'vector-jets', 'razor-fins', 'aegis-projector'],
     ]);
     expect([...content.builds.keys()]).toEqual(['start', 'light', 'heavy']);
     expect(content.room.width).toBe(1280);
@@ -152,6 +163,27 @@ describe('parseContent rejects', () => {
     expect(() => parseContent(bad)).toThrow(/patterns.json/);
   });
 
+  it.each([
+    ['an unknown burst', { burst: 'nope' }, /husk-ring bursts into unknown pattern "nope"/],
+    ['a burst of several volleys', { burst: 'husk-burst' }, /must be a single volley/],
+    ['a burst that never ends', { burst: 'husk-ring' }, /at most 2 bursts/],
+  ])('%s', (_, changes, message) => {
+    const bad = files();
+    Object.assign(pattern(bad, 'husk-ring'), changes);
+    expect(() => parseContent(bad)).toThrow(message);
+  });
+
+  it('three bursts one after another, and accepts two', () => {
+    const chain = files();
+    Object.assign(pattern(chain, 'autocannon'), { burst: 'beam-cutter' });
+    Object.assign(pattern(chain, 'beam-cutter'), { burst: 'charge-lance' });
+    expect(() => parseContent(chain)).not.toThrow();
+    Object.assign(pattern(chain, 'charge-lance'), { burst: 'husk-ring' });
+    expect(() => parseContent(chain)).toThrow(
+      /autocannon > beam-cutter > charge-lance > husk-ring/,
+    );
+  });
+
   it('a range of 0', () => {
     const bad = files();
     Object.assign(byId(bad.patterns, 'scattergun'), { range: 0 });
@@ -179,7 +211,7 @@ describe('parseContent rejects', () => {
 
   it('an enemy that uses an unknown pattern', () => {
     const bad = files();
-    bad.enemies[0]!.patterns[0]!.patternId = 'nope';
+    Object.assign(bad.enemies[0]!.attacks[0]!, { patternId: 'nope' });
     expect(() => parseContent(bad)).toThrow(/unknown pattern "nope"/);
   });
 

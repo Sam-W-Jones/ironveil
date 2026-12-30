@@ -9,7 +9,7 @@
 export interface Stepping {
   /** How far a foot may lag behind its place before it lifts. */
   readonly slack: number;
-  /** How long a step is in the air. */
+  /** How long a step is in the air, at most: a fast machine steps quicker. */
   readonly time: number;
   /** How high it lifts. */
   readonly height: number;
@@ -35,8 +35,13 @@ export interface Foot {
   fromZ: number;
 }
 
+/** Slower than this, in model units a second, a body is standing. */
+const STANDING = 0.5;
+
 export class Footfalls {
   readonly feet: Foot[];
+  /** Whether it stood still the last time every foot was down. */
+  private stood = true;
 
   constructor(
     private readonly stands: readonly Stand[],
@@ -55,17 +60,29 @@ export class Footfalls {
 
   /** Moves on by `dt` seconds, with the body now at (x, z), facing `yaw` and going (vx, vz) a second. */
   step(x: number, z: number, yaw: number, vx: number, vz: number, dt: number): void {
-    const { slack, time, height } = this.stepping;
+    const { slack, height } = this.stepping;
+    const pace = Math.hypot(vx, vz);
+    // While one set is in the air the body leaves the others behind, so a step
+    // may take no longer than the body needs to cover the slack.
+    const time = Math.min(this.stepping.time, slack / Math.max(pace, 1e-6));
     const flying = this.feet.findIndex((foot) => foot.step !== null);
     // Only one set is ever off the ground.
     let set = flying < 0 ? null : this.stands[flying].set;
-    if (set === null) set = this.lagging(x, z, yaw, slack);
+    let enough = slack;
+    if (set === null) {
+      if (pace < STANDING) this.stood = true;
+      // From a stand every foot falls behind at once. The first set goes at
+      // once, so that the rest are not left waiting with their legs stretched.
+      else if (this.stood) enough = slack * 0.15;
+      set = this.lagging(x, z, yaw, enough);
+      if (set !== null) this.stood = false;
+    }
     this.feet.forEach((foot, i) => {
       const { hx, hz } = home(this.stands[i], x, z, yaw);
       if (foot.step === null) {
         const lag = Math.hypot(hx - foot.x, hz - foot.z);
         // The rest of a set goes along with the first to lift, unless it has barely been left behind.
-        if (this.stands[i].set !== set || lag < slack * 0.4) return;
+        if (this.stands[i].set !== set || lag < Math.min(enough, slack * 0.4)) return;
         foot.step = 0;
         foot.fromX = foot.x;
         foot.fromZ = foot.z;
@@ -73,8 +90,8 @@ export class Footfalls {
       foot.step = Math.min(1, foot.step + dt / time);
       // It lands ahead by as far as it will be left behind before it lifts again.
       const left = (1 - foot.step) * time;
-      const ahead = Math.min(slack, Math.hypot(vx, vz) * time);
-      const speed = Math.hypot(vx, vz) || 1;
+      const ahead = Math.min(slack, pace * time);
+      const speed = pace || 1;
       const toX = hx + vx * left + (vx / speed) * ahead;
       const toZ = hz + vz * left + (vz / speed) * ahead;
       const share = foot.step * foot.step * (3 - 2 * foot.step);

@@ -1,22 +1,36 @@
 import type { Content } from '../data/content';
-import { bodyShapes, PART_FORMS, partShapes } from '../models';
-import { machineShapes } from '../models/machine';
-import { MACHINES } from '../models/machines';
+import { PART_FORMS } from '../models';
+import { buildingBody } from '../models/body';
+import { buildingMachine } from '../models/machine';
+import { machineOf, MACHINES } from '../models/machines';
+import { buildingPart } from '../models/part';
+import { FOUR_LEGS } from '../models/quadLegs';
+import type { InSteps } from '../models/steps';
 
 /**
- * Everything the content can put on the stage, one piece of building at a
- * time. A shape is built the first time it is needed and kept, which takes up
- * to a tenth of a second or so: too long for the moment an enemy appears.
- * The stage does one of these a frame when the game starts instead.
+ * Everything the content can put on the stage, built a little at a time. A
+ * shape is built the first time it is needed and kept, which takes up to a
+ * quarter of a second: too long for the moment an enemy appears. The stage
+ * spends a little of every frame on these when the game starts instead.
  */
-export function* shapesToBuild(content: Content): Generator<void> {
+export function* shapesToBuild(content: Content): InSteps<void> {
   for (const { model } of content.enemies.values()) {
-    machineShapes(MACHINES[model.machine]);
-    yield;
+    const machine = machineOf(model);
+    if (machine) yield* buildingMachine(MACHINES[machine]);
+    // One that is a mech wears parts, which are all built below.
   }
   for (const { model } of content.parts.values()) {
-    if ('frame' in model) bodyShapes(model.frame);
-    else partShapes(PART_FORMS[model.form].model);
-    yield;
+    if ('gait' in model && model.gait === 'quad') yield* buildingMachine(FOUR_LEGS);
+    else if ('frame' in model) yield* buildingBody(model.frame);
+    else yield* buildingPart(PART_FORMS[model.form].model);
   }
+}
+
+/** Does as much of the work as fits in `ms`, and at least one step of it. Returns whether any is left. */
+export function workFor(work: InSteps<void>, ms: number): boolean {
+  const until = performance.now() + ms;
+  do {
+    if (work.next().done) return false;
+  } while (performance.now() < until);
+  return true;
 }

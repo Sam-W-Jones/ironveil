@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isPlayerInvulnerable, type World } from '../../src/sim/world';
+import { healthOf } from '../../src/sim/enemies';
 import { actionFor } from '../../src/sim/interact';
 import { bossOf, currentRoom, type Run } from '../../src/sim/runState';
 import { dropPart } from '../../src/sim/salvage';
@@ -199,7 +200,7 @@ describe('E on a part in a run', () => {
     while (run.phase === 'fighting') {
       press(world, { interact: true });
       expect(world.refit).toBeNull();
-      for (const enemy of world.enemies) enemy.harm = enemy.def.health;
+      for (const enemy of world.enemies) enemy.harm = healthOf(enemy);
       // The enemies go in this step, and the next wave, if any, comes with it.
       press(world);
     }
@@ -229,7 +230,7 @@ describe('the boss room', () => {
   it('has a boss, and gives two parts, half the pips and a lift when it is won', () => {
     const { world, run } = atBoss();
     const boss = bossOf(world)!;
-    expect(boss.def.id).toBe('husk-prime');
+    expect(boss.def.id).toBe('gatekeeper');
     expect(run.lift).toBeNull();
     // Three pips, so half of them is two, rounded up.
     world.player.armour.lost = 3;

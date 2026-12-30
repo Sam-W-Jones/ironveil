@@ -109,6 +109,20 @@ describe("the scanner's lines", () => {
     expect(warning?.headings).toEqual([]);
   });
 
+  it('say nothing of a mine, or of a wall with a gap in it', () => {
+    const { world, husk } = withHusk(0);
+    const lines = (change: object): number => {
+      for (const id of ['husk-burst', 'husk-ring']) {
+        Object.assign(world.content.patterns.get(id)!, { speed: 200, wall: undefined }, change);
+      }
+      const { content, tuning, player } = world;
+      return forecast(husk, content, tuning.enemies, player, 10_000)!.headings.length;
+    };
+    expect(lines({})).toBeGreaterThan(0);
+    expect(lines({ speed: 0 })).toBe(0);
+    expect(lines({ wall: world.content.patterns.get('gate-wall')!.wall })).toBe(0);
+  });
+
   it('never change what happens', () => {
     const watched = withHusk(600);
     const unwatched = withHusk(600);

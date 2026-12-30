@@ -665,3 +665,45 @@ How it looks and sounds:
 - **Four new sounds:** doors locking, a room cleared, the bench, the lift. The cleared room's and the bench's rise in pitch, where every other sound falls.
 - **The debug panel's "Go to room" list** puts you in the first room of a kind in any sector. It is how the browser tests reach a boss.
 - **The browser tests from before this phase run in `?mode=sandbox`,** unchanged.
+
+## Phase 4 (30 Dec 2026)
+
+Enemies:
+
+- **Damage to a boss stops at each point where it changes phase,** so no weapon skips one. A new phase clears the bullets and holds it still, unhurt, for a second.
+- **Enemies called in by another die with it,** and leave no parts and count as no kills. Otherwise a Loom left alive would be a farm.
+- **A lobbed shell ignores a Bulwark's plate** but not a Warden's shield. A few parts' shots get through both.
+- **A Warden's shield lets 40% of the damage through,** where the plan said a third. Two Wardens near one enemy do not add up.
+- **No wave has two Bulwarks and a Warden.** The bot could not finish them in time.
+- **Fliers do not fire while over cover, nor stop there,** since you could not hit them back.
+- **An enemy that keeps its distance stands and fights when it is cornered.** Pacing along the wall made it impossible to catch and dull to watch.
+- **An elite's trait is only picked if it would change that enemy:** a Sentry is never swift.
+- **Overcharged shortens the rests between attacks, never the warnings.** What you see before a shot always means the same thing.
+- **Elite is a trait and no longer a rank,** so the two larger Husks that stood in for elites and a boss are gone.
+- **Volleys from the room's edges never start within 200 px of you.**
+- **The Paragon wears the heaviest build's parts,** so it looks like something you could have become.
+- **Arrows at the edge of the view point at each enemy outside it.** Rooms are larger than the view, and a Sentry left in a corner made a room look empty with its doors still shut.
+
+Parts:
+
+- **The pulse and the vents wear different shapes** from the reference: a sensor mast and fins.
+- **Every new part does something weaker while offline,** as the first ten do: the rotary cannon never spins up, the missile pod fires one, the mortar's shell does not burst, the blade does 1 damage and cuts no bullets, the shield covers half its arc, and the drone fires at the weak rate. Heads and backs do nothing.
+- **The blade goes on sweeping while the button is held,** and does not reach through cover.
+- **The shield stops bullets only:** a body or a shell still hurts.
+- **The drone's shots do not hold up your cooling.** It fires by itself, so the pause would never have ended.
+- **A kill with the coolant head shortens an overheat too.** Venting with no heat does nothing, and keeps its charge.
+- **The aegis leaves you half a second of safety when it breaks,** or two bullets in one step would have made it worthless.
+- **A second dash recharges after the first,** one at a time.
+- **An elite's fight always leaves a part,** and each sector has its own random numbers for loot, so what you did in one does not change the next.
+- **In the sandbox, the Prospector raises only the chance of a part.** There are no sectors there to draw better ones from.
+- **The refit bay shows five numbers for a part, where it showed four.**
+
+How it looks:
+
+- **Every warning is drawn on the floor by the 3D stage,** in amber, and fills as it comes due. None is drawn over a bullet.
+- **Legs step more often as they go faster,** rather than sliding.
+- **The Minelayer has six legs,** where the plan had four: at this size, four read as the Gatekeeper's.
+- **A charging enemy's flames are drawn after it has moved.** They used to trail a frame behind it.
+- **The scanner draws no line for a mine or a wall of bullets.** One line at you would be wrong for both.
+- **A homing shot that has passed through an enemy goes on to the next,** where it used to turn back to the one it could no longer hurt.
+- **Models are built a little in each frame** (`stage.buildMs`, 3 ms). Phase 4 has about three times as many, and whole ones took up to a quarter of a second each, in the first seconds of play. The automatic quality ignores that time only where it could explain a late frame.

@@ -1,17 +1,21 @@
+import { enemySpec } from './enemyTuning';
+import { offlinePartSpec, partSpec } from './partTuning';
 import { refitSpec } from './refitTuning';
 import { runHudSpec } from './runHudTuning';
 import { runSpec } from './runTuning';
 import { soundSpec } from './soundTuning';
 import { color, fixed, num, valuesOf, type SpecGroups, type Values } from './spec';
 import { stageSpec } from './stageTuning';
+import { telegraphSpec } from './telegraphTuning';
 
 /**
  * Every tunable number in the game lives here (handover working rule 7),
  * except content numbers (patterns, enemies, the room), which live in
- * src/data. The 3D picture's numbers are in stageTuning.ts, the sound's in
- * soundTuning.ts, the refit bay's in refitTuning.ts, the run's in runTuning.ts
- * and its part of the HUD's in runHudTuning.ts, all taken in below.
- * Each entry gives its starting value and the range of its slider in the debug
+ * src/data. The 3D picture's numbers are in stageTuning.ts and telegraphTuning.ts,
+ * the sound's in soundTuning.ts, the refit bay's in refitTuning.ts, the run's
+ * in runTuning.ts, its part of the HUD's in runHudTuning.ts, the enemies' in
+ * enemyTuning.ts and the parts' in partTuning.ts, all taken in below. Each
+ * entry gives its starting value and the range of its slider in the debug
  * panel: num(value, min, max, step, unit).
  *
  * The simulation never imports this file: the game passes the live values
@@ -114,10 +118,11 @@ export const tuningSpec = {
     legsCooldownScale: num(2, 1, 5, 0.25, '×'),
     /** An offline core holds this share of its heat capacity. */
     coreHeatShare: num(0.5, 0.1, 1, 0.05, ''),
+    ...offlinePartSpec,
   },
   /** Parts on the floor, from dead Husks and your refits. */
   salvage: {
-    /** The chance each Husk you kill drops a part, picked evenly from every part. */
+    /** The chance each Husk you kill in the sandbox drops a part, picked evenly from every part. A run goes by loot.json. */
     dropChance: num(0.3, 0, 1, 0.05, ''),
     /**
      * E opens the bay on a part whose centre is this close to the mech's. In a
@@ -135,20 +140,7 @@ export const tuningSpec = {
     ringAlpha: num(0.35, 0, 1, 0.05, ''),
     reachAlpha: num(1, 0, 1, 0.05, ''),
   },
-  enemies: {
-    /**
-     * How many enemies the sandbox keeps alive. Stress mode keeps none, and a
-     * run's fights are in encounters.json. Lowering it removes none: the extra
-     * ones are simply not replaced.
-     */
-    count: num(3, 0, 10, 1, ''),
-    /** How long after one dies, or the sandbox starts, its replacement appears. */
-    respawnMs: num(1500, 0, 10000, 100, 'ms'),
-    /** How long a new enemy takes to appear before it moves, fires, hurts or can be hurt. */
-    warmupMs: num(600, 0, 3000, 50, 'ms'),
-    /** New enemies appear at least this far from you, when the room has space. */
-    spawnDistance: num(400, 0, 1000, 10, 'px'),
-  },
+  ...enemySpec,
   mech: {
     /** A charging arm's glow at its muzzle, which grows to chargeRadius at full charge. */
     chargeColor: color('#ffc23d'),
@@ -286,9 +278,11 @@ export const tuningSpec = {
     leanSmoothMs: num(80, 0, 500, 10, 'ms'),
   },
   ...stageSpec,
+  ...telegraphSpec,
   ...refitSpec,
   ...runSpec,
   ...runHudSpec,
+  ...partSpec,
   ...soundSpec,
   debug: {
     /** How many recent frames the panel's frame times average over. */

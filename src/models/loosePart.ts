@@ -3,13 +3,18 @@ import type { FormId, FrameId } from '../data/modelIds';
 import { addMeshes, type MeshOptions } from './bake';
 import { bodyShapes } from './body';
 import { Part } from './part';
+import { Machine } from './machine';
 import { PART_FORMS } from './partForms';
+import { FOUR_LEGS } from './quadLegs';
 import type { BodyPiece } from './skeleton';
 import { Skin } from './skin';
 
 /** A part off its mech: a weapon or back part by its form, or a piece of a body. */
 export type LooseChoice =
-  { readonly form: FormId } | { readonly piece: 'core' | 'legs' | 'head'; readonly frame: FrameId };
+  | { readonly form: FormId }
+  /** The four legs a mech can stand on. */
+  | { readonly four: true }
+  | { readonly piece: 'core' | 'legs' | 'head'; readonly frame: FrameId };
 
 /** The pieces that stand for a whole slot, each with where it sits beside the first. */
 const PIECES: Readonly<
@@ -43,6 +48,7 @@ export class LoosePart {
   readonly size: number;
   /** The part, if it is one with moving pieces. */
   readonly part: Part | null = null;
+  private readonly legs: Machine | null = null;
 
   constructor(
     readonly choice: LooseChoice,
@@ -53,6 +59,11 @@ export class LoosePart {
       this.part = new Part(PART_FORMS[choice.form].model, options);
       this.skin = this.part.skin;
       inner.add(this.part.root);
+    } else if ('four' in choice) {
+      this.legs = new Machine(FOUR_LEGS, options);
+      this.legs.land();
+      this.skin = this.legs.skin;
+      inner.add(this.legs.root);
     } else {
       this.skin = new Skin();
       const shapes = bodyShapes(choice.frame);
@@ -73,8 +84,9 @@ export class LoosePart {
 
   dispose(): void {
     this.root.removeFromParent();
-    // A part's skin is its own to free.
+    // A part's skin is its own to free, and so is the legs'.
     if (this.part) this.part.dispose();
+    else if (this.legs) this.legs.dispose();
     else this.skin.dispose();
   }
 }

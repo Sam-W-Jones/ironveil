@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { loadBuiltInContent, parseContent } from '../../src/data/content';
 import builds from '../../src/data/builds.json';
 import encounters from '../../src/data/encounters.json';
+import elites from '../../src/data/elites.json';
 import enemies from '../../src/data/enemies.json';
+import loot from '../../src/data/loot.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
 import room from '../../src/data/room.json';
@@ -19,7 +21,7 @@ interface Room {
   lift?: { x: number; y: number };
 }
 interface Wave {
-  enemies: { enemyId: string; count: number }[];
+  enemies: { enemyId: string; count: number; elite?: string }[];
   nextWhenLeft?: number;
   nextAfterMs?: number;
 }
@@ -43,7 +45,7 @@ const byId = <T extends { id: string }>(defs: T[], id: string): T => defs.find((
 function load(change: (files: Files) => void) {
   const run = structuredClone({ rooms, encounters, sectors }) as Files;
   change(run);
-  return parseContent({ patterns, enemies, room, parts, builds, ...run });
+  return parseContent({ patterns, enemies, elites, room, parts, builds, loot, ...run });
 }
 
 describe("the run's built-in content", () => {
@@ -126,11 +128,11 @@ describe('parseContent rejects a bay or boss template', () => {
 });
 
 describe('parseContent rejects an encounter', () => {
-  const fight = (f: Files, id = 'two-threes') => byId(f.encounters, id);
+  const fight = (f: Files, id = 'sentry-post') => byId(f.encounters, id);
 
   it('that names an enemy or a sector that does not exist', () => {
     expect(() => load((f) => (fight(f).waves[0]!.enemies[0]!.enemyId = 'nope'))).toThrow(
-      /two-threes uses unknown enemy "nope"/,
+      /sentry-post uses unknown enemy "nope"/,
     );
     expect(() => load((f) => fight(f).sectors.push('nope'))).toThrow(/unknown sector "nope"/);
   });
@@ -151,9 +153,9 @@ describe('parseContent rejects an encounter', () => {
   });
 
   it('for a boss room with no boss in it', () => {
-    expect(() => load((f) => (fight(f, 'prime').waves[0]!.enemies[0]!.enemyId = 'husk'))).toThrow(
-      /no enemy of rank "boss"/,
-    );
+    expect(() =>
+      load((f) => (fight(f, 'gatekeeper').waves[0]!.enemies[0]!.enemyId = 'husk')),
+    ).toThrow(/no enemy of rank "boss"/);
   });
 
   it('that says it suits a sector that does not list it', () => {
@@ -186,7 +188,7 @@ describe('parseContent rejects a sector', () => {
   it('that may have an elite room but has no fight for one', () => {
     const bad = (f: Files) => {
       first(f).encounters.elite = [];
-      f.encounters = f.encounters.filter(({ id }) => id !== 'lone-heavy');
+      f.encounters = f.encounters.filter(({ id }) => !/elite-(husks|ram)\b/.test(id));
     };
     expect(() => load(bad)).toThrow(/no elite fight/);
     // With no chance of an elite room, it needs neither.
@@ -194,11 +196,15 @@ describe('parseContent rejects a sector', () => {
   });
 
   it('that uses a fight for a kind of room it does not suit, or that does not name it back', () => {
-    expect(() => load((f) => (first(f).bossEncounterId = 'lone-heavy'))).toThrow(
+    expect(() => load((f) => (first(f).bossEncounterId = 'elite-ram'))).toThrow(
       /does not list it|does not suit/,
     );
-    expect(() => load((f) => first(f).encounters.fight.push('prime'))).toThrow(/does not suit/);
-    expect(() => load((f) => first(f).encounters.fight.push('crowd'))).toThrow(/does not say/);
+    expect(() => load((f) => first(f).encounters.fight.push('gatekeeper'))).toThrow(
+      /does not suit/,
+    );
+    expect(() => load((f) => first(f).encounters.fight.push('warded-mines'))).toThrow(
+      /does not say/,
+    );
   });
 
   it('with a floor tint that is not #rrggbb', () => {

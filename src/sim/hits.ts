@@ -56,6 +56,30 @@ export function bulletMeets(
 }
 
 /**
+ * The way from a moving circle's centre to where bullet i first touched it in
+ * the last step, in radians. For a bullet that met it: see bulletMeets. One
+ * that was touching already came from where it was.
+ */
+export function meetingAngle(
+  bullets: BulletStore,
+  i: number,
+  circle: Mover,
+  radius: number,
+): number {
+  const x = bullets.prevX[i] - circle.prevX;
+  const y = bullets.prevY[i] - circle.prevY;
+  const dx = bullets.x[i] - bullets.prevX[i] - (circle.x - circle.prevX);
+  const dy = bullets.y[i] - bullets.prevY[i] - (circle.y - circle.prevY);
+  const touch = radius + bullets.radius[i];
+  // The first t from 0 to 1 at which (x, y) + t × (dx, dy) is `touch` long.
+  const a = dx * dx + dy * dy;
+  const b = x * dx + y * dy;
+  const c = x * x + y * y - touch * touch;
+  const t = a > 0 && c > 0 ? Math.max(0, (-b - Math.sqrt(Math.max(0, b * b - a * c))) / a) : 0;
+  return Math.atan2(y + dy * t, x + dx * t);
+}
+
+/**
  * Whether two moving circles came closer than `touch`, the sum of their
  * radii, at any moment of the last step, in the same way as bulletMeets.
  */

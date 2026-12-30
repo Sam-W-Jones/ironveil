@@ -1,6 +1,7 @@
 import { Vector3, type BufferGeometry } from 'three';
 import { describe, expect, test } from 'vitest';
 import { bodyShapes, buildBody } from '../../src/models/body';
+import { finish } from '../../src/models/steps';
 import { FRAME_FAMILIES, FRAMES, type FrameFamily } from '../../src/models/frame';
 import { walkPhase } from '../../src/models/gait';
 import { hullFaces, type Point } from '../../src/models/hull';
@@ -89,7 +90,7 @@ describe('hulls', () => {
 describe('baked bodies', () => {
   test('the same family comes out the same every time', () => {
     const first = bodyShapes('swift');
-    const again = buildBody('swift');
+    const again = finish(buildBody('swift'));
     for (const piece of BODY_PIECES) {
       for (const name of ['position', 'normal', 'shade', 'role']) {
         const a = first[piece].geometry.getAttribute(name).array;

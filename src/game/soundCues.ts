@@ -17,6 +17,16 @@ type SoundGroup =
   | 'hurtSound'
   | 'killSound'
   | 'pulseSound'
+  | 'ventSound'
+  | 'aegisSound'
+  | 'aegisBreakSound'
+  | 'dashSound'
+  | 'plateSound'
+  | 'warningSound'
+  | 'chargeSound'
+  | 'landingSound'
+  | 'summonSound'
+  | 'phaseSound'
   | 'partLostSound'
   | 'fitSound'
   | 'lockSound'
@@ -55,6 +65,16 @@ export const CUES = {
   hurt: { count: (t: Tally) => t.playerHits, sound: tuned('hurtSound', 'sawtooth') },
   kill: { count: (t: Tally) => t.kills, sound: tuned('killSound', 'sine') },
   pulse: { count: (t: Tally) => t.pulses, sound: tuned('pulseSound', 'sine') },
+  vent: { count: (t: Tally) => t.vents, sound: tuned('ventSound', 'sine') },
+  aegis: { count: (t: Tally) => t.aegisRaised, sound: tuned('aegisSound', 'triangle') },
+  aegisBreak: { count: (t: Tally) => t.aegisBroken, sound: tuned('aegisBreakSound', 'triangle') },
+  dash: { count: (t: Tally) => t.dashes, sound: tuned('dashSound', 'sine') },
+  plate: { count: (t: Tally) => t.plateHits, sound: tuned('plateSound', 'square') },
+  warning: { count: (t: Tally) => t.warnings, sound: tuned('warningSound', 'triangle') },
+  charge: { count: (t: Tally) => t.charges, sound: tuned('chargeSound', 'sawtooth') },
+  landing: { count: (t: Tally) => t.shellLandings, sound: tuned('landingSound', 'sine') },
+  summon: { count: (t: Tally) => t.summons, sound: tuned('summonSound', 'triangle') },
+  phase: { count: (t: Tally) => t.bossPhases, sound: tuned('phaseSound', 'sawtooth') },
   partLost: { count: (t: Tally) => t.partsLost, sound: tuned('partLostSound', 'square') },
   fit: { count: (t: Tally) => t.partsFitted, sound: tuned('fitSound', 'triangle') },
   lock: { count: (t: Tally) => t.fightsBegun, sound: tuned('lockSound', 'square') },

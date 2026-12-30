@@ -1,7 +1,15 @@
 import type { EncounterDef, WaveDef } from '../data/schemas';
-import type { Enemy, EnemyContext } from './enemies';
+import type { Enemy, EnemyContext } from './enemy';
 import { addEnemy, type Spawner } from './spawning';
 import { stepsIn } from './time';
+
+/** An enemy on its way in. */
+export interface Due {
+  /** Its type, in enemies.json. */
+  readonly enemyId: string;
+  /** What makes it an elite: a trait's id, or 'any'. Left out for a plain one. */
+  readonly elite?: string;
+}
 
 /**
  * Runs a room's fight (plan, Phase 3, decision 5). Its waves come one after
@@ -16,8 +24,8 @@ export interface Waves {
   sent: number;
   /** Steps since the last wave came: 0 in the step it did. */
   age: number;
-  /** The ids, in enemies.json, of enemies that are due but have found no spot yet. */
-  readonly waiting: string[];
+  /** Enemies that are due but have found no spot yet. */
+  readonly waiting: Due[];
 }
 
 export function createWaves(): Waves {
@@ -48,8 +56,8 @@ export function stepWaves(
   const left = enemies.length + waiting.length;
   if (waves.sent < encounter.waves.length) {
     if (waves.sent === 0 || isNextDue(encounter.waves[waves.sent - 1], left, waves.age)) {
-      for (const { enemyId, count } of encounter.waves[waves.sent].enemies) {
-        for (let n = 0; n < count; n++) waiting.push(enemyId);
+      for (const { enemyId, count, elite } of encounter.waves[waves.sent].enemies) {
+        for (let n = 0; n < count; n++) waiting.push({ enemyId, elite });
       }
       waves.sent += 1;
       waves.age = 0;
@@ -58,7 +66,11 @@ export function stepWaves(
     return true;
   }
   // One that finds no spot, as in a crowded room, tries again next step.
-  while (waiting.length > 0 && addEnemy(spawner, waiting[0], enemies, context)) waiting.shift();
+  while (waiting.length > 0) {
+    const { enemyId, elite } = waiting[0];
+    if (!addEnemy(spawner, enemyId, enemies, context, elite)) break;
+    waiting.shift();
+  }
   return false;
 }
 

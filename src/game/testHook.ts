@@ -1,10 +1,11 @@
 import type { Point, Rect, RoomKind } from '../data/schemas';
+import { abilityOf, type AbilityState } from '../sim/abilities';
 import { isDown, offlineSlots, pipsLeft } from '../sim/armour';
 import type { BulletStore } from '../sim/bullets';
 import type { Build, MechStats, SlotName } from '../sim/build';
 import { dashCharge, dashShare } from '../sim/dash';
 import { doorZones, type DoorZone } from '../sim/doors';
-import { isActive } from '../sim/enemies';
+import { healthOf, isActive } from '../sim/enemies';
 import { isOverheated } from '../sim/heat';
 import { actionFor, type Action } from '../sim/interact';
 import { pulseCharge } from '../sim/pulse';
@@ -121,6 +122,8 @@ export interface TestState {
     /** How many times it has fired since the game started. */
     readonly fired: number;
   } | null;
+  /** What Q does now and how ready it is, or null when it does nothing. */
+  readonly ability: AbilityState | null;
   /** The scanner's warnings now, one for each enemy whose next pattern starts soon; null without a scanner. */
   readonly warnings:
     readonly { readonly steps: number; readonly headings: readonly number[] }[] | null;
@@ -227,6 +230,7 @@ export function testStateOf(
     pulse: stats.pulse
       ? { charge: pulseCharge(player.pulse, stats.pulse), fired: world.tally.pulses }
       : null,
+    ability: abilityOf(player, stats),
     warnings: stats.scanner ? warningsOf(world, stats.scanner.warnMs) : null,
     salvage: world.floor.items.map((item) => ({ ...item })),
     refit: world.refit && {
@@ -251,7 +255,7 @@ export function testStateOf(
       facing: enemy.facing,
       age: enemy.age,
       active: isActive(enemy, world.tuning.enemies),
-      health: enemy.def.health - enemy.harm,
+      health: healthOf(enemy) - enemy.harm,
     })),
     bursts,
     camera,
@@ -271,7 +275,7 @@ function runStateOf(world: World): RunState | null {
     doors: doorZones(world),
     moving: run.transition !== null,
     wave: waveOf(run),
-    boss: boss && { id: boss.def.id, health: boss.def.health - boss.harm },
+    boss: boss && { id: boss.def.id, health: healthOf(boss) - boss.harm },
     lift: run.lift && { ...run.lift },
     benchUsed: run.rooms[run.roomId]?.benchUsed ?? false,
     action: actionFor(world),

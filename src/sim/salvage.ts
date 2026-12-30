@@ -1,12 +1,14 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { Point } from '../data/schemas';
+import type { LootLuck } from './loot';
 import type { Rng } from './rng';
 
 /**
- * Salvage (plan, Phase 2, decision 5): parts lying on the floor. A Husk you
- * kill sometimes drops one, picked evenly from every part, and a part you
- * replace in a refit drops where you stand, so you can change your mind.
+ * Salvage (plan, Phase 2, decision 5): parts lying on the floor. An enemy
+ * you kill sometimes drops one, and a part you replace in a refit drops where
+ * you stand, so you can change your mind. The sandbox picks evenly from every
+ * part, and a run goes by its loot table: see loot.ts.
  * Salvage lies where it fell until the room resets, or in a run until the
  * sector ends. Pressing E opens the refit bay on it: see refit.ts.
  */
@@ -83,21 +85,6 @@ export function clearOffers(floor: Floor): void {
   }
 }
 
-/** Up to `count` different parts picked evenly by `rng` from those `suits` allows. Fewer when there are not enough. */
-export function randomParts(
-  content: Content,
-  rng: Rng,
-  count: number,
-  suits: (partId: string) => boolean = () => true,
-): string[] {
-  const left = [...content.parts.keys()].filter(suits);
-  const picked: string[] = [];
-  while (picked.length < count && left.length > 0) {
-    picked.push(...left.splice(rng.int(0, left.length - 1), 1));
-  }
-  return picked;
-}
-
 /** A part picked evenly from every part in parts.json, by `rng`. */
 export function randomPartId(content: Content, rng: Rng): string {
   const ids = [...content.parts.keys()];
@@ -105,9 +92,10 @@ export function randomPartId(content: Content, rng: Rng): string {
 }
 
 /**
- * Rolls for a drop where an enemy died: a `dropChance` share of kills drop
+ * Rolls for a drop where an enemy died in the sandbox: a `dropChance` share of kills drop
  * a random part. It draws from `rng` once for every kill, whatever the
- * chance, and once more for the part when one drops.
+ * chance, and once more for the part when one drops. A prospector's `luck`
+ * makes the chance better, but there are no odds of a tier here to better.
  */
 export function rollDrop(
   floor: Floor,
@@ -115,8 +103,9 @@ export function rollDrop(
   content: Content,
   settings: Tuning['salvage'],
   rng: Rng,
+  luck: LootLuck | null = null,
 ): void {
-  if (rng.next() >= settings.dropChance) return;
+  if (rng.next() >= settings.dropChance * (luck?.dropScale ?? 1)) return;
   dropPart(floor, randomPartId(content, rng), at, false, settings);
 }
 

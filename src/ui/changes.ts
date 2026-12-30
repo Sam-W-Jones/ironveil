@@ -12,8 +12,10 @@ export function contentFiles(content: Content): Record<string, unknown> {
   return {
     'patterns.json': [...content.patterns.values()],
     'enemies.json': [...content.enemies.values()],
+    'elites.json': [...content.elites.values()],
     'room.json': content.room,
     'parts.json': [...content.parts.values()],
+    'loot.json': [...content.loot.values()],
   };
 }
 
@@ -79,8 +81,14 @@ export function resetContent(current: Content, original: Content): void {
   for (const [id, def] of current.enemies) {
     Object.assign(def, structuredClone(original.enemies.get(id)));
   }
+  for (const [id, def] of current.elites) {
+    Object.assign(def, structuredClone(original.elites.get(id)));
+  }
   Object.assign(current.room, structuredClone(original.room));
   for (const [id, def] of current.parts) {
     Object.assign(def, structuredClone(original.parts.get(id)));
+  }
+  for (const [id, def] of current.loot) {
+    Object.assign(def, structuredClone(original.loot.get(id)));
   }
 }

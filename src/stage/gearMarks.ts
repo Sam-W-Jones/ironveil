@@ -1,0 +1,144 @@
+import { Vector3 } from 'three';
+import type { Tuning } from '../config/tuning';
+import { isDown } from '../sim/armour';
+import { stepsIn } from '../sim/time';
+import { ARM_SLOTS } from '../sim/weapon';
+import { flashStrength } from './effects';
+import { lookMaker, ringOf } from './looks';
+import { markColour, type MarkLook } from './marks';
+import type { Moment } from './moment';
+import { depthOf, place } from './space';
+import { hotLooks } from './tone';
+
+const at = new Vector3();
+const way = new Vector3();
+
+/** How much of a blade's arc its bright edge covers, behind the blade itself. */
+const TRAIL = 0.5;
+
+/**
+ * What your parts do round the mech, drawn to the size the fight goes by: a
+ * blade's sweep, a raised shield, the aegis, a vent, and the flames of your
+ * missiles. All but the heat are your bullets' cyan, so what is yours looks it.
+ */
+export class GearMarks {
+  private readonly looks = gearLooks();
+  private readonly hot = hotLooks();
+
+  /** Draws it all, with the mech shown at (x, y). */
+  draw(x: number, y: number, moment: Moment): void {
+    if (!isDown(moment.world.player.armour)) {
+      this.arms(x, y, moment);
+      this.aegis(x, y, moment);
+    }
+    this.vent(x, y, moment);
+    this.missiles(moment);
+  }
+
+  private arms(x: number, y: number, moment: Moment): void {
+    const { world, stats, marks, tuning, alpha } = moment;
+    const { player } = world;
+    const { gear } = tuning;
+    const { edge, light } = this.looks(tuning);
+    for (const slot of ARM_SLOTS) {
+      const settings = stats.guns[slot];
+      const gun = player.weapon.guns[slot];
+      if (settings?.shield && gun.up) {
+        const { radius, half } = settings.shield;
+        // It brightens for a moment with each bullet it stops.
+        const struck = flashStrength(gun.sinceShot, gear.blockMs);
+        const ring = ringOf(edge, gear.shieldWidth * (1 + struck), radius);
+        marks.arc(x, y, player.aim, half, radius, ring, 0.7 + 0.3 * struck);
+        marks.arc(x, y, player.aim, half, radius, light, 0.14 + 0.4 * struck);
+      }
+      const { age, angle } = gun.sweep;
+      if (!settings?.sweep || age === null) continue;
+      const { radius, half, ms } = settings.sweep;
+      const cut = Math.max(1, stepsIn(ms));
+      const share = (age + alpha) / cut;
+      const fade = 1 - Math.max(0, share - 1) / (Math.max(1, gear.sweepFadeMs) / Math.max(1, ms));
+      if (fade <= 0) continue;
+      // The whole arc cuts from the first step, so all of it shows; the
+      // blade runs across it, from one side with one arm and back with the other.
+      const side = slot === 'leftArm' ? -1 : 1;
+      const run = side * half * (1 - 2 * Math.min(1, share));
+      marks.arc(x, y, angle, half, radius, light, 0.14 * fade);
+      marks.arc(x, y, angle, half, radius, ringOf(edge, 2, radius), 0.8 * fade);
+      const trail = half * TRAIL;
+      const middle = Math.max(-half + trail, Math.min(half - trail, run + side * trail));
+      marks.arc(x, y, angle + middle, trail, radius, light, 0.4 * fade * fade);
+      if (share < 1) marks.band(x, y, angle + run, radius, 5, this.looks(tuning).blade, 1);
+    }
+  }
+
+  private aegis(x: number, y: number, moment: Moment): void {
+    const { world, stats, marks, tuning, alpha, time } = moment;
+    const { gear } = tuning;
+    const { edge, light } = this.looks(tuning);
+    const { up, down, broken } = world.player.aegis;
+    if (!stats.aegis) return;
+    if (up !== null) {
+      const left = stepsIn(stats.aegis.upMs) - up;
+      // It flickers through its last half second, so its end is no surprise.
+      const steady = left > 30 || Math.sin(time * 45) > 0 ? 1 : 0.35;
+      const radius = gear.aegisRadius * Math.min(1, 0.6 + (up + alpha) / 15);
+      marks.onPlane(x, y, radius, ringOf(edge, gear.shieldWidth, radius), 0.9 * steady);
+      marks.onPlane(x, y, radius, light, 0.16 * steady);
+    } else if (broken && down !== null) {
+      const share = (down + alpha) / Math.max(1, stepsIn(gear.breakMs));
+      if (share >= 1) return;
+      const radius = gear.aegisRadius * (1 + share);
+      marks.onPlane(x, y, radius, ringOf(edge, 6 * (1 - share), radius), 1 - share);
+    }
+  }
+
+  /** The heat a vent lets out: brighter the more there was. */
+  private vent(x: number, y: number, moment: Moment): void {
+    const { world, stats, marks, tuning, space, alpha } = moment;
+    const { age, share: heat } = world.player.vent;
+    if (!stats.vent || age === null) return;
+    const share = (age + alpha) / Math.max(1, stepsIn(tuning.gear.ventMs));
+    if (share >= 1) return;
+    const { flame, core, pool } = this.hot(tuning);
+    const reach = stats.vent.radius * (1 - (1 - share) ** 2);
+    const strength = (0.4 + 0.6 * heat) * (1 - share);
+    marks.onPlane(x, y, reach, ringOf(flame, 5 + 9 * (1 - share), reach), strength);
+    marks.onFloor(x, y, reach * 1.2, pool, 2 * strength);
+    place(at, space, x, y, space.plane * 0.6);
+    marks.inAir(at, reach * 0.8, flame, strength * 0.35);
+    marks.inAir(at, 26, core, strength * (1 - share));
+  }
+
+  /** A flame behind each of your bullets that burns out in time, as a missile does. */
+  private missiles({ world, marks, tuning, space, alpha }: Moment): void {
+    const { count, x, y, prevX, prevY, life, radius } = world.playerBullets;
+    const { flame } = this.hot(tuning);
+    for (let i = 0; i < count; i++) {
+      if (life[i] === Infinity) continue;
+      const dx = x[i] - prevX[i];
+      const dy = y[i] - prevY[i];
+      const speed = Math.hypot(dx, dy);
+      if (speed < 0.01) continue;
+      place(at, space, prevX[i] + dx * alpha, prevY[i] + dy * alpha, space.plane);
+      way.set(-dx / speed, 0, -depthOf(space, dy) / speed).normalize();
+      const flicker = 0.8 + 0.2 * Math.sin(world.tick * 1.9 + i * 2);
+      marks.jet(at, way, radius[i] * 6 * flicker, radius[i] * 2.4, flame, 0.9);
+    }
+  }
+}
+
+interface GearLooks {
+  readonly edge: MarkLook;
+  readonly light: MarkLook;
+  readonly blade: MarkLook;
+}
+
+const gearLooks = (): ((tuning: Tuning) => GearLooks) =>
+  lookMaker(
+    ({ bullets }) => bullets.playerColor,
+    ({ bullets: { playerColor: colour } }) => ({
+      edge: { colour: markColour(colour, 1.5), alpha: 0.9, light: 0.6 },
+      light: { colour: markColour(colour, 0.7), alpha: 1, soft: 0.12, light: 0.9 },
+      blade: { colour: markColour(colour, 3), alpha: 1, soft: 1, light: 0.8, band: true },
+    }),
+  );

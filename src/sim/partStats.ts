@@ -1,0 +1,132 @@
+import type { Tuning } from '../config/tuning';
+import type { PartDef } from '../data/schemas';
+import type { AegisSettings } from './aegis';
+import { halfArc } from './arc';
+import type { LootLuck } from './loot';
+import type { PulseSettings } from './pulse';
+import type { VentSettings } from './vent';
+import type { GunSettings } from './weapon';
+
+/**
+ * What each arm, head and back part gives the mech, as the settings the rest
+ * of the simulation reads. Each goes by the options its data has, never by
+ * its id, so a new part needs no code. mechStats in build.ts puts them
+ * together.
+ */
+
+type PartOfSlot<S extends PartDef['slot']> = Extract<PartDef, { slot: S }>;
+
+/** The rules no one part owns that these read. */
+export type PartRules = Pick<Tuning, 'parts' | 'offline'>;
+
+/**
+ * An arm's gun, blade or shield. Offline, each keeps a weak form:
+ * - a gun fires a single bullet of its pattern each shot, uncharged and
+ *   without spinning up;
+ * - a blade does 1 damage and no longer cuts bullets;
+ * - a shield covers a share of its arc.
+ *
+ * None of them is faster or hotter to fire than the `offline` tuning allows.
+ */
+export function gunOf(
+  arm: PartOfSlot<'arm'>,
+  offline: boolean,
+  { parts, offline: weak }: PartRules,
+): GunSettings {
+  const { patternId, barrelLength, charge, spinUpMs, auto, sweep, shield } = arm;
+  return {
+    ...(patternId !== undefined && { patternId }),
+    fireRate: offline ? Math.min(arm.fireRate, weak.armFireRate) : arm.fireRate,
+    heatPerShot: offline ? Math.min(arm.heatPerShot, weak.armHeat) : arm.heatPerShot,
+    barrelLength,
+    charge: offline ? null : (charge ?? null),
+    single: offline,
+    ...(auto && { auto: { range: auto.range } }),
+    ...(spinUpMs !== undefined &&
+      !offline && {
+        spin: { upMs: spinUpMs, downMs: parts.spinDownMs, startShare: parts.spinStartShare },
+      }),
+    ...(sweep && {
+      sweep: {
+        radius: sweep.radius,
+        half: halfArc(sweep.arcDeg),
+        damage: offline ? 1 : sweep.damage,
+        ms: sweep.ms,
+        cuts: !offline,
+      },
+    }),
+    ...(shield && {
+      shield: {
+        radius: shield.radius,
+        half: halfArc(shield.arcDeg) * (offline ? weak.shieldArcShare : 1),
+        heatPerBullet: shield.heatPerBullet,
+        speedShare: shield.speedShare,
+      },
+    }),
+  };
+}
+
+/** What a head gives. Without one, or offline, it gives nothing. */
+export interface HeadStats {
+  /** The scanner, or null without one. */
+  readonly scanner: { readonly warnMs: number } | null;
+  /** How far a tracker lets each of your bullets turn toward enemies, in degrees a second: 0 without one. */
+  readonly homing: number;
+  /** What a prospector does for loot, or null without one. */
+  readonly luck: LootLuck | null;
+  /** The heat each kill takes off, with a coolant head: 0 without one. */
+  readonly heatPerKill: number;
+}
+
+const NO_HEAD: HeadStats = { scanner: null, homing: 0, luck: null, heatPerKill: 0 };
+
+export function headStats(head: PartOfSlot<'head'> | null): HeadStats {
+  switch (head?.behaviour) {
+    case undefined:
+      return NO_HEAD;
+    case 'scanner':
+      return { ...NO_HEAD, scanner: { warnMs: head.warnMs } };
+    case 'tracker':
+      return { ...NO_HEAD, homing: head.homing };
+    case 'prospector':
+      return { ...NO_HEAD, luck: { dropScale: head.dropScale, tierScale: head.tierScale } };
+    case 'coolant':
+      return { ...NO_HEAD, heatPerKill: head.heatPerKill };
+  }
+}
+
+/** What a back part gives. Without one, or offline, it gives nothing. */
+export interface BackStats {
+  /** Q's pulse, or null without one. */
+  readonly pulse: PulseSettings | null;
+  /** Q's vent, or null without one. */
+  readonly vent: VentSettings | null;
+  /** Q's aegis, or null without one. */
+  readonly aegis: AegisSettings | null;
+}
+
+const NO_BACK: BackStats = { pulse: null, vent: null, aegis: null };
+
+export function backStats(back: PartOfSlot<'back'> | null): BackStats {
+  switch (back?.behaviour) {
+    case undefined:
+      return NO_BACK;
+    case 'jets':
+      // They work on the dash: see dashCharges.
+      return NO_BACK;
+    case 'pulse':
+      return { ...NO_BACK, pulse: { radius: back.radius, cooldownMs: back.cooldownMs } };
+    case 'vent': {
+      const { radius, fullDamage, cooldownMs } = back;
+      return { ...NO_BACK, vent: { radius, fullDamage, cooldownMs } };
+    }
+    case 'aegis': {
+      const { upMs, graceMs, cooldownMs } = back;
+      return { ...NO_BACK, aegis: { upMs, graceMs, cooldownMs } };
+    }
+  }
+}
+
+/** The dashes a back part adds to the legs' own. */
+export const dashCharges = (back: PartOfSlot<'back'> | null): number =>
+  back?.behaviour === 'jets' ? back.dashCharges : 0;

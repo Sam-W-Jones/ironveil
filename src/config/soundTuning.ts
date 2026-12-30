@@ -60,6 +60,25 @@ export const soundSpec = {
   killSound: sound(0.4, 70, 450, 0.4, 0.7),
   /** Your back part's pulse going off. */
   pulseSound: sound(0.35, 520, 380, 0.2, 0.45),
+  /** Your back part letting out its heat. */
+  ventSound: sound(0.45, 140, 520, 0.4, 0.9),
+  /** Your aegis going up, and a hit breaking it. */
+  aegisSound: sound(0.3, 420, 340, 1.4, 0.05),
+  aegisBreakSound: sound(0.4, 900, 320, 0.25, 0.5),
+  /** You dashing. */
+  dashSound: sound(0.16, 200, 160, 0.5, 0.95),
+  /** An enemy's plate stopping your bullet: a clank, so you hear that it did nothing. */
+  plateSound: sound(0.25, 980, 90, 0.8, 0.2),
+  /** An enemy beginning to warn you of what it is about to do. */
+  warningSound: sound(0.14, 620, 160, 1.3, 0),
+  /** An enemy setting off on a charge. */
+  chargeSound: sound(0.35, 80, 480, 1.5, 0.6),
+  /** A shell landing, or a boss's stamp. */
+  landingSound: sound(0.4, 60, 420, 0.4, 0.8),
+  /** An enemy calling in others. */
+  summonSound: sound(0.25, 300, 420, 0.7, 0.1),
+  /** A boss changing how it fights. */
+  phaseSound: sound(0.5, 70, 900, 0.6, 0.5),
   /** A hit taking one of your parts offline, on top of the hit's own sound. */
   partLostSound: sound(0.3, 640, 420, 0.15, 0.3),
   /** A part at the refit screen as it finishes sliding on. */

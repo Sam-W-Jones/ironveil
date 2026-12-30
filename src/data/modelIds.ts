@@ -28,6 +28,18 @@ export const FORM_IDS = [
 ] as const;
 export type FormId = (typeof FORM_IDS)[number];
 
-/** Enemies' models. */
-export const MACHINE_IDS = ['husk'] as const;
+/** Enemies' models. The last two are bosses. */
+export const MACHINE_IDS = [
+  'husk',
+  'gnat',
+  'ram',
+  'sentry',
+  'lancer',
+  'mortar',
+  'bulwark',
+  'minelayer',
+  'warden',
+  'gatekeeper',
+  'loom',
+] as const;
 export type MachineId = (typeof MACHINE_IDS)[number];

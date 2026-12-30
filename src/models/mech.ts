@@ -1,8 +1,10 @@
 import type { MeshOptions } from './bake';
 import type { BodyChoice } from './frame';
+import { Machine } from './machine';
 import { REST_CARRY, SIDES, type Side } from './motion';
 import { Part } from './part';
 import { PART_FORMS, type PartId } from './partForms';
+import { FOUR_LEGS } from './quadLegs';
 import { MechRig } from './rig';
 import type { Skin } from './skin';
 
@@ -28,10 +30,26 @@ export interface MechChoice {
 export const sameMech = (a: MechChoice, b: MechChoice): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 
+/** Where a mech is on the ground, in model units, and the way its legs face. */
+export interface Ground {
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+}
+
+/** A step further than this in one pose is a new place. */
+const JUMP = 15;
+const NOWHERE: Ground = { x: 0, z: 0, yaw: 0 };
+/** How far a full crouch sinks a machine, and a full squat a mech. */
+const CROUCH = 0.8;
+const SQUAT = 0.42;
+
 /** A whole mech: a body with its weapons in its hands or on its shoulders and its back part on. */
 export class Mech {
   readonly rig: MechRig;
   readonly parts: Readonly<Record<'left' | 'right' | 'back', Part | null>>;
+  /** Four legs in place of the body's own two, or null. They choose their own footholds, so `pose` has to know where they are. */
+  private readonly four: Machine | null;
 
   constructor(
     readonly choice: MechChoice,
@@ -54,7 +72,40 @@ export class Mech {
     if (back) rig.mounts.back.add(back.root);
     this.parts = { left: arm('left'), right: arm('right'), back: back || null };
     for (const side of SIDES) this.holdArm(side);
+    this.four = choice.body.four ? new Machine(FOUR_LEGS, options) : null;
+    if (this.four) rig.root.add(this.four.root);
+    this.four?.land();
     rig.pose(0, true);
+  }
+
+  /**
+   * Puts everything where the rig's motion says, `time` seconds into its
+   * idle and `dt` after the last pose. Two legs follow the motion's walk;
+   * four step after the `ground` they are over.
+   */
+  pose(time: number, dt = 0, ground = NOWHERE): void {
+    const { rig, four } = this;
+    // The hidden pair must not bob the body.
+    if (four) rig.motion.walk.stride = 0;
+    rig.pose(time);
+    if (!four) return;
+    const { motion, root, body } = four;
+    if (Math.hypot(ground.x - motion.x, ground.z - motion.z) > JUMP) {
+      Object.assign(motion, ground, { vx: 0, vz: 0 });
+      four.land();
+    } else if (dt > 0) {
+      const settle = 1 - Math.exp(-dt / 0.05);
+      motion.vx += ((ground.x - motion.x) / dt - motion.vx) * settle;
+      motion.vz += ((ground.z - motion.z) / dt - motion.vz) * settle;
+    }
+    Object.assign(motion, ground);
+    const sunk = rig.motion.squat * SQUAT;
+    motion.crouch = sunk / CROUCH;
+    four.pose(time, dt);
+    // It hangs under the rig, which is already where it stands.
+    root.position.set(0, 0, 0);
+    root.rotation.y = 0;
+    rig.nodes.pelvis.position.y += body.root.position.y - FOUR_LEGS.height + sunk;
   }
 
   /** Whether an arm has a weapon in its hand, to raise and point. */
@@ -66,6 +117,7 @@ export class Mech {
   skinOf(slot: MechSlot): Skin | null {
     if (slot === 'left' || slot === 'right' || slot === 'back')
       return this.parts[slot]?.skin ?? null;
+    if (slot === 'legs' && this.four) return this.four.skin;
     return this.rig.skins[slot];
   }
 
@@ -81,6 +133,7 @@ export class Mech {
 
   dispose(): void {
     for (const part of Object.values(this.parts)) part?.dispose();
+    this.four?.dispose();
     this.rig.dispose();
   }
 }

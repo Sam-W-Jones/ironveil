@@ -2,17 +2,21 @@ import { Group, type Euler, type Object3D, type Vector3 } from 'three';
 import { addMeshes, bake, type Baked, type MeshOptions } from './bake';
 import type { Point } from './hull';
 import { Kit, type Opening } from './kit';
-import { occlude } from './occlusion';
+import { occluding } from './occlusion';
 import { ModelRandom } from './random';
 import { Skin } from './skin';
+import { finish, type InSteps } from './steps';
 
 /**
  * What can move on a part. The name says how it moves, so that whoever
  * animates parts needs to know nothing else about one: `aim` tips up and
  * down, `recoil` slides back along it, `barrels` turn about z and `spin`
- * about y, `dish` pans from side to side, and `float` hangs in the air.
+ * about y, `counter` turns against `spin`, `dish` pans from side to side,
+ * `float` hangs in the air, and `shield` stands still but has a skin of its
+ * own, so that it can flash without the rest.
  */
-export type SubName = 'aim' | 'recoil' | 'barrels' | 'spin' | 'dish' | 'float';
+export type SubName =
+  'aim' | 'recoil' | 'barrels' | 'spin' | 'counter' | 'dish' | 'float' | 'shield';
 
 /** Adds the moving pieces of a part. */
 export interface SubMaker {
@@ -43,6 +47,8 @@ export interface PartSeeds {
 export interface PartModel {
   readonly seeds: PartSeeds;
   readonly form: PartForm;
+  /** How fine its baked occlusion is, in model units: 0.085 unless given. Coarser suits a boss. */
+  readonly cell?: number;
 }
 
 /** A moving piece, ready to draw. */
@@ -83,17 +89,20 @@ export const referenceSeeds = (slot: string, tier: number): PartSeeds => ({
   recoil: 400 + tier,
 });
 
-/** Builds a part's shape and bakes its shading, unless it has been done. Call it while loading. */
-export function partShapes(model: PartModel): BakedPart {
-  let part = built.get(model);
-  if (!part) {
-    part = buildPart(model);
-    built.set(model, part);
-  }
-  return part;
+/** A part's shape, built and shaded now if it has not been. */
+export const partShapes = (model: PartModel): BakedPart =>
+  built.get(model) ?? finish(buildingPart(model));
+
+/** Builds a part's shape a little at a time, unless it has been done. */
+export function* buildingPart(model: PartModel): InSteps<BakedPart> {
+  const part = built.get(model) ?? (yield* drawingPart(model));
+  // Someone may have needed it, and built one of their own, in the meantime.
+  const kept = built.get(model) ?? part;
+  built.set(model, kept);
+  return kept;
 }
 
-function buildPart({ seeds, form }: PartModel): BakedPart {
+function* drawingPart({ seeds, form, cell }: PartModel): InSteps<BakedPart> {
   // One generator for the whole part, started again by each new kit: the
   // main kit goes on from wherever the last moving piece left it. The
   // reference does the same, so its panel lines come out where it has them.
@@ -111,16 +120,21 @@ function buildPart({ seeds, form }: PartModel): BakedPart {
     drawn.push({ name: 'recoil', at: [0, 0, 0], turn: [0, 0, 0], on: 'aim', kit });
   };
   form(main, sub);
-  const subs = drawn
-    .map(({ kit, ...rest }): BakedSub => ({ ...rest, shape: bake(kit) }))
-    .sort((a, b) => Number(a.on !== null) - Number(b.on !== null));
+  yield;
+  const subs: BakedSub[] = [];
+  for (const { kit, ...rest } of drawn) {
+    subs.push({ ...rest, shape: bake(kit) });
+    yield;
+  }
+  subs.sort((a, b) => Number(a.on !== null) - Number(b.on !== null));
   const part = { main: bake(main), subs };
-  shade(part);
+  yield;
+  yield* shading(part, cell);
   return part;
 }
 
 /** Bakes the occlusion of a part at rest, on its own: it may go on any body. */
-function shade(part: BakedPart): void {
+function* shading(part: BakedPart, cell = 0.085): InSteps<void> {
   const { root, moving } = assemble(part);
   root.updateMatrixWorld(true);
   const placed = [{ geometry: part.main.geometry, place: root.matrixWorld }];
@@ -128,7 +142,7 @@ function shade(part: BakedPart): void {
     const piece = moving[name];
     if (piece) placed.push({ geometry: shape.geometry, place: piece.node.matrixWorld });
   }
-  occlude(placed, 0.085, 0.9);
+  yield* occluding(placed, cell, 0.9);
 }
 
 /** The groups a part's pieces hang on, at rest. */
@@ -157,6 +171,8 @@ function assemble(part: BakedPart) {
 export class Part {
   readonly root: Group;
   readonly skin = new Skin();
+  /** What a `shield` piece wears: it follows `skin`, but flashes and glows alone. */
+  readonly shieldSkin: Skin | null;
   /** The pieces that move, by how they do. Most parts have none, and none has every kind. */
   readonly moving: Readonly<Partial<Record<SubName, MovingPiece>>>;
   readonly nozzles: readonly Outlet[];
@@ -169,13 +185,17 @@ export class Part {
     this.moving = moving;
     const nozzles: Outlet[] = [];
     const muzzles: Outlet[] = [];
-    const hang = (shape: Baked, node: Object3D): void => {
-      addMeshes(shape, this.skin, node, options);
+    this.shieldSkin = moving.shield ? new Skin(this.skin) : null;
+    const hang = (shape: Baked, node: Object3D, skin = this.skin): void => {
+      addMeshes(shape, skin, node, options);
       for (const nozzle of shape.nozzles) nozzles.push({ ...nozzle, node });
       for (const muzzle of shape.muzzles) muzzles.push({ ...muzzle, node });
     };
     hang(shapes.main, root);
-    for (const { name, shape } of shapes.subs) hang(shape, moving[name]?.node ?? root);
+    for (const { name, shape } of shapes.subs) {
+      const own = name === 'shield' ? this.shieldSkin : null;
+      hang(shape, moving[name]?.node ?? root, own ?? this.skin);
+    }
     this.nozzles = nozzles;
     this.muzzles = muzzles;
   }
@@ -184,6 +204,7 @@ export class Part {
   dispose(): void {
     this.root.removeFromParent();
     this.skin.dispose();
+    this.shieldSkin?.dispose();
   }
 }
 

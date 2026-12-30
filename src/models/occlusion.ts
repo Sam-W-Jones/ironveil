@@ -1,4 +1,5 @@
 import { Vector3, type BufferGeometry, type Matrix4 } from 'three';
+import { finish, type InSteps } from './steps';
 
 /** A piece where it stands while its model's occlusion is worked out. */
 export interface PlacedPiece {
@@ -16,6 +17,10 @@ const REACHES = [
   { cells: 5.4, weight: 0.55 },
   { cells: 8, weight: 0.3 },
 ] as const;
+
+/** How many corners it shades, or triangles it copies, before it stops for breath: about half a millisecond's worth. */
+const CORNERS_A_STEP = 150;
+const TRIANGLES_A_STEP = 1500;
 
 /** Empty cells kept round the grid, so that no look from the surface ever leaves it. */
 const MARGIN = 10;
@@ -48,21 +53,29 @@ for (let i = 0; i < LOOKS; i++) {
  *
  * It changes the geometry in place, so run it once on each piece.
  */
-export function occlude(pieces: readonly PlacedPiece[], cell = 0.11, power = 1): void {
-  const solid = new Voxels(pieces, cell);
-  for (const { geometry, place } of pieces) shadePiece(geometry, place, solid, cell, power);
+export function occlude(pieces: readonly PlacedPiece[], cell?: number, power?: number): void {
+  finish(occluding(pieces, cell, power));
+}
+
+/** The same, a little at a time. Nothing else may use the geometry until it is done. */
+export function* occluding(pieces: readonly PlacedPiece[], cell = 0.11, power = 1): InSteps<void> {
+  const placed = pieces.map(placedCorners);
+  yield;
+  const solid = new Voxels(placed, cell);
+  yield* solid.fillAll(placed, cell);
+  for (const { geometry, place } of pieces) yield* shadePiece(geometry, place, solid, cell, power);
 }
 
 const at = new Vector3();
 const normal = new Vector3();
 
-function shadePiece(
+function* shadePiece(
   geometry: BufferGeometry,
   place: Matrix4,
   solid: Voxels,
   cell: number,
   power: number,
-): void {
+): InSteps<void> {
   const positions = geometry.getAttribute('position');
   const normals = geometry.getAttribute('normal');
   const shades = geometry.getAttribute('shade');
@@ -77,6 +90,10 @@ function shadePiece(
     if (light === undefined) {
       light = Math.pow(1 - coverAt(solid, cell) * 0.93, 1.25 * power);
       known.set(key, light);
+      if (known.size % CORNERS_A_STEP === 0) {
+        // Whatever runs meanwhile may use `at` and `normal`, and is done with both by then.
+        yield;
+      }
     }
     shades.setX(i, shades.getX(i) * light);
   }
@@ -132,8 +149,8 @@ class Voxels {
   readonly sizeY: number;
   readonly sizeZ: number;
 
-  constructor(pieces: readonly PlacedPiece[], cell: number) {
-    const placed = pieces.map(placedCorners);
+  /** An empty grid, big enough for these corners. */
+  constructor(placed: readonly Float64Array[], cell: number) {
     const low = [Infinity, Infinity, Infinity];
     const high = [-Infinity, -Infinity, -Infinity];
     for (const corners of placed) {
@@ -151,8 +168,16 @@ class Voxels {
     this.sizeY = highY - lowY + 1;
     this.sizeZ = highZ - lowZ + 1;
     this.filled = new Uint8Array((highX - lowX + 1) * this.sizeY * this.sizeZ);
+  }
+
+  /** Marks the cubes that these pieces' triangles pass through. */
+  *fillAll(placed: readonly Float64Array[], cell: number): InSteps<void> {
+    let done = 0;
     for (const corners of placed) {
-      for (let i = 0; i < corners.length; i += 9) this.fill(corners, i, cell);
+      for (let i = 0; i < corners.length; i += 9) {
+        this.fill(corners, i, cell);
+        if (++done % TRIANGLES_A_STEP === 0) yield;
+      }
     }
   }
 

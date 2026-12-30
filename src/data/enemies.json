@@ -2,18 +2,23 @@
   {
     "id": "husk",
     "name": "Husk",
+    "sandbox": true,
     "health": 10,
     "radius": 14,
     "moveSpeed": 90,
-    "behaviour": "chase",
-    "preferredRange": 240,
     "contactDamage": 1,
-    "patterns": [
+    "move": {
+      "kind": "chase",
+      "range": 240
+    },
+    "attacks": [
       {
+        "kind": "fire",
         "patternId": "husk-burst",
         "cooldownMs": 1200
       },
       {
+        "kind": "fire",
         "patternId": "husk-ring",
         "cooldownMs": 1600
       }
@@ -25,63 +30,603 @@
     }
   },
   {
-    "id": "husk-heavy",
-    "name": "Heavy Husk",
-    "rank": "elite",
-    "health": 45,
-    "radius": 20,
-    "moveSpeed": 70,
-    "behaviour": "chase",
-    "preferredRange": 260,
+    "id": "gnat",
+    "name": "Gnat",
+    "health": 3,
+    "radius": 9,
+    "moveSpeed": 150,
+    "flies": true,
     "contactDamage": 1,
-    "patterns": [
+    "move": {
+      "kind": "orbit",
+      "range": 170,
+      "reverseMs": 3200
+    },
+    "attacks": [
       {
-        "patternId": "husk-fan",
-        "cooldownMs": 1300
-      },
-      {
-        "patternId": "husk-double-ring",
-        "cooldownMs": 1700
+        "kind": "fire",
+        "patternId": "gnat-shot",
+        "cooldownMs": 1900,
+        "spreadDeg": 6,
+        "windupMs": 250
       }
     ],
     "model": {
-      "machine": "husk",
-      "scale": 1.35,
-      "tint": "#b98a78"
+      "machine": "gnat",
+      "scale": 1,
+      "tint": "#c3cc84"
     }
   },
   {
-    "id": "husk-prime",
-    "name": "Husk Prime",
-    "rank": "boss",
-    "health": 300,
-    "radius": 32,
-    "moveSpeed": 60,
-    "behaviour": "chase",
-    "preferredRange": 300,
+    "id": "ram",
+    "name": "Ram",
+    "health": 14,
+    "radius": 18,
+    "moveSpeed": 105,
     "contactDamage": 1,
-    "patterns": [
+    "move": {
+      "kind": "charge",
+      "near": 150,
+      "far": 430
+    },
+    "attacks": [
       {
-        "patternId": "prime-fan",
-        "cooldownMs": 1000
-      },
-      {
-        "patternId": "prime-ring",
-        "cooldownMs": 1300
-      },
-      {
-        "patternId": "husk-burst",
-        "cooldownMs": 700
-      },
-      {
-        "patternId": "prime-spiral",
-        "cooldownMs": 1600
+        "kind": "charge",
+        "speed": 540,
+        "distance": 700,
+        "contactDamage": 2,
+        "stunMs": 1200,
+        "cooldownMs": 900,
+        "windupMs": 800,
+        "lockMs": 250,
+        "needsSight": true,
+        "maxRange": 520
       }
     ],
     "model": {
-      "machine": "husk",
-      "scale": 2.2,
-      "tint": "#c98f5e"
+      "machine": "ram",
+      "scale": 1,
+      "tint": "#c49486"
+    }
+  },
+  {
+    "id": "sentry",
+    "name": "Sentry",
+    "health": 16,
+    "radius": 16,
+    "moveSpeed": 0,
+    "contactDamage": 1,
+    "move": {
+      "kind": "stand"
+    },
+    "attacks": [
+      {
+        "kind": "fire",
+        "patternId": "sentry-spiral",
+        "cooldownMs": 1300,
+        "windupMs": 500
+      },
+      {
+        "kind": "fire",
+        "patternId": "sentry-return",
+        "cooldownMs": 1300,
+        "windupMs": 500
+      }
+    ],
+    "model": {
+      "machine": "sentry",
+      "scale": 1,
+      "tint": "#cfc6b2"
+    }
+  },
+  {
+    "id": "lancer",
+    "name": "Lancer",
+    "health": 8,
+    "radius": 13,
+    "moveSpeed": 100,
+    "contactDamage": 1,
+    "move": {
+      "kind": "keepAway",
+      "near": 330,
+      "far": 560,
+      "strafe": 0.4
+    },
+    "attacks": [
+      {
+        "kind": "fire",
+        "patternId": "lancer-shot",
+        "cooldownMs": 1700,
+        "windupMs": 1000,
+        "lockMs": 350,
+        "warning": "line",
+        "needsSight": true
+      }
+    ],
+    "model": {
+      "machine": "lancer",
+      "scale": 1,
+      "tint": "#a3a3cc"
+    }
+  },
+  {
+    "id": "mortar",
+    "name": "Mortar",
+    "health": 14,
+    "radius": 17,
+    "moveSpeed": 60,
+    "contactDamage": 1,
+    "move": {
+      "kind": "keepAway",
+      "near": 250,
+      "far": 480,
+      "seeksSight": false
+    },
+    "attacks": [
+      {
+        "kind": "fire",
+        "patternId": "mortar-shell",
+        "cooldownMs": 2200,
+        "windupMs": 400
+      }
+    ],
+    "model": {
+      "machine": "mortar",
+      "scale": 1,
+      "tint": "#d9c48e"
+    }
+  },
+  {
+    "id": "bulwark",
+    "name": "Bulwark",
+    "health": 24,
+    "radius": 18,
+    "moveSpeed": 62,
+    "contactDamage": 1,
+    "move": {
+      "kind": "chase",
+      "range": 130
+    },
+    "attacks": [
+      {
+        "kind": "fire",
+        "patternId": "bulwark-fan",
+        "cooldownMs": 1700,
+        "windupMs": 500,
+        "maxRange": 460,
+        "still": true
+      }
+    ],
+    "plate": {
+      "arcDeg": 140,
+      "turnDegPerSec": 45
+    },
+    "model": {
+      "machine": "bulwark",
+      "scale": 1,
+      "tint": "#b3bfd4"
+    }
+  },
+  {
+    "id": "minelayer",
+    "name": "Minelayer",
+    "health": 12,
+    "radius": 15,
+    "moveSpeed": 95,
+    "contactDamage": 1,
+    "move": {
+      "kind": "wander",
+      "legMs": 1300,
+      "pull": 0.45,
+      "near": 110
+    },
+    "attacks": [
+      {
+        "kind": "fire",
+        "patternId": "mine",
+        "cooldownMs": 650
+      }
+    ],
+    "model": {
+      "machine": "minelayer",
+      "scale": 1,
+      "tint": "#a2c0a0"
+    }
+  },
+  {
+    "id": "warden",
+    "name": "Warden",
+    "health": 16,
+    "radius": 16,
+    "moveSpeed": 95,
+    "flies": true,
+    "contactDamage": 1,
+    "move": {
+      "kind": "escort",
+      "gap": 26,
+      "near": 260,
+      "far": 420
+    },
+    "attacks": [
+      {
+        "kind": "fire",
+        "patternId": "warden-fan",
+        "cooldownMs": 2600,
+        "windupMs": 300
+      }
+    ],
+    "aura": {
+      "radius": 130,
+      "damageScale": 0.4
+    },
+    "model": {
+      "machine": "warden",
+      "scale": 1,
+      "tint": "#aab4c6"
+    }
+  },
+  {
+    "id": "gatekeeper",
+    "name": "Gatekeeper",
+    "rank": "boss",
+    "health": 230,
+    "radius": 46,
+    "moveSpeed": 48,
+    "contactDamage": 1,
+    "move": {
+      "kind": "chase",
+      "range": 280
+    },
+    "attacks": [
+      {
+        "kind": "fire",
+        "patternId": "gate-sweep",
+        "cooldownMs": 1000,
+        "windupMs": 500
+      },
+      {
+        "kind": "fire",
+        "patternId": "gate-wall",
+        "cooldownMs": 1300,
+        "windupMs": 700,
+        "still": true
+      },
+      {
+        "kind": "fire",
+        "patternId": "gate-sweep-back",
+        "cooldownMs": 1000,
+        "windupMs": 500
+      }
+    ],
+    "phases": [
+      {
+        "belowHealth": 0.66,
+        "move": {
+          "kind": "chase",
+          "range": 130
+        },
+        "attacks": [
+          {
+            "kind": "fire",
+            "patternId": "gate-ring",
+            "cooldownMs": 1100,
+            "windupMs": 900,
+            "stamp": {
+              "radius": 150,
+              "damage": 1
+            }
+          },
+          {
+            "kind": "fire",
+            "patternId": "gate-sweep",
+            "cooldownMs": 900,
+            "windupMs": 400
+          },
+          {
+            "kind": "fire",
+            "patternId": "gate-wall",
+            "cooldownMs": 1200,
+            "windupMs": 700,
+            "still": true
+          },
+          {
+            "kind": "fire",
+            "patternId": "gate-sweep-back",
+            "cooldownMs": 900,
+            "windupMs": 400
+          }
+        ]
+      },
+      {
+        "belowHealth": 0.33,
+        "move": {
+          "kind": "chase",
+          "range": 180
+        },
+        "attacks": [
+          {
+            "kind": "fire",
+            "patternId": "gate-rings",
+            "cooldownMs": 900,
+            "windupMs": 900,
+            "stamp": {
+              "radius": 170,
+              "damage": 1
+            },
+            "still": true
+          },
+          {
+            "kind": "fire",
+            "patternId": "gate-shears",
+            "cooldownMs": 900,
+            "windupMs": 400
+          },
+          {
+            "kind": "fire",
+            "patternId": "gate-wall",
+            "cooldownMs": 900,
+            "windupMs": 600,
+            "still": true
+          }
+        ]
+      }
+    ],
+    "model": {
+      "machine": "gatekeeper",
+      "scale": 1,
+      "tint": "#bfa88c"
+    }
+  },
+  {
+    "id": "loom",
+    "name": "Loom",
+    "rank": "boss",
+    "health": 260,
+    "radius": 44,
+    "moveSpeed": 75,
+    "flies": true,
+    "contactDamage": 1,
+    "move": {
+      "kind": "orbit",
+      "range": 280,
+      "reverseMs": 5000
+    },
+    "attacks": [
+      {
+        "kind": "fire",
+        "patternId": "loom-weave",
+        "cooldownMs": 1300,
+        "windupMs": 600
+      },
+      {
+        "kind": "fire",
+        "patternId": "loom-fan",
+        "cooldownMs": 1100,
+        "windupMs": 350
+      },
+      {
+        "kind": "fire",
+        "patternId": "loom-fan",
+        "cooldownMs": 1100,
+        "windupMs": 350
+      }
+    ],
+    "phases": [
+      {
+        "belowHealth": 0.66,
+        "move": {
+          "kind": "keepAway",
+          "near": 220,
+          "far": 400,
+          "strafe": 0.6
+        },
+        "attacks": [
+          {
+            "kind": "summon",
+            "enemyId": "gnat",
+            "count": 3,
+            "max": 5,
+            "cooldownMs": 1200,
+            "windupMs": 800
+          },
+          {
+            "kind": "fire",
+            "patternId": "loom-weave",
+            "cooldownMs": 1200,
+            "windupMs": 600
+          },
+          {
+            "kind": "fire",
+            "patternId": "loom-fan",
+            "cooldownMs": 1000,
+            "windupMs": 350
+          }
+        ]
+      },
+      {
+        "belowHealth": 0.33,
+        "move": {
+          "kind": "stand"
+        },
+        "attacks": [
+          {
+            "kind": "fire",
+            "patternId": "loom-threads",
+            "cooldownMs": 1000,
+            "windupMs": 900,
+            "origin": "edges"
+          },
+          {
+            "kind": "fire",
+            "patternId": "loom-weave",
+            "cooldownMs": 1000,
+            "windupMs": 600
+          },
+          {
+            "kind": "fire",
+            "patternId": "loom-curtain",
+            "cooldownMs": 2600,
+            "windupMs": 900,
+            "origin": "edges"
+          }
+        ]
+      }
+    ],
+    "model": {
+      "machine": "loom",
+      "scale": 1,
+      "tint": "#a8a6c0"
+    }
+  },
+  {
+    "id": "paragon",
+    "name": "Paragon",
+    "rank": "boss",
+    "health": 300,
+    "radius": 24,
+    "moveSpeed": 130,
+    "contactDamage": 1,
+    "move": {
+      "kind": "keepAway",
+      "near": 170,
+      "far": 320,
+      "strafe": 0.6
+    },
+    "attacks": [
+      {
+        "kind": "charge",
+        "speed": 640,
+        "distance": 220,
+        "swerveDeg": 65,
+        "contactDamage": 1,
+        "stunMs": 150,
+        "cooldownMs": 450,
+        "windupMs": 350
+      },
+      {
+        "kind": "fire",
+        "patternId": "paragon-fan",
+        "cooldownMs": 800,
+        "windupMs": 350
+      },
+      {
+        "kind": "fire",
+        "patternId": "paragon-lance",
+        "cooldownMs": 1000,
+        "windupMs": 900,
+        "lockMs": 300,
+        "warning": "line",
+        "needsSight": true
+      }
+    ],
+    "phases": [
+      {
+        "belowHealth": 0.66,
+        "move": {
+          "kind": "chase",
+          "range": 90
+        },
+        "attacks": [
+          {
+            "kind": "charge",
+            "speed": 700,
+            "distance": 340,
+            "contactDamage": 2,
+            "stunMs": 350,
+            "cooldownMs": 350,
+            "windupMs": 600,
+            "lockMs": 200,
+            "needsSight": true,
+            "minRange": 130
+          },
+          {
+            "kind": "fire",
+            "patternId": "paragon-cut",
+            "cooldownMs": 600,
+            "windupMs": 380,
+            "lockMs": 120,
+            "maxRange": 150,
+            "still": true
+          },
+          {
+            "kind": "fire",
+            "patternId": "paragon-fan",
+            "cooldownMs": 700,
+            "windupMs": 350
+          },
+          {
+            "kind": "fire",
+            "patternId": "paragon-lance",
+            "cooldownMs": 900,
+            "windupMs": 800,
+            "lockMs": 300,
+            "warning": "line",
+            "needsSight": true
+          }
+        ]
+      },
+      {
+        "belowHealth": 0.33,
+        "move": {
+          "kind": "keepAway",
+          "near": 150,
+          "far": 300,
+          "strafe": 0.8
+        },
+        "attacks": [
+          {
+            "kind": "fire",
+            "patternId": "paragon-lance",
+            "cooldownMs": 400,
+            "windupMs": 750,
+            "lockMs": 300,
+            "warning": "line",
+            "needsSight": true
+          },
+          {
+            "kind": "charge",
+            "speed": 700,
+            "distance": 240,
+            "swerveDeg": 70,
+            "contactDamage": 1,
+            "stunMs": 100,
+            "cooldownMs": 250,
+            "windupMs": 350
+          },
+          {
+            "kind": "fire",
+            "patternId": "paragon-ring",
+            "cooldownMs": 700,
+            "windupMs": 400
+          },
+          {
+            "kind": "fire",
+            "patternId": "paragon-cut",
+            "cooldownMs": 500,
+            "windupMs": 350,
+            "lockMs": 120,
+            "maxRange": 150,
+            "still": true
+          },
+          {
+            "kind": "charge",
+            "speed": 720,
+            "distance": 360,
+            "contactDamage": 2,
+            "stunMs": 300,
+            "cooldownMs": 350,
+            "windupMs": 600,
+            "lockMs": 200,
+            "needsSight": true,
+            "minRange": 130
+          }
+        ]
+      }
+    ],
+    "model": {
+      "mech": "heavy",
+      "scale": 1.5,
+      "tint": "#ffffff"
     }
   }
 ]

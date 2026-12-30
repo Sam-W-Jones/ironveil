@@ -10,13 +10,15 @@ import { EnemyActors, type EnemyReport } from './enemyActor';
 import { FightLights } from './fightLights';
 import { FightMarks } from './fightMarks';
 import { Fixtures, type FixtureReport } from './fixtures';
+import { GearMarks } from './gearMarks';
 import { floorLook } from './floorLook';
 import { MechActor, type MechReport } from './mechActor';
 import type { Moment } from './moment';
 import type { Picture } from './picture';
-import { shapesToBuild } from './prepare';
+import { shapesToBuild, workFor } from './prepare';
 import { RoomModel } from './roomModel';
 import { SalvageActors } from './salvageActors';
+import { ShellActors } from './shellActors';
 import type { Space, StageView } from './space';
 import { aimStageCamera } from './stageCamera';
 
@@ -45,7 +47,9 @@ export class FightStage {
   private readonly lights = new FightLights();
   private readonly marks: FightMarks;
   private readonly mech = new MechActor();
+  private readonly gear = new GearMarks();
   private readonly enemies = new EnemyActors();
+  private readonly shells = new ShellActors(this.enemies.telegraphs);
   private readonly salvage = new SalvageActors();
   private room: RoomModel | null = null;
   private fixtures: Fixtures | null = null;
@@ -72,6 +76,7 @@ export class FightStage {
       this.marks.root,
       this.mech.root,
       this.enemies.root,
+      this.shells.root,
       this.salvage.root,
     );
   }
@@ -120,14 +125,16 @@ export class FightStage {
     marks.begin(dt, tuning.sparks);
     this.fixtures?.draw(moment);
     this.mech.draw(moment);
+    this.gear.draw(this.mech.x, this.mech.y, moment);
     this.enemies.draw(moment);
+    this.shells.draw(moment);
     this.salvage.draw(moment);
     marks.end();
     aimStageCamera(this.camera, space, view);
     this.lights.follow(space, view);
     if (this.preparing) {
       this.building ??= shapesToBuild(world.content);
-      this.preparing = !this.building.next().done;
+      this.preparing = workFor(this.building, tuning.stage.buildMs);
     }
     this.picture.draw(this, tuning.stage.exposure, tuning.stage.bloom, dt);
   }
@@ -158,6 +165,7 @@ export class FightStage {
     this.fixtures?.dispose();
     this.mech.dispose();
     this.enemies.dispose();
+    this.shells.dispose();
     this.salvage.dispose();
     this.marks.dispose();
     this.lights.dispose();

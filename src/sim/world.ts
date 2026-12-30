@@ -2,22 +2,29 @@ import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { RoomDef } from '../data/schemas';
 import { buildArena, type Arena } from './arena';
+import { guard, strike } from './abilities';
 import { fireArms } from './arms';
-import { isDown, isResetDue, stepArmour, takeHit } from './armour';
+import { isDown, isResetDue, stepArmour } from './armour';
+import { lastBurst, stepBallistics } from './ballistics';
 import { DEFAULT_BUILD_ID, mechStats, type Build, type MechStats } from './build';
-import { createBulletStore, removeBullet, stepBullets, type BulletStore } from './bullets';
-import { isActive, stepEnemies, takePlayerFire, type Enemy, type EnemyContext } from './enemies';
+import { createBulletStore, type BulletStore } from './bullets';
+import { stepBossPhases } from './bossPhases';
+import { stepEnemies, takePlayerFire, type Enemy, type EnemyContext } from './enemies';
+import { createFlow, type Flow } from './flow';
+import { shedHeat } from './heat';
 import { buildBulletGrid, createBulletGrid, type BulletGrid } from './grid';
-import { findHit, moversMeet } from './hits';
 import { MAX_ENEMY_BULLETS, MAX_PLAYER_BULLETS } from './limits';
+import { lootKill } from './loot';
 import { createPlayer, isInvulnerable, stepPlayer, type Player, type PlayerInput } from './player';
+import { takeHits } from './playerHits';
 import { Rng } from './rng';
 import { emptyRoom, rebuildArena } from './room';
 import { beginRun, dropBossParts, endRun, stepExits, stepFight, stepPause } from './run';
 import type { Run } from './runState';
+import type { Shell } from './shells';
+import { shieldPace } from './shield';
 import { createSpawner, stepSpawner, type Spawner } from './spawning';
 import { topUpStress } from './stress';
-import { clearBullets, stepPulse } from './pulse';
 import { openRefit, stepRefit, type Refit } from './refit';
 import { clearFloor, createFloor, dropPart, randomPartId, rollDrop, type Floor } from './salvage';
 import { createTally, type Tally } from './tally';
@@ -49,9 +56,13 @@ export interface World {
   readonly startBuild: Build;
   readonly enemyBullets: BulletStore;
   readonly playerBullets: BulletStore;
+  /** Lobbed shells of both sides in the air, oldest first: see shells.ts. */
+  readonly shells: Shell[];
   /** Alive or warming up, oldest first. */
   readonly enemies: Enemy[];
   readonly spawner: Spawner;
+  /** The enemies' way round cover to you: see flow.ts. */
+  readonly flow: Flow;
   /** The enemy bullets sorted by place, as of the end of the last step. */
   enemyGrid: BulletGrid;
   /** How many enemy bullets stress mode keeps flying; 0 when it is off. Enemies only come from the panel's button then. */
@@ -108,10 +119,12 @@ export function createWorld({
     run: null,
     player: createPlayer(content.room.playerStart, startBuild),
     startBuild,
-    enemyBullets: createBulletStore(MAX_ENEMY_BULLETS),
-    playerBullets: createBulletStore(MAX_PLAYER_BULLETS),
+    enemyBullets: createBulletStore(MAX_ENEMY_BULLETS, content.patterns),
+    playerBullets: createBulletStore(MAX_PLAYER_BULLETS, content.patterns),
+    shells: [],
     enemies: [],
     spawner: createSpawner(),
+    flow: createFlow(),
     enemyGrid: createBulletGrid(arena.width, arena.height, MAX_ENEMY_BULLETS),
     stress,
     invulnerable,
@@ -194,10 +207,10 @@ export function step(world: World, input: PlayerInput): void {
     player.prevY = player.y;
     dropCharges(player.weapon);
   } else {
-    stepPlayer(player, input, world.arena, stats);
+    stepPlayer(player, input, world.arena, stats, shieldPace(player.weapon, stats.guns));
+    if (player.dash.age === 0) world.tally.dashes += 1;
   }
-  stepBullets(world.playerBullets, world.arena);
-  stepBullets(world.enemyBullets, world.arena);
+  stepBallistics(world);
   // After the bullets move, so new ones are drawn first at the barrels' tips.
   world.tally.shots += fireArms(
     world,
@@ -209,21 +222,29 @@ export function step(world: World, input: PlayerInput): void {
   const context = enemyContext(world);
   const { tally } = world;
   tally.enemyVolleys += stepEnemies(world.enemies, world.enemyBullets, context);
+  strike(world, input.ability, !down, stats);
   const { dead, floor, content, rng } = world;
+  const { salvage, enemies: rules } = world.tuning;
   dead.length = 0;
-  const { hits, kills } = takePlayerFire(
+  const { hits, kills, plateHits } = takePlayerFire(
     world.enemies,
     world.playerBullets,
-    world.tuning.enemies,
+    rules,
     dead,
   );
   tally.enemyHits += hits;
+  tally.plateHits += plateHits;
   tally.kills += kills;
-  const salvage = world.tuning.salvage;
+  if (kills > 0 && !down) shedHeat(player.weapon.heat, stats.heatPerKill * kills, stats.heat);
   for (const enemy of dead) {
-    if (run && enemy.def.rank === 'boss') dropBossParts(world, enemy);
-    else rollDrop(floor, enemy, content, salvage, rng);
+    lastBurst(world, enemy);
+    // One called in leaves nothing, or its caller could be farmed for parts.
+    if (enemy.owner !== null) continue;
+    if (!run) rollDrop(floor, enemy, content, salvage, rng, stats.luck);
+    else if (enemy.def.rank === 'boss') dropBossParts(world, run, enemy, stats);
+    else lootKill(world, run, enemy, stats);
   }
+  stepBossPhases(world);
   for (; floor.requests > 0; floor.requests--) {
     dropPart(floor, randomPartId(content, rng), player, false, salvage);
   }
@@ -235,13 +256,9 @@ export function step(world: World, input: PlayerInput): void {
   if (world.stress > 0) {
     topUpStress(world.enemyBullets, world.stress, world.arena, world.rng, world.tuning.stress);
   }
-  // Last before the hits, so a pulse clears even the bullets fired this step.
-  if (stepPulse(player.pulse, input.ability && !down, stats.pulse) && stats.pulse) {
-    clearBullets(world.enemyBullets, player.x, player.y, stats.pulse.radius);
-    tally.pulses += 1;
-  }
+  guard(world, input.ability, !down, stats);
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
-  takeHits(world, stats);
+  if (!isPlayerInvulnerable(world, stats)) takeHits(world, stats);
   // Once this step is over, a run's doors, lift and bench work, and E on a
   // part opens the refit bay, unless the mech went down.
   if (run) stepExits(world, run, input);
@@ -250,50 +267,17 @@ export function step(world: World, input: PlayerInput): void {
 }
 
 /** What the enemies read from the world this step. */
-function enemyContext(world: World): EnemyContext {
+export function enemyContext(world: World): EnemyContext {
   return {
     arena: world.arena,
     content: world.content,
     rng: world.rng,
     settings: world.tuning.enemies,
     target: world.player,
+    sky: { shells: world.shells, side: 'enemy' },
+    flow: world.flow,
+    enemies: world.enemies,
+    spawner: world.spawner,
+    tally: world.tally,
   };
-}
-
-/**
- * Lets one thing hit the player, if the player can be hit: an enemy bullet
- * that met the hitbox, at the cockpit, anywhere along its path this step, or
- * failing that an active enemy whose body met it. The hit takes pips or a
- * part (see armour.ts), and a bullet is used up. Others at the same moment do
- * nothing, since the hit makes the mech unhittable for a while.
- */
-function takeHits(world: World, stats: MechStats): void {
-  if (isPlayerInvulnerable(world, stats)) return;
-  const { player, enemyBullets, tuning } = world;
-  const radius = stats.player.hitboxRadius;
-  const hit = findHit(world.enemyGrid, enemyBullets, player, radius, world.found);
-  if (hit >= 0) {
-    hurt(world, enemyBullets.damage[hit], stats);
-    removeBullet(enemyBullets, hit);
-    // The removal moved a bullet, so the grid no longer matches the store.
-    buildBulletGrid(world.enemyGrid, enemyBullets);
-    return;
-  }
-  const body = world.enemies.find(
-    (enemy) =>
-      enemy.def.contactDamage > 0 &&
-      isActive(enemy, tuning.enemies) &&
-      moversMeet(player, enemy, radius + enemy.def.radius),
-  );
-  if (!body) return;
-  hurt(world, body.def.contactDamage, stats);
-}
-
-/** One hit on the player: it takes pips or a part (see armour.ts), and the tally counts it. */
-function hurt(world: World, damage: number, stats: MechStats): void {
-  const { player, tally } = world;
-  takeHit(player.armour, damage, stats.armour, player.build, world.rng);
-  tally.playerHits += 1;
-  if (world.run) world.run.stats.damageTaken += damage;
-  if (player.armour.lastLost !== null) tally.partsLost += 1;
 }
