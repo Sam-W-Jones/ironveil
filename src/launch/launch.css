@@ -1,0 +1,113 @@
+/*
+ * The launch's words, in the menus' type and colours (src/menu/menu.css, src/bay/bay.css):
+ * low on the left, inside the margins the menus keep, over the picture.
+ */
+.launch {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  color: #ecebe8;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  --u: min(calc(100cqw / 1672), calc(100cqh / 941));
+}
+
+.launch[hidden] {
+  display: none;
+}
+
+/* A shade under the words keeps them clear of whatever lamp is behind. */
+.launch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgb(5 5 6 / 62%), rgb(5 5 6 / 0%) 38%);
+  pointer-events: none;
+}
+
+.launch-dim {
+  position: absolute;
+  inset: 0;
+  background: #050506;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.launch-words {
+  position: absolute;
+  left: max(28px, calc(var(--u) * 120));
+  right: 40%;
+  bottom: max(28px, calc(var(--u) * 96));
+  display: grid;
+  gap: 0.35em;
+  animation: launch-line 180ms ease-out;
+}
+
+.launch-words[hidden] {
+  display: none;
+}
+
+.launch-who {
+  margin: 0;
+  color: #96959a;
+  font:
+    600 max(12px, calc(var(--u) * 21)) / 1 'Barlow Condensed',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.launch-who[hidden] {
+  display: none;
+}
+
+.launch-text {
+  margin: 0;
+  font:
+    300 max(15px, calc(var(--u) * 29)) / 1.4 Montserrat,
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* A reminder, small and dim, at the other corner. */
+.launch-skip {
+  position: absolute;
+  right: max(28px, calc(var(--u) * 120));
+  bottom: max(28px, calc(var(--u) * 96));
+  margin: 0;
+  color: #96959a;
+  font:
+    600 max(11px, calc(var(--u) * 18)) / 1 'Barlow Condensed',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Read out by the live region, and never seen. */
+.launch-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes launch-line {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch-words {
+    animation: none;
+  }
+}

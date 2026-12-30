@@ -94,6 +94,8 @@ interface Stat {
   readonly value: (part: PartDef, content: Content) => number | null;
   /** Whether a higher value is better: weight, power draw and heat are not. */
   readonly higherIsBetter: boolean;
+  /** What a part with no such row has of it, when that is not none: one dash. */
+  readonly without?: number;
 }
 
 type PartOf<S extends PartDef['slot']> = Extract<PartDef, { slot: S }>;
@@ -163,7 +165,10 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     stat('legs', 'Speed', true, (p) => p.moveSpeed),
     stat('legs', 'Dash, px', true, (p) => p.dash.distance),
     // One is what legs have, and goes without saying.
-    stat('legs', 'Dashes', true, (p) => (p.dash.charges > 1 ? p.dash.charges : null)),
+    {
+      ...stat('legs', 'Dashes', true, (p) => (p.dash.charges > 1 ? p.dash.charges : null)),
+      without: 1,
+    },
     stat('legs', 'Recharge, s', false, (p) => seconds(p.dash.cooldownMs)),
     stat('legs', 'Carry', true, (p) => p.carry),
     EXPOSURE,
@@ -244,6 +249,8 @@ export function partRows(
   fitted: PartDef | null,
   content: Content,
   most = MAX_ROWS,
+  /** A stat the compared part lacks counts as nothing, so a gain from nothing shows. */
+  fromNothing = false,
 ): BayRow[] {
   // A modified part is measured against the plain ones, so that its bars say what it adds.
   const peers = [...content.parts.values()].filter(
@@ -256,12 +263,12 @@ export function partRows(
   const kept = has.filter((stat) => stat !== EXPOSURE).slice(0, room);
   for (const stat of has) {
     if (stat !== EXPOSURE && !kept.includes(stat)) continue;
-    const { label, value: read, higherIsBetter } = stat;
+    const { label, value: read, higherIsBetter, without = 0 } = stat;
     const value = read(shown, content) ?? 0;
     const top = Math.max(...peers.map((part) => read(part, content) ?? 0), 0);
     const barOf = (at: number): number => (top > 0 ? Math.min(1, at / top) : 0);
     // A fitted part of another sort may have no such number to compare.
-    const was = compared ? read(compared, content) : null;
+    const was = compared ? (read(compared, content) ?? (fromNothing ? without : null)) : null;
     rows.push({
       label,
       text: fmt(value),

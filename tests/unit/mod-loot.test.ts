@@ -184,6 +184,27 @@ describe('what loot favours', () => {
     }
   });
 
+  it('never lays down as a prize the modified part you wear, and may lay down its other copies', () => {
+    let others = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      const { world, run: r } = run(seed, 1);
+      // Only one gun is left to be found, so the prize can only be one of its copies.
+      for (const [id, part] of world.content.parts) {
+        if (part.slot === 'arm' && part.base === undefined && id !== 'autocannon') {
+          (world.content.parts as Map<string, unknown>).delete(id);
+        }
+      }
+      world.player.build.leftArm = 'autocannon+twin';
+      (currentRoom(r) as { prize: string }).prize = 'arms';
+      payPrize(world, r, statsOf(world), at);
+      for (const id of lying(world)) {
+        expect(id).not.toBe('autocannon+twin');
+        if (id.startsWith('autocannon+')) others += 1;
+      }
+    }
+    expect(others).toBeGreaterThan(0);
+  });
+
   it('may offer the plain part you wear with a modifier it has not got, but never the one you wear', () => {
     let copies = 0;
     for (let seed = 1; seed <= 150; seed++) {

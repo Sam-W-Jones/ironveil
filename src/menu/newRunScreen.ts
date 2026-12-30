@@ -45,6 +45,8 @@ export function newRunScreen(
   const threat = el('div', 'menu-threat');
   /** The open build looked at last: Enter in the seed box begins with it. */
   let picked: string | null = null;
+  /** Writes the level chosen to the row and the note already up, so a reader hears the note change. */
+  let rewrite: (() => void) | null = null;
 
   const levelOf = ({ id, level, open }: StartingBuild): number =>
     Math.min(levels.get(id) ?? level, open);
@@ -60,6 +62,7 @@ export function newRunScreen(
   const showThreat = (): void => {
     const build = pickedBuild();
     threat.replaceChildren();
+    rewrite = null;
     if (!build) return;
     if (build.open === 0) {
       const line = el('p', 'menu-note menu-threat-note', {}, threat);
@@ -71,17 +74,21 @@ export function newRunScreen(
       text: String(n),
     }));
     const note = el('p', 'menu-note menu-threat-note', { role: 'status' });
-    const list = el('ol', 'menu-rules', { 'aria-label': 'Rules in force' });
+    const list = el('ol', 'menu-rules', { 'aria-label': 'Rules from the levels before' });
     const describe = (): void => {
       const level = levelOf(build);
-      const adds = level === 0 ? 'No rule added.' : `Adds: ${rules[level - 1] ?? ''}`;
-      note.textContent = `${build.name}. ${adds}`;
-      const now = rules.slice(0, level).map((text) => {
+      const rule = rules[level - 1] ?? '';
+      // The newest rule is in the note, so the list holds only those before it.
+      note.textContent =
+        level === 0
+          ? `${build.name}, threat level 0. No rule added.`
+          : `${build.name}, threat level ${level}. New rule: ${rule.charAt(0).toLowerCase()}${rule.slice(1)}`;
+      const before = rules.slice(0, Math.max(0, level - 1)).map((text) => {
         const item = el('li', '');
         item.textContent = text;
         return item;
       });
-      list.replaceChildren(...now);
+      list.replaceChildren(...before);
     };
     const row = choice(
       'Threat level',
@@ -93,6 +100,10 @@ export function newRunScreen(
       },
     );
     describe();
+    rewrite = () => {
+      row.refresh();
+      describe();
+    };
     threat.append(row.root, note, list);
   };
 
@@ -122,7 +133,9 @@ export function newRunScreen(
           const level = Math.min(open, Math.max(0, levelOf(build) + way));
           if (level === levelOf(build)) return;
           setLevel(build, level);
-          showThreat();
+          // The note stays where it is, as a reader hears only what changes in it.
+          if (picked === id && rewrite) rewrite();
+          else showThreat();
         });
       }
       // One that is still closed can be looked at, but not begun: it says what opens it.

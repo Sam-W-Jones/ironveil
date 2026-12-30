@@ -10,8 +10,18 @@ import { flashStrength } from '../stage/effects';
 import type { StageView } from '../stage/space';
 import { toColor } from './color';
 import { DoorSignView } from './doorSignView';
-import { edgeMark } from './edgeMarks';
-import { barX, blockBox, HUD_ROWS, hudRows, markX, pipSpan, rowY, type HudRow } from './hudLayout';
+import { clearOf, edgeMark } from './edgeMarks';
+import {
+  barX,
+  blockBox,
+  type Box,
+  HUD_ROWS,
+  hudRows,
+  markX,
+  pipSpan,
+  rowY,
+  type HudRow,
+} from './hudLayout';
 import { NoteView } from './hudNoteView';
 import { shade } from './hudShade';
 import { fitScreen } from './overlay';
@@ -85,7 +95,7 @@ export class HudScene extends Phaser.Scene {
     const inUse = [blockBox(tuning, rows, notes), foot, ...(map ? [map] : [])];
     const signs = this.signs?.draw(g, world, this.view(), inUse, frameMs) ?? [];
     this.notes?.draw(world, this.view(), rows, [foot, ...signs]);
-    this.point(g, world);
+    this.point(g, world, inUse);
     const x = barX(tuning);
     const at = (row: HudRow): number => rowY(tuning, rows, row);
     const bar = (row: HudRow, share: number, colour: string): void => {
@@ -164,14 +174,15 @@ export class HudScene extends Phaser.Scene {
   }
 
   /** Points at each enemy that is outside the view, so that a room never seems empty while it is not. */
-  private point(g: Phaser.GameObjects.Graphics, world: World): void {
+  private point(g: Phaser.GameObjects.Graphics, world: World, panels: readonly Box[]): void {
     const { edgeColor, edgeSize } = tuning.runHud;
     const view = this.view();
     for (const enemy of world.enemies) {
-      const mark = edgeMark(enemy, enemy.def.radius, view, tuning);
-      if (!mark) continue;
-      const { x, y, angle, strength } = mark;
+      const first = edgeMark(enemy, enemy.def.radius, view, tuning);
+      if (!first) continue;
       const size = edgeSize * (enemy.def.rank === 'boss' ? 2 : 1);
+      // Out from under the status panel and the map, where it could hardly be seen.
+      const { x, y, angle, strength } = clearOf(first, panels, size, view, tuning.runHud.edgeInset);
       const cos = Math.cos(angle) * size;
       const sin = Math.sin(angle) * size;
       g.fillStyle(toColor(edgeColor), strength);

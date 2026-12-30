@@ -139,6 +139,25 @@ export function spreadLabels(tags: readonly Tag[], height: number): number[] {
   return out;
 }
 
+/**
+ * Where labels stand so that each is wholly between 0 and `across`, as near
+ * its place as that allows, and none lies over another. Give each its width
+ * as drawn: the names of an elite's two traits are far longer than one's.
+ */
+export function standLabels(
+  tags: readonly Tag[],
+  height: number,
+  across: number,
+  pad: number,
+): { readonly x: number; readonly y: number }[] {
+  const kept = tags.map(({ x, y, width }) => {
+    const half = (width + pad) / 2;
+    return { x: Math.min(Math.max(x, half), across - half), y, width };
+  });
+  const ys = spreadLabels(kept, height);
+  return kept.map(({ x }, i) => ({ x, y: ys[i]! }));
+}
+
 const meets = (a: Box, b: Box, gap = 0): boolean =>
   a.left < b.right + gap &&
   a.right > b.left - gap &&

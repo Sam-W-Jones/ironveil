@@ -947,6 +947,14 @@ Layouts:
 - **Layouts are dealt to elite rooms, bosses and bays first,** as few suit those. A run of 32 rooms now shows 27 layouts. It showed 17.
 - **Each sector has fight layouts of its own.** Only starts and bays are shared, as there are two of each.
 
+After the review:
+
+- **An enemy that needs to see you looks for a line first,** and only then keeps its distance. Lancers with cover between you and them backed away from you, and stood there blind, for as long as you stayed put. The same rule brings a Warden off the cover it hung over, where nothing could hit it, which had left four fights in 540 without an end.
+- **Of two ways round cover that are as long, an enemy takes the one nearer you in a straight line.** It used to choose anew at every step, and could go left and right a pixel at a time for good.
+- **A Mortar still stands without a line to you,** on purpose, as its shells go over cover.
+- **At most two scorches lie on one spot.** A third draws nothing: heaped, they made a black hole that hid the floor.
+- **Marks are 1.6 times as strong on the Deep Floor** (`scars.dimGain`, `scars.dimBelow`), where they could hardly be seen. They still add less light than a quarter of the dimmest bullet.
+
 ## Phase 10 (30 Dec 2026)
 
 Threat levels:
@@ -987,3 +995,16 @@ Second bosses, their shapes:
 - **The Drover runs on eight wheels.** Legs would flicker at its speed. Its pale ram shows which way it faces from above.
 - **The Turnstile's arms stand where its streams will leave,** and fold away when not in use, so the streams can be counted before they start. The angles are in one table (`ARMS` in `turnstile.ts`) and must change if its patterns do.
 - **The Twain are told apart by a hoop and a bar on their backs,** not by their weapons, as they change those: the one that comes close has its blade out, the other its gun.
+
+After the review:
+
+- **A door prize keeps off the exact part you wear,** its modifier included, as the salvage bay did already.
+- **`?threat=N` in the address starts at any level, and a win there counts.** It is a way in for testing. Anyone who can write an address can write the record as well.
+- **Faster bullets live as much shorter as they fly faster,** so they reach as far as before. At level 8 what the second bosses leave hanging goes a seventh sooner.
+- **The Drover's room keeps six crates, not the plan's eight,** as no room may have more.
+- **The Turnstile has no warning before each volley of a stream,** only before the first, as the rest follow on a beat along lines its arms already show.
+- **The numbers of the second bosses were left as they are.** They cost a newcomer more than their opposite numbers do with nothing but the first gun, and the same with a grown build. The last phase of the roadmap weighs all bosses together.
+- **A body fixed to the floor is stretched in depth as the room is,** so that the Turnstile's arms lie along its streams at every angle. A body that walks is only turned, as before: its front is what matters.
+- **The view moves toward a boss that wakes out of sight,** and eases back once it is awake (`camera.bossLookPad`, `bossLookKeep`, `bossLookMs`). It is for rooms too tall to show you and the boss at once.
+- **The Twain have copper lights,** as next to nothing of them showed at the edge of the Deep Floor.
+- **Each elite trait's sign has a fixed place,** close in or wide, so that a pair of traits looks the same whichever came first.

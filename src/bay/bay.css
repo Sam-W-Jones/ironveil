@@ -519,6 +519,15 @@
   text-wrap: balance;
 }
 
+/* A modified part has two lines more to say, so the tier's line gives way and the close-up is shorter, or its button would lie over the totals. */
+.bay-part:has(.bay-modline:not([hidden])) .bay-tierline {
+  display: none;
+}
+
+.bay-part:has(.bay-modline:not([hidden])) .bay-anchor {
+  height: max(48px, calc(var(--u) * 130));
+}
+
 /* What the tier named above means. */
 .bay-tierline {
   text-align: center;
@@ -805,6 +814,11 @@
     height: 120px;
   }
 
+  /* The lines about a modifier need the room, or the note runs into the totals. */
+  .bay-part:has(.bay-modline:not([hidden])) .bay-anchor {
+    height: 84px;
+  }
+
   .bay-pick button {
     height: 36px;
   }
@@ -867,6 +881,14 @@
 
   .bay-anchor {
     height: 64px;
+  }
+
+  .bay-part:has(.bay-modline:not([hidden])) {
+    gap: 4px;
+  }
+
+  .bay-part:has(.bay-modline:not([hidden])) .bay-anchor {
+    height: 48px;
   }
 
   .bay-count {

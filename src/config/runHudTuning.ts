@@ -75,6 +75,7 @@ export const runHudSpec = {
     /** A part with a modifier has a small diamond before its name: how far it reaches from its middle, and how far it stands from the name. */
     modSize: num(4.5, 1, 12, 0.5, 'px'),
     modGap: num(7, 0, 20, 1, 'px'),
+    modColor: color('#ff6200'),
     /** How long after a run ends its summary appears, so that you see how it ended. */
     summaryMs: num(1300, 0, 5000, 100, 'ms'),
   },

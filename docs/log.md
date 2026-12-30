@@ -14,6 +14,53 @@ NVIDIA RTX 3060, where the check needs at least 59 fps with no more than
 in that run. From task 11 on, the software-drawing CI check's numbers on
 this machine are given too.
 
+## Phase 10: reasons to return
+
+Four helpers built it, and three reviewers went over the joined result. The
+Pilot, a test player that plays as a person does, was made beside it.
+
+| Date        | Commit    | Task                                                                                                                                                                                                                                                                                                                                                               |
+| ----------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 30 Dec 2026 | latest    | **The review's mends.** The Turnstile is drawn where its shots leave and where they are stopped, and the view turns to a boss that wakes out of sight. The Twain can be seen in the dark. A prize no longer repeats the modified part you wear. No fault was found in how the second bosses fight, over 150 fights with each rule of theirs checked at every step. |
+| 30 Dec 2026 | `0b7a627` | The Pilot: a measure of danger that sees, waits and dodges like a player.                                                                                                                                                                                                                                                                                          |
+| 30 Dec 2026 | `445e237` | Seven modifiers, and the parts made with them.                                                                                                                                                                                                                                                                                                                     |
+| 30 Dec 2026 | `626840f` | A second boss for each sector: the Drover, the Turnstile and the Twain.                                                                                                                                                                                                                                                                                            |
+| 30 Dec 2026 | `a1cb132` | Eight threat levels, elites with two traits, and the row on the New run screen.                                                                                                                                                                                                                                                                                    |
+
+The Pilot against all six bosses, 20 fights each, at level 0. Each cell is fights
+won, seconds, and hits taken.
+
+| Boss       | Build | Newcomer       | Practised      | Good          |
+| ---------- | ----- | -------------- | -------------- | ------------- |
+| Gatekeeper | Heavy | 20, 31 s, 1.1  | 20, 30 s, 0.1  | 20, 30 s, 0   |
+| Drover     | Heavy | 19, 35 s, 2.4  | 20, 31 s, 0.7  | 20, 33 s, 0   |
+| Loom       | Heavy | 20, 43 s, 0.9  | 20, 43 s, 0    | 20, 42 s, 0   |
+| Turnstile  | Heavy | 19, 47 s, 2.1  | 20, 42 s, 0.1  | 20, 41 s, 0   |
+| Paragon    | Heavy | 19, 54 s, 2.8  | 20, 47 s, 0.3  | 20, 47 s, 0   |
+| Twain      | Heavy | 15, 62 s, 4.3  | 20, 55 s, 0.6  | 20, 55 s, 0   |
+| Gatekeeper | First | 16, 74 s, 3.7  | 20, 76 s, 0.8  | 20, 69 s, 0   |
+| Drover     | First | 8, 64 s, 5.8   | 20, 66 s, 1.0  | 20, 64 s, 0   |
+| Loom       | First | 11, 120 s, 5.3 | 20, 104 s, 0.3 | 20, 98 s, 0.1 |
+| Turnstile  | First | 5, 89 s, 6.0   | 20, 111 s, 1.1 | 20, 104 s, 0  |
+| Paragon    | First | 11, 120 s, 5.2 | 20, 108 s, 1.3 | 20, 103 s, 0  |
+| Twain      | First | 1, 95 s, 6.8   | 19, 121 s, 1.3 | 20, 118 s, 0  |
+
+## Phase 9: places
+
+Five helpers built it side by side. Two reviewers went over the joined result
+and mended seven faults. A test player built for later phases found one of them
+as well: a fight that could not end.
+
+| Date        | Commit    | Task                                                                                                                                                                                                                              |
+| ----------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 30 Dec 2026 | `0f2aa20` | **The review's mends.** No enemy stands blind behind cover or hangs over it for good. The Deep Floor's marks can be seen, and heaped scorches no longer make a hole. The arrow to an enemy out of view keeps clear of the panels. |
+| 30 Dec 2026 | `0ef185f` | The marks a fight leaves on the floor, and an edge light for Veil-touched parts.                                                                                                                                                  |
+| 30 Dec 2026 | `6f332cc` | Crates break under fire, shells and charges, and a run remembers which.                                                                                                                                                           |
+| 30 Dec 2026 | `4e883ca` | Ten more layouts, crates in half of the fights' rooms, and rooms turned by the seed.                                                                                                                                              |
+| 30 Dec 2026 | `512cf05` | A floor and walls of its own for each sector.                                                                                                                                                                                     |
+| 30 Dec 2026 | `2e9c43d` | Cover made for each sector.                                                                                                                                                                                                       |
+| 30 Dec 2026 | `a1dd9d5` | The plan, and the pieces its tasks share.                                                                                                                                                                                         |
+
 ## Phase 8: choices
 
 Four helpers built it side by side. Two reviewers went over the joined result,

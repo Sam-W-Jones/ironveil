@@ -46,18 +46,26 @@ build, test and play, but not judge story or design questions.
 
 ## Commands
 
-| Command                  | What it does                                                                                                                            |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`            | Dev server at http://localhost:5173                                                                                                     |
-| `npm test`               | Unit tests (Vitest). Add `-- --maxWorkers 2` to keep the load down                                                                      |
-| `npm run test:e2e`       | Browser tests (Playwright). Builds first, then serves on port 4173                                                                      |
-| `npm run lint`           | ESLint and the Prettier check                                                                                                           |
-| `npm run format`         | Prettier, writing the fixes                                                                                                             |
-| `npm run build`          | Production build into `dist/`                                                                                                           |
-| `npm run balance`        | A bot plays 30 seeds with each build and prints how long all took. `RUNS=100` plays more, and `STRAIGHT=1` goes straight for the bosses |
-| `npm run balance:fights` | The bot plays every fight many times, and prints a score for each: what the grades rest on. `ONLY=first-ram` plays that one             |
+| Command                  | What it does                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run dev`            | Dev server at http://localhost:5173                                                                                                                                                  |
+| `npm test`               | Unit tests (Vitest). Add `-- --maxWorkers 2` to keep the load down                                                                                                                   |
+| `npm run test:e2e`       | Browser tests (Playwright). Builds first, then serves on port 4173                                                                                                                   |
+| `npm run lint`           | ESLint and the Prettier check                                                                                                                                                        |
+| `npm run format`         | Prettier, writing the fixes                                                                                                                                                          |
+| `npm run build`          | Production build into `dist/`                                                                                                                                                        |
+| `npm run balance`        | A bot plays 30 seeds with each build and prints how long all took. `RUNS=100` plays more, and `STRAIGHT=1` goes straight for the bosses                                              |
+| `npm run balance:pilot`  | The Pilot, a test player that sees, waits and dodges as a person does, plays every fight or every boss at three levels of skill, and says how often it is hit and by what. See below |
+| `npm run balance:fights` | The bot plays every fight many times, and prints a score for each: what the grades rest on. `ONLY=first-ram` plays that one                                                          |
 
 `npm run balance` also plays every layout of a fight, and says how long each takes.
+
+The Pilot is in `tests/balance` (the files that begin with `pilot`, with `skills.ts`,
+`seen.ts` and `hazards*.ts`). `PILOT_MODE`, `PILOT_BUILDS`, `PILOT_SKILLS`,
+`PILOT_LEVELS`, `PILOT_SEEDS`, `PILOT_FIRST` and `PILOT_OUT` choose what it plays
+and where the figures go. `bossDuel.ts`, `bossOrbit.ts` and `endings.ts` fight one
+boss alone, walk round it, and look for fights that do not end. Teach the
+Pilot each new attack, or its figures for it mean nothing.
 
 The browser tests run one at a time (`workers: 1`) against the production
 build. All of them take about 20 minutes on a machine that draws in software.
@@ -130,7 +138,8 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   `map.ts`, how the seed turns a room over in `turn.ts`, its fights in `waves.ts`, and what they pay in `prizes.ts` and `loot.ts`. An enemy's
   way of moving is in `enemyMoves.ts` and its attacks in `attacks.ts`; which it
   has is data. Bullets are in `bulletStore.ts` and `bullets.ts`, and lobbed
-  shells in `shells.ts`; near misses are in `graze.ts`, and the crates that break in
+  shells in `shells.ts`; what a threat level changes is in `threat.ts`, and two
+  bodies that are one enemy in `pair.ts`; near misses are in `graze.ts`, and the crates that break in
   `crates.ts`. The Veil-touched parts have a file each: `phantoms.ts`,
   `echoes.ts`, `stillness.ts`, `sight.ts` and `heat.ts` (the core that burns),
   with the slip legs in `dash.ts`. A boss's way in is `bossSpot.ts` and its end
@@ -240,10 +249,11 @@ as a run artifact for 14 days.
 - **Phase 7 (fights you can read):** built. The plan is `docs/plans/phase-7.md`.
 - **Phase 8 (choices):** built. The plan is `docs/plans/phase-8.md`.
 - **Phase 9 (places):** built. The plan is `docs/plans/phase-9.md`.
+- **Phase 10 (reasons to return):** built. The plan is `docs/plans/phase-10.md`.
 
 Phases 2b to 6 were built in one long unattended run: see
 `docs/plans/roadmap.md`. Phase 7 began a second one, after five reviews of the
-game: `docs/plans/roadmap-2.md` runs to Phase 11. None of it has been played by
+game: `docs/plans/roadmap-2.md` has the rest. None of it has been played by
 a person yet. [playtest.md](playtest.md) lists what to try.
 
 ## Open questions and known issues
@@ -255,8 +265,18 @@ a person yet. [playtest.md](playtest.md) lists what to try.
   the bottom left: it is placed inside the view, which knows nothing of the HUD.
 - **Waiting on feedback:** the 3D look and its camera tilt (Phase 2b), the
   new sounds' levels (Phase 2, task 10), and the presets' weight (task 11).
+- **Phase 9's look was reviewed at 1280 by 720 and high quality only,** in
+  short fights. A change of quality or lost graphics in the middle of a fight
+  full of marks and broken crates has not been tried.
+- **Ten crates make your bullets' step about 60% dearer** than ten blocks of
+  cover do. It is still well under a millisecond with 2,000 bullets.
 - **Both presets weigh more than their legs carry,** as the plan set them:
   the light build runs at 96% speed, the heavy one at 76%.
+- **The Turnstile's back is safe in its first two phases** if you keep walking
+  round with it. The plan wants a safe side; whether it is too safe is for a playtest.
+- **The Pilot reads bullets exactly,** so it makes fights look safer than they
+  are. Its newcomer wins 5 of 20 against the Turnstile and 1 of 20 against the
+  Twain with nothing but the first gun, against 11 of 20 for their opposite numbers.
 - **How hard a run is has not been judged.** When it can be hurt, the test bot
   won 13 of 300 runs, but it dodges poorly. Unhurt, its median run takes 10.5
   to 12.6 minutes, its median boss 29 to 53 seconds, and it finds about 27
@@ -271,7 +291,7 @@ a person yet. [playtest.md](playtest.md) lists what to try.
   suspect that first.
 - **Real controllers** have not been tried: the tests make one up.
 - **A dozen files** are over the 300-line guide, `GameScene.ts` the longest at
-  about 375. Phase 11 tidies them.
+  about 375. The last phase of the roadmap tidies them.
 - **Two close colours:** the Husk's warning and its hit flash, both from
   Phase 1, are only ΔE 19.5 apart. They are never on screen at the same
   moment.

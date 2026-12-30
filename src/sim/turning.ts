@@ -25,18 +25,22 @@ export const turnRateOf = (enemy: Enemy): number =>
 
 export const turnsItself = (enemy: Enemy): boolean => turnOf(enemy) !== null;
 
-/** Turns it for one step. `legLeft` counts the steps until it turns back. */
-export function turnBody(enemy: Enemy): void {
+/**
+ * Turns it for one step. `legLeft` counts the steps until it turns back.
+ * Returns whether its sign that it will has just begun.
+ */
+export function turnBody(enemy: Enemy): boolean {
   const turn = turnOf(enemy);
-  if (!turn) return;
+  if (!turn) return false;
   enemy.facing += enemy.turn * turn.radians;
-  if (turn.every === 0) return;
+  if (turn.every === 0) return false;
   // Its first stretch, or one that a change of the numbers has cut short.
   if (enemy.legLeft <= 0 || enemy.legLeft > turn.every) enemy.legLeft = turn.every;
   enemy.legLeft -= 1;
-  if (enemy.legLeft > 0) return;
+  if (enemy.legLeft > 0) return enemy.legLeft === turn.sign;
   enemy.turn = enemy.turn === 1 ? -1 : 1;
   enemy.legLeft = turn.every;
+  return false;
 }
 
 /** How far through the sign that it is about to turn back it is, from 0 to 1, or null outside one. */

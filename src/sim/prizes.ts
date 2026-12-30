@@ -86,7 +86,8 @@ function pickOfKind(world: World, run: Run, luck: LootLuck | null, fits: (p: Par
   const anyKind = true;
   const suits = (part: PartDef) => fits(part) && !around.has(part.id);
   return (
-    pickFrom(world, run, 'clear', luck, { suits, anyKind }) ??
+    // A copy of a part you wear with its own modifier is not a new part either.
+    pickFrom(world, run, 'clear', luck, { suits, anyKind, avoid: around }) ??
     pickFrom(world, run, 'clear', luck, { suits: fits, anyKind })
   );
 }

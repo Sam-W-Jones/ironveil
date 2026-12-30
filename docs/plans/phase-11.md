@@ -1,8 +1,8 @@
 # Phase 11 plan: arrivals
 
-Asked for by the human on 30 Dec 2026, and approved under the standing approval in [roadmap-2.md](roadmap-2.md). It takes the place of the finishing phase, which is now Phase 13.
+Asked for by the human on 30 Dec 2026, and approved under the standing approval in [roadmap-2.md](roadmap-2.md). It takes the place of the finishing phase, which is now Phase 16.
 
-**Done when** you see your mech land in each new sector, never the same way twice running; when a run begins aboard the ship, with a few words that depend on how the last one went; and when all six bosses have an entrance and an end of their own. All of it can be skipped with one press, and turned off.
+**Done when** your mech flies on its thrusters, or stands on four legs, six or tracks; when you see it land in each new sector, never the same way twice running; when a run begins aboard the ship, with a few words that depend on how the last one went; and when all six bosses have an entrance and an end of their own. All of it can be skipped with one press, and turned off.
 
 ## 1. What a cutscene is
 
@@ -34,11 +34,18 @@ On entering each sector, the first one included. Each is a different way for a h
 
 ## 3. The launch
 
-- **A run begins aboard the ship:** a dark launch bay, your mech hanging in its cradle, lamps, a hatch that opens beneath it, and the drop, which becomes the landing.
-- **Control speaks,** in two to four short lines, set as words on the screen. They differ after a first launch, a lost run, one you ended yourself, and a won one. After a lost run they can name where it ended, or what ended it.
+Built first as a slow drop through a hatch. Changed by the human the same day: it should have a lot of motion, as if the mech is fired out of the ship by a rail cannon, and feel heroic, as in mecha anime.
+
+- **A run begins aboard the ship, in the breech of a rail cannon.** Your mech is locked onto a sled, feet clamped, and lowered into place. The outer doors open far down the barrel, on the dark and the planet. The rails light in turn, away from you, faster and faster. It braces. It is fired.
+- **It is fast, and always moving:** seven or eight short shots, no still camera, cuts on the beat, and each shot carries the last one's motion on. Close on the eyes as they light, a hand closing, the clamps slamming home; down the barrel as the rings light; low and wide as it goes past; with it, inside the barrel; and outside, as it bursts from the ship's side.
+- **It ends on a pose:** clear of the ship, thrusters opening like wings, arms and guns out, the sun behind it for a breath, and then it turns over and dives, which the landing takes up.
+- **Drawn the way such things are drawn:** a wide lens close by, speed lines, held frames before a blow, the picture smeared along the way it is going. Your own mech, with the parts you have fitted.
+- **It has music of its own,** a rising phrase that lands on the shot.
+- **Control speaks,** in two to four short lines, set as words on the screen, over the locking in. Their dryness stays: the picture is the hero, and the voice is at work. They differ after a first launch, a lost run, one you ended yourself, and a won one. After a lost run they can name where it ended, or what ended it. The rails wait for the last of them.
 - **The words never say who is flying.**
 - **Now and then a launch is a little wrong.** It is rare, small, and passes without comment. The chance is in tuning.
 - The lines are data, in `src/data/launches.json`. None is repeated until the others that fit have been heard.
+- About ten seconds, and any key skips it. With reduced motion it is a few still pictures, with no streaks and no flashes.
 
 ## 4. Bosses
 
@@ -58,9 +65,40 @@ Each of the six gets an entrance and an end that only it could have.
 
 ## 5. Sound
 
-New sounds, made with the synth as all of them are: the hatch, the fall, five kinds of impact, a pod's bolts, and one sound for each boss. The music ducks under a launch, and stops before a boss's entrance.
+New sounds, made with the synth as all of them are: the locks, the rails charging, the shot, the fall, five kinds of impact, a pod's bolts, and one sound for each boss. The music ducks under a launch, and stops before a boss's entrance.
 
-## 6. How it is tested
+## 6. How your mech moves
+
+Added by the human on 30 Dec 2026: your mech should look as if it floats on thrusters, not as if it walks, and heavy legs should be something other than two legs.
+
+- **On two legs it flies, just off the floor.** Its feet never step. Thrusters in its feet, calves and back hold it up and push it: they burn harder on the side away from where it is going, flare for a dash, and settle to a low flame at rest. It leans into a move, its legs trail behind and swing through as it turns back, and it dips and rises a little when still. Its shadow lies apart from it, dust runs out beneath it, and its lamps and flames light the floor.
+- **How it plays does not change:** it still starts and stops at once. Only the picture has weight.
+- **Heavy legs stay on the floor,** and there you see and hear every step:
+
+| Legs         | What they are              | How they play                                                                                           |
+| ------------ | -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Quad legs    | Four legs, as now          | As now: weight never slows them                                                                         |
+| Siege legs   | **Six legs,** low and wide | As now: they carry a great deal                                                                         |
+| Crawler legs | **Tracks.** New, military  | They carry the most of all and are never slowed by weight, but are the slowest, with a short, hard dash |
+
+- **The other two-legged kinds are told apart by how they fly:** hover legs on a skirt of wide, soft jets, gliding as they do; sprint legs on narrow, bright ones; slip legs on something that gives no light on the floor.
+- **A part that is offline shows it:** one side's jets cough and go out, and it hangs low on that side.
+- The Breaker, the heavy starting build, begins on six legs. Its weight has slowed it by a quarter until now.
+- **The whole body moves, and not the legs alone.** Added by the human the same day, as the mech looked static and rigid. What happens to one part of it runs on through the rest, a little late and a little too far, and then settles:
+  - It throws itself into a start, banks through a curve, and swings its legs forward to brake. Turning back hard, it all but lies down.
+  - The head turns to a new aim first, then the shoulders, then the hips. A sharp turn carries the arms past, and they come back.
+  - Each shot runs from the gun through the shoulder into the body, as hard as the gun is heavy. A charging arm makes it brace, and letting go throws it back.
+  - A dash is a pose, and each kind of legs has its own: a lunge, a spin, a carve, a leap.
+  - A hit jolts it away from where it came from.
+  - Loose things swing: aerials, cables, hanging plates, an arm with nothing in it.
+  - Standing still, it breathes, looks about, and shifts its guns.
+  - On six legs the body sways and sinks with each step; on tracks it rocks as it starts and stops.
+- **None of that moves the hitbox, where shots start, or how soon it answers you.** The barrels point where you aim whenever they fire.
+- The Paragon is a machine like yours, and moves as yours does. Every other enemy walks, rolls or flies as before.
+- A landing ends with the feet on the floor. Then the thrusters light and lift it off.
+- In the bay, and on the title, it stands.
+
+## 7. How it is tested
 
 - Unit tests: every scene's data, its times and what it names; which landing is drawn, and that it varies; which launch is drawn, for each way the last run went, and how often an odd one is.
 - Browser tests: a scene plays and hands the game back where it was; a press skips it and does nothing else; off means off; no step runs meanwhile.

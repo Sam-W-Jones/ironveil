@@ -178,7 +178,7 @@ const MOST_VS = 3;
 function againstPlain(shown: PartDef, fitted: PartDef | null, content: Content): string {
   const plain = shown.base === undefined ? undefined : content.parts.get(shown.base);
   if (!plain || fitted?.id === plain.id) return '';
-  const changes = partRows(shown, plain, content, Infinity)
+  const changes = partRows(shown, plain, content, Infinity, true)
     .filter(({ delta }) => delta !== '')
     .slice(0, MOST_VS)
     .map(({ label, delta }) => `${label} ${delta}`);

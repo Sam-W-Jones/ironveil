@@ -1,6 +1,6 @@
 # Playtest list
 
-Everything built from Phase 2b to Phase 8, in the order you meet it. Tests
+Everything built from Phase 2b to Phase 10, in the order you meet it. Tests
 show that it works; only you can say whether it feels right. Values in
 `this type` are in the debug panel: add `?debug=1` to the address, and use
 "Copy changes" to send back what you settled on.
@@ -106,6 +106,24 @@ Run it with `npm run dev`, or play the live build once `main` has moved.
       the marks or the broken boards ever get in the way of the bullets?
       `crateLook.litterDark`, and the `scars` values.
 - [ ] **The sound of a crate** being hit and breaking. `sound.crateGapMs`.
+
+## Coming back
+
+- [ ] **Threat levels.** Win once, and pick level 1 on the New run screen. Does
+      each level change what you do, and not only how much you are hurt? Can you
+      tell what one adds before you pick it?
+- [ ] **Which boss waits.** Six now, two to a sector. Call each up from the
+      debug panel. The Drover: do you see where to stand so that it hits a
+      pier? The Turnstile: do you go round with it? The Twain: do you know which
+      of the two to watch, and see their change of places coming?
+- [ ] **Meeting the Turnstile** from its north or south door. The view goes to
+      it and comes back. Do you lose track of your own mech? `camera.bossLookMs`.
+- [ ] **Behind the Turnstile.** Is it too safe there in its first two phases?
+- [ ] **Elites with two traits,** in the Deep Floor or from level 4. Can you
+      tell both?
+- [ ] **Parts with a modifier.** Do you read the word before the name? Is a
+      Twin or a Seeking gun ever worth swapping a gun you like for?
+      `loot.modMilitary`, `loot.modPrototype`.
 
 ## Parts
 

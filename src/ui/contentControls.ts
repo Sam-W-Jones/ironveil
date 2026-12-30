@@ -8,6 +8,7 @@ import {
   PartDefSchema,
   PatternDefSchema,
   RoomDefSchema,
+  ThreatDefSchema,
   TraitDefSchema,
   UpgradeDefSchema,
 } from '../data/schemas';
@@ -59,6 +60,7 @@ export function contentControls(
     ['mods.json', [...content.mods.values()], [...original.mods.values()], ModDefSchema],
     ['upgrades', [...content.upgrades.values()], [...original.upgrades.values()], UpgradeDefSchema],
     ['loot.json', [...content.loot.values()], [...original.loot.values()], LootDefSchema],
+    ['threats.json', content.threats, original.threats, ThreatDefSchema],
   ];
   return files.map(([file, defs, originals, schema]) =>
     el(

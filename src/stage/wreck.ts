@@ -4,8 +4,7 @@ import type { Point } from '../data/schemas';
 import { ModelRandom } from '../models/random';
 import { breaking, nearest, spread, type Shard } from '../models/shards';
 import { finish } from '../models/steps';
-import type { EnemyBody } from './enemyBody';
-
+import { sizeBody, type EnemyBody } from './enemyBody';
 import { depthOf, roomYOf, type Space } from './space';
 
 /** One piece of a wreck, and everything about its flight, which is worked out before it breaks off. */
@@ -141,9 +140,7 @@ export class Wreck {
   private sink(at: number): void {
     const { body, site } = this;
     body.sag(site.sunk(at));
-    // As for any enemy, the root's place is in model units.
-    body.root.scale.setScalar(site.unit);
-    body.root.position.multiplyScalar(site.unit);
+    sizeBody(body, site.unit);
     body.root.updateMatrixWorld(true);
   }
 

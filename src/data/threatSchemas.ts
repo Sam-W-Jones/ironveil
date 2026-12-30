@@ -28,6 +28,8 @@ export const ThreatRulesSchema = z.strictObject({
 export type ThreatRules = Readonly<z.infer<typeof ThreatRulesSchema>>;
 
 export const ThreatDefSchema = z.strictObject({
+  /** Names it in the debug panel: level-1, from the first. */
+  id: z.string().min(1),
   /** What it adds, in one plain line for the New run screen. */
   text: z.string().min(1),
   adds: ThreatRulesSchema.partial().refine((rules) => Object.keys(rules).length > 0, {

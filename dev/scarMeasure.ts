@@ -17,6 +17,8 @@ export interface ScarMeasure {
   readonly rise: number;
   /** How many pixels a mark changed, to know that there were some. */
   readonly changed: number;
+  /** Where the floor was darkened most, in the picture's pixels, to go and look at it. */
+  readonly darkAt: readonly [number, number];
 }
 
 /** A change that is noise, not a mark, in steps of lightness. */
@@ -54,6 +56,7 @@ export function measureScars(
   const [a, b] = [smoothed(before), smoothed(after)];
   const { width, height } = before;
   let [lightest, darkest, brightest, rise, changed] = [0, 0, 0, 0, 0];
+  let darkAt: [number, number] = [0, 0];
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
@@ -61,12 +64,13 @@ export function measureScars(
       if (Math.abs(move) < NOISE || skip(x, y)) continue;
       changed += 1;
       lightest = Math.max(lightest, move);
+      if (-move > darkest) darkAt = [x, y];
       darkest = Math.max(darkest, -move);
       brightest = Math.max(brightest, b.light[i]);
       rise = Math.max(rise, b.light[i] - a.light[i]);
     }
   }
-  return { lightest, darkest, brightest, rise, changed };
+  return { lightest, darkest, brightest, rise, changed, darkAt };
 }
 
 /** How far round a pixel that moved without a mark is left out too, for what moved a little further. */

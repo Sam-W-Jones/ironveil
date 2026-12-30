@@ -77,6 +77,19 @@ describe('content changes', () => {
   });
 });
 
+describe('threat changes', () => {
+  it('give threats.json whole, and are put back in place', () => {
+    const current = loadBuiltInContent();
+    const original = loadBuiltInContent();
+    const level = current.threats[4]!;
+    if (level.adds.healthScale !== undefined) level.adds.healthScale = 1.5;
+    expect(contentChanges(current, original)).toEqual({ 'threats.json': current.threats });
+    resetContent(current, original);
+    expect(current.threats[4]).toBe(level);
+    expect(contentChanges(current, original)).toEqual({});
+  });
+});
+
 describe('describeChanges', () => {
   it('gives a changed part as the whole parts file', () => {
     const current = loadBuiltInContent();

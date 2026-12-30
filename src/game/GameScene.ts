@@ -12,6 +12,7 @@ import type { Enemy } from '../sim/enemies';
 import { rebuildArena, statsOf, step, type World } from '../sim/world';
 import { AbilityView } from './abilityView';
 import { BulletView } from './bulletView';
+import { BossGlance } from './bossGlance';
 import { easeToward, leanTarget } from './cameraLean';
 import { shakeOf } from './cameraShake';
 import { Controls, type ControlsPage, type Vec } from './controls';
@@ -64,6 +65,7 @@ export class GameScene extends Phaser.Scene {
   private pixels = 1;
   /** The camera's current lean away from the mech, eased toward the pointer. */
   private lean: Vec = { x: 0, y: 0 };
+  private readonly glance = new BossGlance();
   /** Reused for the aim point, so aiming makes no garbage each frame. */
   private readonly aimPoint = new Phaser.Math.Vector2();
   /** True while the window is in the background: the game waits for you. */
@@ -184,6 +186,7 @@ export class GameScene extends Phaser.Scene {
     if (this.world) world.invulnerable = this.world.invulnerable;
     this.world = world;
     this.lean = { x: 0, y: 0 };
+    this.glance.reset();
     this.clock.reset();
     this.controls?.forget();
   }
@@ -334,13 +337,14 @@ export class GameScene extends Phaser.Scene {
     // The view moves in on the mech as the bay opens, and stops leaning.
     const look = tuning.camera;
     const target = leanTarget(refit ? null : pointer, tuning.view, look);
-    if (this.holds.size === 0) {
-      this.lean = easeToward(this.lean, target, frameMs, look.leanSmoothMs);
-    }
+    const moved = this.holds.size === 0 ? frameMs : 0;
+    if (moved > 0) this.lean = easeToward(this.lean, target, moved, look.leanSmoothMs);
     const zoom = pictures.zoomOf(world, this.clock.alpha);
     const shake = shakeOf(player.armour.sinceHit, world.tick, look);
-    const middleX = x + this.lean.x + shake.x;
-    const middleY = y + this.lean.y + shake.y;
+    const middle = { x: x + this.lean.x, y: y + this.lean.y };
+    const glance = this.glance.look(world, { x, y }, middle, moved, tuning);
+    const middleX = middle.x + glance.x + shake.x;
+    const middleY = middle.y + glance.y + shake.y;
     aimOverlay(camera, middleX, middleY, zoom, this.pixels);
     // Phaser holds the view inside the room only as it draws, and the stage
     // under it needs to know where that will be.

@@ -1,6 +1,7 @@
 import { codexSpec } from './codexTuning';
 import { enemySpec } from './enemyTuning';
 import { inputSpec } from './inputTuning';
+import { launchSpec } from './launchTuning';
 import { lightSpec } from './lightTuning';
 import { musicSpec } from './musicTuning';
 import { offlinePartSpec, partSpec } from './partTuning';
@@ -188,7 +189,7 @@ export const tuningSpec = {
     /** A hit covers the mech in this colour, which fades out over hitFlashMs. */
     hitColor: color('#ff6a2a'),
     /** How long that flash takes to fade. 0 shows none. */
-    hitFlashMs: num(150, 0, 1000, 10, 'ms'),
+    hitFlashMs: num(150, 0, 3000, 10, 'ms'),
   },
   hitbox: {
     /** The cockpit dot. White is reserved for it: nothing else may use it. */
@@ -226,7 +227,7 @@ export const tuningSpec = {
     warningWidth: num(2, 0, 8, 0.5, 'px'),
     /** Your hit turns its body this colour, fading back over hitFlashMs. Its death burst uses it too. */
     hitColor: color('#e8b98a'),
-    hitFlashMs: num(80, 0, 500, 10, 'ms'),
+    hitFlashMs: num(80, 0, 2000, 10, 'ms'),
     /** Where a Husk dies, a ring grows from its edge to deathScale times its radius and fades out over deathMs. 0 shows none. */
     deathMs: num(300, 0, 2000, 10, 'ms'),
     deathScale: num(2.5, 1, 6, 0.25, '×'),
@@ -323,6 +324,14 @@ export const tuningSpec = {
      * thirds of the way. 0 follows at once.
      */
     leanSmoothMs: num(80, 0, 500, 10, 'ms'),
+    /**
+     * A boss that wakes out of sight draws the view to it: with this much floor
+     * round it, but the mech at least this far inside the view's edge. The time
+     * is to cover about two thirds of the way, there and back.
+     */
+    bossLookPad: num(60, 0, 160, 5, 'px'),
+    bossLookKeep: num(40, 0, 200, 5, 'px'),
+    bossLookMs: num(260, 0, 1000, 10, 'ms'),
     /** How far a hit on you throws the view, and how long it takes to settle. The settings can turn it off. */
     shake: num(5, 0, 30, 0.5, 'px'),
     shakeMs: num(260, 0, 1000, 10, 'ms'),
@@ -340,6 +349,7 @@ export const tuningSpec = {
   ...veilSpec,
   ...soundSpec,
   ...musicSpec,
+  ...launchSpec,
   debug: {
     /** How many recent frames the panel's frame times average over. */
     frameSamples: fixed(120),

@@ -1,8 +1,16 @@
+import { isDown } from '../sim/armour';
 import { SLOT_NAMES } from '../sim/build';
 import { isCalm, takeSnapshot } from '../sim/snapshot';
 import { countOne } from '../sim/tally';
-import type { World } from '../sim/world';
-import { addCounts, recordRun, RUN_VERSION, type Save, type SavedRun } from './record';
+import { statsOf, type World } from '../sim/world';
+import {
+  addCounts,
+  recordRun,
+  RUN_VERSION,
+  type PastRun,
+  type Save,
+  type SavedRun,
+} from './record';
 import type { SaveStore } from './saveStore';
 
 /**
@@ -108,7 +116,15 @@ export class RunKeeper {
       this.count(world);
       const { seed, ended, sector, stats, level, buildId } = run;
       const { steps, kills } = stats;
-      const past = { seed, won: ended === 'won', sector: sector + 1, steps, kills, level, buildId };
+      const down = isDown(world.player.armour);
+      const cause = stats.lastHit?.enemyId ?? undefined;
+      const past: PastRun = {
+        ...{ seed, won: ended === 'won', sector: sector + 1, steps, kills, level, buildId },
+        // Only a mech that was put down was destroyed by something.
+        ...(ended === 'lost' && down && cause !== undefined && { by: cause }),
+        quit: ended === 'lost' && !down,
+        exposure: Math.round(statsOf(world).exposure),
+      };
       if (this.keepsRun) recordRun(store.save, past);
       return;
     }

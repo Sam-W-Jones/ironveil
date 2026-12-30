@@ -1092,7 +1092,8 @@
     "model": {
       "machine": "twain",
       "scale": 1,
-      "tint": "#b4aea6"
+      "tint": "#b4aea6",
+      "lit": [{ "color": "#c86030", "strength": 1.5 }]
     }
   }
 ]

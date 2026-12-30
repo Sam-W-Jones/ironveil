@@ -4,7 +4,7 @@ import type { World } from '../sim/world';
 import { wantOf } from './musicRooms';
 import { MusicPlayer, type MusicState } from './musicPlayer';
 import { CUE_NAMES, CUES, CueReader, type Cue } from './soundCues';
-import { Drone, ease, makeNoise, playSound } from './synth';
+import { Drone, ease, makeNoise, playSound, type SoundBench } from './synth';
 import { VoiceLimit } from './voiceLimit';
 
 /** The sound as the test hook and the debug panel see it. */
@@ -87,6 +87,14 @@ export class GameAudio {
       playSound(context, effects, noise, made.look, made.wave, smooth, sound.noiseCutoff);
       this.played[cue] += 1;
     }
+  }
+
+  /** What a sound of its own, such as the launch's radio, plays through: null until the audio context runs. */
+  bench(): SoundBench | null {
+    const { context, effects, noise } = this;
+    if (!context || !effects || !noise || context.state !== 'running') return null;
+    const { attackMs, noiseCutoff } = this.tuning.sound;
+    return { context, out: effects, noise, attackS: attackMs / 1000, noiseCutoff };
   }
 
   isMuted(): boolean {

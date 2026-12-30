@@ -208,3 +208,20 @@ describe('the record', () => {
     expect(store.works).toBe(false);
   });
 });
+
+describe('what a past run notes of how it ended', () => {
+  it('keeps what destroyed the mech, whether it was ended from the menu and its exposure', () => {
+    const save = emptySave();
+    recordRun(save, { ...past(3, false, 700), by: 'ram', quit: false, exposure: 2 });
+    expect(SaveSchema.parse(JSON.parse(JSON.stringify(save))).past[0]).toMatchObject({
+      by: 'ram',
+      quit: false,
+      exposure: 2,
+    });
+  });
+
+  it('drops a note that is of the wrong kind and keeps the run', () => {
+    const run = { ...past(3, false, 700), by: 7, quit: 'yes', exposure: -1 };
+    expect(SaveSchema.parse({ past: [run] }).past).toEqual([past(3, false, 700)]);
+  });
+});

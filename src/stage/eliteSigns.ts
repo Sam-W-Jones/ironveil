@@ -15,11 +15,22 @@ import type { Moment } from './moment';
 const TAU = Math.PI * 2;
 
 /**
- * How far out each of an elite's two signs lies, as a share of the usual: the
- * first close in and the second wide of it, so that two rings or two crackles
- * never lie on one another and each still reads on its own.
+ * How far out each of an elite's two signs lies, as a share of the usual: one
+ * close in and the other wide of it, so that neither lies on the other and
+ * each still reads on its own.
  */
-const TWO_SIGNS: readonly number[] = [0.62, 1.3];
+const [CLOSE, WIDE] = [0.62, 1.3];
+
+/**
+ * Which of two signs lies wide: the one with the higher number here, whichever
+ * trait came first, so that the same two traits always look the same.
+ */
+const OUTWARD: Readonly<Record<SignId, number>> = {
+  doubleRing: 0,
+  crackle: 1,
+  streaks: 2,
+  heartbeat: 3,
+};
 
 /** What a sign remembers of its enemy between frames. */
 interface Sway {
@@ -128,10 +139,11 @@ export class EliteSigns {
     const sway = this.follow(enemy, moment);
     const look = this.looks(moment.tuning);
     const reach = def.radius * eliteReach;
-    traits.forEach(({ sign }, i) => {
-      const far = traits.length === 2 ? reach * TWO_SIGNS[i] : reach;
+    for (const { sign } of traits) {
+      const isClose = traits.some((other) => OUTWARD[other.sign] > OUTWARD[sign]);
+      const far = traits.length === 2 ? reach * (isClose ? CLOSE : WIDE) : reach;
       SIGNS[sign]({ enemy, x, y, sway, look, reach: far, width: eliteWidth }, moment);
-    });
+    }
   }
 
   private follow(enemy: Enemy, { dt, tuning }: Moment): Sway {

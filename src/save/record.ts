@@ -30,6 +30,12 @@ const PastRunSchema = z.object({
   level: count.catch(0).default(0),
   /** The build it began with, by its id in builds.json, or null for another. */
   buildId: z.string().nullable().catch(null).default(null),
+  /** What destroyed the mech, by its id in enemies.json: left out for a run that ended some other way, and in older records. */
+  by: z.string().optional().catch(undefined),
+  /** Whether the run was ended from the menu, rather than lost or won. */
+  quit: z.boolean().optional().catch(undefined),
+  /** The exposure the mech carried when the run ended. */
+  exposure: count.optional().catch(undefined),
 });
 export type PastRun = Readonly<z.infer<typeof PastRunSchema>>;
 
