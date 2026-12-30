@@ -187,7 +187,10 @@ describe('E on a part in a run', () => {
   /** A run in a fight room, with a part in the far corner. */
   function withPart() {
     const { world, run } = makeRun(1);
-    goTo(world, roomOf(run, 'fight')!);
+    const room = roomOf(run, 'fight')!;
+    // A repair lays down no part of its own, so the scanner is the only one.
+    (run.map.rooms[room] as { prize: string }).prize = 'repair';
+    goTo(world, room);
     dropPart(world.floor, 'scanner', { x: 40, y: 40 }, false, world.tuning.salvage);
     return { world, run };
   }

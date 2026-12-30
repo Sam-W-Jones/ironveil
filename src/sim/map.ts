@@ -14,7 +14,7 @@ import type { Rng } from './rng';
 /**
  * A sector's map (plan, Phase 3, decision 2): rooms on a grid, grown from the
  * run's seed when the sector begins. A start, the sector's fights, a boss,
- * a salvage bay and sometimes an elite room. Two rooms side by side on the
+ * a salvage bay and an elite room. Two rooms side by side on the
  * grid always have a door between them, so the map reads as it plays.
  *
  * The boss, the bay and the elite room touch one other room each, so they are
@@ -111,10 +111,8 @@ export function growSectorMap(
   content: Content,
   settings: MapSettings,
 ): SectorMap {
-  // Rolled once, so a map that has to be tried again is no likelier to have one.
-  const elite = rng.next() < sector.eliteChance;
   for (let tries = 0; tries < MAP_TRIES; tries++) {
-    const cells = growCells(rng, sector.fights, elite, settings);
+    const cells = growCells(rng, sector.fights, settings);
     if (cells) return furnish(rng, cells, sector, content);
   }
   throw new Error(`no map found for sector "${sector.id}"`);
@@ -128,7 +126,7 @@ export const templatesFor = (
 ): string[] => sector.rooms.filter((id) => rooms.get(id)?.kinds.includes(kind));
 
 /** The squares of a map, the start first, or null if the dead ends do not fit. */
-function growCells(rng: Rng, fights: number, elite: boolean, settings: MapSettings): Cell[] | null {
+function growCells(rng: Rng, fights: number, settings: MapSettings): Cell[] | null {
   const cells: Cell[] = [{ kind: 'start', x: 0, y: 0 }];
   const add = (kind: RoomKind, spots: readonly Spot[]): boolean => {
     if (spots.length === 0) return false;
@@ -163,7 +161,7 @@ function growCells(rng: Rng, fights: number, elite: boolean, settings: MapSettin
   // Not beyond the farthest fight, so the boss alone is farthest. And not
   // off the start, unless there is nowhere else.
   const nearer = (cell: Cell): boolean => distance.get(cell)! < farthest;
-  for (const kind of elite ? (['bay', 'elite'] as const) : (['bay'] as const)) {
+  for (const kind of ['bay', 'elite'] as const) {
     const inner = deadEnds((cell) => cell.kind !== 'start' && nearer(cell));
     if (!add(kind, inner) && !add(kind, deadEnds(nearer))) return null;
   }
@@ -210,9 +208,12 @@ function furnish(rng: Rng, cells: readonly Cell[], sector: SectorDef, content: C
   const left = Math.min(...cells.map(({ x }) => x));
   const top = Math.min(...cells.map(({ y }) => y));
   const rooms: MapRoom[] = [];
+  const distance = distances(cells);
+  const toBoss = distance.get(cells.find(({ kind }) => kind === 'boss')!)!;
   const layoutUses = new Map<string, number>();
   const fightUses = new Map<string, number>();
-  for (const [id, { kind, x, y }] of cells.entries()) {
+  for (const [id, cell] of cells.entries()) {
+    const { kind, x, y } = cell;
     const doors: Partial<Record<Side, RoomId>> = {};
     for (const side of SIDES) {
       const next = cells.findIndex(
@@ -220,6 +221,7 @@ function furnish(rng: Rng, cells: readonly Cell[], sector: SectorDef, content: C
       );
       if (next >= 0) doors[side] = next;
     }
+    const grade = kind === 'fight' ? gradeAt(distance.get(cell)!, toBoss) : null;
     // Never the layout of a room next door, so no two running are the same.
     const beside = Object.values(doors).map((next) => rooms[next]?.templateId);
     const layouts = templatesFor(sector, kind, content.rooms);
@@ -233,8 +235,8 @@ function furnish(rng: Rng, cells: readonly Cell[], sector: SectorDef, content: C
       encounterId:
         kind === 'start' || kind === 'bay'
           ? null
-          : pickLeastUsed(rng, encountersFor(sector, kind), fightUses),
-      grade: null,
+          : pickLeastUsed(rng, encountersFor(sector, kind, grade, content), fightUses),
+      grade,
       prize: null,
       doors,
     });
@@ -247,8 +249,30 @@ function furnish(rng: Rng, cells: readonly Cell[], sector: SectorDef, content: C
   };
 }
 
-function encountersFor(sector: SectorDef, kind: FightKind): readonly string[] {
-  return kind === 'boss' ? [sector.bossEncounterId] : sector.encounters[kind];
+/** A plain fight's grade by how far along the way to the boss it stands: the nearest third is 1, the farthest 3. */
+export function gradeAt(doors: number, toBoss: number): Grade {
+  return Math.min(3, Math.max(1, Math.ceil((3 * doors) / toBoss))) as Grade;
+}
+
+/**
+ * The fights a room may have. A plain fight takes its sector's fights of its
+ * grade, or where there are none of it, those of the nearest grade, the lower
+ * one first.
+ */
+function encountersFor(
+  sector: SectorDef,
+  kind: FightKind,
+  grade: Grade | null,
+  content: Content,
+): readonly string[] {
+  if (kind === 'boss') return [sector.bossEncounterId];
+  const ids = sector.encounters[kind];
+  if (grade === null) return ids;
+  const gradeOf = (id: string): number => content.encounters.get(id)?.grade ?? 1;
+  const gap = Math.min(...ids.map((id) => Math.abs(gradeOf(id) - grade)));
+  const near = ids.filter((id) => Math.abs(gradeOf(id) - grade) === gap);
+  const lowest = Math.min(...near.map(gradeOf));
+  return near.filter((id) => gradeOf(id) === lowest);
 }
 
 /** One of the ids used least so far in this map, so nothing comes twice until everything has come once. */

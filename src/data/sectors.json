@@ -2,8 +2,7 @@
   {
     "id": "upper-yards",
     "name": "Upper Yards",
-    "fights": 5,
-    "eliteChance": 0.5,
+    "fights": 6,
     "floorTint": "#0e1519",
     "light": {
       "key": 0.95,
@@ -42,8 +41,7 @@
   {
     "id": "middle-halls",
     "name": "Middle Halls",
-    "fights": 6,
-    "eliteChance": 0.6,
+    "fights": 7,
     "floorTint": "#19120c",
     "light": {
       "key": 0.8,
@@ -83,8 +81,7 @@
   {
     "id": "deep-floor",
     "name": "Deep Floor",
-    "fights": 6,
-    "eliteChance": 0.7,
+    "fights": 7,
     "floorTint": "#140f1a",
     "light": {
       "key": 0.16,

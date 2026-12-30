@@ -7,8 +7,8 @@ import { arrivalAt, sideAt } from './doors';
 import type { EnemyContext } from './enemies';
 import { actionFor } from './interact';
 import { growSectorMap, OPPOSITE, OUTWARD, type RoomId, type Side } from './map';
-import { leaveFrom, lootOf, pays } from './loot';
 import type { PlayerInput } from './player';
+import { dealPrizes, payElite, payPrize, prizeRng } from './prizes';
 export { dropBossParts } from './bossFall';
 import { openRefit } from './refit';
 import { STREAM, streamRng } from './rng';
@@ -55,8 +55,6 @@ export function beginRun(world: World, seed: number): void {
       slowest: 1,
     },
     loot: streamRng(seed, STREAM.loot, 0),
-    dryClears: 0,
-    firstDropId: 0,
   };
   world.run = run;
   enterSector(world, run, 0);
@@ -84,7 +82,6 @@ export function stepFight(world: World, run: Run, context: EnemyContext, stats: 
   run.phaseAge += 1;
   if (run.phase === 'arriving' && run.phaseAge >= stepsIn(world.tuning.run.fightDelayMs)) {
     startWaves(run.waves, fightOf(world, run));
-    run.firstDropId = world.floor.nextId;
     setPhase(run, 'fighting');
     world.tally.fightsBegun += 1;
   }
@@ -193,7 +190,8 @@ function enterSector(world: World, run: Run, index: number): void {
   run.sector = index;
   run.loot = streamRng(run.seed, STREAM.loot, index);
   const rng = streamRng(run.seed, STREAM.map, index);
-  run.map = growSectorMap(rng, content.sectors[index], content, tuning.run);
+  const map = growSectorMap(rng, content.sectors[index], content, tuning.run);
+  run.map = dealPrizes(map, prizeRng(run.seed, index), tuning.prizes, index === 0);
   run.rooms = run.map.rooms.map(() => ({
     visited: false,
     cleared: false,
@@ -260,24 +258,15 @@ function winFight(world: World, run: Run, stats: MechStats): void {
 }
 
 /**
- * What winning a fight pays, where its last enemy fell. An elite room always
- * leaves a part from the elites' odds, since going there is your choice. Any
- * other room rolls its own chance, and so that a run never goes dry, one at
- * least of any `pityClears` won in a row leaves a part. A boss pays its own.
+ * What winning a fight pays, where its last enemy fell: a plain fight its
+ * prize, an elite room a choice of two parts. A boss pays its own.
  */
-function payForClear(world: World, run: Run, { luck }: MechStats): void {
-  const { floor, tuning, dead, player } = world;
+function payForClear(world: World, run: Run, stats: MechStats): void {
+  const { dead, player } = world;
   const { kind } = currentRoom(run);
   const at = dead[dead.length - 1] ?? player;
-  if (kind === 'elite') {
-    leaveFrom(world, run, 'elite', luck, at);
-  } else if (kind !== 'boss') {
-    const paid = pays(lootOf(world, run).clear, luck, run.loot);
-    const dry = floor.nextId === run.firstDropId;
-    const due = dry && run.dryClears + 1 >= tuning.run.pityClears;
-    if (paid || due) leaveFrom(world, run, 'clear', luck, at);
-  }
-  run.dryClears = floor.nextId === run.firstDropId ? run.dryClears + 1 : 0;
+  if (kind === 'elite') payElite(world, run, at);
+  else if (kind === 'fight') payPrize(world, run, stats, at);
 }
 
 /** Where this room's lift is, or null in a room without one. The content check gives every boss room one. */

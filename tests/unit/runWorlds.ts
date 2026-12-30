@@ -27,7 +27,7 @@ export function makeRun(seed: number, invulnerable = true): { world: World; run:
 /** Sets the chance that a kill, or winning an ordinary fight, leaves a part. What bosses and bays give stays. */
 export function setLoot(world: World, chance: number): void {
   for (const loot of world.content.loot.values()) {
-    for (const source of ['enemy', 'clear', 'elite'] as const) loot[source].chance = chance;
+    for (const source of ['enemy', 'elite'] as const) loot[source].chance = chance;
   }
 }
 

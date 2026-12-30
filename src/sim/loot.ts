@@ -1,10 +1,18 @@
 import type { Content } from '../data/content';
-import type { LootDef, LootOdds, LootSource, PartDef, Point, Tier } from '../data/schemas';
+import type {
+  LootDef,
+  LootOdds,
+  LootSource,
+  LootTiers,
+  PartDef,
+  Point,
+  Tier,
+} from '../data/schemas';
 import { SLOT_NAMES, type MechStats } from './build';
 import { keepCircleInRect, pushCircleOutOfRect } from './collision';
 import type { Enemy } from './enemies';
 import type { Rng } from './rng';
-import type { Run } from './runState';
+import { currentRoom, type Run } from './runState';
 import { dropPart } from './salvage';
 import { pickWeighted } from './weighted';
 import type { World } from './world';
@@ -45,7 +53,7 @@ export interface PickRules {
  */
 export function pickPart(
   content: Content,
-  { tiers }: LootOdds,
+  { tiers }: LootTiers,
   rng: Rng,
   { luck, around, repeatShare, suits = () => true, tier: wanted }: PickRules,
 ): string | null {
@@ -80,7 +88,7 @@ export function lootOf({ content }: World, { sector }: Run): LootDef {
 }
 
 /** The parts that come up less often: those on the mech, and those lying in the room. */
-function partsAround({ player, floor }: World): Set<string> {
+export function partsAround({ player, floor }: World): Set<string> {
   const around = new Set(floor.items.map(({ partId }) => partId));
   for (const slot of SLOT_NAMES) {
     const id = player.build[slot];
@@ -107,11 +115,13 @@ export function pickFrom(
 }
 
 /** What an enemy you killed is to the loot table. */
-const sourceOf = (enemy: Enemy): LootSource => (enemy.trait ? 'elite' : 'enemy');
+const sourceOf = (enemy: Enemy): 'enemy' | 'elite' => (enemy.trait ? 'elite' : 'enemy');
 
 /** Rolls for a part where an enemy that is no boss died. */
 export function lootKill(world: World, run: Run, enemy: Enemy, { luck }: MechStats): void {
   const source = sourceOf(enemy);
+  // An elite room pays its two parts for certain: see prizes.ts.
+  if (source === 'elite' && currentRoom(run).kind === 'elite') return;
   if (!pays(lootOf(world, run)[source], luck, run.loot)) return;
   leaveFrom(world, run, source, luck, enemy);
 }
@@ -125,12 +135,16 @@ export function leaveFrom(
   at: Point,
 ): void {
   const id = pickFrom(world, run, source, luck);
-  if (id === null) return;
+  if (id !== null) layDown(world, id, at);
+}
+
+/** Puts a part on the floor at `at`, or clear of one that lies there. */
+export function layDown(world: World, id: string, at: Point): void {
   dropPart(world.floor, id, freeSpot(world, at), false, world.tuning.salvage);
 }
 
 /** `at`, or if a part's ring already covers it, a ring's width nearer the mech and clear of the cover. */
-function freeSpot({ floor, player, arena, tuning }: World, { x, y }: Point): Point {
+export function freeSpot({ floor, player, arena, tuning }: World, { x, y }: Point): Point {
   const ring = tuning.salvage.ringRadius;
   if (!floor.items.some((item) => Math.hypot(item.x - x, item.y - y) < ring)) return { x, y };
   const way = Math.atan2(player.y - y, player.x - x);

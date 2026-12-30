@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultTuning, type Tuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import { DEFAULT_BUILD_ID, SLOT_NAMES, type Build, type SlotName } from '../../src/sim/build';
-import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
+import type { PlayerInput } from '../../src/sim/player';
 import { isCalm, resumeRun, takeSnapshot, type RunSnapshot } from '../../src/sim/snapshot';
 import { createWorld, statsOf, step, type World } from '../../src/sim/world';
 import { RunBot } from './runBot';
@@ -131,7 +131,9 @@ describe('a run with every Veil-touched part', () => {
     () => {
       const world = runWith(ALL, { seed: 5 });
       playOn(world, ALL, 60 * 60);
-      while (!isCalm(world)) step(world, NO_INPUT);
+      // A fight may be under way: it takes the bot to finish it, as standing still never would.
+      const finisher = new RunBot(world);
+      while (!isCalm(world)) step(world, inputOf(finisher, world, SLOT_NAMES));
       const saved = JSON.parse(JSON.stringify(takeSnapshot(world)!)) as RunSnapshot;
       const { tuning } = world;
       const again = resumeRun({ tuning, content: world.content, invulnerable: true }, saved);

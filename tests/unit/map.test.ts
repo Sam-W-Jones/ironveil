@@ -29,7 +29,7 @@ function faultIn(map: SectorMap, index: number): string | null {
   const count = (kind: string): number => rooms.filter((room) => room.kind === kind).length;
   if (rooms[0]!.kind !== 'start' || count('start') !== 1) return 'start';
   if (count('fight') !== sector.fights) return 'fights';
-  if (count('bay') !== 1 || count('boss') !== 1 || count('elite') > 1) return 'dead ends';
+  if (count('bay') !== 1 || count('boss') !== 1 || count('elite') !== 1) return 'dead ends';
   const distance = doorsFromStart(map);
   if (distance.size !== rooms.length) return 'a room out of reach';
   const squares = new Set(rooms.map(({ x, y }) => `${x},${y}`));
@@ -89,16 +89,6 @@ describe('a sector map', () => {
     }
   });
 
-  it('has an elite room about as often as its sector says', () => {
-    content.sectors.forEach(({ eliteChance }, index) => {
-      let elites = 0;
-      for (let seed = 0; seed < SEEDS; seed++) {
-        if (grow(seed, index).rooms.some(({ kind }) => kind === 'elite')) elites += 1;
-      }
-      expect(Math.abs(elites / SEEDS - eliteChance)).toBeLessThan(0.05);
-    });
-  });
-
   it('is the same for the same seed, and another for another', () => {
     expect(grow(7, 2)).toEqual(grow(7, 2));
     const shapes = new Set<string>();
@@ -115,6 +105,53 @@ describe('a sector map', () => {
         Math.min(fights.length, content.sectors[0]!.encounters.fight.length),
       );
     }
+  });
+});
+
+describe('the shape of a sector', () => {
+  const { view, hud, runHud } = defaultTuning();
+  const across = runHud.roomWidth + runHud.roomGap;
+  /** The most columns the HUD's map can show: it keeps to the right half of the view, as runMap.test.ts checks. */
+  const widest = Math.floor((view.width / 2 - hud.margin + runHud.roomGap - 1) / across);
+
+  /** The plain fights on the shortest way from the start to the boss. */
+  function fightsOnTheWay(map: SectorMap): number {
+    const before = new Map<number, number>([[0, -1]]);
+    for (const [id] of before) {
+      for (const next of Object.values(map.rooms[id]!.doors)) {
+        if (!before.has(next)) before.set(next, id);
+      }
+    }
+    let fights = 0;
+    for (let at = before.get(map.rooms.find(({ kind }) => kind === 'boss')!.id)!; at > 0;) {
+      if (map.rooms[at]!.kind === 'fight') fights += 1;
+      at = before.get(at)!;
+    }
+    return fights;
+  }
+
+  it.each(content.sectors.map((sector, index) => [sector.id, index] as const))(
+    'has fights on the way to its boss, about three in the middle, and fits the HUD in %s',
+    (_, index) => {
+      const ways: number[] = [];
+      for (let seed = 0; seed < SEEDS; seed++) {
+        const map = grow(seed, index);
+        ways.push(fightsOnTheWay(map));
+        expect(map.cols, `seed ${seed}`).toBeLessThanOrEqual(widest);
+        expect(Object.keys(map.rooms[0]!.doors).length).toBeGreaterThan(0);
+      }
+      ways.sort((a, b) => a - b);
+      expect(ways[0]).toBeGreaterThan(0);
+      expect(ways[SEEDS / 2]).toBe(3);
+    },
+  );
+
+  it('branches more than it once did, so the start often has a choice of doors', () => {
+    let choices = 0;
+    for (let seed = 0; seed < SEEDS; seed++) {
+      if (Object.keys(grow(seed, 1).rooms[0]!.doors).length > 1) choices += 1;
+    }
+    expect(choices / SEEDS).toBeGreaterThan(0.7);
   });
 });
 

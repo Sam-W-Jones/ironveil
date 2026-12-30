@@ -128,8 +128,6 @@ export const SectorDefSchema = z.strictObject({
   name: z.string().min(1),
   /** How many ordinary fights its map has. */
   fights: z.int().min(2).max(12),
-  /** The chance that it also has an elite room. */
-  eliteChance: z.number().min(0).max(1),
   /** The room templates it uses, by id. Each serves for the kinds it suits: see rooms.json. */
   rooms: ids.min(1),
   /** Its fights, by the kind of room. */

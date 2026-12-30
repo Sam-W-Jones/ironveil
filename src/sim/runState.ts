@@ -125,10 +125,6 @@ export interface Run {
   readonly stats: RunStats;
   /** What the sector's loot is drawn from: a generator of its own, so only what you kill and carry changes it. */
   loot: Rng;
-  /** Fights won in a row that left no part. */
-  dryClears: number;
-  /** The id the next part to drop had when the fight began, so its end can tell whether one did. */
-  firstDropId: number;
 }
 
 /** The room you are in, on the map. */

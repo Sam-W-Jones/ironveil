@@ -16,7 +16,7 @@ import { step, type World } from '../../src/sim/world';
 /**
  * A simple player for whole runs. It keeps its distance, steps out of the
  * way of bullets as best it can, shoots the nearest enemy, visits every room
- * with the boss last, and rides the lift. It is no measure of how hard a run
+ * with the boss last (or goes straight for the boss), and rides the lift. It is no measure of how hard a run
  * is: it is here to prove that a run can always be finished.
  *
  * It reads only the world, so the same seed always plays the same way.
@@ -29,6 +29,9 @@ export interface FightRecord {
   /** From its first wave to its last kill. */
   readonly seconds: number;
 }
+
+/** Seconds with no hit landed, in a fight, after which the bot tries other ways to move. */
+const UNSTICK = 15;
 
 /** The bot's grid of the room, in pixels a side, for finding its way round cover. */
 const CELL = 20;
@@ -46,6 +49,8 @@ interface PlayOptions {
   readonly maxSteps?: number;
   /** In seconds. */
   readonly fightLimit?: number;
+  /** Goes straight for the boss by the shortest way, instead of visiting every room first. */
+  readonly straight?: boolean;
   /** Told what the bot does before each step, so a test can play it again. */
   readonly onStep?: (input: PlayerInput) => void;
 }
@@ -56,9 +61,14 @@ interface PlayOptions {
  */
 export function playRun(
   world: World,
-  { maxSteps = 60 * 60 * STEPS_PER_SECOND, fightLimit = Infinity, onStep }: PlayOptions = {},
+  {
+    maxSteps = 60 * 60 * STEPS_PER_SECOND,
+    fightLimit = Infinity,
+    straight,
+    onStep,
+  }: PlayOptions = {},
 ): FightRecord[] {
-  const bot = new RunBot(world);
+  const bot = new RunBot(world, straight);
   const run = world.run!;
   const fights: FightRecord[] = [];
   let began: number | null = null;
@@ -93,7 +103,10 @@ export class RunBot {
   /** The parts it has seen in the bay. A part it swapped out is new on the floor, so without this it would swap for ever. */
   private readonly tried = new Set<number>();
 
-  constructor(private readonly world: World) {}
+  constructor(
+    private readonly world: World,
+    private readonly straight = false,
+  ) {}
 
   /** What it does in the next step. */
   input(): PlayerInput {
@@ -134,6 +147,8 @@ export class RunBot {
     if (think) this.target = this.pickTarget();
     const target = this.target!;
     if (think) this.move = this.bestMove(target);
+    // Long with nothing hit it is boxed in, say between cover and a plate, so it tries each way in turn.
+    if (this.hitless > UNSTICK * STEPS_PER_SECOND) this.move = wander(tick);
     return {
       ...NO_INPUT,
       moveX: this.move.x,
@@ -242,11 +257,14 @@ export class RunBot {
     const { rooms } = run.map;
     const done = ({ id, encounterId }: { id: RoomId; encounterId: string | null }): boolean =>
       encounterId === null ? run.rooms[id].visited : run.rooms[id].cleared;
-    const bossNext = rooms.every((room) => room.kind === 'boss' || done(room));
+    const bossNext = this.straight || rooms.every((room) => room.kind === 'boss' || done(room));
+    // Going straight, nothing but the boss is worth the way: the first room found is the nearest.
+    const wanted = (room: (typeof rooms)[number]): boolean =>
+      this.straight ? room.kind === 'boss' && !done(room) : !done(room);
     const first = new Map<RoomId, Side | null>([[run.roomId, null]]);
     for (const [id, side] of first) {
       const room = rooms[id];
-      if (!done(room) && (room.kind !== 'boss' || bossNext)) return side;
+      if (wanted(room) && (room.kind !== 'boss' || bossNext)) return side;
       for (const way of SIDES) {
         const next = room.doors[way];
         if (next !== undefined && !first.has(next)) first.set(next, side ?? way);
@@ -306,6 +324,12 @@ export class RunBot {
     const length = Math.max(1e-6, Math.hypot(to.x - player.x, to.y - player.y));
     return { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
   }
+}
+
+/** A way to walk for a spell, then the next of eight round the compass: for a bot that is stuck. */
+function wander(tick: number): Point {
+  const angle = (Math.floor(tick / 45) * Math.PI) / 4;
+  return { x: Math.cos(angle), y: Math.sin(angle) };
 }
 
 /** How far round from an enemy's front a point is: 0 dead ahead, 1 behind it. */
