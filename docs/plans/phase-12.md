@@ -66,22 +66,22 @@ Asked for by the human on 30 Dec 2026, and approved under the standing approval 
 
 The six Veil-touched parts so far bend one rule each. These change what you are. They are a rare kind of the Veil tier, `strange` in parts.json: about one run in two that visits every room should find one, and most from elites, bosses and bays.
 
-| Part           | Slot | What it does                                                                                                                          |
-| -------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Orrery         | Arm  | Your shots do not leave. They circle you, more and more of them, cutting what they touch. Let go, and all of them fly where you point |
-| Homecoming     | Arm  | Your shots start at the far wall and come back to you, through everything on the way                                                  |
-| Sinkhole       | Arm  | It throws a point that draws in bullets and enemies, holds them, and lets all of it go at once                                        |
-| Held breath    | Core | The room moves when you do. Stand still, and enemies and their bullets all but stop                                                   |
-| Hungering core | Core | Your heat never falls by itself. Enemy bullets that pass close to you take it away                                                    |
-| Open frame     | Core | The head and back take arms instead. Four guns, all on one trigger, and little armour                                                 |
-| Choir frame    | Core | The right arm and the head take back parts instead, and Q uses all three                                                              |
-| Fold legs      | Legs | The first dash marks where you stand. The second puts you back there, through anything                                                |
-| Weightless     | Legs | Nothing slows you but walls. The faster you go, the harder you hit, with your shots and with yourself                                 |
-| Mouth          | Head | Hold your fire, and it swallows the bullets in front of you. Fire, and they come back out                                             |
-| Wrong hands    | Head | Your bullets go where you point, all the time they are in the air                                                                     |
-| Borrowed hand  | Arm  | A hand that is not attached to you strikes where you point, anywhere in the room. It counts as melee                                  |
-| Other self     | Back | A second you, on the far side of the room's middle, does all that you do. It can be hit, and it is still you                          |
-| Exchange       | Back | Q puts you where the enemy you point at is, and it where you were                                                                     |
+| Part            | Slot | What it does                                                                                                                          |
+| --------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Orrery          | Arm  | Your shots do not leave. They circle you, more and more of them, cutting what they touch. Let go, and all of them fly where you point |
+| Homecoming      | Arm  | Your shots start at the far wall and come back to you, through everything on the way                                                  |
+| Sinkhole        | Arm  | It throws a point that draws in bullets and enemies, holds them, and lets all of it go at once                                        |
+| Held breath     | Core | The room moves when you do. Stand still, and enemies and their bullets all but stop                                                   |
+| Lean core       | Core | Your heat never falls by itself. Enemy bullets that pass close to you take it away                                                    |
+| Open frame      | Core | The head and back take arms instead. Four guns, all on one trigger, and little armour                                                 |
+| Choir frame     | Core | The right arm and the head take back parts instead, and Q uses all three                                                              |
+| Fold legs       | Legs | The first dash marks where you stand. The second puts you back there, through anything                                                |
+| Weightless      | Legs | Nothing slows you but walls. The faster you go, the harder you hit, with your shots and with yourself                                 |
+| Intake          | Head | Hold your fire, and it takes in the bullets in front of you. Fire, and they come back out                                             |
+| Wrong hands     | Head | Your bullets go where you point, all the time they are in the air                                                                     |
+| Borrowed hand   | Arm  | A hand that is not attached to you strikes where you point, anywhere in the room. It counts as melee                                  |
+| Opposite number | Back | A second mech, on the far side of the room's middle, does what yours does. It can be hit, and its hits come off your armour           |
+| Exchange        | Back | Q puts you where the enemy you point at is, and it where you were                                                                     |
 
 - **The frame decides what a slot takes.** A core may say which kinds each slot takes, as data. Every rule that asks what fits, the bay, the builds, the loot, the mech's body, asks the core. Swapping such a core out puts what no longer fits on the floor.
 - Each draws an exposure of 2 to 4, so the strangest machines see the most that is not there.
@@ -135,7 +135,7 @@ Upgrades and strange parts share one set of new abilities, each a field a part o
 - **Bullets** that bounce, burst into others, eat enemy bullets, come back, are steered, circle, lie in wait, or begin somewhere other than the barrel.
 - **Arms** that kick, fire faster as they go, fire another pattern every so often, mark targets, or fire on a dash.
 - **Dashes** that end in a blow, hurt on the way, leave something behind, spring off walls, jump, return, or do not stop.
-- **Bullets that change sides,** by blade, shield, pulse, aegis or mouth: one rule for all of them.
+- **Bullets that change sides,** by blade, shield, pulse, aegis or intake: one rule for all of them.
 - **A pace for the enemy side of the room,** which already exists for bullets, for everything there.
 - **More places a gun can sit** than two arms.
 - **Guard,** stagger, being pulled and being thrown.
