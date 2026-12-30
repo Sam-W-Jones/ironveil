@@ -6,7 +6,7 @@ import { addTarget, fitted, right } from './shootingRange';
 /**
  * Measures what an arm deals in the real world (Phase 10): bullets and enemies
  * included, so a pair of bullets, a pierce or a turn counts for what it does.
- * mods-worth.test.ts prints the table with MOD_TABLE=1.
+ * `npm run balance:mods` prints it all as a table.
  */
 
 export type Hand = 'held' | 'paced';
