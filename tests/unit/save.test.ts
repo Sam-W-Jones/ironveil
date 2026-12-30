@@ -114,8 +114,8 @@ describe('a saved run', () => {
     );
     expect([RUN_VERSION, shape]).toMatchInlineSnapshot(`
       [
-        8,
-        "fef3a1ba",
+        9,
+        "254dd893",
       ]
     `);
   });
@@ -127,6 +127,8 @@ const past = (seed: number, won: boolean, steps: number): PastRun => ({
   steps,
   sector: 1,
   kills: 0,
+  level: 0,
+  buildId: null,
 });
 
 describe('the record', () => {
@@ -135,6 +137,24 @@ describe('the record', () => {
     for (let i = 0; i < 12; i++) recordRun(save, past(i, i % 4 === 0, 1000 - i));
     expect(save).toMatchObject({ runs: 12, wins: 3, best: 992, run: null });
     expect(save.past.map(({ seed }) => seed)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
+  });
+
+  it('keeps the highest threat level won with each build', () => {
+    const save = emptySave();
+    const run = (won: boolean, level: number, buildId: string | null): void =>
+      recordRun(save, { ...past(1, won, 900), level, buildId });
+    run(true, 2, 'light');
+    run(true, 1, 'light');
+    run(false, 5, 'light');
+    run(true, 0, 'heavy');
+    run(true, 4, null);
+    expect(save.won).toEqual({ light: 2, heavy: 0 });
+  });
+
+  it('reads the runs of a record from before threat levels', () => {
+    const { level, buildId, ...old } = past(5, true, 900);
+    expect([level, buildId]).toEqual([0, null]);
+    expect(SaveSchema.parse({ past: [old] }).past).toEqual([past(5, true, 900)]);
   });
 
   it('comes back as it was written', () => {

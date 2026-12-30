@@ -22,4 +22,13 @@ describe('the builds to start with', () => {
     expect(heavy?.closed).toBe('Beat the second boss to unlock');
     expect(startingBuilds(content, { gatekeeper: 1 })[1]?.closed).toBeNull();
   });
+
+  it('are opened by either boss of a sector', () => {
+    const [first, ...rest] = content.sectors;
+    const bosses = [...first!.bosses, { encounterId: 'paragon', roomId: 'low-walls' }];
+    const both = { ...content, sectors: [{ ...first!, bosses }, ...rest] };
+    for (const boss of ['gatekeeper', 'paragon']) {
+      expect(startingBuilds(both, { [boss]: 1 })[1]?.closed, boss).toBeNull();
+    }
+  });
 });

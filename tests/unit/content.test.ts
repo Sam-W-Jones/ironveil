@@ -5,6 +5,7 @@ import encounters from '../../src/data/encounters.json';
 import elites from '../../src/data/elites.json';
 import enemies from '../../src/data/enemies.json';
 import loot from '../../src/data/loot.json';
+import threats from '../../src/data/threats.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
 import room from '../../src/data/room.json';
@@ -27,6 +28,7 @@ const files = () =>
     encounters,
     sectors,
     loot,
+    threats,
   });
 /** The def with this id in one of the files. */
 const byId = <T extends { id: string }>(defs: T[], id: string): T => defs.find((d) => d.id === id)!;

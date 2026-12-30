@@ -22,9 +22,13 @@ const RADIUS: Readonly<Record<MachineId, number>> = {
   warden: 16,
   gatekeeper: 46,
   loom: 44,
+  // Stand-ins, as large as what they are drawn as.
+  drover: 46,
+  turnstile: 44,
+  twain: 46,
 };
 const UNIT = 6;
-const BOSSES: readonly MachineId[] = ['gatekeeper', 'loom'];
+const BOSSES: readonly MachineId[] = ['gatekeeper', 'loom', 'drover', 'turnstile', 'twain'];
 const LEGGED = MACHINE_IDS.filter((id) => MACHINES[id].legs !== null);
 const DT = 1 / 60;
 

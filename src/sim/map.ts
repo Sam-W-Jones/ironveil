@@ -1,14 +1,6 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
-import type {
-  FightKind,
-  Grade,
-  Point,
-  PrizeId,
-  RoomKind,
-  RoomTemplate,
-  SectorDef,
-} from '../data/schemas';
+import type { Grade, Point, PrizeId, RoomKind, RoomTemplate, SectorDef } from '../data/schemas';
 import type { Rng } from './rng';
 
 /**
@@ -212,6 +204,7 @@ function furnish(rng: Rng, cells: readonly Cell[], sector: SectorDef, content: C
   const toBoss = distance.get(cells.find(({ kind }) => kind === 'boss')!)!;
   const layoutUses = new Map<string, number>();
   const fightUses = new Map<string, number>();
+  const boss = sector.bosses[rng.int(0, sector.bosses.length - 1)];
   for (const [id, cell] of cells.entries()) {
     const { kind, x, y } = cell;
     const doors: Partial<Record<Side, RoomId>> = {};
@@ -231,14 +224,19 @@ function furnish(rng: Rng, cells: readonly Cell[], sector: SectorDef, content: C
       kind,
       x: x - left,
       y: y - top,
-      templateId: pickLeastUsed(rng, fresh.length > 0 ? fresh : layouts, layoutUses),
+      templateId:
+        kind === 'boss'
+          ? boss.roomId
+          : pickLeastUsed(rng, fresh.length > 0 ? fresh : layouts, layoutUses),
       encounterId:
         kind === 'start' || kind === 'bay'
           ? null
-          : // A new fight of the next grade is better than one of this grade again.
-            pickLeastUsed(rng, encountersFor(sector, kind), fightUses, (fresh) =>
-              grade === null ? fresh : nearestGrade(fresh, grade, content),
-            ),
+          : kind === 'boss'
+            ? boss.encounterId
+            : // A new fight of the next grade is better than one of this grade again.
+              pickLeastUsed(rng, sector.encounters[kind], fightUses, (fresh) =>
+                grade === null ? fresh : nearestGrade(fresh, grade, content),
+              ),
       grade,
       prize: null,
       doors,
@@ -256,10 +254,6 @@ function furnish(rng: Rng, cells: readonly Cell[], sector: SectorDef, content: C
 export function gradeAt(doors: number, toBoss: number): Grade {
   return Math.min(3, Math.max(1, Math.ceil((3 * doors) / toBoss))) as Grade;
 }
-
-/** The fights a room of this kind may have. */
-const encountersFor = (sector: SectorDef, kind: FightKind): readonly string[] =>
-  kind === 'boss' ? [sector.bossEncounterId] : sector.encounters[kind];
 
 /** Those of the fights nearest a grade, and the lower of two as near. */
 function nearestGrade(ids: readonly string[], grade: Grade, content: Content): string[] {

@@ -22,7 +22,7 @@ import { Saves } from './save/saves';
 import { SAVE_KEY, SaveStore } from './save/saveStore';
 import type { Settings } from './save/settings';
 import { offlineSlots, repairAll } from './sim/armour';
-import { fitPart, type Build, type MechStats, type SlotName } from './sim/build';
+import { DEFAULT_BUILD_ID, fitPart, type Build, type MechStats, type SlotName } from './sim/build';
 import { statsOf } from './sim/world';
 import { visit } from './sim/run';
 import { isCalm } from './sim/snapshot';
@@ -290,6 +290,9 @@ exposeTestHook({
 function begin(): boolean {
   if (mode === 'run' && query.get('continue') === '1' && saves.continueRun()) return false;
   const build = buildFromUrl(query.get('build'), content);
+  const buildId = build ? query.get('build') : DEFAULT_BUILD_ID;
+  // For trying a threat level without having won the ones before it.
+  const level = Math.max(0, Math.trunc(Number(query.get('threat')) || 0));
   const waiting = saves.waiting();
   const asks = (key: string): boolean => query.has(key);
   const asked =
@@ -298,7 +301,7 @@ function begin(): boolean {
     ['mode', 'continue'].some(asks) ||
     (asks('build') && waiting?.seed !== seed);
   const keeping = !asked ? 'nothing' : typed || waiting ? 'codex' : 'run';
-  saves.newRun({ seed, mode, stress, build, keeping });
+  saves.newRun({ seed, mode, stress, build, buildId, level, keeping });
   return !asked;
 }
 

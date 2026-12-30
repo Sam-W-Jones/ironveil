@@ -45,13 +45,14 @@ describe('what last hit you', () => {
 
   it('keeps whose a bullet is when others are removed round it', () => {
     const world = ready();
-    const { enemyBullets: store } = world;
+    // Where the mech stands there is no cover, whatever the room.
+    const { enemyBullets: store, player } = world;
     for (const id of ['a', 'b', 'c']) {
       setMaker(store, id);
-      spawnBullet(store, 300, 300, 0, 10, 4);
+      spawnBullet(store, player.x, player.y, 0, 10, 4);
     }
     setMaker(store, null);
-    spawnBullet(store, 300, 300, 0, 10, 4);
+    spawnBullet(store, player.x, player.y, 0, 10, 4);
     expect([0, 1, 2, 3].map((i) => makerOf(store, i))).toEqual(['a', 'b', 'c', null]);
     // Remove the first: the last moves into its place with its maker.
     store.life[0] = 0;

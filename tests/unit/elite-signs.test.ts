@@ -27,7 +27,7 @@ function signed(
   const { content, player } = world;
   Object.assign(player, { x: 200, y: 400, prevX: 200, prevY: 400 });
   const enemy = createEnemy(900, content.enemies.get('husk')!, { x: 700, y: 400 }, 0, world.rng, {
-    trait: trait === undefined ? null : content.elites.get(trait)!,
+    traits: trait === undefined ? [] : [content.elites.get(trait)!],
   });
   enemy.age = 10_000;
   world.enemies.push(enemy);

@@ -199,7 +199,7 @@ describe('loot in a run', () => {
     startFight(world);
     world.enemies.length = 0;
     const heavy = createEnemy(900, content.enemies.get('husk')!, { x: 300, y: 300 }, 0, world.rng, {
-      trait: content.elites.get('plated')!,
+      traits: [content.elites.get('plated')!],
     });
     const husk = createEnemy(901, content.enemies.get('husk')!, { x: 700, y: 500 }, 0, world.rng);
     for (const enemy of [heavy, husk]) enemy.harm = 1000;

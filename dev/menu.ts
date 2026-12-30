@@ -58,6 +58,7 @@ const waiting = {
   place: 'Middle Halls',
   steps: 29_500,
   kills: 80,
+  level: 2,
   build: builds.get('light')!.slots,
 };
 const screens: Readonly<Record<string, () => void>> = {

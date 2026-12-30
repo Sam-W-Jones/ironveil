@@ -7,6 +7,7 @@ import elites from '../../src/data/elites.json';
 import encounters from '../../src/data/encounters.json';
 import enemies from '../../src/data/enemies.json';
 import loot from '../../src/data/loot.json';
+import threats from '../../src/data/threats.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
 import room from '../../src/data/room.json';
@@ -62,7 +63,7 @@ describe('the checks on load refuse', () => {
     const files = structuredClone({
       elites,
       ...{ patterns, enemies, room, parts, builds },
-      ...{ rooms, encounters, sectors, loot },
+      ...{ rooms, encounters, sectors, loot, threats },
     });
     const defs = (partId === null ? files.loot : files.parts) as unknown as Loose[];
     const def = defs.find(({ id }) => partId === null || id === partId)!;
@@ -108,7 +109,18 @@ describe('the checks on load refuse', () => {
   });
 
   it('a tier that pays parts there are none of', () => {
-    const files = { patterns, enemies, elites, room, builds, rooms, encounters, sectors, loot };
+    const files = {
+      patterns,
+      enemies,
+      elites,
+      room,
+      builds,
+      rooms,
+      encounters,
+      sectors,
+      loot,
+      threats,
+    };
     const noPrototypes = parts.map((part) => ({
       ...part,
       tier: part.tier === 'prototype' ? 'military' : part.tier,
@@ -119,7 +131,18 @@ describe('the checks on load refuse', () => {
   });
 
   it('loot for a sector the run does not have', () => {
-    const files = { patterns, enemies, elites, room, parts, builds, rooms, encounters, sectors };
+    const files = {
+      patterns,
+      enemies,
+      elites,
+      room,
+      parts,
+      builds,
+      rooms,
+      encounters,
+      sectors,
+      threats,
+    };
     const more = [...loot, { ...loot[0]!, id: 'nowhere' }];
     expect(() => parseContent({ ...files, loot: more })).toThrow(/unknown sector "nowhere"/);
   });

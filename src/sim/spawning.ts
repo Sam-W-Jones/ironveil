@@ -93,7 +93,7 @@ export function addEnemy(
     (def.rank === 'boss' && findBossSpot(def.radius, context)) ||
     findSpot(def.radius, enemies, context);
   if (!at) return false;
-  add(spawner, def, at, enemies, context, { trait: traitFor(def, elite, context) });
+  add(spawner, def, at, enemies, context, { traits: traitsFor(def, elite, context) });
   return true;
 }
 
@@ -150,16 +150,17 @@ function defOf(id: string, { content }: EnemyContext): EnemyDef {
   return def;
 }
 
-/** The trait an enemy comes with: the one named, one of those that suit it, or none. */
-function traitFor(
+/** The traits an enemy comes with: the one named, one of those that suit it, or none. */
+function traitsFor(
   def: EnemyDef,
   elite: string | undefined,
   { content, rng }: EnemyContext,
-): TraitDef | null {
-  if (elite === undefined) return null;
-  if (elite !== 'any') return content.elites.get(elite) ?? null;
+): TraitDef[] {
+  if (elite === undefined) return [];
+  const named = content.elites.get(elite);
+  if (elite !== 'any') return named ? [named] : [];
   const suited = [...content.elites.values()].filter((trait) => suits(trait, def));
-  return suited.length > 0 ? suited[rng.int(0, suited.length - 1)] : null;
+  return suited.length > 0 ? [suited[rng.int(0, suited.length - 1)]] : [];
 }
 
 const isCrowded = (spot: Point, radius: number, enemies: readonly Enemy[]): boolean =>

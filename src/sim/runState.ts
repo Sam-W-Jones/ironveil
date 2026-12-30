@@ -97,6 +97,10 @@ export interface RunStats {
 
 export interface Run {
   readonly seed: number;
+  /** The threat level it is played at, from 0. Its rules are in world.threat. */
+  readonly level: number;
+  /** The build of builds.json it began with, or null for another. */
+  readonly buildId: string | null;
   /** Which of content.sectors this is, from 0. */
   sector: number;
   map: SectorMap;

@@ -1,6 +1,6 @@
 import { Group, Vector3 } from 'three';
 import type { EnemyDef } from '../data/schemas';
-import { isActive, warmupMsOf, type Enemy } from '../sim/enemies';
+import { isActive, isElite, warmupMsOf, type Enemy } from '../sim/enemies';
 import type { BossFall } from '../sim/runState';
 import { stepsIn } from '../sim/time';
 import { BossFalls, type Fallen, type FallReport } from './bossFall';
@@ -174,7 +174,7 @@ export class EnemyActors {
     for (const skin of body.skins) {
       skin.uncut();
       skin.flash = skin.struck = skin.glow = 0;
-      skin.selected = enemy.trait ? tuning.telegraph.eliteLight : 0;
+      skin.selected = isElite(enemy) ? tuning.telegraph.eliteLight : 0;
     }
     body.kick(0);
     body.land(standingOf(enemy, enemy.x, enemy.y, unit, moment));

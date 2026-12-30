@@ -49,7 +49,9 @@ export function put(
   const facing = Math.atan2(player.y - at.y, player.x - at.x);
   const def = content.enemies.get(id)!;
   const chosen = trait === undefined ? null : content.elites.get(trait)!;
-  const enemy = createEnemy(spawner.nextId, def, at, facing, rng, { trait: chosen });
+  const enemy = createEnemy(spawner.nextId, def, at, facing, rng, {
+    traits: chosen ? [chosen] : [],
+  });
   spawner.nextId += 1;
   enemy.idle = idle;
   enemies.push(enemy);

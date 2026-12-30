@@ -10,7 +10,7 @@ import type {
 } from '../data/schemas';
 import { SLOT_NAMES, type MechStats } from './build';
 import { keepCircleInRect, pushCircleOutOfRect } from './collision';
-import type { Enemy } from './enemies';
+import { isElite, type Enemy } from './enemy';
 import type { Rng } from './rng';
 import { currentRoom, type Run } from './runState';
 import { dropPart } from './salvage';
@@ -115,7 +115,7 @@ export function pickFrom(
 }
 
 /** What an enemy you killed is to the loot table. */
-const sourceOf = (enemy: Enemy): 'enemy' | 'elite' => (enemy.trait ? 'elite' : 'enemy');
+const sourceOf = (enemy: Enemy): 'enemy' | 'elite' => (isElite(enemy) ? 'elite' : 'enemy');
 
 /** Rolls for a part where an enemy that is no boss died. */
 export function lootKill(world: World, run: Run, enemy: Enemy, { luck }: MechStats): void {

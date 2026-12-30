@@ -18,7 +18,7 @@ function facing(id: string, distance = 200, trait?: string): { world: World; ene
   Object.assign(player, { x: 500, y: 400, prevX: 500, prevY: 400 });
   const at = { x: 500 + distance, y: 400 };
   const enemy = createEnemy(900, content.enemies.get(id)!, at, Math.PI, world.rng, {
-    trait: trait === undefined ? null : content.elites.get(trait)!,
+    traits: trait === undefined ? [] : [content.elites.get(trait)!],
   });
   enemy.age = 10_000;
   world.enemies.push(enemy);

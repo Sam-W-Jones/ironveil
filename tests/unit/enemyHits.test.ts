@@ -134,7 +134,7 @@ describe('an elite', () => {
     const world = openRoom();
     const plain = put(world, 'husk', { x: 100, y: 100 });
     const elite = put(world, 'husk', { x: 300, y: 100 }, { trait: 'plated' });
-    expect(elite.trait?.id).toBe('plated');
+    expect(elite.traits[0]?.id).toBe('plated');
     expect(healthOf(elite)).toBe(2 * healthOf(plain));
     expect(strideOf(elite)).toBeLessThan(strideOf(plain));
     elite.harm = healthOf(plain) + 1;
@@ -179,7 +179,7 @@ describe('an elite', () => {
       for (let seed = 1; seed <= 40; seed++) {
         const world = openRoom({ seed });
         expect(addEnemy(world.spawner, id, world.enemies, enemyContext(world), 'any')).toBe(true);
-        seen.add(world.enemies[0]!.trait!.id);
+        seen.add(world.enemies[0]!.traits[0]!.id);
       }
       return seen;
     };
@@ -192,7 +192,7 @@ describe('an elite', () => {
     const trait = (): string => {
       const world = openRoom({ seed: 9 });
       addEnemy(world.spawner, 'husk', world.enemies, enemyContext(world), 'any');
-      return world.enemies[0]!.trait!.id;
+      return world.enemies[0]!.traits[0]!.id;
     };
     expect(trait()).toBe(trait());
   });

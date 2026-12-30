@@ -5,6 +5,7 @@ import elites from '../../src/data/elites.json';
 import encounters from '../../src/data/encounters.json';
 import enemies from '../../src/data/enemies.json';
 import loot from '../../src/data/loot.json';
+import threats from '../../src/data/threats.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
 import room from '../../src/data/room.json';
@@ -29,7 +30,7 @@ const find = <T extends Loose>(defs: T[], id: string): T => defs.find((def) => d
 function load(change: (files: Files) => void) {
   const files = structuredClone({ patterns, enemies, elites, encounters }) as unknown as Files;
   change(files);
-  return parseContent({ room, rooms, parts, builds, sectors, loot, ...files });
+  return parseContent({ room, rooms, parts, builds, sectors, loot, threats, ...files });
 }
 
 describe('parseContent rejects an enemy', () => {
@@ -202,11 +203,14 @@ describe('the shipped enemies', () => {
   });
 
   it('come with eleven or twelve fights, three elite ones, and one boss a sector', () => {
-    for (const { encounters: own, bossEncounterId } of content.sectors) {
+    for (const { encounters: own, bosses } of content.sectors) {
       expect(own.fight.length).toBeGreaterThanOrEqual(11);
       expect(own.fight.length).toBeLessThanOrEqual(12);
       expect(own.elite.length).toBe(3);
-      expect(content.enemies.get(bossEncounterId)?.rank).toBe('boss');
+      for (const { encounterId } of bosses) {
+        const [first] = content.encounters.get(encounterId)!.waves[0].enemies;
+        expect(content.enemies.get(first.enemyId)?.rank).toBe('boss');
+      }
       for (const id of own.elite) {
         const waves = content.encounters.get(id)!.waves.flatMap((wave) => wave.enemies);
         const count = waves.reduce((n, some) => n + (some.elite ? some.count : 0), 0);

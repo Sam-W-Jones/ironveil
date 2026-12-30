@@ -60,6 +60,9 @@ const LOOKS: Readonly<Partial<Record<Shown, readonly [tint: string, radius: numb
   warden: ['#aab4c6', 16],
   gatekeeper: ['#bfa88c', 46],
   loom: ['#a8a6c0', 44],
+  drover: ['#b08a5c', 40],
+  turnstile: ['#8ba391', 48],
+  twain: ['#8d89a6', 22],
 };
 
 const choice = query.get('id') ?? 'all';

@@ -9,7 +9,10 @@ import { RunKeeper, type Counts, type Keeping } from './runKeeper';
 import type { SaveStore } from './saveStore';
 
 /** What a new run starts from. */
-export interface NewRun extends Pick<WorldOptions, 'seed' | 'mode' | 'stress' | 'build'> {
+export interface NewRun extends Pick<
+  WorldOptions,
+  'seed' | 'mode' | 'stress' | 'build' | 'buildId' | 'level'
+> {
   /** What it may change in the record: everything when left out. The sandbox changes nothing, whatever this says. */
   readonly keeping?: Keeping;
 }
@@ -25,6 +28,8 @@ export interface WaitingRun {
   /** How long it has gone on, in steps: clockText in src/menu/summaryModel.ts writes it out. */
   readonly steps: number;
   readonly kills: number;
+  /** The threat level it is played at. */
+  readonly level: number;
   /** What the mech wears. */
   readonly build: Build;
 }
@@ -70,7 +75,7 @@ export class Saves {
     const saved = this.saved();
     if (!saved) return null;
     const { run, player } = saved.state;
-    const { seed, sector, stats } = run;
+    const { seed, sector, stats, level } = run;
     const { sectors } = this.game.content;
     const place = sectors[sector]?.name ?? '';
     const { steps, kills } = stats;
@@ -81,6 +86,7 @@ export class Saves {
       place,
       steps,
       kills,
+      level,
       build: player.build,
     };
   }
@@ -107,7 +113,9 @@ export class Saves {
       this.store.save.run = null;
       return false;
     }
-    this.start = { seed: saved.state.run.seed, build: saved.state.startBuild, mode: 'run' };
+    const { run, startBuild: build } = saved.state;
+    const { seed, level, buildId } = run;
+    this.start = { seed, level, buildId, build, mode: 'run' };
     this.keeper.resume(world, saved);
     this.play(world, this.start);
     return true;
@@ -141,6 +149,11 @@ export class Saves {
   totals(): Totals {
     const { runs, wins, best, past } = this.store.save;
     return { runs, wins, best, past };
+  }
+
+  /** The highest threat level won with each build, by its id. One not in it has not won. */
+  won(): Readonly<Record<string, number>> {
+    return this.store.save.won;
   }
 
   /** How often you have fitted each part and destroyed each enemy, by id, up to this moment. */

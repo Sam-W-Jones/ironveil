@@ -32,7 +32,7 @@ export type FormId = (typeof FORM_IDS)[number];
 export const PLACE_IDS = ['yards', 'halls', 'deep'] as const;
 export type PlaceId = (typeof PLACE_IDS)[number];
 
-/** Enemies' models. The last two are bosses. */
+/** Enemies' models. The last five are bosses. */
 export const MACHINE_IDS = [
   'husk',
   'gnat',
@@ -45,6 +45,9 @@ export const MACHINE_IDS = [
   'warden',
   'gatekeeper',
   'loom',
+  'drover',
+  'turnstile',
+  'twain',
 ] as const;
 export type MachineId = (typeof MACHINE_IDS)[number];
 

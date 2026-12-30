@@ -48,8 +48,8 @@ export interface Enemy {
   readonly id: number;
   /** Its type. The debug panel edits defs in place, so edits reach live enemies. */
   readonly def: EnemyDef;
-  /** What makes it an elite, or null. */
-  readonly trait: TraitDef | null;
+  /** What makes it an elite: one trait, or two late in a run. Empty for a plain one. */
+  readonly traits: readonly TraitDef[];
   /** The id of the enemy that called it in, or null. */
   readonly owner: number | null;
   x: number;
@@ -124,7 +124,7 @@ export interface EnemyContext {
 
 /** What a new enemy may be besides its type. */
 export interface EnemyExtras {
-  readonly trait?: TraitDef | null;
+  readonly traits?: readonly TraitDef[];
   readonly owner?: number | null;
 }
 
@@ -135,14 +135,14 @@ export function createEnemy(
   at: Point,
   facing: number,
   rng: Rng,
-  { trait = null, owner = null }: EnemyExtras = {},
+  { traits = [], owner = null }: EnemyExtras = {},
 ): Enemy {
   const last = def.attacks.length - 1;
-  const rest = def.attacks[last].cooldownMs * (trait?.cooldownScale ?? 1);
+  const rest = def.attacks[last].cooldownMs * scaleOf(traits, 'cooldownScale');
   return {
     id,
     def,
-    trait,
+    traits,
     owner,
     x: at.x,
     y: at.y,
@@ -187,8 +187,18 @@ export function isActive(enemy: Enemy, settings: Tuning['enemies']): boolean {
   return enemy.age >= stepsIn(warmupMsOf(enemy, settings));
 }
 
-/** The damage it takes to kill it, its trait's share included. */
-export const healthOf = ({ def, trait }: Enemy): number => def.health * (trait?.healthScale ?? 1);
+/** Whether it is an elite. */
+export const isElite = ({ traits }: Enemy): boolean => traits.length > 0;
+
+/** What an enemy's traits multiply one of its numbers by, all together. */
+const scaleOf = (
+  traits: readonly TraitDef[],
+  key: 'healthScale' | 'speedScale' | 'cooldownScale',
+): number => traits.reduce((scale, trait) => scale * trait[key], 1);
+
+/** The damage it takes to kill it, its traits' share included. */
+export const healthOf = ({ def, traits }: Enemy): number =>
+  def.health * scaleOf(traits, 'healthScale');
 
 export function isDead(enemy: Enemy): boolean {
   return enemy.harm >= healthOf(enemy);
@@ -217,12 +227,12 @@ export const attacksOf = ({ phase, def }: Enemy): readonly AttackDef[] =>
   phase === 0 ? def.attacks : def.phases[phase - 1].attacks;
 
 /** How far it walks in a step. */
-export const strideOf = ({ def, trait }: Enemy): number =>
-  (def.moveSpeed * (trait?.speedScale ?? 1)) / STEPS_PER_SECOND;
+export const strideOf = ({ def, traits }: Enemy): number =>
+  (def.moveSpeed * scaleOf(traits, 'speedScale')) / STEPS_PER_SECOND;
 
 /** How many steps it waits after an attack before the next. */
 export const restAfter = (enemy: Enemy, attack: AttackDef): number =>
-  stepsIn(attack.cooldownMs) * (enemy.trait?.cooldownScale ?? 1);
+  stepsIn(attack.cooldownMs) * scaleOf(enemy.traits, 'cooldownScale');
 
 /** The armour pips you lose when it touches you now: more, for some, during a charge. */
 export const contactOf = ({ def, charge, attack }: Enemy): number =>

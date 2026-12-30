@@ -167,3 +167,29 @@ describe('streamRng', () => {
     expect(streamRng(5, 1, 2).next()).toBe(streamRng(5, 1, 2).next());
   });
 });
+
+describe('a sector with two bosses', () => {
+  const [sector] = content.sectors;
+  const bosses = [...sector!.bosses, { encounterId: 'other', roomId: 'low-walls' }];
+  const last = (seed: number) =>
+    growSectorMap(
+      streamRng(seed, STREAM.map, 0),
+      { ...sector!, bosses },
+      content,
+      settings,
+    ).rooms.find(({ kind }) => kind === 'boss')!;
+
+  it('ends with one of them, in the room made for it, about as often as the other', () => {
+    const met = { gatekeeper: 0, other: 0 };
+    for (let seed = 1; seed <= 200; seed++) {
+      const { encounterId, templateId } = last(seed);
+      expect(bosses).toContainEqual({ encounterId, roomId: templateId });
+      met[encounterId as keyof typeof met] += 1;
+    }
+    expect(Math.min(met.gatekeeper, met.other)).toBeGreaterThan(70);
+  });
+
+  it('ends with the same one again from the same seed', () => {
+    expect(last(5)).toEqual(last(5));
+  });
+});

@@ -5,6 +5,7 @@ import encounters from '../../src/data/encounters.json';
 import elites from '../../src/data/elites.json';
 import enemies from '../../src/data/enemies.json';
 import loot from '../../src/data/loot.json';
+import threats from '../../src/data/threats.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
 import room from '../../src/data/room.json';
@@ -33,7 +34,7 @@ interface Files {
     fights: number;
     rooms: string[];
     encounters: { fight: string[]; elite: string[] };
-    bossEncounterId: string;
+    bosses: { encounterId: string; roomId: string }[];
     floorTint: string;
   }[];
 }
@@ -44,7 +45,7 @@ const byId = <T extends { id: string }>(defs: T[], id: string): T => defs.find((
 function load(change: (files: Files) => void) {
   const run = structuredClone({ rooms, encounters, sectors }) as Files;
   change(run);
-  return parseContent({ patterns, enemies, elites, room, parts, builds, loot, ...run });
+  return parseContent({ patterns, enemies, elites, room, parts, builds, loot, threats, ...run });
 }
 
 describe("the run's built-in content", () => {
@@ -254,11 +255,16 @@ describe('parseContent rejects a sector', () => {
       first(f).rooms = first(f).rooms.filter((name) => name !== id);
     };
     expect(() => load(without('bench-hall'))).toThrow(/needs at least 1 .* kind "bay"/);
-    expect(() => load(without('wide-floor'))).toThrow(/needs at least 1 .* kind "boss"/);
     const oneFight = (f: Files) => {
-      first(f).rooms = ['four-blocks', 'four-pillars', 'bench-hall', 'wide-floor'];
+      first(f).rooms = ['four-blocks', 'four-pillars', 'bench-hall'];
     };
     expect(() => load(oneFight)).toThrow(/needs at least 2 .* kind "fight"/);
+  });
+
+  it('whose boss has a room that is not made for one', () => {
+    for (const id of ['bench-hall', 'nope']) {
+      expect(() => load((f) => (first(f).bosses[0].roomId = id))).toThrow(/which is no boss room/);
+    }
   });
 
   it('with no fight of some grade', () => {
@@ -285,7 +291,7 @@ describe('parseContent rejects a sector', () => {
   });
 
   it('that uses a fight for a kind of room it does not suit, or that does not name it back', () => {
-    expect(() => load((f) => (first(f).bossEncounterId = 'elite-ram'))).toThrow(
+    expect(() => load((f) => (first(f).bosses[0].encounterId = 'elite-ram'))).toThrow(
       /does not list it|does not suit/,
     );
     expect(() => load((f) => first(f).encounters.fight.push('gatekeeper'))).toThrow(

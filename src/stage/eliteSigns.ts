@@ -1,5 +1,5 @@
 import type { SignId } from '../data/modelIds';
-import { healthOf, strideOf, type Enemy } from '../sim/enemy';
+import { healthOf, isElite, strideOf, type Enemy } from '../sim/enemy';
 import { closed, turnBetween } from './footwork';
 import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
@@ -113,15 +113,17 @@ export class EliteSigns {
   private readonly sways = new WeakMap<Enemy, Sway>();
   private readonly looks = signLooks();
 
-  /** Draws an enemy's sign, if it is an elite, round its feet at (x, y). */
+  /** Draws an elite's signs, one for each trait, round its feet at (x, y). A plain enemy has none. */
   draw(enemy: Enemy, x: number, y: number, moment: Moment): void {
-    const { trait, def } = enemy;
-    if (!trait) return;
+    const { traits, def } = enemy;
+    if (!isElite(enemy)) return;
     const { eliteReach, eliteWidth } = moment.tuning.telegraph;
     const sway = this.follow(enemy, moment);
     const look = this.looks(moment.tuning);
     const reach = def.radius * eliteReach;
-    SIGNS[trait.sign]({ enemy, x, y, sway, look, reach, width: eliteWidth }, moment);
+    for (const { sign } of traits) {
+      SIGNS[sign]({ enemy, x, y, sway, look, reach, width: eliteWidth }, moment);
+    }
   }
 
   private follow(enemy: Enemy, { dt, tuning }: Moment): Sway {

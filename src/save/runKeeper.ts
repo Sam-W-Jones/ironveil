@@ -106,9 +106,9 @@ export class RunKeeper {
     if (run.ended) {
       this.over = true;
       this.count(world);
-      const { seed, ended, sector, stats } = run;
+      const { seed, ended, sector, stats, level, buildId } = run;
       const { steps, kills } = stats;
-      const past = { seed, won: ended === 'won', sector: sector + 1, steps, kills };
+      const past = { seed, won: ended === 'won', sector: sector + 1, steps, kills, level, buildId };
       if (this.keepsRun) recordRun(store.save, past);
       return;
     }

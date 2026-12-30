@@ -22,8 +22,7 @@
       "corners",
       "broken-lines",
       "four-pillars",
-      "bench-hall",
-      "wide-floor"
+      "bench-hall"
     ],
     "encounters": {
       "fight": [
@@ -41,7 +40,7 @@
       ],
       "elite": ["elite-husks", "elite-ram", "elite-sentry"]
     },
-    "bossEncounterId": "gatekeeper"
+    "bosses": [{ "encounterId": "gatekeeper", "roomId": "wide-floor" }]
   },
   {
     "id": "middle-halls",
@@ -66,8 +65,7 @@
       "broken-lines",
       "corners",
       "staggered-pillars",
-      "bench-alcove",
-      "pillared-floor"
+      "bench-alcove"
     ],
     "encounters": {
       "fight": [
@@ -86,7 +84,7 @@
       ],
       "elite": ["elite-lancer", "elite-bulwark", "elite-mines"]
     },
-    "bossEncounterId": "loom"
+    "bosses": [{ "encounterId": "loom", "roomId": "pillared-floor" }]
   },
   {
     "id": "deep-floor",
@@ -113,8 +111,7 @@
       "four-pillars",
       "side-rooms",
       "bench-hall",
-      "bench-alcove",
-      "low-walls"
+      "bench-alcove"
     ],
     "encounters": {
       "fight": [
@@ -133,6 +130,6 @@
       ],
       "elite": ["elite-warded-husks", "elite-warded-rams", "elite-warden"]
     },
-    "bossEncounterId": "paragon"
+    "bosses": [{ "encounterId": "paragon", "roomId": "low-walls" }]
   }
 ]

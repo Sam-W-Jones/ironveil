@@ -69,12 +69,14 @@ export function takeSnapshot(world: World): RunSnapshot | null {
  * can be used again.
  */
 export function resumeRun(
-  options: Omit<WorldOptions, 'seed' | 'mode' | 'stress' | 'build'>,
+  options: Omit<WorldOptions, 'seed' | 'mode' | 'stress' | 'build' | 'buildId' | 'level'>,
   snapshot: RunSnapshot,
 ): World {
   const saved = structuredClone(snapshot);
   const { tick, rng, phantomRng, loot, run, player, startBuild, floor, nextEnemy, tally } = saved;
-  const world = createWorld({ ...options, seed: run.seed, mode: 'run', build: startBuild });
+  const { seed, level, buildId } = run;
+  const started = { seed, level, buildId, mode: 'run', build: startBuild } as const;
+  const world = createWorld({ ...options, ...started });
   const room = options.content.rooms.get(run.map.rooms[run.roomId]?.templateId ?? '');
   if (!room) throw new Error('the saved run is in a room that is not in the game');
   world.tick = tick;

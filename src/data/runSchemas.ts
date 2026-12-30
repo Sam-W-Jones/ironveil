@@ -146,11 +146,15 @@ export const SectorDefSchema = z.strictObject({
   name: z.string().min(1),
   /** How many ordinary fights its map has. */
   fights: z.int().min(2).max(12),
-  /** The room templates it uses, by id. Each serves for the kinds it suits: see rooms.json. */
+  /** The room templates it uses but for its bosses', by id. Each serves for the kinds it suits: see rooms.json. */
   rooms: ids.min(1),
   /** Its fights, by the kind of room. */
   encounters: z.strictObject({ fight: ids.min(1), elite: ids }),
-  bossEncounterId: id,
+  /**
+   * The bosses that may stand at its end, each with the room made for it. The
+   * seed picks one.
+   */
+  bosses: z.array(z.strictObject({ encounterId: id, roomId: id })).min(1),
   /** Added in Phase 9: what its floor, walls and cover are built of. */
   place: z.enum(PLACE_IDS),
   /** The colour of its floor. Dark, as #rrggbb. */

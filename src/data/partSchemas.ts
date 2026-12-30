@@ -226,8 +226,8 @@ export const BuildDefSchema = z.strictObject({
       name: z.string().min(1),
       /** One or two sentences on what it does. */
       description: z.string().min(1),
-      /** The boss whose defeat opens it, or null for one that is always open. */
-      opensWith: z.string().min(1).nullable(),
+      /** The sector whose boss opens it when beaten, whichever it was, or null for one that is always open. */
+      opensAfter: z.string().min(1).nullable(),
     })
     .optional(),
   slots: z.strictObject({

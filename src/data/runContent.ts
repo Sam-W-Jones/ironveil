@@ -146,11 +146,11 @@ function checkElites(
 }
 
 /** Every fight a sector lists, with the kind of room it lists it for. */
-function fightsOf({ encounters, bossEncounterId }: SectorDef): { id: string; kind: FightKind }[] {
+function fightsOf({ encounters, bosses }: SectorDef): { id: string; kind: FightKind }[] {
   return [
     ...encounters.fight.map((id) => ({ id, kind: 'fight' as const })),
     ...encounters.elite.map((id) => ({ id, kind: 'elite' as const })),
-    { id: bossEncounterId, kind: 'boss' },
+    ...bosses.map(({ encounterId: id }) => ({ id, kind: 'boss' as const })),
   ];
 }
 
@@ -160,7 +160,14 @@ function checkSectorRooms(sector: SectorDef, rooms: ReadonlyMap<string, RoomTemp
       throw new ContentError(`sectors.json: ${sector.id} uses unknown room "${id}"`);
     }
   }
-  for (const kind of ['start', 'fight', 'bay', 'boss', 'elite'] as const) {
+  for (const { encounterId, roomId } of sector.bosses) {
+    if (!rooms.get(roomId)?.kinds.includes('boss')) {
+      throw new ContentError(
+        `sectors.json: ${sector.id} fights "${encounterId}" in "${roomId}", which is no boss room`,
+      );
+    }
+  }
+  for (const kind of ['start', 'fight', 'bay', 'elite'] as const) {
     // Two rooms with a door between them never share a template.
     const needed = kind === 'fight' ? 2 : 1;
     if (new Set(templatesFor(sector, kind, rooms)).size < needed) {

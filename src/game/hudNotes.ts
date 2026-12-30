@@ -3,7 +3,7 @@ import type { Tier } from '../data/partBase';
 import type { Point } from '../data/schemas';
 import { offlineSlots } from '../sim/armour';
 import { SLOT_NAMES, type SlotName } from '../sim/build';
-import { isActive, warmupMsOf, type Enemy } from '../sim/enemy';
+import { isActive, isElite, warmupMsOf, type Enemy } from '../sim/enemy';
 import { bossOf } from '../sim/runState';
 import { salvageInReach, type Salvage } from '../sim/salvage';
 import { STEP_MS } from '../sim/time';
@@ -50,7 +50,7 @@ export function bossCard(world: World): BossCard | null {
   };
 }
 
-/** An elite's trait, to show by it. */
+/** An elite's traits, to show by it. */
 export interface TraitTag {
   readonly enemy: Enemy;
   readonly text: string;
@@ -65,7 +65,7 @@ export class TraitTags {
   update(enemies: readonly Enemy[], ms: number, look: Tuning['runHud']): TraitTag[] {
     const here = new Set(enemies);
     for (const enemy of enemies) {
-      if (enemy.trait && !this.told.has(enemy)) {
+      if (isElite(enemy) && !this.told.has(enemy)) {
         this.told.add(enemy);
         this.left.set(enemy, look.traitMs);
       }
@@ -73,13 +73,14 @@ export class TraitTags {
     const tags: TraitTag[] = [];
     for (const [enemy, left] of this.left) {
       const now = left - ms;
-      if (now <= 0 || !here.has(enemy) || !enemy.trait) {
+      if (now <= 0 || !here.has(enemy)) {
         this.left.delete(enemy);
         continue;
       }
       this.left.set(enemy, now);
       const alpha = fade(look.traitMs - now, now, look.fadeInMs, look.fadeOutMs);
-      tags.push({ enemy, text: enemy.trait.name.toUpperCase(), alpha });
+      const text = enemy.traits.map(({ name }) => name.toUpperCase()).join(', ');
+      tags.push({ enemy, text, alpha });
     }
     return tags;
   }

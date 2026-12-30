@@ -1,0 +1,13 @@
+[
+  { "text": "The last wave of every fight holds an elite.", "adds": { "lateElite": true } },
+  { "text": "Enemies wait a fifth less between attacks.", "adds": { "restScale": 0.8 } },
+  { "text": "Only every second room you clear mends your armour.", "adds": { "mendEvery": 2 } },
+  { "text": "Elites have two traits.", "adds": { "eliteTraits": 2 } },
+  { "text": "Enemies have a fifth more health.", "adds": { "healthScale": 1.2 } },
+  {
+    "text": "A salvage bay's bench repairs parts, but not armour.",
+    "adds": { "benchMendsPips": false }
+  },
+  { "text": "Bosses change how they fight sooner.", "adds": { "bossPhases": [0.75, 0.45] } },
+  { "text": "Enemy bullets fly 15% faster.", "adds": { "bulletSpeed": 1.15 } }
+]

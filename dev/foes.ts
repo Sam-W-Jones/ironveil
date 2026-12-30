@@ -57,8 +57,10 @@ ids.forEach((id, i) => {
   const def = content.enemies.get(id);
   if (!def) throw new Error(`no enemy ${id}: ${[...content.enemies.keys()].join()}`);
   const at = { x: middle.x + (i - (ids.length - 1) / 2) * gap, y: middle.y - far / 2 };
-  const trait = content.elites.get(traits[i % traits.length] ?? '') ?? null;
-  const enemy = createEnemy(world.spawner.nextId, def, at, Math.PI / 2, world.rng, { trait });
+  const trait = content.elites.get(traits[i % traits.length] ?? '');
+  const enemy = createEnemy(world.spawner.nextId, def, at, Math.PI / 2, world.rng, {
+    traits: trait ? [trait] : [],
+  });
   world.spawner.nextId += 1;
   enemy.harm = def.health * (trait?.healthScale ?? 1) * (1 - number('hp', 1));
   enemy.phase = number('phase', 0);

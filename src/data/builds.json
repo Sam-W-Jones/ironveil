@@ -4,7 +4,7 @@
     "start": {
       "name": "Standard",
       "description": "One autocannon, plain legs and three empty places.",
-      "opensWith": null
+      "opensAfter": null
     },
     "slots": {
       "core": "fission-core",
@@ -20,7 +20,7 @@
     "start": {
       "name": "Skimmer",
       "description": "Hovers over the floor. A cutting beam for close work, and a pulse that clears bullets.",
-      "opensWith": "gatekeeper"
+      "opensAfter": "upper-yards"
     },
     "slots": {
       "core": "fission-core",
@@ -36,7 +36,7 @@
     "start": {
       "name": "Breaker",
       "description": "A charged lance and a scattergun on a core that runs hot. The scanner shows shots before they come.",
-      "opensWith": "loom"
+      "opensAfter": "middle-halls"
     },
     "slots": {
       "core": "overclocked-core",

@@ -65,7 +65,7 @@ describe('the name of an elite trait', () => {
     const trait = world.content.elites.get('swift')!;
     const husk = world.content.enemies.get('husk')!;
     const make = (id: number, withTrait: boolean) =>
-      createEnemy(id, husk, { x: 100, y: 100 }, 0, world.rng, { trait: withTrait ? trait : null });
+      createEnemy(id, husk, { x: 100, y: 100 }, 0, world.rng, { traits: withTrait ? [trait] : [] });
     return { make, trait };
   }
 

@@ -74,6 +74,7 @@ describe('a run on the shelf', () => {
       place: 'Upper Yards',
       steps: 1,
       kills: 0,
+      level: 0,
       build: first.world().player.build,
     });
     expect(next.saves.continueRun()).toBe(true);
@@ -199,8 +200,25 @@ describe('a run on the shelf', () => {
       runs: 1,
       wins: how === 'won' ? 1 : 0,
       best: how === 'won' ? steps : null,
-      past: [{ seed: 7, won: how === 'won', sector: 1, steps, kills }],
+      past: [{ seed: 7, won: how === 'won', sector: 1, steps, kills, level: 0, buildId: null }],
     });
+  });
+
+  it('keeps its threat level and its build, and a win at that level counts for the build', () => {
+    const shelf = memory();
+    const first = page(shelf);
+    first.saves.newRun({ seed: 7, level: 3, buildId: 'light' });
+    first.press();
+    const { saves, world, press } = page(shelf);
+    expect(saves.waiting()?.level).toBe(3);
+    expect(saves.won()).toEqual({});
+    saves.continueRun();
+    expect(world().run).toMatchObject({ level: 3, buildId: 'light' });
+    expect(world().threat).toEqual(first.world().threat);
+    endRun(world(), world().run!, 'won');
+    for (let i = 0; i < 5; i++) press();
+    expect(page(shelf).saves.won()).toEqual({ light: 3 });
+    expect(page(shelf).saves.totals().past[0]).toMatchObject({ level: 3, buildId: 'light' });
   });
 
   it('is not offered once the content has changed', () => {

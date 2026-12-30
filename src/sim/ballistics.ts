@@ -44,18 +44,21 @@ export function stepBallistics(world: World, stats: MechStats): void {
   }
 }
 
-/** Fires what a volatile elite leaves where it dies. */
+/** Fires what a volatile elite, or one with such a trait among two, leaves where it dies. */
 export function lastBurst(
   world: World,
-  { def, trait, x, y, facing }: Enemy,
+  { def, traits, x, y, facing }: Enemy,
   { exposure }: MechStats,
 ): void {
-  if (!trait?.burst) return;
+  const bursts = traits.flatMap(({ burst }) => burst ?? []);
+  if (bursts.length === 0) return;
   const { enemyBullets, player, arena, rng } = world;
   const phantoms = phantomsOf(world, exposure);
   // What a volatile elite leaves is its own.
   setMaker(enemyBullets, def.id);
-  fireBurst(enemyBullets, trait.burst, x, y, facing, [player], arena, rng, phantoms);
+  for (const burst of bursts) {
+    fireBurst(enemyBullets, burst, x, y, facing, [player], arena, rng, phantoms);
+  }
   setMaker(enemyBullets, null);
 }
 

@@ -11,7 +11,7 @@ import type { RunSnapshot } from '../sim/snapshot';
  * The shape of a saved run. Add one whenever World, Run, Player or Tally gain
  * or lose a field: tests/unit/save.test.ts fails until you do.
  */
-export const RUN_VERSION = 8;
+export const RUN_VERSION = 9;
 
 const count = z.number().int().nonnegative();
 
@@ -26,6 +26,10 @@ const PastRunSchema = z.object({
   /** How long it took, in steps. */
   steps: count,
   kills: count,
+  /** The threat level it was played at. */
+  level: count.catch(0).default(0),
+  /** The build it began with, by its id in builds.json, or null for another. */
+  buildId: z.string().nullable().catch(null).default(null),
 });
 export type PastRun = Readonly<z.infer<typeof PastRunSchema>>;
 
@@ -64,6 +68,8 @@ export const SaveSchema = z.object({
   wins: count.catch(0).default(0),
   /** The fastest win, in steps, or null before the first. */
   best: count.nullable().catch(null).default(null),
+  /** The highest threat level won with each build, by the build's id. One not in it has not won. */
+  won: CountsSchema.catch({}).default({}),
   run: SavedRunSchema.nullable().catch(null).default(null),
   /** Whatever the settings are. Their own shape checks them as they are read: see Saves.settings. */
   settings: z.record(z.string(), z.unknown()).catch({}).default({}),
@@ -93,6 +99,8 @@ export function recordRun(save: Save, run: PastRun): void {
   if (run.won) {
     save.wins += 1;
     save.best = save.best === null ? run.steps : Math.min(save.best, run.steps);
+    const { buildId, level } = run;
+    if (buildId !== null) save.won[buildId] = Math.max(save.won[buildId] ?? 0, level);
   }
   save.past = [run, ...save.past].slice(0, PAST_KEPT);
   save.run = null;

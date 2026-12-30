@@ -173,7 +173,8 @@ export class Menus {
         {
           look: (id) => (this.look = id),
           begin: (id, seed) => {
-            saves.newRun({ seed: seed ?? newSeed(), build: { ...this.buildOf(id) } });
+            const build = { ...this.buildOf(id) };
+            saves.newRun({ seed: seed ?? newSeed(), build, buildId: id });
             this.play();
           },
           close: () => {

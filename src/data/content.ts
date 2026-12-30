@@ -21,6 +21,7 @@ import {
   PartDefSchema,
   PatternDefSchema,
   RoomDefSchema,
+  ThreatDefSchema,
   TraitDefSchema,
   type BuildDef,
   type EnemyDef,
@@ -28,9 +29,11 @@ import {
   type PartDef,
   type PatternDef,
   type RoomDef,
+  type ThreatDef,
   type TraitDef,
 } from './schemas';
 import sectorsFile from './sectors.json';
+import threatsFile from './threats.json';
 
 export { ContentError } from './checks';
 
@@ -46,6 +49,8 @@ export interface Content extends RunContent {
   readonly builds: ReadonlyMap<string, BuildDef>;
   /** What each sector pays in parts, by the sector's id. */
   readonly loot: ReadonlyMap<string, LootDef>;
+  /** The levels a run can be played at above 0, the first being level 1. */
+  readonly threats: readonly ThreatDef[];
 }
 
 /** Content files as read from disk, before any checks. */
@@ -57,6 +62,7 @@ export interface ContentFiles extends RunFiles {
   readonly parts: unknown;
   readonly builds: unknown;
   readonly loot: unknown;
+  readonly threats: unknown;
 }
 
 /** Checks every content file and the ids they use to refer to each other. */
@@ -93,10 +99,6 @@ export function parseContent(files: ContentFiles): Content {
         );
       }
     }
-    const boss = build.start?.opensWith ?? null;
-    if (boss !== null && enemies.get(boss)?.rank !== 'boss') {
-      throw new ContentError(`builds.json: ${build.id} opens with "${boss}", which is no boss`);
-    }
     // Power is a hard limit, so no build may start over it.
     const budget = budgetOf(fittedParts(build.slots, parts));
     if (powerLeft(budget) < 0) {
@@ -105,14 +107,21 @@ export function parseContent(files: ContentFiles): Content {
       );
     }
   }
-  if (builds.get(DEFAULT_BUILD_ID)?.start?.opensWith !== null) {
+  if (builds.get(DEFAULT_BUILD_ID)?.start?.opensAfter !== null) {
     throw new ContentError(
       `builds.json: the game starts with a "${DEFAULT_BUILD_ID}" build, which must always be open`,
     );
   }
   const run = parseRunContent(files, enemies, elites);
   const loot = parseLoot(files.loot, run.sectors, parts);
-  return { patterns, enemies, elites, room, parts, builds, ...run, loot };
+  const threats = check('threats.json', z.array(ThreatDefSchema), files.threats);
+  for (const { id, start } of builds.values()) {
+    const after = start?.opensAfter ?? null;
+    if (after !== null && !run.sectors.some((sector) => sector.id === after)) {
+      throw new ContentError(`builds.json: ${id} opens after "${after}", which is no sector`);
+    }
+  }
+  return { patterns, enemies, elites, room, parts, builds, ...run, loot, threats };
 }
 
 /** The content shipped with the game. Throws if any file is invalid. */
@@ -128,5 +137,6 @@ export function loadBuiltInContent(): Content {
     encounters: encountersFile,
     sectors: sectorsFile,
     loot: lootFile,
+    threats: threatsFile,
   });
 }

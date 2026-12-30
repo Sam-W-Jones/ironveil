@@ -88,8 +88,12 @@ function partShelves({ parts }: Content): Shelf[] {
 }
 
 /** Every enemy a sector's fights bring in, and those they call in themselves. */
-function enemiesOf({ encounters, bossEncounterId }: SectorDef, content: Content): Set<string> {
-  const fights = [...encounters.fight, ...encounters.elite, bossEncounterId];
+function enemiesOf({ encounters, bosses }: SectorDef, content: Content): Set<string> {
+  const fights = [
+    ...encounters.fight,
+    ...encounters.elite,
+    ...bosses.map(({ encounterId }) => encounterId),
+  ];
   const found = new Set<string>();
   for (const { waves } of fights.flatMap((id) => content.encounters.get(id) ?? [])) {
     // Every kind a wave may bring, so the codex shows what a run could meet.

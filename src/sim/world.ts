@@ -1,6 +1,6 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
-import type { RoomDef } from '../data/schemas';
+import type { RoomDef, ThreatRules } from '../data/schemas';
 import { buildArena, type Arena } from './arena';
 import { guard, strike } from './abilities';
 import { fireArms } from './arms';
@@ -34,6 +34,7 @@ import { topUpStress } from './stress';
 import { openRefit, stepRefit, type Refit } from './refit';
 import { clearFloor, createFloor, dropPart, randomPartId, rollDrop, type Floor } from './salvage';
 import { createTally, type Tally } from './tally';
+import { rulesAt } from './threat';
 import { dropCharges } from './weapon';
 
 export { rebuildArena } from './room';
@@ -58,6 +59,8 @@ export interface World {
   arena: Arena;
   /** The run, or null in the sandbox: see runState.ts. */
   run: Run | null;
+  /** The rules of the threat level the run is played at: see threat.ts. */
+  readonly threat: ThreatRules;
   /** Replaced with a fresh mech when the sandbox resets. A run keeps the same one throughout. */
   player: Player;
   /** The build the mech starts with, and gets back whenever the sandbox resets. */
@@ -112,6 +115,10 @@ export interface WorldOptions {
   readonly invulnerable?: boolean;
   /** The build to start with. The content's default build when left out. */
   readonly build?: Build;
+  /** Which of builds.json that is, for the record. Left out for one that is none of them. */
+  readonly buildId?: string | null;
+  /** The threat level a run is played at. 0, with no rule added, when left out. */
+  readonly level?: number;
 }
 
 export function createWorld({
@@ -122,6 +129,8 @@ export function createWorld({
   stress = 0,
   invulnerable = stress > 0,
   build,
+  buildId = null,
+  level = 0,
 }: WorldOptions): World {
   const arena = buildArena(content.room);
   const startBuild = { ...(build ?? defaultBuild(content)) };
@@ -134,6 +143,7 @@ export function createWorld({
     room: content.room,
     arena,
     run: null,
+    threat: rulesAt(content.threats, level),
     player: createPlayer(content.room.playerStart, startBuild),
     startBuild,
     enemyBullets: createBulletStore(MAX_ENEMY_BULLETS, content.patterns),
@@ -155,7 +165,7 @@ export function createWorld({
     refit: null,
     dead: [],
   };
-  if (mode === 'run') beginRun(world, seed);
+  if (mode === 'run') beginRun(world, { seed, level, buildId });
   return world;
 }
 

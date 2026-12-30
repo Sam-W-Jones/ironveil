@@ -27,9 +27,14 @@ import type { World } from './world';
  */
 
 /** Starts the run: the first sector's map, and the mech at its start. */
-export function beginRun(world: World, seed: number): void {
+export function beginRun(
+  world: World,
+  { seed, level, buildId }: Pick<Run, 'seed' | 'level' | 'buildId'>,
+): void {
   const run: Run = {
     seed,
+    level,
+    buildId,
     sector: 0,
     map: { sectorId: '', rooms: [], cols: 0, rows: 0 },
     rooms: [],
