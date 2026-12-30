@@ -49,6 +49,8 @@ export interface PickRules {
    */
   readonly around: ReadonlySet<string>;
   readonly repeatShare: number;
+  /** How often a strange part comes up against others of its tier. */
+  readonly strangeShare?: number;
   /** Which parts may come up at all. Every one when left out. */
   readonly suits?: (part: PartDef) => boolean;
   /** Take a part of this tier, if any suits, whatever the odds. */
@@ -65,7 +67,7 @@ export function pickPart(
   content: Content,
   { tiers }: LootTiers,
   rng: Rng,
-  { luck, around, repeatShare, suits = () => true, tier: wanted }: PickRules,
+  { luck, around, repeatShare, strangeShare = 1, suits = () => true, tier: wanted }: PickRules,
 ): string | null {
   const parts = [...content.parts.values()].filter((part) => isPlain(part) && suits(part));
   const withMod = new Set([...around].map((id) => content.parts.get(id)?.base));
@@ -80,7 +82,10 @@ export function pickPart(
   const choice = parts.filter((part) => part.tier === tier);
   const at = pickWeighted(
     rng,
-    choice.map(({ id }) => weightOf(id, around, withMod, repeatShare)),
+    choice.map(
+      ({ id, strange }) =>
+        weightOf(id, around, withMod, repeatShare) * (strange ? strangeShare : 1),
+    ),
   );
   // With repeats turned off and nothing else in the tier, a repeat it is.
   return (choice[at] ?? choice[0])?.id ?? null;
@@ -174,6 +179,7 @@ export function pickFrom(
       luck,
       around: partsAround(world),
       repeatShare: tuning.loot.repeatShare,
+      strangeShare: tuning.loot.strangeShare,
       ...rules,
     });
     if (plain === null) return null;

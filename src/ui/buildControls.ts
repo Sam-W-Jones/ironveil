@@ -1,5 +1,6 @@
 import type { Content } from '../data/content';
 import { isRequired, SLOT_KIND, SLOT_NAMES, type Build, type SlotName } from '../sim/build';
+import { plainId, upgradedId } from '../sim/madeParts';
 import { el, row } from './dom';
 
 /** The parts in the mech's six slots, for the panel to show and change. */
@@ -23,9 +24,9 @@ export interface BuildControls {
 const EMPTY = '';
 
 /**
- * A picker for each of the mech's slots, listing every part of the kind
- * that slot takes, and a button to repair the mech. The core and legs
- * cannot be emptied; the other slots can.
+ * A picker for each of the mech's slots, listing every part of the kind that
+ * slot takes, each followed by its upgraded ones, and a button to repair the
+ * mech. The core and legs cannot be emptied; the other slots can.
  */
 export function buildControls(content: Content, host: BuildHost): BuildControls {
   const pickers = SLOT_NAMES.map((slot) => {
@@ -34,7 +35,10 @@ export function buildControls(content: Content, host: BuildHost): BuildControls 
     if (!isRequired(slot)) select.append(el('option', { value: EMPTY, textContent: 'empty' }));
     for (const part of content.parts.values()) {
       if (part.slot !== SLOT_KIND[slot]) continue;
-      select.append(el('option', { value: part.id, textContent: part.id }));
+      const upgrades = content.upgradesOf.get(plainId(part)) ?? [];
+      for (const id of [part.id, ...upgrades.map((up) => upgradedId(part.id, up.id))]) {
+        select.append(el('option', { value: id, textContent: id }));
+      }
     }
     select.addEventListener('change', () => {
       host.setPart(slot, select.value === EMPTY ? null : select.value);

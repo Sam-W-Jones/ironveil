@@ -6,6 +6,7 @@ import elites from '../../src/data/elites.json';
 import enemies from '../../src/data/enemies.json';
 import loot from '../../src/data/loot.json';
 import threats from '../../src/data/threats.json';
+import upgrades from '../../src/data/upgrades.json';
 import mods from '../../src/data/mods.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
@@ -31,6 +32,7 @@ const files = () =>
     sectors,
     loot,
     threats,
+    upgrades,
   });
 /** The def with this id in one of the files. */
 const byId = <T extends { id: string }>(defs: T[], id: string): T => defs.find((d) => d.id === id)!;
@@ -147,8 +149,8 @@ describe('parseContent rejects', () => {
     expect(() => parseContent(fine)).not.toThrow();
   });
 
-  it('an exposure that is not a whole number from 0 to 3', () => {
-    for (const exposure of [-1, 1.5, 4]) {
+  it('an exposure that is not a whole number from 0 to 4', () => {
+    for (const exposure of [-1, 1.5, 5]) {
       const bad = files();
       Object.assign(byId(bad.parts, 'null-core'), { exposure });
       expect(() => parseContent(bad), String(exposure)).toThrow(/exposure/);

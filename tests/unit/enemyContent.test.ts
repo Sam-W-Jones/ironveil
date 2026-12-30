@@ -6,6 +6,7 @@ import encounters from '../../src/data/encounters.json';
 import enemies from '../../src/data/enemies.json';
 import loot from '../../src/data/loot.json';
 import threats from '../../src/data/threats.json';
+import upgrades from '../../src/data/upgrades.json';
 import mods from '../../src/data/mods.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
@@ -31,7 +32,18 @@ const find = <T extends Loose>(defs: T[], id: string): T => defs.find((def) => d
 function load(change: (files: Files) => void) {
   const files = structuredClone({ patterns, enemies, elites, encounters }) as unknown as Files;
   change(files);
-  return parseContent({ room, rooms, parts, mods, builds, sectors, loot, threats, ...files });
+  return parseContent({
+    room,
+    rooms,
+    parts,
+    mods,
+    builds,
+    sectors,
+    loot,
+    threats,
+    upgrades,
+    ...files,
+  });
 }
 
 describe('parseContent rejects an enemy', () => {

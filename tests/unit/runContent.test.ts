@@ -6,6 +6,7 @@ import elites from '../../src/data/elites.json';
 import enemies from '../../src/data/enemies.json';
 import loot from '../../src/data/loot.json';
 import threats from '../../src/data/threats.json';
+import upgrades from '../../src/data/upgrades.json';
 import mods from '../../src/data/mods.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
@@ -56,6 +57,7 @@ function load(change: (files: Files) => void) {
     builds,
     loot,
     threats,
+    upgrades,
     ...run,
   });
 }

@@ -234,7 +234,8 @@ export class Saves {
  */
 export const textOf = (content: Content): string =>
   JSON.stringify(content, (key, value: unknown) => {
-    if (key === 'variants') return undefined;
+    // Both come from the rest.
+    if (key === 'variants' || key === 'upgradesOf') return undefined;
     if (!(value instanceof Map)) return value;
     const defs = [...(value.values() as Iterable<{ id?: string; base?: string }>)];
     return defs.filter((def) => typeof def.id !== 'string' || !isMade({ ...def, id: def.id }));

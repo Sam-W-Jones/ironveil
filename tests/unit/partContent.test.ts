@@ -8,6 +8,7 @@ import encounters from '../../src/data/encounters.json';
 import enemies from '../../src/data/enemies.json';
 import loot from '../../src/data/loot.json';
 import threats from '../../src/data/threats.json';
+import upgrades from '../../src/data/upgrades.json';
 import mods from '../../src/data/mods.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
@@ -65,7 +66,7 @@ describe('the checks on load refuse', () => {
     const files = structuredClone({
       elites,
       ...{ patterns, enemies, room, parts, mods, builds },
-      ...{ rooms, encounters, sectors, loot, threats },
+      ...{ rooms, encounters, sectors, loot, threats, upgrades },
     });
     const defs = (partId === null ? files.loot : files.parts) as unknown as Loose[];
     const def = defs.find(({ id }) => partId === null || id === partId)!;
@@ -123,6 +124,7 @@ describe('the checks on load refuse', () => {
       sectors,
       loot,
       threats,
+      upgrades,
     };
     const noPrototypes = parts.map((part) => ({
       ...part,
@@ -146,6 +148,7 @@ describe('the checks on load refuse', () => {
       encounters,
       sectors,
       threats,
+      upgrades,
     };
     const more = [...loot, { ...loot[0]!, id: 'nowhere' }];
     expect(() => parseContent({ ...files, loot: more })).toThrow(/unknown sector "nowhere"/);

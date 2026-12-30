@@ -210,9 +210,14 @@ export const PartDefSchema = z
     path: ['exposure'],
     message: 'a part adds exposure if it is of the veil tier, and only then',
   })
-  .refine(({ mod, base }) => (mod === undefined) === (base === undefined), {
-    path: ['mod'],
-    message: 'a modified part names both its modifier and the part it was made from',
+  .refine(({ tier, strange }) => !strange || tier === 'veil', {
+    path: ['strange'],
+    message: 'only a part of the veil tier may be strange',
+  })
+  .refine(({ mod, upgrade, base }) => ((mod ?? upgrade) === undefined) === (base === undefined), {
+    path: ['base'],
+    message:
+      'a part with a modifier or an upgrade names the part it was made from, and no other does',
   });
 export type PartDef = z.infer<typeof PartDefSchema>;
 

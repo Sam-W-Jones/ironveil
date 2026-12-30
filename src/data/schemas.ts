@@ -17,3 +17,4 @@ export * from './partSchemas';
 export * from './roomSchemas';
 export * from './runSchemas';
 export * from './threatSchemas';
+export * from './upgradeSchemas';

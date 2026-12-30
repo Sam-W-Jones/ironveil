@@ -12,7 +12,7 @@ import lootFile from './loot.json';
 import { makeMods } from './mods';
 import modsFile from './mods.json';
 import partsFile from './parts.json';
-import { checkBursts } from './patternChecks';
+import { checkBursts, checkGun } from './patternChecks';
 import patternsFile from './patterns.json';
 import roomFile from './room.json';
 import roomsFile from './rooms.json';
@@ -34,9 +34,12 @@ import {
   type RoomDef,
   type ThreatDef,
   type TraitDef,
+  type UpgradeDef,
 } from './schemas';
 import sectorsFile from './sectors.json';
 import threatsFile from './threats.json';
+import { byPart, readUpgrades, withUpgraded } from './upgrades';
+import upgradesFile from './upgrades.json';
 
 export { ContentError } from './checks';
 
@@ -48,12 +51,19 @@ export interface Content extends RunContent {
   readonly elites: ReadonlyMap<string, TraitDef>;
   /** The sandbox's room. A run's rooms are in `rooms`. */
   readonly room: RoomDef;
-  /** Every part: those in parts.json, then the modified ones made from them. */
+  /**
+   * Every part: those in parts.json, then the modified ones made from them. It
+   * also has every upgraded part, by its id, but lists none: see upgrades.ts.
+   */
   readonly parts: ReadonlyMap<string, PartDef>;
   /** The modifiers in mods.json, by id. */
   readonly mods: ReadonlyMap<string, ModDef>;
   /** The parts made from each plain part, by the plain part's id: a part with no modifier has none. */
   readonly variants: ReadonlyMap<string, readonly PartDef[]>;
+  /** The upgrades in upgrades.json, by id. */
+  readonly upgrades: ReadonlyMap<string, UpgradeDef>;
+  /** The upgrades each plain part has a choice of, by the plain part's id: one without any is not there. */
+  readonly upgradesOf: ReadonlyMap<string, readonly UpgradeDef[]>;
   readonly builds: ReadonlyMap<string, BuildDef>;
   /** What each sector pays in parts, by the sector's id. */
   readonly loot: ReadonlyMap<string, LootDef>;
@@ -69,23 +79,16 @@ export interface ContentFiles extends RunFiles {
   readonly room: unknown;
   readonly parts: unknown;
   readonly mods: unknown;
+  readonly upgrades: unknown;
   readonly builds: unknown;
   readonly loot: unknown;
   readonly threats: unknown;
 }
 
-/** Checks that every gun's pattern is there, and that a shell is not charged. */
+/** Checks the pattern of every arm. */
 function checkArms(parts: ReadonlyMap<string, PartDef>, patterns: ReadonlyMap<string, PatternDef>) {
   for (const part of parts.values()) {
-    if (part.slot !== 'arm' || part.patternId === undefined) continue;
-    const pattern = patterns.get(part.patternId);
-    if (!pattern) {
-      throw new ContentError(`parts.json: ${part.id} uses unknown pattern "${part.patternId}"`);
-    }
-    // A shell does the harm its pattern says, so a charge would change only its heat.
-    if (part.charge && pattern.lob) {
-      throw new ContentError(`parts.json: ${part.id} charges "${pattern.id}", which lobs shells`);
-    }
+    if (part.slot === 'arm') checkGun('parts.json', part, patterns);
   }
 }
 
@@ -96,19 +99,25 @@ export function parseContent(files: ContentFiles): Content {
   const elites = indexById('elites.json', z.array(TraitDefSchema), files.elites);
   const room = check('room.json', RoomDefSchema, files.room);
   const plainParts = indexById('parts.json', z.array(PartDefSchema), files.parts);
-  for (const { id, mod, base } of plainParts.values()) {
-    if (mod !== undefined || base !== undefined) {
-      throw new ContentError(`parts.json: ${id} names a modifier, which only mods.json may give`);
-    }
+  for (const { id, mod, upgrade, base } of plainParts.values()) {
+    if ((mod ?? upgrade ?? base) === undefined) continue;
+    throw new ContentError(
+      `parts.json: ${id} names a modifier or an upgrade: neither is given here`,
+    );
   }
   checkArms(plainParts, plainPatterns);
   const made = makeMods(files.mods, plainParts, plainPatterns);
   // The made ones follow the plain ones, so that every list of parts keeps its order.
-  const patterns = new Map([...plainPatterns, ...made.patterns.map((p) => [p.id, p] as const)]);
-  const parts = new Map([
-    ...plainParts,
-    ...[...made.parts.values()].flat().map((p) => [p.id, p] as const),
-  ]);
+  const upgrades = readUpgrades(files.upgrades, plainParts);
+  const { parts, patterns } = withUpgraded({
+    defs: upgrades,
+    mods: made.defs,
+    parts: new Map([
+      ...plainParts,
+      ...[...made.parts.values()].flat().map((p) => [p.id, p] as const),
+    ]),
+    patterns: new Map([...plainPatterns, ...made.patterns.map((p) => [p.id, p] as const)]),
+  });
   const builds = indexById('builds.json', z.array(BuildDefSchema), files.builds);
 
   checkBursts(patterns);
@@ -150,7 +159,7 @@ export function parseContent(files: ContentFiles): Content {
   }
   return {
     ...{ patterns, enemies, elites, room, parts, builds, ...run, loot, threats },
-    ...{ mods: made.defs, variants: made.parts },
+    ...{ mods: made.defs, variants: made.parts, upgrades, upgradesOf: byPart(upgrades) },
   };
 }
 
@@ -163,6 +172,7 @@ export function loadBuiltInContent(): Content {
     room: roomFile,
     parts: partsFile,
     mods: modsFile,
+    upgrades: upgradesFile,
     builds: buildsFile,
     rooms: roomsFile,
     encounters: encountersFile,

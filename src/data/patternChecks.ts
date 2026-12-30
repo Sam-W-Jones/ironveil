@@ -1,27 +1,47 @@
 import { MAX_BURST_CHAIN } from '../sim/limits';
 import { ContentError } from './checks';
-import type { PatternDef } from './schemas';
+import type { PartDef, PatternDef } from './schemas';
+
+type ArmPart = Extract<PartDef, { slot: 'arm' }>;
 
 /** What patterns.json must get right that one pattern alone cannot show: the bursts that follow from each other. */
 export function checkBursts(patterns: ReadonlyMap<string, PatternDef>): void {
-  for (const { id, burst } of patterns.values()) {
-    if (burst === undefined) continue;
-    const def = patterns.get(burst);
-    if (!def) throw new ContentError(`patterns.json: ${id} bursts into unknown pattern "${burst}"`);
-    if (def.volleys !== 1) {
-      throw new ContentError(
-        `patterns.json: ${id} bursts into "${burst}", which must be a single volley`,
-      );
-    }
-    if (def.lob) {
-      throw new ContentError(`patterns.json: ${id} bursts into "${burst}", which must not lob`);
-    }
-    const chain = chainFrom(id, patterns);
-    if (chain.length - 1 > MAX_BURST_CHAIN) {
-      throw new ContentError(
-        `patterns.json: ${chain.join(' > ')}: at most ${MAX_BURST_CHAIN} bursts may follow from each other`,
-      );
-    }
+  for (const pattern of patterns.values()) checkBurst(pattern, patterns);
+}
+
+function checkBurst({ id, burst }: PatternDef, patterns: ReadonlyMap<string, PatternDef>): void {
+  if (burst === undefined) return;
+  const def = patterns.get(burst);
+  if (!def) throw new ContentError(`patterns.json: ${id} bursts into unknown pattern "${burst}"`);
+  if (def.volleys !== 1) {
+    throw new ContentError(
+      `patterns.json: ${id} bursts into "${burst}", which must be a single volley`,
+    );
+  }
+  if (def.lob) {
+    throw new ContentError(`patterns.json: ${id} bursts into "${burst}", which must not lob`);
+  }
+  const chain = chainFrom(id, patterns);
+  if (chain.length - 1 > MAX_BURST_CHAIN) {
+    throw new ContentError(
+      `patterns.json: ${chain.join(' > ')}: at most ${MAX_BURST_CHAIN} bursts may follow from each other`,
+    );
+  }
+}
+
+/** Checks that the pattern an arm of `file` fires is there and holds, and that a shell is not charged. */
+export function checkGun(
+  file: string,
+  { id, patternId, charge }: ArmPart,
+  patterns: ReadonlyMap<string, PatternDef>,
+): void {
+  if (patternId === undefined) return;
+  const pattern = patterns.get(patternId);
+  if (!pattern) throw new ContentError(`${file}: ${id} uses unknown pattern "${patternId}"`);
+  checkBurst(pattern, patterns);
+  // A shell does the harm its pattern says, so a charge would change only its heat.
+  if (charge && pattern.lob) {
+    throw new ContentError(`${file}: ${id} charges "${pattern.id}", which lobs shells`);
   }
 }
 

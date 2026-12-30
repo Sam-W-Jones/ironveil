@@ -7,7 +7,7 @@ export const TierSchema = z.enum(['civil', 'military', 'prototype', 'veil']);
 export type Tier = z.infer<typeof TierSchema>;
 
 /** The most exposure one part may add. */
-const MAX_EXPOSURE = 3;
+const MAX_EXPOSURE = 4;
 
 /** What every part has, whatever its slot (the handover's PartDef). */
 export const partBase = {
@@ -25,11 +25,18 @@ export const partBase = {
    */
   exposure: z.int().min(0).max(MAX_EXPOSURE).default(0),
   /**
+   * Added in Phase 12: a part of the veil tier that changes what kind of
+   * machine you are. `strangeShare` in src/config/partTuning.ts says how much
+   * rarer it is than the rest of the tier.
+   */
+  strange: z.boolean().optional(),
+  /**
    * Added in Phase 10: the modifier a part was made with, from mods.json, and
-   * the plain part it was made from. Only parseContent sets them, and no part
-   * in parts.json has either.
+   * the plain part it was made from. In Phase 12: the upgrade, from
+   * upgrades.json. Only the making sets them, and no part in parts.json has any.
    */
   mod: z.string().min(1).optional(),
+  upgrade: z.string().min(1).optional(),
   base: z.string().min(1).optional(),
 };
 

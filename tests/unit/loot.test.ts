@@ -35,6 +35,19 @@ function tierShares(found: ReadonlyMap<string, number>): Record<Tier, number> {
 
 const evenOdds: LootOdds = { chance: 1, tiers: { civil: 1, military: 1, prototype: 1, veil: 1 } };
 
+describe('a strange part', () => {
+  it('comes up as often as its share says against the others of its tier, and moves no other draw', () => {
+    const odd = loadBuiltInContent();
+    const veil: LootTiers = { tiers: { civil: 0, military: 0, prototype: 0, veil: 1 } };
+    const before = picks(veil, { ...NO_LUCK, strangeShare: 0.25 }, 6000, odd);
+    // None is strange, so the share changes nothing.
+    expect(before).toEqual(picks(veil, NO_LUCK, 6000, odd));
+    odd.parts.get('null-core')!.strange = true;
+    const found = picks(veil, { ...NO_LUCK, strangeShare: 0.25 }, 6000, odd);
+    expect(found.get('null-core')! / found.get('slip-legs')!).toBeCloseTo(0.25, 1);
+  });
+});
+
 describe('pickWeighted', () => {
   it('picks each place as often as its weight says, and a 0 never', () => {
     const rng = new Rng(3);

@@ -9,7 +9,9 @@ import {
   PatternDefSchema,
   RoomDefSchema,
   TraitDefSchema,
+  UpgradeDefSchema,
 } from '../data/schemas';
+import { remakeUpgraded } from '../data/upgrades';
 import { el, row } from './dom';
 import { getPath, numericPaths, setPath, type Path } from './paths';
 
@@ -21,9 +23,9 @@ interface Def {
  * One collapsible section per content file, with a number box for every
  * number in it. An edit is checked against the file's schema first; a value
  * the schema rejects turns the box red and is not applied. The parts and
- * patterns made from modifiers are not listed: an edit to a plain part, its
- * pattern or a modifier makes them again, and the note under parts.json says
- * which an edit could not reach.
+ * patterns made from modifiers and upgrades are not listed: an edit to a plain
+ * part, its pattern, a modifier or an upgrade makes them again, and the note
+ * under parts.json says which an edit could not reach.
  */
 export function contentControls(
   content: Content,
@@ -34,12 +36,12 @@ export function contentControls(
   const say = (kept: readonly string[]): void => {
     note.textContent =
       kept.length === 0
-        ? 'Parts with a modifier follow the plain part, so edit that one.'
+        ? 'Parts with a modifier or an upgrade follow the plain part, so edit that one.'
         : `Edit not reached: ${kept.join(', ')} keep their old numbers.`;
   };
   say([]);
   const changed = (): void => {
-    say(remakeMods(content.mods, content.parts, content.patterns));
+    say([...remakeMods(content.mods, content.parts, content.patterns), ...remakeUpgraded(content)]);
     onChange();
   };
   const own = <T extends Def>(defs: Iterable<T>): T[] => [...defs].filter((def) => !isMade(def));
@@ -55,6 +57,12 @@ export function contentControls(
     ['room.json', [content.room], [original.room], RoomDefSchema],
     ['parts.json', own(content.parts.values()), own(original.parts.values()), PartDefSchema],
     ['mods.json', [...content.mods.values()], [...original.mods.values()], ModDefSchema],
+    [
+      'upgrades.json',
+      [...content.upgrades.values()],
+      [...original.upgrades.values()],
+      UpgradeDefSchema,
+    ],
     ['loot.json', [...content.loot.values()], [...original.loot.values()], LootDefSchema],
   ];
   return files.map(([file, defs, originals, schema]) =>

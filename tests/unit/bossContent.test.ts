@@ -12,6 +12,7 @@ import room from '../../src/data/room.json';
 import rooms from '../../src/data/rooms.json';
 import sectors from '../../src/data/sectors.json';
 import threats from '../../src/data/threats.json';
+import upgrades from '../../src/data/upgrades.json';
 
 /** What the data of the second bosses must get right (plan, Phase 10), and that it does. */
 
@@ -32,6 +33,7 @@ function load(id: string, change: (foe: Foe) => void): void {
     sectors,
     loot,
     threats,
+    upgrades,
     patterns,
     elites,
     encounters,
