@@ -1,5 +1,5 @@
 import type { Tuning } from '../config/tuning';
-import type { EncounterDef, RoomKind, RoomTemplate } from '../data/schemas';
+import type { EncounterDef, RoomKind } from '../data/schemas';
 import { isDown, mendPips } from './armour';
 import type { MechStats } from './build';
 import { endFall, isFallOver } from './bossFall';
@@ -17,6 +17,7 @@ import { currentRoom, type Run, type RoomPhase, type Transition } from './runSta
 import { clearFloor } from './salvage';
 import { setOutOffers, useBench } from './salvageBay';
 import { stepsIn } from './time';
+import { roomOf } from './turn';
 import { createWaves, drawFight, startWaves, stepWaves } from './waves';
 import type { World } from './world';
 
@@ -190,7 +191,8 @@ function enterSector(world: World, run: Run, index: number): void {
   run.sector = index;
   run.loot = streamRng(run.seed, STREAM.loot, index);
   const rng = streamRng(run.seed, STREAM.map, index);
-  const map = growSectorMap(rng, content.sectors[index], content, tuning.run);
+  const turns = streamRng(run.seed, STREAM.turns, index);
+  const map = growSectorMap(rng, content.sectors[index], content, tuning.run, turns);
   run.map = dealPrizes(map, prizeRng(run.seed, index), tuning.prizes, index === 0);
   run.rooms = run.map.rooms.map(() => ({
     visited: false,
@@ -212,7 +214,7 @@ function enterRoom(world: World, run: Run, id: RoomId, side: Side | null): void 
   run.roomId = id;
   const room = currentRoom(run);
   const state = run.rooms[id];
-  world.room = templateOf(world, room.templateId);
+  world.room = roomOf(world.content, room);
   rebuildArena(world);
   emptyRoom(world);
   clearFloor(world.floor);
@@ -289,13 +291,6 @@ export function visit(world: World, sector: number, kind: RoomKind, nth = 0): bo
   if (room.id !== run.roomId) enterRoom(world, run, room.id, null);
   run.transition = null;
   return true;
-}
-
-function templateOf({ content }: World, id: string): RoomTemplate {
-  const template = content.rooms.get(id);
-  // parseContent refuses a sector that names a missing room.
-  if (!template) throw new Error(`no "${id}" room`);
-  return template;
 }
 
 function setPhase(run: Run, phase: RoomPhase): void {

@@ -6,6 +6,7 @@ import { Rng } from './rng';
 import type { Run } from './runState';
 import type { Floor } from './salvage';
 import type { Tally } from './tally';
+import { roomOf } from './turn';
 import { createWorld, type World, type WorldOptions } from './world';
 
 /**
@@ -89,14 +90,14 @@ export function resumeRun(
   const saved = structuredClone(snapshot);
   const { tick, rng, phantomRng, loot, run, player, startBuild, floor, nextEnemy, tally } = saved;
   const world = createWorld({ ...options, seed: run.seed, mode: 'run', build: startBuild });
-  const room = options.content.rooms.get(run.map.rooms[run.roomId]?.templateId ?? '');
-  if (!room) throw new Error('the saved run is in a room that is not in the game');
+  const mapRoom = run.map.rooms[run.roomId];
+  if (!mapRoom) throw new Error('the saved run is in a room that is not in the game');
   world.tick = tick;
   world.rng.state = rng;
   world.phantomRng.state = phantomRng;
   world.run = { ...run, loot: rngAt(loot) };
   world.player = player;
-  world.room = room;
+  world.room = roomOf(options.content, mapRoom);
   world.spawner.nextId = nextEnemy;
   world.floor.items.splice(0, Infinity, ...floor.items);
   world.floor.nextId = floor.nextId;

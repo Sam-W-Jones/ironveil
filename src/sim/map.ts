@@ -10,6 +10,7 @@ import type {
   SectorDef,
 } from '../data/schemas';
 import type { Rng } from './rng';
+import { turnOf } from './turn';
 
 /**
  * A sector's map (plan, Phase 3, decision 2): rooms on a grid, grown from the
@@ -50,6 +51,17 @@ const STEP: Readonly<Record<Side, { readonly x: number; readonly y: number }>> =
   west: { x: -1, y: 0 },
 };
 
+/** How a layout is turned over in a room: see turn.ts. */
+export interface Turn {
+  /** Left to right. */
+  readonly flipX: boolean;
+  /** Top to bottom. */
+  readonly flipY: boolean;
+}
+
+/** A room as its layout is drawn in rooms.json. */
+export const NO_TURN: Turn = { flipX: false, flipY: false };
+
 /** A room's place in its map's `rooms`. The start is always 0. */
 export type RoomId = number;
 
@@ -61,6 +73,8 @@ export interface MapRoom {
   readonly y: number;
   /** Its layout, from rooms.json. */
   readonly templateId: string;
+  /** Which way its layout is turned over. Only a plain fight and an elite room are: see turn.ts. */
+  readonly turn: Turn;
   /** Its fight, from encounters.json. Null in the start and the bay. */
   readonly encounterId: string | null;
   /** How hard its fight is for the sector. Null in any room but a plain fight. */
@@ -81,7 +95,7 @@ export interface SectorMap {
 }
 
 /** The chances that shape a map: see runTuning.ts. */
-export type MapSettings = Pick<Tuning['run'], 'mapBranch' | 'mapLoop'>;
+export type MapSettings = Pick<Tuning['run'], 'mapBranch' | 'mapLoop' | 'turnChance'>;
 
 /** A room while the map grows: its square, before it has doors or a layout. */
 interface Cell {
@@ -104,16 +118,21 @@ interface Spot {
  */
 const MAP_TRIES = 200;
 
-/** Grows one sector's map. The same generator, sector and content always give the same map. */
+/**
+ * Grows one sector's map. The same generators, sector and content always give
+ * the same map. `turns` has its own generator, so that how rooms are turned
+ * never changes the map's shape. Without one, no room is turned.
+ */
 export function growSectorMap(
   rng: Rng,
   sector: SectorDef,
   content: Content,
   settings: MapSettings,
+  turns?: Rng,
 ): SectorMap {
   for (let tries = 0; tries < MAP_TRIES; tries++) {
     const cells = growCells(rng, sector.fights, settings);
-    if (cells) return furnish(rng, cells, sector, content);
+    if (cells) return furnish(rng, cells, sector, content, settings, turns);
   }
   throw new Error(`no map found for sector "${sector.id}"`);
 }
@@ -203,35 +222,56 @@ function cellAt(cells: readonly Cell[], x: number, y: number): Cell | undefined 
   return cells.find((cell) => cell.x === x && cell.y === y);
 }
 
-/** Gives every square its doors, its layout and its fight. */
-function furnish(rng: Rng, cells: readonly Cell[], sector: SectorDef, content: Content): SectorMap {
+/** The order layouts are dealt in: the rooms that suit few layouts first, so a plain fight does not use up the only ones they may have. */
+const DEAL_ORDER: readonly RoomKind[] = ['elite', 'boss', 'bay', 'start', 'fight'];
+
+/** Gives every square its doors, its layout, the way it is turned and its fight. */
+function furnish(
+  rng: Rng,
+  cells: readonly Cell[],
+  sector: SectorDef,
+  content: Content,
+  settings: MapSettings,
+  turns?: Rng,
+): SectorMap {
   const left = Math.min(...cells.map(({ x }) => x));
   const top = Math.min(...cells.map(({ y }) => y));
-  const rooms: MapRoom[] = [];
   const distance = distances(cells);
   const toBoss = distance.get(cells.find(({ kind }) => kind === 'boss')!)!;
   const layoutUses = new Map<string, number>();
   const fightUses = new Map<string, number>();
-  for (const [id, cell] of cells.entries()) {
-    const { kind, x, y } = cell;
+  const doorsOf = (cell: Cell): Partial<Record<Side, RoomId>> => {
     const doors: Partial<Record<Side, RoomId>> = {};
     for (const side of SIDES) {
       const next = cells.findIndex(
-        (cell) => cell.x === x + STEP[side].x && cell.y === y + STEP[side].y,
+        (other) => other.x === cell.x + STEP[side].x && other.y === cell.y + STEP[side].y,
       );
       if (next >= 0) doors[side] = next;
     }
+    return doors;
+  };
+  const doors = cells.map(doorsOf);
+  // Never the layout of a room next door, so no two running are the same.
+  const layouts: string[] = [];
+  const order = cells
+    .map((cell, id) => ({ id, rank: DEAL_ORDER.indexOf(cell.kind) }))
+    .sort((a, b) => a.rank - b.rank || a.id - b.id);
+  for (const { id } of order) {
+    const beside = Object.values(doors[id]).map((next) => layouts[next]);
+    const suits = templatesFor(sector, cells[id].kind, content.rooms);
+    const fresh = suits.filter((layout) => !beside.includes(layout));
+    layouts[id] = pickLeastUsed(rng, fresh.length > 0 ? fresh : suits, layoutUses);
+  }
+  const rooms: MapRoom[] = cells.map((cell, id) => {
+    const { kind } = cell;
     const grade = kind === 'fight' ? gradeAt(distance.get(cell)!, toBoss) : null;
-    // Never the layout of a room next door, so no two running are the same.
-    const beside = Object.values(doors).map((next) => rooms[next]?.templateId);
-    const layouts = templatesFor(sector, kind, content.rooms);
-    const fresh = layouts.filter((layout) => !beside.includes(layout));
-    rooms.push({
+    return {
       id,
       kind,
-      x: x - left,
-      y: y - top,
-      templateId: pickLeastUsed(rng, fresh.length > 0 ? fresh : layouts, layoutUses),
+      x: cell.x - left,
+      y: cell.y - top,
+      templateId: layouts[id],
+      turn: turns ? turnOf(turns, kind, settings.turnChance) : NO_TURN,
       encounterId:
         kind === 'start' || kind === 'bay'
           ? null
@@ -241,9 +281,9 @@ function furnish(rng: Rng, cells: readonly Cell[], sector: SectorDef, content: C
             ),
       grade,
       prize: null,
-      doors,
-    });
-  }
+      doors: doors[id],
+    };
+  });
   return {
     sectorId: sector.id,
     rooms,
