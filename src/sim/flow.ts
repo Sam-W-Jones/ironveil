@@ -55,7 +55,7 @@ export function wayTo(flow: Flow, from: Point, goal: Point, radius: number, aren
   if (cell < 0) return goal;
   let best = middle(flow, cell, arena);
   for (let ahead = 0; ahead < LOOK_AHEAD; ahead++) {
-    const next = downhill(flow, field, cell);
+    const next = downhill(flow, field, cell, arena);
     if (next < 0) break;
     cell = next;
     const to = middle(flow, cell, arena);
@@ -195,7 +195,11 @@ function nearestFree(flow: Flow, field: Field, goal: Point, arena: Arena): numbe
   return best;
 }
 
-/** The body's own cell, or the one beside it nearest to you when its own is too close to cover to count. */
+/**
+ * The body's own cell, or the one beside it nearest to you when its own is too close to cover to count.
+ * Of cells as many steps off, the nearer to you in a straight line wins, here and in `downhill`: a
+ * choice that never depends on where the body is, so two ways round that tie are not taken in turn.
+ */
 function nearestCell(flow: Flow, field: Field, from: Point): number {
   const arena = flow.arena as Arena;
   const own = cellOf(flow, from, arena);
@@ -208,7 +212,7 @@ function nearestCell(flow: Flow, field: Field, from: Point): number {
     for (let c = Math.max(0, col - 2); c <= Math.min(cols - 1, col + 2); c++) {
       const cell = r * cols + c;
       if (field.steps[cell] < 0) continue;
-      if (best >= 0 && field.steps[cell] >= field.steps[best]) continue;
+      if (best >= 0 && !isNearer(flow, field, cell, best, arena)) continue;
       // Not one on the other side of a thin block.
       if (!isClear(from, middle(flow, cell, arena), Math.max(0, field.radius - 1), arena)) continue;
       best = cell;
@@ -217,16 +221,33 @@ function nearestCell(flow: Flow, field: Field, from: Point): number {
   return best;
 }
 
-/** The neighbour one step nearer you, or -1 on your own cell. */
-function downhill({ cols, rows }: Flow, { steps }: Field, cell: number): number {
-  const wanted = steps[cell] - 1;
+/** Whether cell `a` is better to head for than `b`: fewer steps from you, or as many and nearer to you. */
+function isNearer(flow: Flow, field: Field, a: number, b: number, arena: Arena): boolean {
+  if (field.steps[a] !== field.steps[b]) return field.steps[a] < field.steps[b];
+  const goal = middle(flow, field.goal, arena);
+  const gap = (cell: number): number => {
+    const at = middle(flow, cell, arena);
+    return (at.x - goal.x) ** 2 + (at.y - goal.y) ** 2;
+  };
+  return gap(a) < gap(b);
+}
+
+/** The neighbour one step nearer you (the nearer to you of two, if so), or -1 on your own cell. */
+function downhill(flow: Flow, field: Field, cell: number, arena: Arena): number {
+  const { cols, rows } = flow;
+  const wanted = field.steps[cell] - 1;
   if (wanted < 0) return -1;
   const col = cell % cols;
-  if (cell >= cols && steps[cell - cols] === wanted) return cell - cols;
-  if (col < cols - 1 && steps[cell + 1] === wanted) return cell + 1;
-  if (cell < cols * (rows - 1) && steps[cell + cols] === wanted) return cell + cols;
-  if (col > 0 && steps[cell - 1] === wanted) return cell - 1;
-  return -1;
+  let best = -1;
+  const consider = (next: number): void => {
+    if (field.steps[next] !== wanted) return;
+    if (best < 0 || isNearer(flow, field, next, best, arena)) best = next;
+  };
+  if (cell >= cols) consider(cell - cols);
+  if (col < cols - 1) consider(cell + 1);
+  if (cell < cols * (rows - 1)) consider(cell + cols);
+  if (col > 0) consider(cell - 1);
+  return best;
 }
 
 function cellOf({ cols, rows }: Flow, { x, y }: Point, { floor }: Arena): number {

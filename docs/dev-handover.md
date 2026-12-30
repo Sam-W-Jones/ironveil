@@ -243,7 +243,7 @@ as a run artifact for 14 days.
 
 Phases 2b to 6 were built in one long unattended run: see
 `docs/plans/roadmap.md`. Phase 7 began a second one, after five reviews of the
-game: `docs/plans/roadmap-2.md` runs to Phase 11. None of it has been played by
+game: `docs/plans/roadmap-2.md` has the rest. None of it has been played by
 a person yet. [playtest.md](playtest.md) lists what to try.
 
 ## Open questions and known issues
@@ -255,6 +255,11 @@ a person yet. [playtest.md](playtest.md) lists what to try.
   the bottom left: it is placed inside the view, which knows nothing of the HUD.
 - **Waiting on feedback:** the 3D look and its camera tilt (Phase 2b), the
   new sounds' levels (Phase 2, task 10), and the presets' weight (task 11).
+- **Phase 9's look was reviewed at 1280 by 720 and high quality only,** in
+  short fights. A change of quality or lost graphics in the middle of a fight
+  full of marks and broken crates has not been tried.
+- **Ten crates make your bullets' step about 60% dearer** than ten blocks of
+  cover do. It is still well under a millisecond with 2,000 bullets.
 - **Both presets weigh more than their legs carry,** as the plan set them:
   the light build runs at 96% speed, the heavy one at 76%.
 - **How hard a run is has not been judged.** When it can be hurt, the test bot
@@ -271,7 +276,7 @@ a person yet. [playtest.md](playtest.md) lists what to try.
   suspect that first.
 - **Real controllers** have not been tried: the tests make one up.
 - **A dozen files** are over the 300-line guide, `GameScene.ts` the longest at
-  about 375. Phase 11 tidies them.
+  about 375. The last phase of the roadmap tidies them.
 - **Two close colours:** the Husk's warning and its hit flash, both from
   Phase 1, are only ΔE 19.5 apart. They are never on screen at the same
   moment.

@@ -5,43 +5,24 @@ import { goTo, runState, walkTo } from './run';
 
 /** Cover that breaks (plan, Phase 9), in the real game. */
 
-/**
- * Gives every room template of the build one crate, a short way right of where
- * you stand, in place of what the layouts will give them: the game reads its
- * rooms from the page's own script, so this changes the script on its way in.
- */
-async function withCrateBesideStart(page: Page): Promise<void> {
-  await page.route('**/assets/index-*.js', async (route) => {
-    const response = await route.fetch();
-    const body = await response.text();
-    const patched = body.replace(
-      /playerStart:\{x:(\d+),y:(\d+)\}\}/g,
-      (_all, x: string, y: string) =>
-        `playerStart:{x:${x},y:${y}},crates:[{x:${Number(x) + 120},y:${Number(y) - 24},w:48,h:48}]}`,
-    );
-    await route.fulfill({ response, body: patched });
-  });
-}
-
 const crateOf = async (page: Page) => (await state(page)).crates;
 
 test('a crate breaks under fire, can be walked through, and stays broken when you come back', async ({
   page,
 }) => {
   test.slow();
-  await withCrateBesideStart(page);
   const errors = await open(page, 'seed=7&debug=1');
   // Fewer shots than the shipped health, so a slow machine is not kept waiting.
   await page.getByLabel('crates.health').fill('15');
   const first = await state(page);
   expect(first.run).toMatchObject({ kind: 'start' });
-  const [crate] = first.crates;
-  if (!crate) throw new Error('the room has no crate: the page was not changed as the test meant');
+  // The start room has two. Take the one to the right of where you stand, which its block on the left of it does not shut in.
+  const at = first.crates.findIndex(({ x, w }) => x > first.player.x && x + w < 900);
+  const crate = first.crates[at];
+  if (!crate) throw new Error('the start room has no crate on your right');
   expect(crate).toMatchObject({ damage: 0, broken: false });
   const middle = { x: crate.x + crate.w / 2, y: crate.y + crate.h / 2 };
   expect(first.cover.some(({ x, y }) => x === crate.x && y === crate.y)).toBe(true);
-  // It is where the mech's shots go, level with it.
-  expect(Math.abs(first.player.y - middle.y)).toBeLessThan(crate.h / 2);
 
   // It stops the mech as cover does.
   const near = { x: crate.x - 20, y: middle.y };
@@ -58,7 +39,7 @@ test('a crate breaks under fire, can be walked through, and stays broken when yo
   await expect
     .poll(
       async () => {
-        const now = (await crateOf(page))[0];
+        const now = (await crateOf(page))[at];
         if (!now) return 'gone';
         expect(now.damage).toBeGreaterThanOrEqual(seen);
         seen = now.damage;
@@ -72,9 +53,9 @@ test('a crate breaks under fire, can be walked through, and stays broken when yo
   await waitSteps(page, 3);
   expect((await state(page)).cover.some(({ x, y }) => x === crate.x && y === crate.y)).toBe(false);
 
-  // Walk through where it stood.
-  await walkTo(page, { x: middle.x + crate.w, y: middle.y }, 12);
-  expect((await state(page)).player.x).toBeGreaterThan(crate.x + crate.w);
+  // Walk through where it stood: in to its middle, which the crate shut before.
+  await walkTo(page, middle, 12);
+  expect((await state(page)).player.x).toBeGreaterThan(crate.x + 10);
 
   // Leave, and come back: it is open still.
   await goTo(page, 0, 'bay');

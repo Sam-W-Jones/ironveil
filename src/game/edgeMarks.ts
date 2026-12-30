@@ -1,6 +1,7 @@
 import type { Tuning } from '../config/tuning';
 import type { Point } from '../data/schemas';
 import type { StageView } from '../stage/space';
+import type { Box } from './hudLayout';
 
 /** An arrow at the edge of the view toward something outside it, in the view's pixels. */
 export interface EdgeMark extends Point {
@@ -39,4 +40,40 @@ export function edgeMark(
     angle: Math.atan2(dy, dx),
     strength: Math.max(0.25, 1 - away / Math.max(1, edgeFade)),
   };
+}
+
+/**
+ * The mark moved along the border, the least that takes it out of every
+ * panel in `panels` (grown by `pad`), so that it is not read under one. It
+ * keeps its angle, which still points the right way. A mark that no spot
+ * outside the panels can hold stays where it was.
+ */
+export function clearOf(
+  mark: EdgeMark,
+  all: readonly Box[],
+  pad: number,
+  view: StageView,
+  inset: number,
+): EdgeMark {
+  const panels = all.filter((b) => b.right > b.left && b.bottom > b.top);
+  const inside = (x: number, y: number): boolean =>
+    panels.some(
+      (b) => x > b.left - pad && x < b.right + pad && y > b.top - pad && y < b.bottom + pad,
+    );
+  if (!inside(mark.x, mark.y)) return mark;
+  const spots: Point[] = [];
+  for (const b of panels) {
+    for (const x of [b.left - pad, b.right + pad]) spots.push({ x, y: mark.y });
+    for (const y of [b.top - pad, b.bottom + pad]) spots.push({ x: mark.x, y });
+  }
+  const best = spots
+    .filter(
+      (s) =>
+        s.x >= inset && s.x <= view.width - inset && s.y >= inset && s.y <= view.height - inset,
+    )
+    .filter((s) => !inside(s.x, s.y))
+    .sort(
+      (a, b) => Math.hypot(a.x - mark.x, a.y - mark.y) - Math.hypot(b.x - mark.x, b.y - mark.y),
+    )[0];
+  return best ? { ...mark, ...best } : mark;
 }
