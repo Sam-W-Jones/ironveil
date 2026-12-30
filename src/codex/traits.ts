@@ -20,12 +20,13 @@ const percent = (share: number): string => `${Math.round(share * 100)}%`;
 const times = (n: number): string => String(Math.round(n * 10) / 10);
 
 /** What a trait does, from its numbers in elites.json. */
-function effects(trait: TraitDef, content: Content): string[] {
+function effects(trait: TraitDef, content: Content, moves: boolean): string[] {
   const { healthScale, speedScale, cooldownScale, burst } = trait;
   const told: string[] = [];
   if (healthScale > 1) told.push(`${times(healthScale)} times the health`);
-  if (speedScale < 1) told.push(`${percent(speedScale)} of the speed`);
-  if (speedScale > 1) told.push(`${percent(speedScale - 1)} faster`);
+  // A sentry stands still, so a share of a speed it has not got would say nothing true.
+  if (speedScale < 1 && moves) told.push(`${percent(speedScale)} of the speed`);
+  if (speedScale > 1 && moves) told.push(`${percent(speedScale - 1)} faster`);
   if (cooldownScale < 1) told.push(`fires ${times(1 / cooldownScale)} times as often`);
   if (burst !== undefined) {
     const shots = content.patterns.get(burst)?.bulletsPerVolley;
@@ -40,7 +41,11 @@ export function traitNotes(enemy: EnemyDef, content: Content): TraitNote[] {
   return [...content.elites.values()]
     .filter((trait) => suits(trait, enemy))
     .map((trait) => {
-      const [first = '', ...rest] = effects(trait, content);
+      const [first = '', ...rest] = effects(
+        trait,
+        content,
+        enemy.moveSpeed > 0 && enemy.move.kind !== 'stand',
+      );
       const said = [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(', ');
       return {
         label: trait.name,

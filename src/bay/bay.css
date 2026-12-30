@@ -121,7 +121,7 @@
 
 .bay-close b {
   font-weight: 400;
-  font-size: 0.82em;
+  font-size: max(12px, 0.82em);
   color: #77767b;
 }
 
@@ -248,7 +248,7 @@
 .bay-part {
   position: absolute;
   right: max(calc(var(--u) * 78), 24px);
-  top: calc(var(--u) * 112);
+  top: calc(var(--u) * 100);
   width: max(calc(var(--u) * 384), 266px);
   display: grid;
   gap: calc(var(--u) * 13);
@@ -258,7 +258,7 @@
 
 /* Where the 3D stage draws the part close up. */
 .bay-anchor {
-  height: max(96px, calc(var(--u) * 228));
+  height: max(96px, calc(var(--u) * 204));
   pointer-events: none;
 }
 

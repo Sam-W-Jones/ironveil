@@ -414,6 +414,16 @@ test('a salvage bay says "Take one of three", and marks which parts are the offe
   expect(await troubles(page)).toEqual([]);
   await togglePanel(page);
   expect(await troubles(page)).toEqual([]);
+  // The note under the button once lay over the power total at the common wider sizes.
+  for (const [width, height] of [
+    [1366, 768],
+    [1920, 1080],
+    [2560, 1440],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await poll(() => troubles(page)).toEqual([]);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
   // Fitting one takes the others away, and the line with them.
   await page.keyboard.press('Enter');
   await expect(page.locator('.bay-offers')).toBeHidden();

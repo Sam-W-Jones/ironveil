@@ -84,12 +84,10 @@ describe('the summary', () => {
     expect(Object.fromEntries(summaryModel(won)!.rows)).not.toHaveProperty('Destroyed by');
   });
 
-  it('gives the damage taken its unit', () => {
+  it('gives the damage taken as a plain number, since hits past the pips cost parts', () => {
     const world = make('run');
-    world.run!.stats.damageTaken = 1;
-    endRun(world, world.run!, 'lost');
-    expect(Object.fromEntries(summaryModel(world)!.rows)['Damage taken']).toBe('1 armour pip');
     world.run!.stats.damageTaken = 7;
-    expect(Object.fromEntries(summaryModel(world)!.rows)['Damage taken']).toBe('7 armour pips');
+    endRun(world, world.run!, 'lost');
+    expect(Object.fromEntries(summaryModel(world)!.rows)['Damage taken']).toBe('7');
   });
 });

@@ -30,6 +30,8 @@ test('begins, fights and pauses with a controller alone', async ({ page }) => {
   await tap(page, PAD.start);
   await untilMenu(page, 'pause');
   await tap(page, PAD.down);
+  await expect(page.getByRole('button', { name: /^How to play/ })).toBeFocused();
+  await tap(page, PAD.down);
   await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
   await tap(page, PAD.b);
   await untilMenu(page, null);
