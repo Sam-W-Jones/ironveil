@@ -21,6 +21,10 @@ export interface HeatSettings {
    * instead, and takes this much heat off. Left out, it locks the arms.
    */
   readonly heatPerPip?: number;
+  /** The pause after the last shot at which the gun counts as rested. Left out, it never does. */
+  readonly restMs?: number;
+  /** How many times as fast a rested gun cools. */
+  readonly restCool?: number;
 }
 
 /**
@@ -53,7 +57,8 @@ export function createHeat(): Heat {
  * drains the heat during a lockout, ending the lockout when its time is up,
  * or cools it once the pause since the last shot reaches `coolDelayMs`.
  * Either way it stops at the floor, and heat below the floor, as when a
- * hotter part has just been fitted, rises to it at once.
+ * hotter part has just been fitted, rises to it at once. The cooling is the
+ * core's rate, and faster once the gun is rested (see restBoost).
  */
 export function stepHeat(heat: Heat, settings: HeatSettings): void {
   const { capacity, floor } = settings;
@@ -70,9 +75,19 @@ export function stepHeat(heat: Heat, settings: HeatSettings): void {
       heat.value = floor + (capacity - floor) * (1 - heat.lockAge / lockout);
     }
   } else if (heat.sinceShot === null || heat.sinceShot >= stepsIn(settings.coolDelayMs)) {
-    heat.value -= settings.coolRate / STEPS_PER_SECOND;
+    heat.value -= (settings.coolRate * restBoost(heat, settings)) / STEPS_PER_SECOND;
   }
   heat.value = Math.max(floor, heat.value);
+}
+
+/**
+ * How many times faster than the core's rate the gun cools now. A gun that
+ * has not fired for restMs is rested: easing off before the limit then
+ * beats the lockout, which drains at a fixed pace whatever the core.
+ */
+function restBoost(heat: Heat, { restMs, restCool }: HeatSettings): number {
+  if (restMs === undefined || restCool === undefined || heat.sinceShot === null) return 1;
+  return heat.sinceShot >= stepsIn(restMs) ? restCool : 1;
 }
 
 /**

@@ -16,9 +16,10 @@ import type { World } from './world';
  * cockpit, anywhere along its path this step, or failing that a shell landing
  * on it, or an active enemy whose body met it. The hit takes pips or a part
  * (see armour.ts), and a bullet is used up. Others at the same moment do
- * nothing, since the hit makes the mech unhittable for a while.
+ * nothing, since the hit makes the mech unhittable for a while. Returns
+ * whether anything met you, even if an aegis took it whole.
  */
-export function takeHits(world: World, stats: MechStats): void {
+export function takeHits(world: World, stats: MechStats): boolean {
   const { player, enemyBullets, tuning } = world;
   const radius = stats.player.hitboxRadius;
   const hit = findHit(world.enemyGrid, enemyBullets, player, radius, world.found);
@@ -30,12 +31,12 @@ export function takeHits(world: World, stats: MechStats): void {
     endBullet(enemyBullets, hit, true);
     // The removal moved a bullet, so the grid no longer matches the store.
     buildBulletGrid(world.enemyGrid, enemyBullets);
-    return;
+    return true;
   }
   const shell = shellOnPlayer(world, radius);
   if (shell) {
     hurt(world, shell.damage, stats, { kind: 'shell', enemyId: shell.maker });
-    return;
+    return true;
   }
   const body = world.enemies.find(
     (enemy) =>
@@ -44,6 +45,7 @@ export function takeHits(world: World, stats: MechStats): void {
       moversMeet(player, enemy, radius + enemy.def.radius),
   );
   if (body) hurt(world, contactOf(body), stats, { kind: 'body', enemyId: body.def.id });
+  return body !== undefined;
 }
 
 /**

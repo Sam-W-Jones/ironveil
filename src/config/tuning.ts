@@ -98,6 +98,13 @@ export const tuningSpec = {
   heat: {
     /** How long an overheat locks both arms. The heat drains to its floor over this time. */
     lockoutMs: num(1500, 0, 5000, 100, 'ms'),
+    /**
+     * Easing off must beat holding the trigger, and the lockout drains faster
+     * than any core cools. So a gun with no shot for this long is rested...
+     */
+    restMs: num(520, 0, 2000, 10, 'ms'),
+    /** ...and cools this many times as fast as its core's rate says. */
+    restCool: num(12, 1, 20, 1, '×'),
   },
   /**
    * Armour pips come from the core: see parts.json. Once they are gone, each

@@ -41,6 +41,7 @@ const COLUMNS = [
   'hollow',
   'phantom',
   'origin',
+  'graze',
 ] as const;
 type Column = (typeof COLUMNS)[number];
 
@@ -80,6 +81,8 @@ export type BulletStore = {
    * steps: 1 in the step it is fired, 2 in the next, and so on, however
    * slowly it flies. origin: the place in makerIds of the type that fired
    * it, or -1: it stays when the bullet is gone, for what last hit you.
+   * graze: for a near miss (see graze.ts), 0 for none yet, the step after
+   * the one it last came near, or -1 once it has counted.
    */
   readonly [C in Column]: Float64Array;
 };
@@ -184,6 +187,7 @@ export function spawnBullet(
   store.hollow[i] = traits.hollow ? 1 : 0;
   store.phantom[i] = 0;
   store.origin[i] = store.maker;
+  store.graze[i] = 0;
   return true;
 }
 
@@ -223,6 +227,7 @@ export function addPhantom(
   store.hits[at] = 0;
   store.burst[at] = -1;
   store.phantom[at] = 1;
+  store.graze[at] = 0;
 }
 
 /** Whether bullet i is a phantom. */

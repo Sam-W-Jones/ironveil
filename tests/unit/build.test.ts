@@ -39,7 +39,10 @@ describe('the starting build', () => {
         ...{ charges: 1, gapMs: 30, bufferMs: 100, slips: false },
       },
       armour: { pips: 3, hitInvulnMs: 1000, resetDelayMs: 1000 },
-      heat: { capacity: 100, coolRate: 30, coolDelayMs: 400, lockoutMs: 1500, floor: 0 },
+      heat: {
+        ...{ capacity: 100, coolRate: 30, coolDelayMs: 400, lockoutMs: 1500, floor: 0 },
+        ...{ restMs: 520, restCool: 12 },
+      },
       guns: {
         leftArm: {
           patternId: 'autocannon',

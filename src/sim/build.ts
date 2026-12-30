@@ -142,6 +142,8 @@ export function mechStats(
       coolRate: core.coolRate,
       coolDelayMs: core.coolDelayMs,
       lockoutMs: tuning.heat.lockoutMs,
+      restMs: tuning.heat.restMs,
+      restCool: tuning.heat.restCool,
       floor: budget.heatLoad,
       // Offline too, so an offline core of this kind can still kill you.
       ...(core.heatPerPip !== undefined && { heatPerPip: core.heatPerPip }),

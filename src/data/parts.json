@@ -38,14 +38,14 @@
     "name": "Cold core",
     "slot": "core",
     "tier": "military",
-    "description": "Cools very fast, but holds little heat before it locks your arms.",
+    "description": "Cools at once, even while you fire, but holds little heat before it locks your arms.",
     "powerSupply": 9,
     "weight": 4,
     "heatLoad": 0,
     "pips": 3,
-    "heatCapacity": 70,
-    "coolRate": 60,
-    "coolDelayMs": 250,
+    "heatCapacity": 85,
+    "coolRate": 36,
+    "coolDelayMs": 0,
     "model": {
       "frame": "swift"
     }
@@ -95,10 +95,10 @@
     "weight": 4,
     "heatLoad": 0,
     "pips": 3,
-    "heatCapacity": 100,
+    "heatCapacity": 140,
     "coolRate": 30,
     "coolDelayMs": 400,
-    "heatPerPip": 60,
+    "heatPerPip": 100,
     "model": {
       "frame": "swift"
     }
@@ -154,16 +154,16 @@
     "name": "Siege legs",
     "slot": "legs",
     "tier": "civil",
-    "description": "Carry the most of any legs. Slow, with a long wait between dashes.",
+    "description": "Carry the most of any legs. Slow, with a longer wait between dashes.",
     "powerDraw": 2,
     "carry": 20,
     "heatLoad": 0,
-    "moveSpeed": 170,
+    "moveSpeed": 195,
     "dash": {
       "distance": 120,
       "durationMs": 200,
       "invulnMs": 200,
-      "cooldownMs": 1600
+      "cooldownMs": 1200
     },
     "model": {
       "frame": "condor",
@@ -197,7 +197,7 @@
     "name": "Quad legs",
     "slot": "legs",
     "tier": "prototype",
-    "description": "Never slowed by weight. Bullets can still hit you during the dash.",
+    "description": "Never slowed by weight. Its dash shields you for only a moment.",
     "powerDraw": 3,
     "carry": 14,
     "steady": true,
@@ -206,7 +206,7 @@
     "dash": {
       "distance": 130,
       "durationMs": 200,
-      "invulnMs": 0,
+      "invulnMs": 100,
       "cooldownMs": 800
     },
     "model": {
@@ -339,7 +339,7 @@
     "charge": {
       "fullMs": 1000,
       "minMs": 150,
-      "fullDamage": 10
+      "fullDamage": 14
     },
     "model": {
       "form": "rail-rifle",
@@ -493,7 +493,7 @@
     "weight": 2,
     "heatLoad": 3,
     "patternId": "spotter-drone",
-    "fireRate": 3,
+    "fireRate": 5,
     "heatPerShot": 1.5,
     "barrelLength": 8,
     "auto": {

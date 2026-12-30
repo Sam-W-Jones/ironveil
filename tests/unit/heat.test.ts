@@ -363,4 +363,37 @@ describe('two arms', () => {
     const fired = triggerBoth(weapon, held, 1, { leftArm: gun, rightArm: gun });
     expect(fired).toEqual({ leftArm: [], rightArm: [0] });
   });
+
+  it('cools faster once the gun has rested, and not before', () => {
+    // 520 ms is 32 steps, and cooling starts at 24: ×12 from the 32nd.
+    const rested: HeatSettings = { ...heatSettings, restMs: 520, restCool: 12 };
+    const heat = createHeat();
+    addShotHeat(heat, 80, rested);
+    for (let i = 0; i < 31; i++) stepHeat(heat, rested);
+    // Steps 24 to 31 cool at 30 a second: eight of them.
+    expect(heat.value).toBeCloseTo(80 - 8 * 0.5, 9);
+    stepHeat(heat, rested);
+    expect(heat.value).toBeCloseTo(80 - 8 * 0.5 - 6, 9);
+    // Another shot starts the wait again.
+    addShotHeat(heat, 4, rested);
+    const before = heat.value;
+    stepHeat(heat, rested);
+    expect(heat.value).toBe(before);
+  });
+
+  it('cools as before when the rest is left out', () => {
+    const heat = createHeat();
+    addShotHeat(heat, 80, heatSettings);
+    for (let i = 0; i < 100; i++) stepHeat(heat, heatSettings);
+    expect(heat.value).toBeCloseTo(80 - (100 - 23) * 0.5, 9);
+  });
+
+  it('leaves a lockout draining at its own pace, however rested the gun is', () => {
+    const rested: HeatSettings = { ...heatSettings, restMs: 0, restCool: 12 };
+    const heat = createHeat();
+    addShotHeat(heat, 100, rested);
+    expect(isOverheated(heat)).toBe(true);
+    for (let i = 0; i < 45; i++) stepHeat(heat, rested);
+    expect(heat.value).toBeCloseTo(50, 9);
+  });
 });

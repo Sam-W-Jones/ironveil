@@ -81,6 +81,7 @@ export function howToPlay(
       heading: 'Heat',
       lines: [
         `Each shot adds heat. When the bar is full both arms lock for ${num(heat.lockoutMs / 1000)} s. Your parts add a standing load that the bar never cools below.`,
+        `Stop firing for ${num(heat.restMs / 1000)} s and the heat drains ${num(heat.restCool)} times as fast as the core cools it, so easing off before the bar fills loses less time than a lockout.`,
       ],
     },
   ];

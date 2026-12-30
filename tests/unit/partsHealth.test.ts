@@ -203,9 +203,9 @@ describe('an offline arm in the room', () => {
     build.leftArm = null;
     build.rightArm = 'scattergun';
     const fire = { ...NO_INPUT, aimAt: { x: 640, y: 0 }, fire: true };
-    // Working, a shot is six pellets.
+    // Working, a shot is eight pellets.
     step(world, fire);
-    expect(world.playerBullets.count).toBe(6);
+    expect(world.playerBullets.count).toBe(8);
     world.playerBullets.count = 0;
     armour.offline.rightArm = true;
     // Its next shot, once the working shot's reload is over, is one pellet.

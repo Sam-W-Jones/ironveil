@@ -34,13 +34,15 @@ const aimRight = (world: World, fire: boolean): PlayerInput => ({
 });
 
 describe('the scattergun', () => {
-  it('fires six pellets evenly across 30°, centred on the aim', () => {
+  it('fires eight pellets evenly across 30°, centred on the aim', () => {
     const world = armed('scattergun');
     step(world, aimRight(world, true));
     const shots = world.playerBullets;
     // The left arm sits `spread` above the centre and aims for the aim point.
     const centre = degrees(Math.atan2(world.tuning.arms.spread, 300));
-    const expected = [-15, -9, -3, 3, 9, 15].map((d) => (centre + d + 360) % 360);
+    const expected = Array.from({ length: 8 }, (_, k) => -15 + (k * 30) / 7).map(
+      (d) => (centre + d + 360) % 360,
+    );
     expectAngles(headings(shots), expected);
     for (let i = 0; i < shots.count; i++) {
       expect([shots.damage[i], shots.range[i], shots.pierce[i]]).toEqual([1, 360, 0]);
@@ -195,7 +197,7 @@ describe('the charge lance', () => {
     expect(world.playerBullets.count).toBe(0);
     step(world, aimRight(world, false));
     expect(world.playerBullets.count).toBe(1);
-    expect(world.playerBullets.damage[0]).toBe(10);
+    expect(world.playerBullets.damage[0]).toBe(14);
     // The lance's heat load of 6 is the floor, and the shot adds 30.
     expect(statsOf(world).heat.floor).toBe(6);
     expect(world.player.weapon.heat.value).toBe(36);
