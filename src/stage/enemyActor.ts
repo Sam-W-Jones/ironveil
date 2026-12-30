@@ -5,7 +5,7 @@ import type { BossFall } from '../sim/runState';
 import { stepsIn } from '../sim/time';
 import { BossFalls, type Fallen, type FallReport } from './bossFall';
 import { DeathWatch, warningRadius, type Burst } from './effects';
-import { bodyKey, makeBody, paintBody, type EnemyBody, type Standing } from './enemyBody';
+import { bodyKey, makeBody, paintBody, type EnemyBody } from './enemyBody';
 import { EnemyGuns } from './enemyGuns';
 import { EnemyHits, hitSparks } from './enemyHits';
 import { SHADOW } from './fightMarks';
@@ -14,14 +14,14 @@ import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
 import { Pyres } from './pyres';
-import { depthOf, place, yawOf } from './space';
+import { place, yawOf } from './space';
+import { swellOf } from './signs';
+import { isPair, isSecond, stanceOf, standingAt, standingOf } from './stances';
 import { Telegraphs } from './telegraphs';
 import { hotLooks } from './tone';
 
 const at = new Vector3();
 const UP = new Vector3(0, 1, 0);
-/** How fast a boss's lights swell between two phases: about two a second. */
-const SWELL = 7;
 
 /** What an enemy shows now, for the browser tests. */
 export interface EnemyReport {
@@ -44,6 +44,8 @@ interface Shown {
   readonly unit: number;
   readonly guns: EnemyGuns;
   readonly hits: EnemyHits;
+  /** How it holds its arms, for one that can hold them differently. */
+  stance: number;
   /** The simulation's step when it was last seen. */
   tick: number;
   /** The radius of its spawn warning, or null once it is whole. */
@@ -142,34 +144,41 @@ export class EnemyActors {
     this.spare.clear();
   }
 
-  /** The body of a boss that has just been destroyed, or another like it if it was never seen. */
-  private claim({ enemyId, x, y, facing }: BossFall, moment: Moment): Fallen | null {
+  /** The body of a boss that has just been destroyed, both of a pair, or another like it if it was never seen. */
+  private claim({ enemyId, x, y, facing }: BossFall, moment: Moment): readonly Fallen[] {
     const { world, tuning } = moment;
     const def = world.content.enemies.get(enemyId);
-    if (!def) return null;
-    const key = bodyKey(def);
+    if (!def) return [];
     const unit = tuning.stage.modelScale * def.model.scale;
-    for (const [enemy, { body }] of this.shown) {
+    const fallen: Fallen[] = [];
+    for (const [enemy, { body, key }] of this.shown) {
       if (enemy.def.id !== enemyId || world.enemies.includes(enemy)) continue;
       this.shown.delete(enemy);
-      return { body, unit, giveBack: () => this.putAway({ body, key }) };
+      const at = { x: enemy.x, y: enemy.y };
+      fallen.push({ ...at, body, unit, giveBack: () => this.putAway({ body, key }) });
     }
-    const body = this.bodyFor(def, moment);
-    body.land(standingAt(x, y, yawOf(moment.space, facing), unit, moment));
+    if (fallen.length > 0) return fallen;
+    const [body, key] = [this.bodyFor(def, false, moment), bodyKey(def)];
+    // It was in the last of its phases.
+    const stance = def.phases.length;
+    body.land({ ...standingAt(x, y, yawOf(moment.space, facing), unit, moment), stance });
     this.root.add(body.root);
-    return { body, unit, giveBack: () => this.putAway({ body, key }) };
+    return [{ x, y, body, unit, giveBack: () => this.putAway({ body, key }) }];
   }
 
-  /** A body for an enemy: one that is done with, or a new one. */
-  private bodyFor(def: EnemyDef, { world, mesh }: Moment): EnemyBody {
-    return this.spare.get(bodyKey(def))?.pop() ?? makeBody(def, world.content, mesh);
+  /** A body for an enemy, or for the second of a pair: one that is done with, or a new one. */
+  private bodyFor(def: EnemyDef, second: boolean, { world, mesh }: Moment): EnemyBody {
+    return (
+      this.spare.get(bodyKey(def, second))?.pop() ?? makeBody(def, world.content, mesh, second)
+    );
   }
 
   private appear(enemy: Enemy, moment: Moment): Shown {
     const { world, tuning } = moment;
     const { def } = enemy;
-    const key = bodyKey(def);
-    const body = this.bodyFor(def, moment);
+    const second = isSecond(enemy, world.enemies);
+    const key = bodyKey(def, second);
+    const body = this.bodyFor(def, second, moment);
     const unit = tuning.stage.modelScale * def.model.scale;
     for (const skin of body.skins) {
       skin.uncut();
@@ -177,10 +186,11 @@ export class EnemyActors {
       skin.selected = isElite(enemy) ? tuning.telegraph.eliteLight : 0;
     }
     body.kick(0);
-    body.land(standingOf(enemy, enemy.x, enemy.y, unit, moment));
+    const stance = stanceOf(enemy, 0);
+    body.land(standingOf(enemy, enemy.x, enemy.y, unit, stance, moment));
     this.root.add(body.root);
     const [guns, hits] = [new EnemyGuns(enemy), new EnemyHits()];
-    const shown: Shown = { body, key, unit, guns, hits, tick: world.tick, ring: null };
+    const shown: Shown = { body, key, unit, guns, hits, stance, tick: world.tick, ring: null };
     this.shown.set(enemy, shown);
     return shown;
   }
@@ -195,11 +205,17 @@ export class EnemyActors {
   private move(enemy: Enemy, shown: Shown, x: number, y: number, moment: Moment): void {
     const { tuning, dt, time, marks } = moment;
     const { body, unit } = shown;
+    const stance = (shown.stance = stanceOf(enemy, shown.stance));
     // Each keeps a time of its own, so that a group does not sway as one.
-    body.pose(standingOf(enemy, x, y, unit, moment), time + enemy.id * 1.7, dt, tuning.walk);
+    const own = time + enemy.id * 1.7;
+    body.pose(standingOf(enemy, x, y, unit, stance, moment), own, dt, tuning.walk);
     // The root's place is in model units, so its scale has to reach the place too.
     body.root.scale.setScalar(unit);
     body.root.position.multiplyScalar(unit);
+    if (body.shed && dt > 0) {
+      at.copy(body.shed).multiplyScalar(unit);
+      marks.throw(at, { ...hitSparks(tuning.sparks, UP), count: tuning.sparks.death, spread: 1 });
+    }
     marks.onFloor(x, y, enemy.def.radius * 1.9, SHADOW);
   }
 
@@ -210,10 +226,10 @@ export class EnemyActors {
     const passed = world.tick - shown.tick;
     shown.tick = world.tick;
     shown.hits.show(enemy, body, passed, x, y, this.shots, moment);
-    paintBody(body, enemy.def, enemy.phase, time);
-    const { warning, pause, charge } = enemy;
-    // Between two phases a boss's lights swell and sink, and nothing hurts it.
-    const swell = pause > 0 ? (look.hitFlashMs > 0 ? Math.sin(time * SWELL) ** 2 : 1) : 0;
+    const { warning, charge } = enemy;
+    const swell = swellOf(enemy, time, look.hitFlashMs > 0);
+    // A pair have hardly a lamp between them, so what they wear on their shoulders swells too.
+    paintBody(body, enemy.def, enemy.phase, time, isPair(enemy.def) ? swell : 0);
     const glow = Math.max(charge ? 1 : 0, warning?.share ?? 0, swell);
     for (const skin of body.skins) skin.glow = Math.max(glow, skin.glow - dt * 4);
     if (isActive(enemy, settings)) {
@@ -256,31 +272,6 @@ export class EnemyActors {
     this.root.removeFromParent();
   }
 }
-
-/** Where an enemy shown at (x, y) stands and faces, in its model's units. */
-function standingOf(enemy: Enemy, x: number, y: number, unit: number, moment: Moment): Standing {
-  return {
-    ...standingAt(x, y, yawOf(moment.space, enemy.facing), unit, moment),
-    rooted: enemy.def.move.kind === 'stand',
-    crouch: enemy.pause > 0 ? 0.8 : (enemy.warning?.share ?? 0) * 0.7,
-  };
-}
-
-/** Standing still at (x, y), turned by `yaw`. */
-const standingAt = (
-  x: number,
-  y: number,
-  yaw: number,
-  unit: number,
-  { space }: Moment,
-): Standing => ({
-  x: x / unit,
-  z: depthOf(space, y) / unit,
-  yaw,
-  aim: yaw,
-  rooted: false,
-  crouch: 0,
-});
 
 /** The colour of the ring a new enemy appears in. */
 const spawnRing = (): ((tuning: Moment['tuning']) => MarkLook) =>

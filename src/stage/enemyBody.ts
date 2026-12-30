@@ -1,15 +1,16 @@
-import { Box3, type Group } from 'three';
+import { Box3, type Group, type Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { EnemyDef } from '../data/schemas';
 import type { MeshOptions } from '../models/bake';
-import { CROUCH_DEPTH, Machine } from '../models/machine';
 import { machineOf, MACHINES } from '../models/machines';
-import { Mech, MECH_SLOTS } from '../models/mech';
-import { SIDES } from '../models/motion';
+import { CROUCH_DEPTH, floats, Machine } from '../models/machine';
+import { Mech } from '../models/mech';
 import type { Outlet } from '../models/part';
-import { Skin } from '../models/skin';
-import { closed, Footwork, turnBetween } from './footwork';
+import type { Skin } from '../models/skin';
+import { closed, turnBetween } from './footwork';
+import { LAST_LEAN, MechBody } from './mechBody';
+import { ShedPlate } from './shedPlate';
 import { wearOf } from './wear';
 
 /** Where an enemy is and faces now, in its model's own units and turns. */
@@ -24,6 +25,8 @@ export interface Standing {
   readonly rooted: boolean;
   /** 0 to 1: sinks onto its legs, as before an attack. */
   readonly crouch: number;
+  /** Which of its stances it is in, for one whose arms move: see stances.ts. The first, 0, unless given. */
+  readonly stance?: number;
 }
 
 /** What an enemy is drawn as, whether a machine or a mech: the actor tells it where to be and what to show. */
@@ -35,7 +38,6 @@ export interface EnemyBody {
   readonly plate: Skin | null;
   /** How tall it is, in model units, so that a sweep starts clear of its top. */
   readonly tall: number;
-  readonly muzzles: readonly Outlet[];
   readonly nozzles: readonly Outlet[];
   /** Stands it somewhere at once, without walking there. */
   land(at: Standing): void;
@@ -47,8 +49,12 @@ export interface EnemyBody {
    * alone, so any moment can be drawn again.
    */
   sag(share: number): void;
+  /** The muzzles that flash for a volley, by its number. */
+  muzzles(volley: number): readonly Outlet[];
   /** Slides its guns back by this many model units. */
   kick(back: number): void;
+  /** Whether its front plate came off in the last pose, and where from, in the world. */
+  readonly shed: Vector3 | null;
   castShadow(on: boolean): void;
   dispose(): void;
 }
@@ -56,47 +62,71 @@ export interface EnemyBody {
 /** Leans no further than this into a run, or a low one would dig its nose into the floor. */
 const MOST_LEAN = 0.22;
 
-/** Names an enemy's model, so that one that is done with can be used again for another of its kind. */
-export const bodyKey = ({ model }: EnemyDef): string =>
-  'machine' in model ? model.machine : `mech:${model.mech}`;
+/**
+ * Names an enemy's model, so that one that is done with can be used again for
+ * another of its kind. `second` is for the second of a pair, which has a
+ * shape of its own.
+ */
+export const bodyKey = ({ model }: EnemyDef, second = false): string =>
+  'machine' in model ? `${model.machine}${second ? ':second' : ''}` : `mech:${model.mech}`;
 
-export function makeBody(def: EnemyDef, content: Content, mesh: MeshOptions): EnemyBody {
-  const body = bodyOf(def, content, mesh);
+/** Builds what an enemy is drawn as, or the `second` of a pair. */
+export function makeBody(
+  def: EnemyDef,
+  content: Content,
+  mesh: MeshOptions,
+  second = false,
+): EnemyBody {
+  const body = bodyOf(def, content, mesh, second);
   paintBody(body, def);
   return body;
 }
 
-function bodyOf({ model }: EnemyDef, content: Content, mesh: MeshOptions): EnemyBody {
+function bodyOf(
+  { model }: EnemyDef,
+  content: Content,
+  mesh: MeshOptions,
+  second: boolean,
+): EnemyBody {
   const machine = machineOf(model);
-  if (machine) return new MachineBody(new Machine(MACHINES[machine], mesh));
+  if (machine) {
+    const first = MACHINES[machine];
+    return new MachineBody(new Machine((second && first.second) || first, mesh));
+  }
   const build = 'mech' in model ? content.builds.get(model.mech) : undefined;
   if (!build) throw new Error('an enemy wears a build that is not in the game');
   return new MechBody(new Mech(wearOf(build.slots, content), mesh));
 }
 
-/** How much of its strength a light keeps between two beats. */
+/** How much of its strength a light keeps between two beats, and how many times as bright one is that swells. */
 const BEAT_FLOOR = 0.45;
+const SWOLLEN = 3;
 
-/** Paints a body as its data says, in the phase it is in, `time` seconds into the beat of its light. */
-export function paintBody({ skins }: EnemyBody, { model }: EnemyDef, phase = 0, time = 0): void {
+/** Paints a body as its data says, in the phase it is in, `time` seconds into the beat of its light, which may `swell` to 1. */
+export function paintBody(
+  { skins }: EnemyBody,
+  { model }: EnemyDef,
+  phase = 0,
+  time = 0,
+  swell = 0,
+): void {
   const { tint, gloss, lit } = model;
   const light = lit[Math.min(phase, lit.length - 1)];
   const beat = light && light.beatHz > 0 ? 0.5 + 0.5 * Math.cos(time * light.beatHz * TAU) : 1;
+  const bright = (BEAT_FLOOR + (1 - BEAT_FLOOR) * beat) * (1 + (SWOLLEN - 1) * swell);
   for (const skin of skins) {
     skin.setTint(tint);
     skin.setGloss(gloss);
-    if (light)
-      skin.setOwnLight(light.color, light.strength * (BEAT_FLOOR + (1 - BEAT_FLOOR) * beat));
+    if (light) skin.setOwnLight(light.color, light.strength * bright);
     else skin.setOwnLight('#ffffff', 0);
   }
 }
 
 const TAU = Math.PI * 2;
 
-/** How far one that has legs crouches as it comes apart, and how far any of them tips over. */
+/** How far one that has legs crouches as it comes apart, and one on wheels, whose hull is nearer the floor. */
 const LAST_CROUCH = 1.9;
-const LAST_SQUAT = 2.6;
-const LAST_LEAN = { forward: 0.2, side: 0.16 };
+const LAST_CROUCH_LOW = 1;
 /** How far one that floats turns as it comes down, in radians. */
 const LAST_TURN = 1.4;
 
@@ -105,10 +135,10 @@ class MachineBody implements EnemyBody {
   readonly skins: readonly Skin[];
   readonly plate: Skin | null;
   readonly tall: number;
-  readonly muzzles: readonly Outlet[];
   readonly nozzles: readonly Outlet[];
   /** How far its lowest point is off the ground, for one that floats. */
   private readonly clearance: number;
+  private readonly falling: ShedPlate | null;
   /** The time it was last posed at, and how it stood when it began to sag. */
   private time = 0;
   private stood: { crouch: number; forward: number; side: number; turn: number } | null = null;
@@ -117,9 +147,9 @@ class MachineBody implements EnemyBody {
     const { root, skin, body } = machine;
     this.root = root;
     this.plate = body.shieldSkin;
-    this.skins = this.plate ? [skin, this.plate] : [skin];
-    this.muzzles = body.muzzles;
+    this.skins = [skin, ...(this.plate ? [this.plate] : []), ...machine.armSkins];
     this.nozzles = body.nozzles;
+    this.falling = machine.model.shedsAt === undefined ? null : new ShedPlate(machine);
     machine.land();
     // Measured once, standing on the ground.
     const { min, max } = new Box3().setFromObject(root);
@@ -127,11 +157,22 @@ class MachineBody implements EnemyBody {
     this.clearance = min.y;
   }
 
-  land({ x, z, yaw }: Standing): void {
-    const { motion, drive } = this.machine;
-    Object.assign(motion, { x, z, yaw, vx: 0, vz: 0, leanForward: 0, leanSide: 0, crouch: 0 });
-    drive.turn = undefined;
+  muzzles(volley: number): readonly Outlet[] {
+    return this.machine.volley(volley);
+  }
+
+  get shed(): Vector3 | null {
+    return this.falling?.from ?? null;
+  }
+
+  land({ x, z, yaw, stance = 0 }: Standing): void {
+    const { motion, drive, model } = this.machine;
+    const still = { vx: 0, vz: 0, leanForward: 0, leanSide: 0, crouch: 0 };
+    // A base in the floor lies square to the room, and only what is on it turns.
+    Object.assign(motion, { x, z, yaw: model.fixed ? 0 : yaw, stance, ...still });
+    drive.turn = model.fixed ? yaw : undefined;
     this.stood = null;
+    this.falling?.land(stance);
     this.machine.land();
   }
 
@@ -145,21 +186,24 @@ class MachineBody implements EnemyBody {
     }
     motion.x = at.x;
     motion.z = at.z;
-    if (at.rooted && machine.body.moving.spin) {
+    if ((at.rooted || machine.model.fixed) && machine.body.moving.spin) {
       machine.drive.turn = turnBetween(motion.yaw, at.aim);
     } else {
       motion.yaw += turnBetween(motion.yaw, at.yaw) * closed(dt, walk.enemyTurnMs / 1000);
     }
     const forward = motion.vx * Math.sin(motion.yaw) + motion.vz * Math.cos(motion.yaw);
-    motion.leanForward = Math.max(-MOST_LEAN, Math.min(MOST_LEAN, forward * 0.008));
+    const lean = machine.model.lean ?? 1;
+    motion.leanForward = Math.max(-MOST_LEAN, Math.min(MOST_LEAN, forward * 0.008)) * lean;
     motion.crouch = at.crouch;
+    motion.stance = at.stance ?? 0;
     this.time = time;
-    machine.pose(time, dt);
+    machine.pose(time, dt, { time: walk.armMs / 1000, lamp: walk.armLamp });
+    this.falling?.pose(motion.stance, dt, walk);
   }
 
   sag(share: number): void {
     const { machine } = this;
-    const { motion, drive, body } = machine;
+    const { motion, drive, body, model } = machine;
     const { spin } = body.moving;
     const stood = (this.stood ??= {
       crouch: motion.crouch,
@@ -168,19 +212,20 @@ class MachineBody implements EnemyBody {
       turn: spin ? spin.node.rotation.y - spin.restRotation.y : 0,
     });
     // One that floats falls faster and faster, and its rings run down. Its crouch is in the machine's own measure.
-    const floats = machine.model.legs === null;
-    const down = floats ? share * share : share;
-    const low = floats ? this.clearance / CROUCH_DEPTH : LAST_CROUCH;
+    const drops = floats(model);
+    const down = drops ? share * share : share;
+    const legs = model.legs ? LAST_CROUCH : LAST_CROUCH_LOW;
+    const low = drops ? this.clearance / CROUCH_DEPTH : legs;
+    const lean = model.lean ?? 1;
     motion.crouch = stood.crouch + (low - stood.crouch) * down;
-    motion.leanForward = stood.forward + (LAST_LEAN.forward - stood.forward) * down;
-    motion.leanSide = stood.side + (LAST_LEAN.side - stood.side) * down;
+    motion.leanForward = stood.forward + (LAST_LEAN.forward * lean - stood.forward) * down;
+    motion.leanSide = stood.side + (LAST_LEAN.side * lean - stood.side) * down;
     if (spin) drive.turn = stood.turn + LAST_TURN * (1 - (1 - share) ** 2);
     machine.pose(this.time, 0);
   }
 
   kick(back: number): void {
-    const { recoil } = this.machine.body.moving;
-    if (recoil) recoil.node.position.z = recoil.restPosition.z - back;
+    this.machine.kick(back);
   }
 
   castShadow(on: boolean): void {
@@ -188,102 +233,7 @@ class MachineBody implements EnemyBody {
   }
 
   dispose(): void {
+    this.falling?.dispose();
     this.machine.dispose();
-  }
-}
-
-/** A mech like yours, for the boss that is one. It walks as yours does. */
-class MechBody implements EnemyBody {
-  readonly root: Group;
-  readonly skins: readonly Skin[];
-  readonly plate = null;
-  readonly tall = 13;
-  readonly muzzles: readonly Outlet[];
-  readonly nozzles: readonly Outlet[];
-  private readonly feet = new Footwork();
-  private casting = true;
-  private x = 0;
-  private z = 0;
-  /** The time it was last posed at, and how it stood when it began to sag. */
-  private time = 0;
-  private stood: { squat: number; forward: number; side: number } | null = null;
-
-  constructor(private readonly mech: Mech) {
-    const { rig, parts } = mech;
-    this.root = rig.root;
-    this.skins = MECH_SLOTS.map((slot) => mech.skinOf(slot)).filter((skin) => skin !== null);
-    this.muzzles = [parts.left, parts.right].flatMap((part) => part?.muzzles ?? []);
-    this.nozzles = parts.back?.nozzles ?? [];
-  }
-
-  land({ x, z, yaw }: Standing): void {
-    this.x = x;
-    this.z = z;
-    this.feet.yaw = yaw;
-    this.stood = null;
-    Object.assign(this.mech.rig.motion, { squat: 0, leanForward: 0, leanSide: 0 });
-    this.stand();
-  }
-
-  pose(at: Standing, time: number, dt: number, walk: Tuning['walk']): void {
-    const { mech, feet } = this;
-    const { rig } = mech;
-    const { motion } = rig;
-    feet.step(
-      motion,
-      at.x - this.x,
-      at.z - this.z,
-      at.aim,
-      dt,
-      (direction) => rig.longestStride(direction),
-      {
-        cadence: walk.cadence,
-        turnTime: walk.turnMs / 1000,
-        lean: (walk.leanDeg * Math.PI) / 180,
-        leanTime: walk.leanMs / 1000,
-        hover: 0,
-      },
-    );
-    this.x = at.x;
-    this.z = at.z;
-    motion.squat += (at.crouch * 0.5 - motion.squat) * closed(dt, 0.06);
-    for (const side of SIDES) motion.arms[side].aim = mech.holds(side) ? 1 : 0;
-    this.time = time;
-    this.stand();
-    mech.pose(time, dt, { x: this.x, z: this.z, yaw: feet.yaw });
-  }
-
-  sag(share: number): void {
-    const { mech, feet } = this;
-    const { motion } = mech.rig;
-    const stood = (this.stood ??= {
-      squat: motion.squat,
-      forward: motion.leanForward,
-      side: motion.leanSide,
-    });
-    motion.squat = stood.squat + (LAST_SQUAT - stood.squat) * share;
-    motion.leanForward = stood.forward + (LAST_LEAN.forward - stood.forward) * share;
-    motion.leanSide = stood.side + (LAST_LEAN.side - stood.side) * share;
-    this.stand();
-    mech.pose(this.time, 0, { x: this.x, z: this.z, yaw: feet.yaw });
-  }
-
-  private stand(): void {
-    this.root.position.set(this.x, 0, this.z);
-    this.root.rotation.y = this.feet.yaw;
-  }
-
-  kick(back: number): void {
-    for (const side of SIDES) this.mech.rig.motion.arms[side].kick = back;
-  }
-
-  castShadow(on: boolean): void {
-    if (on === this.casting) return;
-    this.casting = on;
-    this.root.traverse((node) => (node.castShadow = on));
-  }
-
-  dispose(): void {
-    this.mech.dispose();
   }
 }

@@ -45,16 +45,18 @@ export class EnemyGuns {
   /** The flash, and the flames of a charge: once the body stands where it is drawn now. */
   burn(enemy: Enemy, body: EnemyBody, unit: number, looks: HotLooks, moment: Moment): void {
     const { tuning, marks, dt, time } = moment;
-    const muzzle = body.muzzles[this.volleys % Math.max(1, body.muzzles.length)];
-    if (this.flash > 0 && muzzle) {
-      placeOutlet(muzzle, at, way);
+    const muzzles = this.flash > 0 ? body.muzzles(this.volleys) : [];
+    if (muzzles.length > 0) {
       const share = this.flash / (tuning.sparks.muzzleMs / 1000);
       const size = tuning.sparks.muzzlePx * 0.8;
-      marks.jet(at, way, size, size * 0.42, looks.flame, share * 0.8);
-      marks.inAir(at, size * 0.2, looks.core, share * 0.8);
+      for (const muzzle of muzzles) {
+        placeOutlet(muzzle, at, way);
+        marks.jet(at, way, size, size * 0.42, looks.flame, share * 0.8);
+        marks.inAir(at, size * 0.2, looks.core, share * 0.8);
+      }
       marks.light(enemy.x, enemy.y, tuning.light.flashRadius * 0.7, looks.pool, share * 0.7);
-      this.flash = Math.max(0, this.flash - dt);
     }
+    this.flash = Math.max(0, this.flash - dt);
     if (!enemy.charge) return;
     const flicker = 0.85 + 0.15 * Math.sin(time * 90);
     for (const nozzle of body.nozzles) {

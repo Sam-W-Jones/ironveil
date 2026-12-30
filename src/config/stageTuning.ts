@@ -46,6 +46,16 @@ export const stageSpec = {
     kickMs: num(90, 10, 500, 5, 'ms'),
     /** How quickly an enemy's body turns to where it faces. */
     enemyTurnMs: num(80, 0, 500, 5, 'ms'),
+    /** How quickly a boss's arms fold out or away, as it changes what it does with them. */
+    armMs: num(150, 0, 1000, 10, 'ms'),
+    /** How bright the lamps are on the arms it has in use. A warning lights them fully. */
+    armLamp: num(0.4, 0, 1, 0.05, ''),
+    /** A boss's front plate as it falls off (plan, Phase 10): how long it takes to reach the floor, and how far out it lands beside where it hung. */
+    plateFallMs: num(450, 50, 2000, 10, 'ms'),
+    plateReach: num(2, 1, 4, 0.1, '×'),
+    /** How long it lies there, going dark, and how long it then takes to burn away. It stops nothing. */
+    plateLieMs: num(1200, 0, 10000, 100, 'ms'),
+    plateBurnMs: num(700, 50, 4000, 50, 'ms'),
   },
   /** The light a fight throws off. */
   sparks: {

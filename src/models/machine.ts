@@ -1,14 +1,16 @@
-import { Group, Matrix4, Object3D, Vector3 } from 'three';
-import { addMeshes, bake, type Baked, type MeshOptions } from './bake';
+import { Group, Object3D, Vector3 } from 'three';
+import { Arms, buildingArms, type ArmLook, type MachineArm } from './arms';
+import type { Baked, MeshOptions } from './bake';
 import { Footfalls, type Stand, type Stepping } from './footfalls';
 import type { Point } from './hull';
-import { Kit } from './kit';
+import { buildingPair, hang, type Pair } from './hung';
+import type { Kit } from './kit';
 import { layLeg, type LegBones } from './limb';
 import { animateParts, type PartDrive } from './motion';
-import { occluding } from './occlusion';
-import { buildingPart, Part, type PartModel } from './part';
+import { buildingPart, inTurn, Part, type Outlet, type PartModel } from './part';
 import type { Skin } from './skin';
 import { finish, type InSteps } from './steps';
+import { buildingWheels, Wheels, type MachineWheels } from './wheels';
 
 /** One leg: where its hip is on the body, and where its foot stands. */
 export interface MachineLeg {
@@ -45,15 +47,26 @@ export interface MachineModel {
   readonly body: PartModel;
   /** How high the body's origin rides over the ground. */
   readonly height: number;
-  /** Null for one that floats. */
+  /** Null for one that floats, unless it has one of the next two. */
   readonly legs: MachineLegs | null;
+  readonly wheels?: MachineWheels;
+  /** Its body is fixed to the floor, and never moves. Only its `spin` piece turns, and sinks as it crouches. */
+  readonly fixed?: boolean;
+  /** Arms that stand differently in each of its stances. They ride on its `spin` piece, if it has one. */
+  readonly arms?: readonly MachineArm[];
+  /** The stance from which its `shield` piece is gone: it has fallen off. It never does if left out. */
+  readonly shedsAt?: number;
+  /** How much of the usual it tips by as it goes: 1 unless given. A long low one would dig in its nose. */
+  readonly lean?: number;
+  /** The other of a pair: the second is drawn as this one instead. */
+  readonly second?: MachineModel;
 }
 
-interface LegShapes {
-  readonly thigh: readonly [left: Baked, right: Baked];
-  readonly shin: readonly [left: Baked, right: Baked];
-  readonly foot: readonly [left: Baked, right: Baked];
-}
+/** Whether a machine hangs in the air, rather than stand on something. */
+export const floats = ({ legs, wheels, fixed }: MachineModel): boolean =>
+  !legs && !wheels && !fixed;
+
+type LegShapes = Readonly<Record<'thigh' | 'shin' | 'foot', Pair>>;
 
 const baked = new WeakMap<MachineLegs, LegShapes>();
 
@@ -62,9 +75,9 @@ const legShapes = (legs: MachineLegs): LegShapes => baked.get(legs) ?? finish(bu
 
 function* buildingLegs(legs: MachineLegs): InSteps<LegShapes> {
   const shapes = baked.get(legs) ?? {
-    thigh: yield* limbs(legs.seed + 1, (kit) => legs.thigh(kit, legs.bones.thigh)),
-    shin: yield* limbs(legs.seed + 2, (kit) => legs.shin(kit, legs.bones.shin)),
-    foot: yield* limbs(legs.seed + 3, (kit) => legs.foot(kit, legs.ankle)),
+    thigh: yield* buildingPair(legs.seed + 1, (kit) => legs.thigh(kit, legs.bones.thigh)),
+    shin: yield* buildingPair(legs.seed + 2, (kit) => legs.shin(kit, legs.bones.shin)),
+    foot: yield* buildingPair(legs.seed + 3, (kit) => legs.foot(kit, legs.ankle)),
   };
   // Someone may have needed them, and built a set of their own, in the meantime.
   const kept = baked.get(legs) ?? shapes;
@@ -72,24 +85,14 @@ function* buildingLegs(legs: MachineLegs): InSteps<LegShapes> {
   return kept;
 }
 
-/** One piece of a leg, for the left and mirrored for the right. */
-function* limbs(seed: number, draw: (kit: Kit) => void): InSteps<readonly [Baked, Baked]> {
-  const sides: Baked[] = [];
-  for (const mirror of [1, -1]) {
-    const kit = new Kit(seed);
-    kit.at([0, 0, 0], 0, () => draw(kit), [mirror, 1, 1]);
-    const shape = bake(kit);
-    yield;
-    yield* occluding([{ geometry: shape.geometry, place: new Matrix4() }], 0.1, 0.9);
-    sides.push(shape);
-  }
-  return [sides[0], sides[1]];
-}
-
 /** Builds a machine's shapes a little at a time, if they have not been, so that the first one appears at once. */
-export function* buildingMachine({ body, legs }: MachineModel): InSteps<void> {
+export function* buildingMachine(model: MachineModel): InSteps<void> {
+  const { body, legs, wheels, arms, second } = model;
   yield* buildingPart(body);
   if (legs) yield* buildingLegs(legs);
+  if (wheels) yield* buildingWheels(wheels);
+  if (arms) yield* buildingArms(arms);
+  if (second) yield* buildingMachine(second);
 }
 
 /** How far a full crouch sinks a machine. */
@@ -112,7 +115,12 @@ export interface MachineMotion {
   leanSide: number;
   /** 0 to 1: sinks onto its legs, as under a blow or before a shot. */
   crouch: number;
+  /** Which of its stances its arms go to, from 0. */
+  stance: number;
 }
+
+/** How little a machine on wheels shivers over its engine. */
+const SHIVER = 0.03;
 
 /** One copy of a machine, walking or floating. Its shapes are shared; its skin is its own. */
 export class Machine {
@@ -129,10 +137,13 @@ export class Machine {
     leanForward: 0,
     leanSide: 0,
     crouch: 0,
+    stance: 0,
   };
   /** How its moving pieces are driven, beyond idling: change it at any time. */
   readonly drive: PartDrive = {};
   private casting = true;
+  private readonly arms: Arms | null;
+  private readonly wheels: Wheels | null;
   private readonly falls: Footfalls | null;
   private readonly limbs: readonly { thigh: Object3D; shin: Object3D; foot: Object3D }[];
 
@@ -145,7 +156,10 @@ export class Machine {
     this.root.add(this.body.root);
     // It leans about its own feet, whichever way it faces.
     this.body.root.rotation.order = 'YXZ';
-    const { legs } = model;
+    const { legs, wheels, arms } = model;
+    const { spin } = this.body.moving;
+    this.arms = arms ? new Arms(arms, this.skin, spin?.node ?? this.body.root, options) : null;
+    this.wheels = wheels ? new Wheels(wheels, this.skin, this.root, options) : null;
     this.falls =
       legs &&
       new Footfalls(
@@ -155,18 +169,35 @@ export class Machine {
     this.limbs = (legs?.legs ?? []).map(({ stand }) => {
       const side = stand.x >= 0 ? 0 : 1;
       const shapes = legShapes(legs as MachineLegs);
-      const hang = (shape: Baked): Group => {
-        const node = new Group();
-        addMeshes(shape, this.skin, node, options);
-        this.root.add(node);
-        return node;
-      };
+      const piece = (shape: Baked): Group => hang(shape, this.skin, this.root, options);
       return {
-        thigh: hang(shapes.thigh[side]),
-        shin: hang(shapes.shin[side]),
-        foot: hang(shapes.foot[side]),
+        thigh: piece(shapes.thigh[side]),
+        shin: piece(shapes.shin[side]),
+        foot: piece(shapes.foot[side]),
       };
     });
+  }
+
+  /** What its arms wear: skins that follow its own, but light alone. */
+  get armSkins(): readonly Skin[] {
+    return this.arms?.skins ?? [];
+  }
+
+  /** Where its shots leave now: its body's guns, and those of its arms that are in use. */
+  get muzzles(): readonly Outlet[] {
+    return this.arms ? [...this.body.muzzles, ...this.arms.muzzles] : this.body.muzzles;
+  }
+
+  /** Which of them flash for a volley, by its number. */
+  volley(count: number): readonly Outlet[] {
+    return [...inTurn(this.body.muzzles, count), ...(this.arms?.volley(count) ?? [])];
+  }
+
+  /** Slides its guns back by this many model units. */
+  kick(back: number): void {
+    const { recoil } = this.body.moving;
+    if (recoil) recoil.node.position.z = recoil.restPosition.z - back;
+    this.arms?.kick(back);
   }
 
   /** Whether it throws a shadow. One half printed or burnt away should not, since its shadow stays whole. */
@@ -178,25 +209,51 @@ export class Machine {
 
   /** Stands it at once where `motion` says, with every foot down. */
   land(): void {
-    const { x, z, yaw } = this.motion;
+    const { x, z, yaw, stance } = this.motion;
     this.falls?.plant(x, z, yaw);
+    this.wheels?.land();
+    this.arms?.stand(stance);
     this.pose(0, 0);
   }
 
   /** Moves on by `dt` seconds to where `motion` says, `time` seconds into its idle. */
-  pose(time: number, dt: number): void {
+  pose(time: number, dt: number, armLook?: ArmLook): void {
     const { motion, model, root, body, falls } = this;
     if (dt > 0) falls?.step(motion.x, motion.z, motion.yaw, motion.vx, motion.vz, dt);
     root.position.set(motion.x, 0, motion.z);
     root.rotation.y = motion.yaw;
-    // The body dips as feet leave the ground, and a floating one drifts up and down.
-    let up = 0;
-    if (falls) for (const foot of falls.feet) up = Math.max(up, foot.lift);
-    const drift = falls ? Math.sin(time * 2.1) * 0.04 - up * 0.12 : Math.sin(time * 1.7) * 0.16;
-    body.root.position.y = model.height + drift - motion.crouch * CROUCH_DEPTH;
-    body.root.rotation.set(motion.leanForward, 0, -motion.leanSide);
     animateParts(body, time, dt, 0.5, this.drive);
+    this.arms?.pose(motion.stance, dt, armLook);
+    this.wheels?.roll(motion, dt);
+    if (model.fixed) {
+      this.settle();
+      return;
+    }
+    body.root.position.y = model.height + this.drift(time) - motion.crouch * CROUCH_DEPTH;
+    body.root.rotation.set(motion.leanForward, 0, -motion.leanSide);
     if (falls && model.legs) this.poseLegs(model.legs, falls);
+  }
+
+  /** The body dips as feet leave the ground, shivers on wheels, and drifts up and down in the air. */
+  private drift(time: number): number {
+    if (this.wheels) return Math.sin(time * 31) * SHIVER;
+    if (!this.falls) return Math.sin(time * 1.7) * 0.16;
+    let up = 0;
+    for (const foot of this.falls.feet) up = Math.max(up, foot.lift);
+    return Math.sin(time * 2.1) * 0.04 - up * 0.12;
+  }
+
+  /** What stands on a base that never moves sinks and tips on it alone. */
+  private settle(): void {
+    const { motion, body, model } = this;
+    const { spin } = body.moving;
+    body.root.position.y = model.height;
+    if (!spin) return;
+    const { node, restPosition } = spin;
+    node.position.y = restPosition.y - motion.crouch * CROUCH_DEPTH * 0.4;
+    node.rotation.order = 'YXZ';
+    node.rotation.x = motion.leanForward;
+    node.rotation.z = -motion.leanSide;
   }
 
   private poseLegs(legs: MachineLegs, falls: Footfalls): void {
@@ -222,5 +279,6 @@ export class Machine {
   dispose(): void {
     this.root.removeFromParent();
     this.body.dispose();
+    this.arms?.dispose();
   }
 }

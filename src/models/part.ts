@@ -22,9 +22,16 @@ export type SubName =
 export interface SubMaker {
   /**
    * Draws a moving piece with its own kit, whose origin is the point it
-   * turns about: `at` on the part, turned by `turn` at rest.
+   * turns about: `at` on the part, turned by `turn` at rest. It may ride `on`
+   * another moving piece, and then `at` is counted from that one's origin.
    */
-  (name: Exclude<SubName, 'recoil'>, at: Point, draw: (kit: Kit) => void, turn?: Point): void;
+  (
+    name: Exclude<SubName, 'recoil'>,
+    at: Point,
+    draw: (kit: Kit) => void,
+    turn?: Point,
+    on?: SubName,
+  ): void;
   /** Draws the piece that slides back when the part fires. It rides on `aim`, from the same origin. */
   recoil(draw: (kit: Kit) => void): void;
 }
@@ -72,6 +79,10 @@ export interface Outlet extends Opening {
   readonly node: Object3D;
 }
 
+/** The muzzle that flashes for a volley, by its number: they take turns. None from none. */
+export const inTurn = (muzzles: readonly Outlet[], volley: number): readonly Outlet[] =>
+  muzzles.length > 0 ? [muzzles[volley % muzzles.length]] : [];
+
 /** A moving piece on a part, and how it stands at rest. */
 export interface MovingPiece {
   readonly node: Group;
@@ -109,9 +120,9 @@ function* drawingPart({ seeds, form, cell }: PartModel): InSteps<BakedPart> {
   const random = new ModelRandom(seeds.main);
   const main = new Kit(seeds.main, random);
   const drawn: (Omit<BakedSub, 'shape'> & { kit: Kit })[] = [];
-  const sub: SubMaker = (name, at, draw, turn = [0, 0, 0]) => {
+  const sub: SubMaker = (name, at, draw, turn = [0, 0, 0], on) => {
     const kit = new Kit(seeds.sub + drawn.length, random);
-    drawn.push({ name, at, turn, on: null, kit });
+    drawn.push({ name, at, turn, on: on ?? null, kit });
     draw(kit);
   };
   sub.recoil = (draw) => {
@@ -126,7 +137,11 @@ function* drawingPart({ seeds, form, cell }: PartModel): InSteps<BakedPart> {
     subs.push({ ...rest, shape: bake(kit) });
     yield;
   }
-  subs.sort((a, b) => Number(a.on !== null) - Number(b.on !== null));
+  const depth = (name: SubName | null): number => {
+    const piece = name && drawn.find((each) => each.name === name);
+    return piece ? 1 + depth(piece.on) : 0;
+  };
+  subs.sort((a, b) => depth(a.name) - depth(b.name));
   const part = { main: bake(main), subs };
   yield;
   yield* shading(part, cell);

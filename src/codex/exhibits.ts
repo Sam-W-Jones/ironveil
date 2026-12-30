@@ -9,6 +9,7 @@ import { PART_FORMS } from '../models/partForms';
 import type { Skin } from '../models/skin';
 import { makeBody, type EnemyBody, type Standing } from '../stage/enemyBody';
 import { looseOf } from '../stage/salvageActors';
+import { isPair, STANCES } from '../stage/stances';
 import type { CodexKind } from './codexModel';
 
 /** How long the longest side of a part is drawn, in the studio's units: a mech is 11 high. */
@@ -24,6 +25,14 @@ const ENEMY_WIDTH = 9.6;
 const HOVER = 1.8;
 
 const STANDING: Standing = { x: 0, z: 0, yaw: 0, aim: 0, rooted: false, crouch: 0 };
+/**
+ * How two that belong together stand: one with its gun out and one with its
+ * blade, and far apart to the eye at the turn a page opens at.
+ */
+const PAIR: readonly Standing[] = [
+  { ...STANDING, x: 2.5, z: 1.4, stance: STANCES.gun },
+  { ...STANDING, x: -2.5, z: -1.4, stance: STANCES.blade },
+];
 
 const point = new Vector3();
 
@@ -72,9 +81,12 @@ export function exhibitOf(
   }
   const enemy = content.enemies.get(id);
   if (!enemy) return null;
-  const body = makeBody(enemy, content, mesh);
-  body.skins.forEach((skin) => paint(skin, enemy.model.tint, 0));
-  return enemyExhibit(body, tuning.walk);
+  const places = isPair(enemy) ? PAIR : [STANDING];
+  const standing = places.map((at, i) => ({ body: makeBody(enemy, content, mesh, i > 0), at }));
+  for (const { body } of standing) {
+    body.skins.forEach((skin) => paint(skin, enemy.model.tint, 0));
+  }
+  return enemyExhibit(standing, tuning.walk);
 }
 
 /** A part hangs in the air, tipped the way the refit bay hangs it. */
@@ -119,29 +131,36 @@ function reachOf(root: Group): number {
   return most;
 }
 
-/** An enemy stands on the floor as it does in a fight, at whatever size fills the picture. */
-function enemyExhibit(body: EnemyBody, walk: Tuning['walk']): Exhibit {
+/** An enemy stands on the floor as it does in a fight, at whatever size fills the picture. A pair stands there together. */
+function enemyExhibit(
+  standing: readonly { readonly body: EnemyBody; readonly at: Standing }[],
+  walk: Tuning['walk'],
+): Exhibit {
   const root = new Group();
-  body.land(STANDING);
-  // A mech raises its guns as it takes its stance, and is measured once it has.
-  for (let i = 0; i < 60; i++) body.pose(STANDING, 0, 1 / 60, walk);
-  const { min, max } = new Box3().setFromObject(body.root, true);
+  const all = new Group();
+  for (const { body, at } of standing) {
+    body.land(at);
+    // A mech raises its guns as it takes its stance, and is measured once it has.
+    for (let i = 0; i < 60; i++) body.pose(at, 0, 1 / 60, walk);
+    all.add(body.root);
+  }
+  const { min, max } = new Box3().setFromObject(all, true);
   const tall = max.y - min.y;
-  const reach = reachOf(body.root);
+  const reach = reachOf(all);
   const scale = Math.min(ENEMY_HEIGHT / tall, ENEMY_WIDTH / (2 * reach));
   const air = Math.min(HOVER, min.y * scale);
   root.scale.setScalar(scale);
   root.position.y = air - min.y * scale;
-  root.add(body.root);
+  root.add(all);
   return {
     root,
     middle: air + (tall / 2) * scale,
-    pose: (at, time, dt) => {
-      root.rotation.y = 0.5 + at;
-      body.pose(STANDING, time, dt, walk);
+    pose: (yaw, time, dt) => {
+      root.rotation.y = 0.5 + yaw;
+      standing.forEach(({ body, at }, i) => body.pose(at, time + i, dt, walk));
     },
     dispose: () => {
-      body.dispose();
+      for (const { body } of standing) body.dispose();
       root.removeFromParent();
     },
   };

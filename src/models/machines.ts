@@ -16,7 +16,7 @@ import { twain } from './forms/machines/twain';
 import { warden } from './forms/machines/warden';
 import type { MachineModel } from './machine';
 
-/** Every enemy's model, by the name content uses for it. The last five are bosses. */
+/** Every enemy's model, by the name content uses for it. The last five are bosses, and the Twain is a pair: see `second`. */
 export const MACHINES: Readonly<Record<MachineId, MachineModel>> = {
   husk,
   gnat,

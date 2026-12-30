@@ -17,15 +17,24 @@ export class Skin {
   readonly material: MeshStandardMaterial;
   private readonly uniforms = createSkinUniforms();
   private readonly lettering = new Map<string, MeshStandardMaterial>();
+  private glowing = 0;
+  /** The least and the most its glow is lit. */
+  private least = 0;
+  private most = Infinity;
 
   /**
    * Given another skin, it follows everything that one does, but for a hit's
-   * light and the glow, which are its own.
+   * light and the glow, which are its own. One that is `loose` has come off:
+   * it also goes dark, thins out and burns away by itself.
    */
-  constructor(follow?: Skin) {
+  constructor(follow?: Skin, loose = false) {
     if (follow) {
       const { uFlash, uFlashColour, uStruck, uStruckFrom, uGlow, uHeat } = this.uniforms;
-      const own = { uFlash, uFlashColour, uStruck, uStruckFrom, uGlow, uHeat };
+      const { uOffline, uOpacity, uCut, uDir } = this.uniforms;
+      const own = {
+        ...{ uFlash, uFlashColour, uStruck, uStruckFrom, uGlow, uHeat },
+        ...(loose ? { uOffline, uOpacity, uCut, uDir } : {}),
+      };
       // The numbers are shared, not copied, so that a later change reaches both.
       Object.assign(this.uniforms, follow.uniforms, own);
     }
@@ -43,10 +52,23 @@ export class Skin {
 
   /** 0 to 1: lights the glow alone, leaving the panels as they are: a thruster firing, a gun charging. */
   get glow(): number {
-    return this.uniforms.uGlow.value;
+    return this.glowing;
   }
   set glow(share: number) {
-    this.uniforms.uGlow.value = share;
+    this.glowing = share;
+    this.uniforms.uGlow.value = this.shownGlow;
+  }
+
+  /** How much its glow is lit now, within its bounds. */
+  get shownGlow(): number {
+    return Math.min(this.most, Math.max(this.least, this.glowing));
+  }
+
+  /** Bounds the glow, whatever it is set to: a lamp that stays on, or one that is switched off. */
+  boundGlow(least: number, most: number): void {
+    this.least = least;
+    this.most = most;
+    this.uniforms.uGlow.value = this.shownGlow;
   }
 
   /** How bright the lit glow is: 1 as usual, 2 or more for white heat. */
