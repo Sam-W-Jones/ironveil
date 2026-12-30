@@ -178,9 +178,13 @@ export function createEnemy(
   };
 }
 
+/** How long an enemy takes to appear: a boss longer, so that you see it come. */
+export const warmupMsOf = ({ def }: Pick<Enemy, 'def'>, settings: Tuning['enemies']): number =>
+  def.rank === 'boss' ? settings.bossWarmupMs : settings.warmupMs;
+
 /** Whether the enemy has warmed up, so it moves, fires, hurts and can be hurt. */
 export function isActive(enemy: Enemy, settings: Tuning['enemies']): boolean {
-  return enemy.age >= stepsIn(settings.warmupMs);
+  return enemy.age >= stepsIn(warmupMsOf(enemy, settings));
 }
 
 /** The damage it takes to kill it, its trait's share included. */

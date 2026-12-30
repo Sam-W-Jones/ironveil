@@ -51,6 +51,31 @@ export interface Transition {
   swapped: boolean;
 }
 
+/**
+ * What last cost your mech something, for the summary: a bullet, a shell, an
+ * enemy's body, or the heat of a core that burns. `enemyId` is whose it was,
+ * from enemies.json, or null for heat.
+ */
+export interface HitCause {
+  readonly kind: 'bullet' | 'shell' | 'body' | 'heat';
+  readonly enemyId: string | null;
+}
+
+/**
+ * A boss that has just been destroyed, while it comes apart (plan, Phase 7).
+ * Until it has, for `run.bossFallMs`, the fight is not won: its parts, the
+ * open doors and the lift come after. Nothing is left that could hurt you.
+ */
+export interface BossFall {
+  readonly enemyId: string;
+  /** Where it stood, and which way it faced, in radians. */
+  readonly x: number;
+  readonly y: number;
+  readonly facing: number;
+  /** Steps since it was destroyed: 0 in the step it was. */
+  age: number;
+}
+
 /** What the summary shows, with the seed. */
 export interface RunStats {
   /** Steps played, not counting the refit bay or the dark between rooms: 60 a second. */
@@ -60,6 +85,8 @@ export interface RunStats {
   partsFitted: number;
   /** The damage of every hit you took, added up. */
   damageTaken: number;
+  /** What cost you the last pip or part, or null before anything has. */
+  lastHit: HitCause | null;
   /** The slowest your settings have made enemy bullets at any time in it, as a share of their speed. */
   slowest: number;
 }
@@ -86,6 +113,8 @@ export interface Run {
   /** Steps in a row you have pushed at the held door. */
   doorPush: number;
   readonly waves: Waves;
+  /** The boss that is coming apart, or null. */
+  fall: BossFall | null;
   /** The lift, once the boss room's fight is won. Null before, and in every other room. */
   lift: Point | null;
   transition: Transition | null;

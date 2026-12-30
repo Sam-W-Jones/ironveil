@@ -24,6 +24,7 @@ export function openRoom({ seed = 1, cover = [], you }: RoomOptions = {}): World
   Object.assign(world.room, { width: 1200, height: 900, wallThickness: 24, cover });
   rebuildArena(world);
   world.tuning.enemies.warmupMs = 0;
+  world.tuning.enemies.bossWarmupMs = 0;
   world.invulnerable = true;
   Object.assign(world.player, you ?? { x: 600, y: 450 });
   Object.assign(world.player, { prevX: world.player.x, prevY: world.player.y });

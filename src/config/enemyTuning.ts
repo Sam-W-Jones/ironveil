@@ -19,6 +19,8 @@ export const enemySpec = {
     bulletSpeed: num(1, 0.4, 1.5, 0.05, '×'),
     /** How long a new enemy takes to appear before it moves, fires, hurts or can be hurt. */
     warmupMs: num(600, 0, 3000, 50, 'ms'),
+    /** How long a boss takes instead, while a card gives its name. */
+    bossWarmupMs: num(1800, 0, 5000, 50, 'ms'),
     /** New enemies appear at least this far from you, when the room has space. */
     spawnDistance: num(400, 0, 1000, 10, 'px'),
     /** An enemy can see you when a shot this big, in radius, could reach you past the cover. */

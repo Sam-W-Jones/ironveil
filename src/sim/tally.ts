@@ -35,6 +35,8 @@ export interface Tally {
   summons: number;
   /** New phases bosses have begun, not counting their first. */
   bossPhases: number;
+  /** Bosses that have begun to come apart. */
+  bossFalls: number;
   /** Pulses your back part has fired. */
   pulses: number;
   /** Vents your back part has let out. */
@@ -89,6 +91,7 @@ export function createTally(): Tally {
     charges: 0,
     summons: 0,
     bossPhases: 0,
+    bossFalls: 0,
     pulses: 0,
     vents: 0,
     aegisRaised: 0,

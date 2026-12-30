@@ -823,3 +823,7 @@ Balance:
 - **GitHub splits the browser tests over eight machines,** as one took 36 minutes over them. Each still runs one test at a time, so the checks that time the game have a machine to themselves.
 - **The browser tests on GitHub use the build from the first job,** and `main` publishes that same build once every part has passed. Before, the tests made a build of their own from the same code.
 - **A newer push to a branch stops the checks of the older one.** On `main` each run finishes, as it publishes.
+
+## Phase 7 (30 Dec 2026)
+
+- **The build went on without a playtest, at the human's word.** Five reviews stood in for one, and [roadmap 2](plans/roadmap-2.md) rests on them. They can find what is hard to read, repeated or plainly wrong, but not what is fun.

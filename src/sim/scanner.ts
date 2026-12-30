@@ -2,7 +2,7 @@ import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { PatternDef, Point } from '../data/schemas';
 import { headingOf, windupSteps } from './attacks';
-import { attacksOf, restAfter, type Enemy } from './enemy';
+import { attacksOf, restAfter, warmupMsOf, type Enemy } from './enemy';
 import { spreadOffset } from './patterns';
 import { stepsIn } from './time';
 
@@ -48,7 +48,7 @@ export function nextPattern(
   if (enemy.attack) return enemy.windup === null ? null : { pattern, steps: windup - enemy.windup };
   // Its age goes up first in each step, and it acts in every step from the
   // one its age reaches the warmup: the next step if it already has.
-  const firstActive = Math.max(1, Math.ceil(stepsIn(settings.warmupMs) - enemy.age));
+  const firstActive = Math.max(1, Math.ceil(stepsIn(warmupMsOf(enemy, settings)) - enemy.age));
   // From then on, its idle count goes up each step, and the attack begins
   // in the step it reaches the cooldown.
   const wait = Math.max(1, Math.ceil(restAfter(enemy, attacks[enemy.last]) - enemy.idle));

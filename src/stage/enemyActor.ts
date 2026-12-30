@@ -1,6 +1,6 @@
 import { Group, Vector3 } from 'three';
 import { placeOutlet } from '../models/part';
-import { isActive, type Enemy } from '../sim/enemies';
+import { isActive, warmupMsOf, type Enemy } from '../sim/enemies';
 import { stepsIn } from '../sim/time';
 import { burstShare, DeathWatch, flashStrength, warningRadius, type Burst } from './effects';
 import { bodyKey, makeBody, type EnemyBody, type Standing } from './enemyBody';
@@ -250,10 +250,10 @@ export class EnemyActors {
     }
     body.castShadow(false);
     // Printed from the ground up, and whole at the moment it starts to act.
-    const warm = enemy.age / Math.max(1, stepsIn(settings.warmupMs));
+    const warm = enemy.age / Math.max(1, stepsIn(warmupMsOf(enemy, settings)));
     for (const skin of body.skins) skin.cut(warm * body.tall * unit, 'below');
     const { radius } = enemy.def;
-    shown.ring = warningRadius(enemy.age, settings.warmupMs, radius, look.warningScale);
+    shown.ring = warningRadius(enemy.age, warmupMsOf(enemy, settings), radius, look.warningScale);
     const { spawn } = this.rings(tuning);
     marks.onFloor(enemy.x, enemy.y, shown.ring, ringOf(spawn, look.warningWidth, shown.ring));
   }

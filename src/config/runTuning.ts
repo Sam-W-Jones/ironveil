@@ -27,6 +27,8 @@ export const runSpec = {
     clearPips: num(1, 0, 6, 1, ''),
     /** The share of your full pips that clearing a boss room mends instead, rounded up. */
     bossMendShare: num(0.5, 0, 1, 0.05, ''),
+    /** How long a destroyed boss takes to come apart, before its parts, the doors and the lift. */
+    bossFallMs: num(1800, 0, 5000, 50, 'ms'),
     /** How many parts a boss drops, all different. */
     bossDrops: num(2, 0, 6, 1, ''),
     /** At least one fight in this many leaves a part: if none dropped, the last enemy leaves one. */
