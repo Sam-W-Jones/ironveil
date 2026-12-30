@@ -55,7 +55,7 @@ build, test and play, but not judge story or design questions.
 | `npm run format`         | Prettier, writing the fixes                                                                                                             |
 | `npm run build`          | Production build into `dist/`                                                                                                           |
 | `npm run balance`        | A bot plays 30 seeds with each build and prints how long all took. `RUNS=100` plays more, and `STRAIGHT=1` goes straight for the bosses |
-| `npm run balance:fights` | The bot plays every fight many times, and prints a score for each: what the grades rest on. `ONLY=first-ram` plays that one              |
+| `npm run balance:fights` | The bot plays every fight many times, and prints a score for each: what the grades rest on. `ONLY=first-ram` plays that one             |
 
 The browser tests run one at a time (`workers: 1`) against the production
 build. All of them take about 20 minutes on a machine that draws in software.
