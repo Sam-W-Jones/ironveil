@@ -7,9 +7,15 @@ on:
 permissions:
   contents: read
 
+# A newer push to a branch makes its older run pointless. On main, let every run
+# finish, as it publishes.
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.run_id || 'latest' }}
+  cancel-in-progress: true
+
 jobs:
   test:
-    name: Lint, unit tests, build and smoke test
+    name: Lint, unit tests and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,30 +30,67 @@ jobs:
       - run: npm test
       - run: npm run build
 
-      # Headless runs only need Chromium's headless shell, plus its Linux libraries.
-      - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run test:e2e
-
-      - name: Keep the smoke-test screenshot and report
-        if: ${{ !cancelled() }}
+      # The browser tests all test this one build, and it is the one that main publishes.
+      - name: Keep the build for the browser tests
         uses: actions/upload-artifact@v7
         with:
-          name: smoke-test
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 14
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 3
 
-      # Only pushes to main publish, and only the build that just passed every check.
-      - name: Upload the tested build for GitHub Pages
+      - name: Upload the build for GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
+  # Each part of the browser tests has a machine to itself, and runs one test at a
+  # time there, so that nothing slows the tests that time the game.
+  browser:
+    name: Browser tests ${{ matrix.part }} of 8
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      # Test the build from the job above rather than make another.
+      PW_BUILT: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      # Headless runs only need Chromium's headless shell, plus its Linux libraries.
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e -- --shard=${{ matrix.part }}/8
+
+      - name: Keep the screenshots and report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-tests-${{ matrix.part }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
   deploy:
     name: Deploy to GitHub Pages
-    needs: test
+    # Only pushes to main publish, and only once every check has passed.
+    needs: [test, browser]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

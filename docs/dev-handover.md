@@ -57,8 +57,10 @@ build, test and play, but not judge story or design questions.
 | `npm run balance`  | A bot plays 30 seeds with each build and prints how long all took. `RUNS=100` plays more |
 
 The browser tests run one at a time (`workers: 1`) against the production
-build. All of them take about 20 minutes on a machine that draws in software. `frame-rate.spec.ts` needs a graphics card: it skips itself on
-GitHub, and fails locally if the browser draws in software.
+build. All of them take about 20 minutes on a machine that draws in software.
+GitHub splits them over eight machines (`--shard`), which test the build that
+`main` then publishes. `frame-rate.spec.ts` needs a graphics card: it skips
+itself on GitHub, and fails locally if the browser draws in software.
 
 ## Playing and the debug panel
 
@@ -236,8 +238,8 @@ lists what to try.
   were checked by tests only.
 - **The frame rate on a graphics card** has not been measured since Phase 2.
   `frame-rate.spec.ts` does that, and needs one.
-- **GitHub takes 36 minutes over the browser tests,** drawing about 3 frames a
-  second. If one fails only there, suspect that first.
+- **GitHub draws about 3 frames a second.** If a browser test fails only there,
+  suspect that first.
 - **Real controllers** have not been tried: the tests make one up.
 - **A mech in Veil-touched parts** reads as a near-black shape in the third
   sector, where little is lit. Its lamp and pale eyes are what show.

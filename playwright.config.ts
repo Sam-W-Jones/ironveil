@@ -11,6 +11,10 @@ export default defineConfig({
   // so nothing else may share the machine with them, and a test drawing
   // 2,000 bullets in software slows any test beside it.
   workers: 1,
+  // GitHub splits the tests over several machines (--shard). This lets it split
+  // between any two tests, rather than only between files, which differ a lot in
+  // length. With one worker it changes nothing else.
+  fullyParallel: true,
   // GitHub's machine draws a few frames a second, and the game slows down
   // rather than skip steps, so what takes seconds in play can take a minute
   // there. These only set how long a test waits, not what it accepts, so tests
@@ -30,7 +34,8 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'npm run build && npm run preview -- --host 127.0.0.1',
+    // PW_BUILT: test the build already in dist, as GitHub does.
+    command: `${process.env.PW_BUILT ? '' : 'npm run build && '}npm run preview -- --host 127.0.0.1`,
     url: BASE_URL,
     reuseExistingServer: false,
     timeout: 120_000,

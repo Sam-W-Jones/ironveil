@@ -817,3 +817,9 @@ Balance:
 - **A door you were standing in as it opened now gives way once you push at it for 0.4 s.** Until now you had to step off it first, and nothing on the screen said so. The bot stood at one for an hour.
 - **Browser tests may take five minutes, and wait one for something to happen,** both set in `playwright.config.ts` alone. GitHub's machine draws far fewer frames than this one did, and the game slows down there rather than skip steps. The usual 30 and 5 seconds, or the limits some tests had of their own, would have cut off tests that work.
 - **The CI stress check waits until the models are built.** Building them ahead takes 3 ms of each of the first few hundred frames: seconds at 60 fps, but longer than the whole check on a machine that draws in software. So it had been timing that as much as the bullets, at 7.1 to 8.3 ms of its 8. The limit stays, and the check now finds 4.1 to 4.7 ms here, with the bullets alone. The first seconds of play do cost about 3 ms more than that a frame.
+
+## After Phase 6 (30 Dec 2026)
+
+- **GitHub splits the browser tests over eight machines,** as one took 36 minutes over them. Each still runs one test at a time, so the checks that time the game have a machine to themselves.
+- **The browser tests on GitHub use the build from the first job,** and `main` publishes that same build once every part has passed. Before, the tests made a build of their own from the same code.
+- **A newer push to a branch stops the checks of the older one.** On `main` each run finishes, as it publishes.
