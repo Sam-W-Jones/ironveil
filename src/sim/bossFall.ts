@@ -15,8 +15,13 @@ import type { World } from './world';
  * and the lift come when it ends. The kill itself counts at once.
  */
 
-/** Starts the fall of a boss that has just died. Call clearEnemyFire once the step's deaths are all dealt with. */
-export function beginFall(world: World, run: Run, boss: Enemy): void {
+/**
+ * Starts the fall of a boss that has just died. Call clearEnemyFire once the
+ * step's deaths are all dealt with. A boss that fell before it and has not
+ * finished leaves its parts now, so that none is lost.
+ */
+export function beginFall(world: World, run: Run, boss: Enemy, stats: MechStats): void {
+  endFall(world, run, stats);
   const { x, y, facing, def } = boss;
   run.fall = { enemyId: def.id, x, y, facing, age: 0 };
   world.tally.bossFalls += 1;
