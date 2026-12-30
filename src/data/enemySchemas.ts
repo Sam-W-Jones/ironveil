@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { MACHINE_IDS } from './modelIds';
+import { MACHINE_IDS, SIGN_IDS } from './modelIds';
 
 /**
  * The shapes of enemies: their types (enemies.json) and the traits that make
@@ -140,14 +140,30 @@ export type ChargeDef = Extract<AttackDef, { kind: 'charge' }>;
 
 const attacks = z.array(AttackDefSchema).min(1);
 
+const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
+
 const look = {
   /** Its size, 1 being as drawn. */
   scale: z.number().positive().default(1),
   /** Paints its armour, as #rrggbb. White leaves it graphite. */
-  tint: z
-    .string()
-    .regex(/^#[0-9a-f]{6}$/i)
-    .default('#ffffff'),
+  tint: hex.default('#ffffff'),
+  /** Added in Phase 7: how polished its armour is, from 0 to 1. */
+  gloss: z.number().min(0).max(1).default(0),
+  /**
+   * Added in Phase 7: a light of its own in place of the orange, in its eyes,
+   * on its panels and along its edges: one for each phase, and the last holds
+   * for any after it. `strength` is how bright all but the eyes are, and it
+   * beats this many times a second. None leaves it lit like every machine.
+   */
+  lit: z
+    .array(
+      z.strictObject({
+        color: hex,
+        strength: z.number().positive().max(2),
+        beatHz: z.number().min(0).max(3).default(0),
+      }),
+    )
+    .default([]),
 };
 
 /** An enemy type (the handover's EnemyDef). */
@@ -235,6 +251,8 @@ export const TraitDefSchema = z
     cooldownScale: z.number().positive().default(1),
     /** The id of a pattern fired where it dies. */
     burst: id.optional(),
+    /** Added in Phase 7: what is drawn at its feet, so that you can tell the trait. */
+    sign: z.enum(SIGN_IDS),
   })
   .refine((t) => t.healthScale > 1 || t.speedScale > 1 || t.cooldownScale < 1 || t.burst, {
     message: 'a trait must make an enemy harder in some way',

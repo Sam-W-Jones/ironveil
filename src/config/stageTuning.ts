@@ -72,6 +72,41 @@ export const stageSpec = {
     /** How long a thruster's flame is in a dash. */
     flamePx: num(46, 0, 160, 2, 'px'),
   },
+  /** What a hit of yours does to the look of what it lands on (plan, Phase 7). How long a flash lasts is husk.hitFlashMs. */
+  hits: {
+    /** How strongly a hit lights an enemy's edges and the plates that face the shot... */
+    flash: num(0.8, 0, 1, 0.05, ''),
+    /** ...and a boss's, which is far larger and hit far more often. */
+    bossFlash: num(0.45, 0, 1, 0.05, ''),
+    /** An enemy does not flash again sooner than this, so steady fire cannot keep it lit. Three flashes a second is the most that is safe for every eye. */
+    gapMs: num(340, 0, 1000, 10, 'ms'),
+    /** The glow where a shot lands, which every hit has: how far it reaches, and how long it lasts. */
+    glowPx: num(9, 0, 40, 1, 'px'),
+    glowMs: num(80, 10, 400, 10, 'ms'),
+  },
+  /** A boss coming apart (plan, Phase 7). How long it takes is run.bossFallMs, and all of this fits in it. */
+  fall: {
+    /** About how many pieces it breaks into, and how many bursts break it, the last one included. */
+    pieces: num(34, 4, 60, 1, ''),
+    bursts: num(9, 1, 16, 1, ''),
+    /** How far through its fall the last burst comes. */
+    lastAt: num(0.74, 0.3, 1, 0.02, ''),
+    /** How far its pieces are flung, as a multiple of its radius, and how hard they fall. */
+    reach: num(1.5, 0, 4, 0.1, '×'),
+    gravity: num(900, 200, 3000, 50, 'px/s²'),
+    /** How much the bursts light up: 0 leaves a soft glow that comes and goes, as with the flashes off. */
+    flash: num(1, 0, 1, 0.05, ''),
+    /** How large a burst is, and the last, as multiples of its radius. */
+    burstSize: num(0.9, 0, 4, 0.1, '×'),
+    lastSize: num(2.4, 0, 6, 0.1, '×'),
+    /** The light that breaks out of its seams, and how many times as bright. */
+    seamColor: color('#ff6a2a'),
+    seamLight: num(1.2, 0, 4, 0.1, '×'),
+    /** How dark its wreck goes. */
+    dark: num(0.75, 0, 1, 0.05, ''),
+    /** How high the wreck stands off the floor at most: the rest of it sinks in. */
+    tallPx: num(13, 2, 60, 1, 'px'),
+  },
   /** Doors and the rest of what stands in a run's rooms. */
   fixtures: {
     /** The light in an open doorway, as if from a lamp in the next room. */

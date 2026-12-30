@@ -15,8 +15,19 @@ export const telegraphSpec = {
     edgeWidth: num(2, 0.5, 6, 0.5, 'px'),
     /** The light round what a Warden shields, the reach of its shield, and the line between the two. */
     shieldColor: color('#46d39a'),
-    /** The ring under an elite. */
+    /** An elite's sign, at its feet: its shape and how it moves tell the trait (elites.json names it), never its colour. */
     eliteColor: color('#ff6200'),
+    /** How far out the sign lies, as a multiple of the enemy's radius, and how thick its lines are. */
+    eliteReach: num(1.9, 1, 4, 0.05, '×'),
+    eliteWidth: num(3, 0.5, 10, 0.5, 'px'),
+    /** How often a crackling ring jumps to a new shape. */
+    crackleMs: num(90, 20, 500, 10, 'ms'),
+    /** How long the streaks behind a swift one are, and how much longer at its full speed. */
+    streakPx: num(34, 0, 120, 2, 'px'),
+    streakRunPx: num(26, 0, 120, 2, 'px'),
+    /** How often the broken ring beats while its enemy is whole, and as it is about to die. */
+    beatSlow: num(0.9, 0.1, 3, 0.1, '/s'),
+    beatFast: num(3, 0.1, 6, 0.1, '/s'),
     /** How strongly an elite's panels are lit. */
     eliteLight: num(0.6, 0, 1, 0.05, ''),
     /** How high a lobbed shell rises over the bullets, halfway there. */

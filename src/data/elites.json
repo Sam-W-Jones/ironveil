@@ -3,21 +3,25 @@
     "id": "plated",
     "name": "Plated",
     "healthScale": 2,
-    "speedScale": 0.75
+    "speedScale": 0.75,
+    "sign": "doubleRing"
   },
   {
     "id": "overcharged",
     "name": "Overcharged",
-    "cooldownScale": 0.55
+    "cooldownScale": 0.55,
+    "sign": "crackle"
   },
   {
     "id": "swift",
     "name": "Swift",
-    "speedScale": 1.6
+    "speedScale": 1.6,
+    "sign": "streaks"
   },
   {
     "id": "volatile",
     "name": "Volatile",
-    "burst": "volatile-ring"
+    "burst": "volatile-ring",
+    "sign": "heartbeat"
   }
 ]

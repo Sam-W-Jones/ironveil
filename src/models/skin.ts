@@ -1,4 +1,4 @@
-import { MeshStandardMaterial, type ColorRepresentation } from 'three';
+import { MeshStandardMaterial, type ColorRepresentation, type Vector3 } from 'three';
 import { letteringTexture } from './lettering';
 import { createSkinUniforms, wearSkin } from './skinShader';
 
@@ -19,14 +19,15 @@ export class Skin {
   private readonly lettering = new Map<string, MeshStandardMaterial>();
 
   /**
-   * Given another skin, it follows everything that one does, but for the hit
-   * flash and the glow, which are its own.
+   * Given another skin, it follows everything that one does, but for a hit's
+   * light and the glow, which are its own.
    */
   constructor(follow?: Skin) {
     if (follow) {
-      const { uFlash, uFlashColour, uGlow, uHeat } = this.uniforms;
+      const { uFlash, uFlashColour, uStruck, uStruckFrom, uGlow, uHeat } = this.uniforms;
+      const own = { uFlash, uFlashColour, uStruck, uStruckFrom, uGlow, uHeat };
       // The numbers are shared, not copied, so that a later change reaches both.
-      Object.assign(this.uniforms, follow.uniforms, { uFlash, uFlashColour, uGlow, uHeat });
+      Object.assign(this.uniforms, follow.uniforms, own);
     }
     this.material = new MeshStandardMaterial();
     wearSkin(this.material, this.uniforms);
@@ -95,6 +96,57 @@ export class Skin {
   /** The flash's colour, white unless set, `strength` times as bright: above 1 it can bloom. */
   setFlashColour(colour: ColorRepresentation, strength = 1): void {
     this.uniforms.uFlashColour.value.set(colour).multiplyScalar(strength);
+  }
+
+  /**
+   * 0 to 1: a blow, which lights the edges and the plates that face where it
+   * came from, and leaves the shading alone. In the flash's colour.
+   */
+  get struck(): number {
+    return this.uniforms.uStruck.value;
+  }
+  set struck(share: number) {
+    this.uniforms.uStruck.value = share;
+  }
+
+  /** The way, in the world, to where the blow came from. */
+  setStruckFrom(way: Vector3): void {
+    this.uniforms.uStruckFrom.value.copy(way);
+  }
+
+  /** 0 to 1: how much light breaks out of its seams and through cracks, as in one coming apart. Hot orange unless set. */
+  get seams(): number {
+    return this.uniforms.uSeams.value;
+  }
+  set seams(share: number) {
+    this.uniforms.uSeams.value = share;
+  }
+
+  /** 1 to 0: how much is left of every light it has of its own, as in one that is dying. */
+  get lights(): number {
+    return this.uniforms.uLights.value;
+  }
+  set lights(share: number) {
+    this.uniforms.uLights.value = share;
+  }
+
+  /** The colour of the seams' light, `strength` times as bright. */
+  setSeamColour(colour: ColorRepresentation, strength = 1): void {
+    this.uniforms.uSeamColour.value.set(colour).multiplyScalar(strength);
+  }
+
+  /**
+   * Gives it a light of its own in place of the orange: in its eyes and its
+   * glow, and `strength` times as bright on its panels and its edges.
+   */
+  setOwnLight(colour: ColorRepresentation, strength: number): void {
+    this.uniforms.uOwn.value = strength;
+    this.uniforms.uOwnColour.value.set(colour);
+  }
+
+  /** 0 to 1: how polished its armour is. */
+  setGloss(share: number): void {
+    this.uniforms.uGloss.value = share;
   }
 
   /** 0 to 1: nearly black, its glow pale, with fine veins of light that creep over it (plan, Phase 5). */

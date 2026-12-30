@@ -1,4 +1,9 @@
-import { Color, type MeshStandardMaterial, type WebGLProgramParametersWithUniforms } from 'three';
+import {
+  Color,
+  Vector3,
+  type MeshStandardMaterial,
+  type WebGLProgramParametersWithUniforms,
+} from 'three';
 import { NOISE_GLSL } from './noise';
 import { ROLES, type Role } from './roles';
 
@@ -75,6 +80,14 @@ export const createSkinUniforms = () => ({
   uLift: { value: 0 },
   uFlash: { value: 0 },
   uFlashColour: { value: new Color(1, 1, 1) },
+  uStruck: { value: 0 },
+  uStruckFrom: { value: new Vector3(0, 1, 0) },
+  uSeams: { value: 0 },
+  uSeamColour: { value: new Color(1, 0.36, 0.05) },
+  uOwn: { value: 0 },
+  uOwnColour: { value: new Color(1, 1, 1) },
+  uGloss: { value: 0 },
+  uLights: { value: 1 },
   uTint: { value: new Color(1, 1, 1) },
   uOffline: { value: 0 },
   uOpacity: { value: 1 },
@@ -97,7 +110,8 @@ varying float vShade;
 flat varying float vScale;
 flat varying vec3 vTint;
 flat varying vec3 vLight;
-flat varying vec2 vFinish;`;
+flat varying vec2 vFinish;
+flat varying float vTrim;`;
 
 /** How much of its colour a veiled part keeps. */
 const VEIL_SHARE = 0.4;
@@ -114,7 +128,8 @@ vShade = shade;
 float veil = r == ${ROLES.indexOf('accent')} ? uVeil * (1. - picked) : uVeil;
 vTint = mix(uIdle[r] * uTint, uPicked[r], picked) * mix(1., ${VEIL_SHARE}, veil);
 vLight = mix(uIdleLight[r], uPickedLight[r], picked);
-vFinish = uFinish[r];`;
+vFinish = uFinish[r];
+vTrim = r == ${ROLES.indexOf('accent')} ? 1. : 0.;`;
 
 /**
  * `ditherAt` gives each pixel of an 8 by 8 block its own threshold, spread
@@ -129,8 +144,10 @@ flat varying float vScale;
 flat varying vec3 vTint;
 flat varying vec3 vLight;
 flat varying vec2 vFinish;
+flat varying float vTrim;
 uniform float uHeat, uCut, uDir, uScan, uScanA, uLift, uFlash, uOffline, uOpacity, uVeil, uCreep;
-uniform vec3 uFlashColour;
+uniform float uStruck, uSeams, uOwn, uGloss, uLights;
+uniform vec3 uFlashColour, uStruckFrom, uSeamColour, uOwnColour;
 ${NOISE_GLSL}
 float dither2(vec2 p) { p = floor(p); return fract(p.x * .5 + p.y * p.y * .75); }
 float dither4(vec2 p) { return dither2(p * .5) * .25 + dither2(p); }
@@ -151,17 +168,32 @@ float g1 = ns(vOP * 3.1), g2 = ns(vOP * vec3(38., 9., 38.)), g3 = ns(vOP * 55.);
 diffuseColor.rgb *= vTint * vShade * (.78 + .3 * g1 + .16 * g2);`;
 
 const ROUGHNESS = `#include <roughnessmap_fragment>
-roughnessFactor = clamp(vFinish.y + (g1 - .5) * .3 + (g3 - .5) * .16 - uVeil * .22, .18, 1.);`;
+roughnessFactor = clamp(vFinish.y + (g1 - .5) * .3 + (g3 - .5) * .16 - uVeil * .22 - uGloss * .3, .14, 1.);`;
 
 const METALNESS = `#include <metalnessmap_fragment>
-metalnessFactor = vFinish.x;`;
+metalnessFactor = mix(vFinish.x, .92, uGloss);`;
 
 const LIGHT = `#include <emissivemap_fragment>
 float facing = abs(dot(normal, normalize(vViewPosition)));
 vec3 pale = vec3(.62, .74, .7);
 // What is orange on other parts is pale on a veiled one.
-vec3 glowing = mix(vLight, pale * max(vLight.r, max(vLight.g, vLight.b)), uVeil);
-totalEmissiveRadiance += glowing * uHeat * (1. - uOffline);
+float brightest = max(vLight.r, max(vLight.g, vLight.b));
+vec3 glowing = mix(uOwn > 0. ? uOwnColour * brightest : vLight, pale * brightest, uVeil);
+float alive = uLights * (1. - uOffline);
+totalEmissiveRadiance += glowing * uHeat * alive;
+// A machine with a light of its own wears it on its panels, and along its sharpest edges.
+totalEmissiveRadiance += uOwnColour * uOwn * alive * (vTrim * .9 * vShade + .2 * smoothstep(1.35, 1.75, vShade));
+if (uSeams > 0.) {
+  // Light from inside: out of the recesses, and through cracks that run where the noise crosses
+  // its middle. They open patch by patch as the share grows, and wider at the end.
+  float open = smoothstep(0., .25, uSeams - ns(vOP * .55 + 7.) * .9);
+  float c = ns(vOP * .8 + 3.) * .78 + ns(vOP * 2.9) * .22;
+  float broad = .012 + .03 * uSeams;
+  float seen = max(broad, fwidth(c) * 1.2);
+  float crack = (1. - smoothstep(seen * .4, seen, abs(c - .5))) * broad / seen;
+  float recess = 1. - smoothstep(.12, .5, vShade);
+  totalEmissiveRadiance += uSeamColour * open * (crack * 2.4 + recess * .5);
+}
 if (uVeil > 0.) {
   // Veins run where two slow clouds of noise cross their middles, and creep as the clouds do.
   float a = ns(vOP * 1.5 + vec3(0., uCreep * .05, 0.));
@@ -182,6 +214,12 @@ const OFFLINE_SHARE = 0.14;
 
 const FINISH = `
 outgoingLight = (totalDiffuse + totalSpecular) * mix(1., ${OFFLINE_SHARE}, uOffline) + totalEmissiveRadiance;
+if (uStruck > 0.) {
+  // A blow lights the plates that face it by their own colour, and every edge, so that the shape still shows.
+  float toward = max(0., dot(normal, normalize((viewMatrix * vec4(uStruckFrom, 0.)).xyz)));
+  outgoingLight += uFlashColour * uStruck
+    * (toward * toward * (diffuseColor.rgb * 2.2 + .03 * vShade) + .35 * pow(1. - facing, 3.) + .2 * smoothstep(1.2, 1.7, vShade));
+}
 outgoingLight = mix(outgoingLight, uFlashColour, uFlash);
 #include <opaque_fragment>`;
 

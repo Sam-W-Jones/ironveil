@@ -43,3 +43,7 @@ export const MACHINE_IDS = [
   'loom',
 ] as const;
 export type MachineId = (typeof MACHINE_IDS)[number];
+
+/** What can be drawn at an elite's feet, by its shape and how it moves. */
+export const SIGN_IDS = ['doubleRing', 'crackle', 'streaks', 'heartbeat'] as const;
+export type SignId = (typeof SIGN_IDS)[number];

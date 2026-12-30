@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE_IDS, PALETTES, type PaletteId } from '../../src/config/palettes';
 import { defaultTuning } from '../../src/config/tuning';
-import { colours, contrast, difference, type Eyes } from './colours';
+import { colours, contrast, difference, litColours, type Eyes } from './colours';
 
 /** The eyes each pair is meant for, besides those that see every colour. */
 const MEANT_FOR: Readonly<Record<PaletteId, readonly Eyes[]>> = {
@@ -11,7 +11,10 @@ const MEANT_FOR: Readonly<Record<PaletteId, readonly Eyes[]>> = {
 };
 
 /** Every colour that can be in the room with the bullets. */
-const IN_ROOM = [...colours].filter(([name]) => !/^(hud|runHud|refit|codex|bullets)\./.test(name));
+const IN_ROOM = [
+  ...[...colours].filter(([name]) => !/^(hud|runHud|refit|codex|bullets)\./.test(name)),
+  ...litColours,
+];
 
 describe('the colours of bullets', () => {
   it('start as the tuning has them', () => {

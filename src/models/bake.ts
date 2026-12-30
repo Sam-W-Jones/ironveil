@@ -8,6 +8,7 @@ import {
 } from 'three';
 import type { Decal, Kit, Opening } from './kit';
 import { roleIndex, type Role } from './roles';
+import { noteSolids } from './shards';
 import type { Skin } from './skin';
 
 /** A finished piece, ready to draw any number of times: every copy shares its geometry. */
@@ -15,7 +16,8 @@ export interface Baked {
   /**
    * Triangles without an index. Beside `position` and `normal`, each vertex
    * has its `role`, as an index into `ROLES`, and its `shade`, a brightness
-   * that carries the panel edges and the baked occlusion.
+   * that carries the panel edges and the baked occlusion. shards.ts can
+   * break it into pieces.
    */
   readonly geometry: BufferGeometry;
   readonly decals: readonly Decal[];
@@ -38,6 +40,7 @@ export function bake(kit: Kit): Baked {
   const normals = new Float32Array(vertices * 3);
   const shades = new Float32Array(vertices);
   const roles = new Float32Array(vertices);
+  const solids = new Uint32Array(vertices / 3);
   let from = 0;
   for (const [role, buffer] of buffers) {
     const to = from + buffer.shades.length;
@@ -45,6 +48,7 @@ export function bake(kit: Kit): Baked {
     normals.set(buffer.normals, from * 3);
     shades.set(buffer.shades, from);
     roles.fill(roleIndex(role), from, to);
+    solids.set(buffer.solids, from / 3);
     from = to;
   }
   const geometry = new BufferGeometry();
@@ -52,6 +56,7 @@ export function bake(kit: Kit): Baked {
   geometry.setAttribute('normal', new BufferAttribute(normals, 3));
   geometry.setAttribute('shade', new BufferAttribute(shades, 1));
   geometry.setAttribute('role', new BufferAttribute(roles, 1));
+  noteSolids(geometry, solids);
   return { geometry, decals: kit.decals, nozzles: kit.nozzles, muzzles: kit.muzzles };
 }
 
