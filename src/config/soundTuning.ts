@@ -37,6 +37,8 @@ export const soundSpec = {
     minGapMs: num(40, 0, 200, 5, 'ms'),
     /** Near misses come thick and fast, so their ticks keep this far apart instead: about twelve a second at most. */
     grazeGapMs: num(80, 0, 500, 5, 'ms'),
+    /** A crate being hit or broken: its two sounds keep this far apart, so a fusillade is a rattle and not a roar. */
+    crateGapMs: num(150, 0, 1000, 10, 'ms'),
     /** How fast each sound, and each volume change, fades in, so none of them clicks. */
     attackMs: num(2, 0, 20, 1, 'ms'),
     /** Hiss is muffled above this multiple of its sound's pitch. */
@@ -97,6 +99,10 @@ export const soundSpec = {
   fitSound: sound(0.45, 180, 140, 0.5, 0.5),
   /** A room's doors locking as its fight begins. */
   lockSound: sound(0.3, 90, 260, 0.6, 0.6),
+  /** A shot that hurts a crate: dull and quiet, as it is the commonest thing in a fight. */
+  crateHitSound: sound(0.1, 150, 90, 0.6, 0.6),
+  /** A crate breaking. Louder than a hit, quieter than a kill. */
+  crateBreakSound: sound(0.22, 110, 260, 0.4, 0.85),
   /** The doors opening again once the fight is won: it slides up in pitch, unlike the rest. */
   clearSound: sound(0.3, 220, 500, 1.5, 0.05),
   /** A salvage bay's bench repairing you. */

@@ -1,5 +1,5 @@
 import type { Tuning } from '../config/tuning';
-import type { EncounterDef, RoomKind, RoomTemplate } from '../data/schemas';
+import type { EncounterDef, RoomKind } from '../data/schemas';
 import { isDown, mendPips } from './armour';
 import type { MechStats } from './build';
 import { endFall, isFallOver } from './bossFall';
@@ -17,6 +17,7 @@ import { currentRoom, type Run, type RoomPhase, type Transition } from './runSta
 import { clearFloor } from './salvage';
 import { setOutOffers, useBench } from './salvageBay';
 import { stepsIn } from './time';
+import { roomOf } from './turn';
 import { createWaves, drawFight, startWaves, stepWaves } from './waves';
 import type { World } from './world';
 
@@ -195,7 +196,8 @@ function enterSector(world: World, run: Run, index: number): void {
   run.sector = index;
   run.loot = streamRng(run.seed, STREAM.loot, index);
   const rng = streamRng(run.seed, STREAM.map, index);
-  const map = growSectorMap(rng, content.sectors[index], content, tuning.run);
+  const turns = streamRng(run.seed, STREAM.turns, index);
+  const map = growSectorMap(rng, content.sectors[index], content, tuning.run, turns);
   run.map = dealPrizes(map, prizeRng(run.seed, index), tuning.prizes, index === 0);
   run.rooms = run.map.rooms.map(() => ({
     visited: false,
@@ -203,7 +205,7 @@ function enterSector(world: World, run: Run, index: number): void {
     floor: [],
     benchUsed: false,
     offers: [],
-    broken: [],
+    crates: [],
   }));
   enterRoom(world, run, 0, null);
 }
@@ -217,7 +219,7 @@ function enterRoom(world: World, run: Run, id: RoomId, side: Side | null): void 
   run.roomId = id;
   const room = currentRoom(run);
   const state = run.rooms[id];
-  world.room = templateOf(world, room.templateId);
+  world.room = roomOf(world.content, room);
   rebuildArena(world);
   emptyRoom(world);
   clearFloor(world.floor);
@@ -279,25 +281,21 @@ function payForClear(world: World, run: Run, stats: MechStats): void {
 const liftOf = ({ room }: World): { x: number; y: number } | null => room.lift ?? null;
 
 /**
- * Puts the mech straight into a room, for the debug panel and the tests: the
- * first of its kind in a sector, as if by the lift. Returns whether there is one.
+ * Puts the mech straight into a room, for the debug panel and the tests, as if
+ * by the lift: the `nth` of its kind in a sector, from 0, the easier fights
+ * first. Returns whether there is one.
  */
-export function visit(world: World, sector: number, kind: RoomKind): boolean {
+export function visit(world: World, sector: number, kind: RoomKind, nth = 0): boolean {
   const { run } = world;
   if (!run || run.ended || !world.content.sectors[sector]) return false;
   if (sector !== run.sector) enterSector(world, run, sector);
-  const room = run.map.rooms.find((each) => each.kind === kind);
+  const room = run.map.rooms
+    .filter((each) => each.kind === kind)
+    .sort((a, b) => (a.grade ?? 0) - (b.grade ?? 0))[nth];
   if (!room) return false;
   if (room.id !== run.roomId) enterRoom(world, run, room.id, null);
   run.transition = null;
   return true;
-}
-
-function templateOf({ content }: World, id: string): RoomTemplate {
-  const template = content.rooms.get(id);
-  // parseContent refuses a sector that names a missing room.
-  if (!template) throw new Error(`no "${id}" room`);
-  return template;
 }
 
 function setPhase(run: Run, phase: RoomPhase): void {

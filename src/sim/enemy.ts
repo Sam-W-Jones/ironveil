@@ -2,6 +2,7 @@ import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { AttackDef, EnemyDef, MoveDef, Point, TraitDef } from '../data/schemas';
 import type { Arena } from './arena';
+import type { Crate } from './crates';
 import type { Flow } from './flow';
 import { createEmitter, type Emitter } from './patterns';
 import type { PhantomSource } from './phantoms';
@@ -105,6 +106,8 @@ export interface Enemy {
 /** What enemies read from the world in a step, and what they may change in it. */
 export interface EnemyContext {
   readonly arena: Arena;
+  /** The room's crates, which a charge breaks: see crates.ts. */
+  readonly crates: readonly Crate[];
   readonly content: Content;
   readonly rng: Rng;
   readonly settings: Tuning['enemies'];

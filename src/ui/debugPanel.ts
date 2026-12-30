@@ -52,8 +52,8 @@ export interface DebugPanelHost extends BuildHost {
   spawnEnemy(): void;
   /** Drops a random part at the mech's feet in the next step. */
   dropPart(): void;
-  /** Puts the mech in the first room of a kind, in a sector counted from 0. */
-  visit(sector: number, kind: VisitKind): void;
+  /** Puts the mech in a room of a kind, the `nth` from 0, in a sector counted from 0. */
+  visit(sector: number, kind: VisitKind, nth: number): void;
   /** Called after every value has gone back to its default, for what the settings screen has set. */
   onReset(): void;
   /** The defaults with the settings screen's choices worked in: what the game has when nothing is changed here. */
@@ -96,7 +96,9 @@ export function createDebugPanel(host: DebugPanelHost, startOpen: boolean): void
     title: 'Drops a random part at your feet. Stand on it and press E to refit.',
   });
   drop.addEventListener('click', () => host.dropPart());
-  const goTo = visitPicker(host.content.sectors, (sector, kind) => host.visit(sector, kind));
+  const goTo = visitPicker(host.content.sectors, (sector, kind, nth) =>
+    host.visit(sector, kind, nth),
+  );
   const output = el('textarea', { readOnly: true, hidden: true, rows: 10 });
   const invulnerable = el('input', { type: 'checkbox', checked: host.invulnerable() });
   invulnerable.setAttribute('aria-label', 'invulnerable');

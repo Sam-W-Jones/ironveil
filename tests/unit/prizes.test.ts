@@ -6,6 +6,8 @@ import { offlineSlots } from '../../src/sim/armour';
 import { growSectorMap, gradeAt, OPPOSITE, type SectorMap } from '../../src/sim/map';
 import { dealPrizes, PRIZES, prizeRng } from '../../src/sim/prizes';
 import { fitSalvage, removePart } from '../../src/sim/refit';
+import { visit } from '../../src/sim/run';
+import { currentRoom } from '../../src/sim/runState';
 import { STREAM, streamRng } from '../../src/sim/rng';
 import { resumeRun, takeSnapshot } from '../../src/sim/snapshot';
 import { leaveBy, goTo, makeRun, press, roomOf, setLoot, win, doorSides } from './runWorlds';
@@ -359,4 +361,18 @@ describe("an elite room's choice", () => {
     expect(offered(loaded)).toHaveLength(0);
     press(loaded);
   });
+});
+
+it('lets the panel go to any fight of a sector, the easier ones first', () => {
+  const { world, run } = makeRun(3);
+  const grades: number[] = [];
+  const ids = new Set<number>();
+  for (let nth = 0; nth < content.sectors[0]!.fights; nth++) {
+    expect(visit(world, 0, 'fight', nth)).toBe(true);
+    grades.push(currentRoom(run).grade!);
+    ids.add(run.roomId);
+  }
+  expect(ids.size).toBe(grades.length);
+  expect(grades).toEqual([...grades].sort());
+  expect(visit(world, 0, 'fight', grades.length)).toBe(false);
 });

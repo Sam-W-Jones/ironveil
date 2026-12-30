@@ -94,6 +94,32 @@ describe('the sound cues', () => {
     expect(ticks).toBeLessThanOrEqual(13);
   });
 
+  it('sound for a crate that is hit and one that breaks: duller and quieter than a kill, and rationed', () => {
+    const reader = new CueReader();
+    const tally = createTally();
+    reader.read(tally);
+    tally.crateHits += 5;
+    expect(reader.read(tally)).toEqual(['crateHit']);
+    tally.crateBreaks += 2;
+    tally.crateHits += 1;
+    expect([...reader.read(tally)].sort()).toEqual(['crateBreak', 'crateHit']);
+    const hit = CUES.crateHit.sound(tuning);
+    const broke = CUES.crateBreak.sound(tuning);
+    expect(hit.look.volume).toBeLessThan(broke.look.volume);
+    expect(broke.look.volume).toBeLessThan(tuning.killSound.volume);
+    expect(hit.look.hz).toBeLessThan(tuning.hitSound.hz + 1);
+    expect(hit.look.volume).toBeLessThan(tuning.hitSound.volume);
+    expect([hit.gapMs, broke.gapMs]).toEqual([tuning.sound.crateGapMs, tuning.sound.crateGapMs]);
+    // Every step for a second, as a spray of fire might: a handful of knocks at most.
+    const limit = new VoiceLimit();
+    let knocks = 0;
+    for (let ms = 0; ms < 1000; ms += 1000 / 60) {
+      if (limit.allow('crateHit', ms, hit.look.ms, { ...tuning.sound, minGapMs: hit.gapMs! }))
+        knocks += 1;
+    }
+    expect(knocks).toBeLessThanOrEqual(7);
+  });
+
   it('give every weapon a sound of its own', () => {
     const world = makeWorld(1, 0);
     const arms = [...world.content.parts.values()].filter((part) => part.slot === 'arm');

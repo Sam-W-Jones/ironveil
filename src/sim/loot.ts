@@ -6,11 +6,14 @@ import type {
   LootTiers,
   PartDef,
   Point,
+  Rect,
   Tier,
 } from '../data/schemas';
 import { SLOT_NAMES, type MechStats } from './build';
-import { keepCircleInRect, pushCircleOutOfRect } from './collision';
+import { circleTouchesRect, keepCircleInRect, pushCircleOutOfRect } from './collision';
+import { zoneRect } from './doors';
 import { isElite, type Enemy } from './enemy';
+import type { Side } from './map';
 import type { Rng } from './rng';
 import { currentRoom, type Run } from './runState';
 import { dropPart } from './salvage';
@@ -143,13 +146,45 @@ export function layDown(world: World, id: string, at: Point): void {
   dropPart(world.floor, id, freeSpot(world, at), false, world.tuning.salvage);
 }
 
-/** `at`, or if a part's ring already covers it, a ring's width nearer the mech and clear of the cover. */
-export function freeSpot({ floor, player, arena, tuning }: World, { x, y }: Point): Point {
+/** How many ways round a spot are tried for a place, before the nearest to the mech is taken as it is. */
+const DIRECTIONS = 16;
+
+/** Whether a part may lie at p: on the floor, off cover and the room's doors, and clear of every other part's ring. */
+function isFreeAt(world: World, p: Point): boolean {
+  const { floor, arena, tuning, run } = world;
+  const inside = (r: Rect) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+  if (!inside(arena.floor) || arena.cover.some((block) => circleTouchesRect(p.x, p.y, 1, block))) {
+    return false;
+  }
+  const doors = run ? Object.keys(run.map.rooms[run.roomId].doors) : [];
+  if (doors.some((side) => inside(zoneRect(arena, side as Side, tuning.run)))) return false;
   const ring = tuning.salvage.ringRadius;
-  if (!floor.items.some((item) => Math.hypot(item.x - x, item.y - y) < ring)) return { x, y };
-  const way = Math.atan2(player.y - y, player.x - x);
-  const spot = { x: x + 2 * ring * Math.cos(way), y: y + 2 * ring * Math.sin(way) };
-  for (const block of arena.cover) pushCircleOutOfRect(spot, ring, block);
-  keepCircleInRect(spot, ring, arena.floor);
-  return spot;
+  return !floor.items.some((item) => Math.hypot(item.x - p.x, item.y - p.y) < ring);
+}
+
+/**
+ * `at`, or if it is not a place a part can lie (see isFreeAt), the nearest
+ * that is: first a ring's width and a half nearer the mech, then round it by
+ * a turn, then farther out. Cover and the walls push a try aside first.
+ */
+export function freeSpot(world: World, at: Point): Point {
+  if (isFreeAt(world, at)) return { x: at.x, y: at.y };
+  const { player, arena, tuning } = world;
+  const ring = tuning.salvage.ringRadius;
+  const way = Math.atan2(player.y - at.y, player.x - at.x);
+  let first: Point | null = null;
+  for (const reach of [2, 3, 4]) {
+    for (let k = 0; k < DIRECTIONS; k++) {
+      const angle = way + (k * 2 * Math.PI) / DIRECTIONS;
+      const spot = {
+        x: at.x + reach * ring * Math.cos(angle),
+        y: at.y + reach * ring * Math.sin(angle),
+      };
+      for (const block of arena.cover) pushCircleOutOfRect(spot, ring, block);
+      keepCircleInRect(spot, ring, arena.floor);
+      first ??= spot;
+      if (isFreeAt(world, spot)) return spot;
+    }
+  }
+  return first ?? { x: at.x, y: at.y };
 }

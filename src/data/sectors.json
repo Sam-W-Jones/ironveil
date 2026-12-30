@@ -16,12 +16,13 @@
     },
     "rooms": [
       "four-blocks",
-      "two-screens",
       "staggered-pillars",
       "scattered-crates",
-      "corners",
       "broken-lines",
+      "corners",
       "four-pillars",
+      "split-wall",
+      "heavy-corner",
       "bench-hall"
     ],
     "encounters": {
@@ -61,10 +62,10 @@
       "two-screens",
       "long-gallery",
       "side-rooms",
-      "crossing",
-      "broken-lines",
-      "corners",
-      "staggered-pillars",
+      "comb",
+      "two-hooks",
+      "zigzag-lane",
+      "gate-rooms",
       "bench-alcove"
     ],
     "encounters": {
@@ -106,12 +107,11 @@
       "broken-ring",
       "steps",
       "crossing",
-      "long-gallery",
-      "scattered-crates",
-      "four-pillars",
-      "side-rooms",
-      "bench-hall",
-      "bench-alcove"
+      "maze-corner",
+      "stepped-diagonals",
+      "block-island",
+      "lopsided-ring",
+      "bench-hall"
     ],
     "encounters": {
       "fight": [

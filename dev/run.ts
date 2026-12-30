@@ -14,7 +14,8 @@ import { putCrates } from './crates';
  * One room of a run: ?sector= from 0, ?kind=start, fight, elite, bay or
  * boss, ?seed=, ?steps= to play, ?fight=0 to clear it first, ?x=, ?y= and
  * ?zoom= for the view, ?at=x,y to stand the mech somewhere, ?crates= for
- * made-up crates: see crates.ts.
+ * made-up crates: see crates.ts. ?layout= gives the room that layout from
+ * rooms.json, and ?turn=x, y or xy turns it, whatever its kind.
  */
 const query = new URLSearchParams(location.search);
 const number = (name: string, usual: number): number => Number(query.get(name) ?? usual);
@@ -30,7 +31,19 @@ const world = createWorld({
   mode: 'run',
 });
 const kind = (query.get('kind') ?? 'fight') as RoomKind;
-if (!visit(world, number('sector', 0), kind)) console.error(`no ${kind} room there`);
+const sector = number('sector', 0);
+const layout = query.get('layout');
+if (layout && world.run && visit(world, sector, 'start')) {
+  const room = world.run.map.rooms.find((each) => each.kind === kind);
+  const turn = query.get('turn') ?? '';
+  // The map is read-only to the game, not to a page that only looks at a room.
+  if (room)
+    Object.assign(room, {
+      templateId: layout,
+      turn: { flipX: turn.includes('x'), flipY: turn.includes('y') },
+    });
+}
+if (!visit(world, sector, kind)) console.error(`no ${kind} room there`);
 if (query.get('fight') === '0' && world.run && currentRoom(world.run).encounterId) {
   world.run.phase = 'cleared';
   world.run.lift = world.room.lift ?? null;

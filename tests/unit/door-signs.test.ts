@@ -22,7 +22,7 @@ import { mapPicture } from '../../src/game/runMap';
 import { applySettings } from '../../src/save/applySettings';
 import { HUD_SIZES } from '../../src/save/settings';
 import { doorZones } from '../../src/sim/doors';
-import { SIDES, type MapRoom, type Side } from '../../src/sim/map';
+import { NO_TURN, SIDES, type MapRoom, type Side } from '../../src/sim/map';
 import { openRefit } from '../../src/sim/refit';
 import { dropPart } from '../../src/sim/salvage';
 import type { RoomState } from '../../src/sim/runState';
@@ -51,7 +51,16 @@ interface Behind {
 function crossroads(behind: Partial<Record<Side, Behind>> = {}, width = 1500, height = 900) {
   const { world, run } = makeRun(1);
   const room = (id: number, over: Partial<MapRoom>): MapRoom => ({
-    ...{ id, kind: 'fight', x: 2, y: 2, templateId: '', encounterId: null, grade: 1 },
+    ...{
+      id,
+      kind: 'fight',
+      x: 2,
+      y: 2,
+      templateId: '',
+      turn: NO_TURN,
+      encounterId: null,
+      grade: 1,
+    },
     ...{ prize: 'arms', doors: {}, ...over },
   });
   const steps = { north: [0, -1], south: [0, 1], west: [-1, 0], east: [1, 0] } as const;
@@ -70,7 +79,7 @@ function crossroads(behind: Partial<Record<Side, Behind>> = {}, width = 1500, he
       floor: [],
       benchUsed: false,
       offers: [],
-      broken: [],
+      crates: [],
       ...state,
     },
   }));
@@ -172,6 +181,19 @@ describe('what a sign at a door says', () => {
     expect(line('fight', [part, part])).toBe('2 parts on the floor');
     expect(line('boss', [])).toBe('The lift');
     expect(line('boss', [part])).toBe('The lift, and 1 part on the floor');
+  });
+
+  it('says only what a salvage bay you have been in still holds', () => {
+    const stand = { id: 1, partId: 'a', x: 0, y: 0, offline: false, offer: true as const };
+    const line = (floor: RoomState['floor'], benchUsed: boolean): string => {
+      const state = { visited: true, floor, benchUsed };
+      const { world } = crossroads({ west: { kind: 'bay', state } });
+      return signsOf(world).west!.line;
+    };
+    expect(line([stand], false)).toBe('Parts on offer, and repairs');
+    // A part taken from it takes the rest of the offers, so the bench is all that is left.
+    expect(line([], false)).toBe('Repairs everything');
+    expect(line([stand], true)).toBe('Parts on offer');
   });
 
   it('gives no sign to a fight whose prize is not known', () => {

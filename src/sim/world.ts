@@ -11,7 +11,7 @@ import { createBulletStore, type BulletStore } from './bullets';
 import { stepBossPhases } from './bossPhases';
 import { stepEnemies, takePlayerFire, type Enemy, type EnemyContext } from './enemies';
 import { createFlow, type Flow } from './flow';
-import { ageCrates, cratesOf, type Crate } from './crates';
+import { ageCrates, cratesOf, settleCrates, type Crate } from './crates';
 import { ageImpacts, type Impact } from './impacts';
 import { stepEchoes, type Echo } from './echoes';
 import { stepGrazes, type Graze } from './graze';
@@ -256,6 +256,8 @@ export function step(world: World, input: PlayerInput): void {
   const { tally } = world;
   world.enemyBullets.pace = world.tuning.enemies.bulletSpeed;
   tally.enemyVolleys += stepEnemies(world.enemies, world.enemyBullets, context);
+  // What a charge broke is open to everything after it in this step.
+  settleCrates(world);
   strike(world, input.ability, !down, stats);
   const { dead, floor, content, rng } = world;
   const { salvage, enemies: rules } = world.tuning;
@@ -302,6 +304,8 @@ export function step(world: World, input: PlayerInput): void {
   const open = !run?.fall && !down && !isPlayerInvulnerable(world, stats);
   const struck = open && takeHits(world, stats);
   stepGrazes(world, stats, open && !struck);
+  // Whatever was fired against a crate this step has hurt it before the step ends.
+  settleCrates(world);
   ageCrates(world);
   ageImpacts(world);
   // Once this step is over, a run's doors, lift and bench work, and E on a
@@ -315,6 +319,7 @@ export function step(world: World, input: PlayerInput): void {
 export function enemyContext(world: World, stats = statsOf(world)): EnemyContext {
   return {
     arena: world.arena,
+    crates: world.crates,
     content: world.content,
     rng: world.rng,
     settings: world.tuning.enemies,

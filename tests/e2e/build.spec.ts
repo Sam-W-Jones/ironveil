@@ -1,5 +1,6 @@
 import { expect, test } from 'playwright/test';
 import parts from '../../src/data/parts.json' with { type: 'json' };
+import patterns from '../../src/data/patterns.json' with { type: 'json' };
 import { oneShot, quietRoom, start, state, waitSteps } from './game';
 
 /** The start build in builds.json. */
@@ -29,7 +30,8 @@ test('the panel fits a part in each slot, and each arm fires its own gun', async
 
   expect(await oneShot(page)).toBe(1);
 
-  // The scattergun fires six at once, two shots a second.
+  const pellets = patterns.find(({ id }) => id === 'scattergun')!.bulletsPerVolley;
+  // The scattergun fires several at once, two shots a second.
   await panel.getByLabel('build.leftArm').selectOption('scattergun');
   await expect.poll(async () => (await state(page)).build.leftArm).toBe('scattergun');
   expect((await state(page)).mech.guns.leftArm).toEqual({
@@ -42,12 +44,13 @@ test('the panel fits a part in each slot, and each arm fires its own gun', async
   });
   // The picker lets go, so the keys go back to the game.
   await expect(panel.getByLabel('build.leftArm')).not.toBeFocused();
-  expect(await oneShot(page)).toBe(6);
+  expect(pellets).toBeGreaterThan(1);
+  expect(await oneShot(page)).toBe(pellets);
 
-  // Both arms fire from the one button: six pellets and an autocannon round.
+  // Both arms fire from the one button: the pellets and an autocannon round.
   await panel.getByLabel('build.rightArm').selectOption('autocannon');
   await expect.poll(async () => (await state(page)).build.rightArm).toBe('autocannon');
-  expect(await oneShot(page)).toBe(7);
+  expect(await oneShot(page)).toBe(pellets + 1);
   // The mech now has a gun on each side, and the stage draws neither arm dark.
   // (The stage's report cannot say whether an arm is drawn at all: see the
   // report to the maintainers. The guns in the state stand in for it.)

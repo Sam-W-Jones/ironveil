@@ -1,10 +1,12 @@
 import type { Build } from './build';
+import { isBroken } from './crates';
 import type { Player } from './player';
 import { rebuildArena } from './room';
 import { Rng } from './rng';
 import type { Run } from './runState';
 import type { Floor } from './salvage';
 import type { Tally } from './tally';
+import { roomOf } from './turn';
 import { createWorld, type World, type WorldOptions } from './world';
 
 /**
@@ -34,11 +36,11 @@ export interface RunSnapshot {
 
 /**
  * Whether the run is between fights, with nothing alive, no screen open and
- * nothing in the air that could hurt you: the time to save it, or to look
- * something up. Your own shots do not count, or it would never be calm for
- * one who keeps firing. With nothing to hit, they make no difference.
+ * nothing in the air that could hurt you: the time to look something up.
+ * Your own shots do not count, or it would never be safe for one who keeps
+ * firing.
  */
-export function isCalm({ run, refit, enemies, enemyBullets, shells }: World): boolean {
+export function isSafe({ run, refit, enemies, enemyBullets, shells }: World): boolean {
   return (
     run !== null &&
     run.ended === null &&
@@ -49,6 +51,21 @@ export function isCalm({ run, refit, enemies, enemyBullets, shells }: World): bo
     enemies.length === 0 &&
     enemyBullets.count === 0 &&
     shells.every(({ side }) => side === 'player')
+  );
+}
+
+/**
+ * Whether the run can be saved now: it is safe, and nothing of yours is in
+ * the air that would still change it. With nothing to hit, your shots make no
+ * difference, but where a crate stands they may yet break it, and a save
+ * keeps no shots.
+ */
+export function isCalm(world: World): boolean {
+  const { crates, playerBullets, shells, echoes } = world;
+  if (!isSafe(world)) return false;
+  return (
+    crates.every(isBroken) ||
+    (playerBullets.count === 0 && shells.length === 0 && echoes.length === 0)
   );
 }
 
@@ -77,14 +94,14 @@ export function resumeRun(
   const { seed, level, buildId } = run;
   const started = { seed, level, buildId, mode: 'run', build: startBuild } as const;
   const world = createWorld({ ...options, ...started });
-  const room = options.content.rooms.get(run.map.rooms[run.roomId]?.templateId ?? '');
-  if (!room) throw new Error('the saved run is in a room that is not in the game');
+  const mapRoom = run.map.rooms[run.roomId];
+  if (!mapRoom) throw new Error('the saved run is in a room that is not in the game');
   world.tick = tick;
   world.rng.state = rng;
   world.phantomRng.state = phantomRng;
   world.run = { ...run, loot: rngAt(loot) };
   world.player = player;
-  world.room = room;
+  world.room = roomOf(options.content, mapRoom);
   world.spawner.nextId = nextEnemy;
   world.floor.items.splice(0, Infinity, ...floor.items);
   world.floor.nextId = floor.nextId;
