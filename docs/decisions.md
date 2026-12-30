@@ -946,3 +946,11 @@ Layouts:
 - **A fight or elite room is turned over by the seed, half the time each way** (`run.turnChance`), from a generator of its own. Starts, bays and boss rooms are never turned.
 - **Layouts are dealt to elite rooms, bosses and bays first,** as few suit those. A run of 32 rooms now shows 27 layouts. It showed 17.
 - **Each sector has fight layouts of its own.** Only starts and bays are shared, as there are two of each.
+
+After the review:
+
+- **An enemy that needs to see you looks for a line first,** and only then keeps its distance. Lancers with cover between you and them backed away from you, and stood there blind, for as long as you stayed put. The same rule brings a Warden off the cover it hung over, where nothing could hit it, which had left four fights in 540 without an end.
+- **Of two ways round cover that are as long, an enemy takes the one nearer you in a straight line.** It used to choose anew at every step, and could go left and right a pixel at a time for good.
+- **A Mortar still stands without a line to you,** on purpose, as its shells go over cover.
+- **At most two scorches lie on one spot.** A third draws nothing: heaped, they made a black hole that hid the floor.
+- **Marks are 1.6 times as strong on the Deep Floor** (`scars.dimGain`, `scars.dimBelow`), where they could hardly be seen. They still add less light than a quarter of the dimmest bullet.
