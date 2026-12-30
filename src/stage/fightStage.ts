@@ -6,6 +6,7 @@ import { STEPS_PER_SECOND } from '../sim/time';
 import { fixedCover, type Arena } from '../sim/arena';
 import { doorZones } from '../sim/doors';
 import type { FallReport } from './bossFall';
+import { CrateActors, type CrateReport } from './crateActors';
 import { doorwayOf } from './doorways';
 import type { Burst } from './effects';
 import { EnemyActors, type EnemyReport } from './enemyActor';
@@ -39,6 +40,7 @@ export interface FightReport {
   /** How many parts lie on the floor. */
   readonly salvage: number;
   readonly fixtures: FixtureReport;
+  readonly crates: readonly CrateReport[];
   /** Whether it is still building shapes ahead of their use, which takes a little of every frame. */
   readonly preparing: boolean;
 }
@@ -61,6 +63,7 @@ export class FightStage {
   private readonly enemies = new EnemyActors();
   private readonly shells = new ShellActors(this.enemies.telegraphs);
   private readonly salvage = new SalvageActors();
+  private readonly crates = new CrateActors();
   private room: RoomModel | null = null;
   private fixtures: Fixtures | null = null;
   /** What the room was last built from. */
@@ -89,6 +92,7 @@ export class FightStage {
       this.enemies.root,
       this.shells.root,
       this.salvage.root,
+      this.crates.root,
     );
   }
 
@@ -113,7 +117,16 @@ export class FightStage {
     // A crate that breaks leaves the walls as they are, and nothing here is made of crates.
     const solid = [arena.walls, fixedCover(arena), arena.bench];
     const place = placeOf(world);
-    const made = JSON.stringify([solid, place, this.space, look, scale, shadow]);
+    this.crates.build(world, place, this.space, shadow);
+    const made = JSON.stringify([
+      solid,
+      place,
+      this.space,
+      look,
+      world.tuning.cover,
+      scale,
+      shadow,
+    ]);
     if (this.room && made === this.made && this.walls === arena.walls) return;
     this.made = made;
     this.walls = arena.walls;
@@ -121,7 +134,7 @@ export class FightStage {
     const { renderer } = this.picture;
     const doorways = doorZones(world).map(({ side, rect }) => doorwayOf(arena, side, rect));
     const plan = { arena, place, doorways };
-    this.room = new RoomModel(renderer, plan, this.space, look, scale, shadow);
+    this.room = new RoomModel(renderer, plan, this.space, world.tuning, look, scale, shadow);
     this.fixtures?.dispose();
     this.fixtures = new Fixtures(world, this.space, shadow);
     this.scene.add(this.room.root, this.fixtures.root);
@@ -148,6 +161,7 @@ export class FightStage {
     this.enemies.draw(moment);
     this.shells.draw(moment);
     this.salvage.draw(moment);
+    this.crates.draw(moment);
     marks.end();
     aimStageCamera(this.camera, space, view);
     this.lights.follow(space, view);
@@ -191,6 +205,7 @@ export class FightStage {
       wreck: this.enemies.wreck(),
       salvage: this.salvage.size,
       fixtures: this.fixtures?.report() ?? { doors: [], bench: null, lift: null },
+      crates: this.crates.report(),
       preparing: this.preparing,
     };
   }
@@ -207,6 +222,7 @@ export class FightStage {
     this.enemies.dispose();
     this.shells.dispose();
     this.salvage.dispose();
+    this.crates.dispose();
     this.marks.dispose();
     this.glows.dispose();
     this.lights.dispose();

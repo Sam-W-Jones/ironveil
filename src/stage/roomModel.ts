@@ -8,16 +8,17 @@ import { occlude } from '../models/occlusion';
 import { Skin } from '../models/skin';
 import { fixedCover, type Arena } from '../sim/arena';
 import { BLOCK_SCALE, type BlockSize } from './blocks';
-import { COVER_FORMS } from './coverForms';
+import { coverGeometry } from './coverModel';
+import { CoverSkin } from './coverSkin';
 import { cutWall } from './doorways';
 import { Floor } from './floor';
 import { depthOf, type Space } from './space';
 import { lightWalls, WALL_FORMS } from './wallForms';
 
-/** The room's blocks all come from this seed, so a room looks the same each time you enter it. */
+/** The room's walls all come from this seed, so a room looks the same each time you enter it. */
 const SEED = 1207;
 
-/** How coarse a grid the blocks' shading is worked out on, in the kit's units. */
+/** How coarse a grid the walls' shading is worked out on, in the kit's units. */
 const SHADE_CELL = 0.16;
 
 /** What a room is made of. */
@@ -29,14 +30,16 @@ export interface RoomPlan {
 }
 
 /**
- * The room: its floor, and its walls and cover as one mesh. Every block
- * stands exactly on its rectangle in the simulation and rises to the
+ * The room: its floor, its walls as one mesh and its cover as another. Every
+ * block stands exactly on its rectangle in the simulation and rises to the
  * bullets' plane, so its top is drawn where bullets stop. The bench and the
- * crates are solid too, but are drawn with the room's fixtures and on their own.
+ * crates are solid too, but are drawn with the room's fixtures and by
+ * crateActors.ts.
  */
 export class RoomModel {
   readonly root = new Group();
   private readonly skin = new Skin();
+  private readonly coverSkin: CoverSkin;
   private readonly shade = new ShadowMaterial({ opacity: 0.6 });
   private readonly floor: Floor;
   private readonly freeBlocks: () => void;
@@ -45,6 +48,7 @@ export class RoomModel {
     renderer: WebGLRenderer,
     { arena, place, doorways }: RoomPlan,
     space: Space,
+    tuning: Tuning,
     look: Tuning['floor'],
     floorScale: number,
     shadow: boolean,
@@ -65,17 +69,23 @@ export class RoomModel {
     lightWalls(this.skin, place, look);
     const kit = new Kit(SEED);
     for (const rect of walls) this.stand(kit, rect, space, WALL_FORMS[place]);
-    const addCover = COVER_FORMS[place];
-    cover.forEach((rect, i) =>
-      this.stand(kit, rect, space, (into, size) => addCover(into, size, i)),
-    );
     const blocks = bake(kit);
     occlude([{ geometry: blocks.geometry, place: new Matrix4() }], SHADE_CELL, 0.7);
     const holder = new Group();
     holder.scale.setScalar(BLOCK_SCALE);
     addMeshes(blocks, this.skin, holder, { shadow, decals: false });
+    this.coverSkin = new CoverSkin(tuning, place);
+    const coverShape = coverGeometry(cover, place, space);
+    if (coverShape) {
+      const mesh = new Mesh(coverShape, this.coverSkin.material);
+      mesh.castShadow = mesh.receiveShadow = shadow;
+      holder.add(mesh);
+    }
     this.root.add(holder);
-    this.freeBlocks = () => blocks.geometry.dispose();
+    this.freeBlocks = () => {
+      blocks.geometry.dispose();
+      coverShape?.dispose();
+    };
   }
 
   private stand(kit: Kit, rect: Rect, space: Space, add: (kit: Kit, size: BlockSize) => void) {
@@ -94,6 +104,7 @@ export class RoomModel {
     this.floor.dispose();
     this.shade.dispose();
     this.skin.dispose();
+    this.coverSkin.dispose();
     this.freeBlocks();
   }
 }
