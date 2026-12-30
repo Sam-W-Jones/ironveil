@@ -55,7 +55,7 @@ Small things that happen in a room now and then, once, which no text mentions. T
 - **The launches** are revised. The first gives a plain job. Forty sets, seventeen of them odd.
 - **Transmissions:** a line or two from Control as you land in a sector and as a boss arrives. The first time you reach a place it always plays, and after that by chance. It never lasts into a fight.
 - **The codex** gains a note or two on each machine, boss and Veil-touched part, as you go deeper and meet it again. The first line stays a plain account of how the thing fights. A boss's page opens when you have met it, not only once it has fallen.
-- One short list of conditions (`needs`), read from the record, serves all of these. The ways down (Phase 14) will use it for its starting builds and soundings.
+- One short list of conditions (`needs`), read from the record, serves all of these. The ways down (Phase 15) will use it for its starting builds and soundings.
 
 ## 7. How it is built
 

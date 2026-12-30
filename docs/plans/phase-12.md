@@ -206,5 +206,5 @@ The bay shows, for the part picked: what it is, its two upgrades in words, what 
 
 - Unit tests for each new ability alone, and for each upgrade and strange part: what it changes, and that it does.
 - **Pairs:** every strange part with every other, with every upgrade, and with every head, back and coupling of section 4, for a minute each, watching for a machine that cannot hurt anything, one that cannot be hurt, a frame that takes too long, and numbers that are not numbers.
-- The pilot of Phase 15 plays with each upgrade against its plain part. An upgrade that is worse in every fight, or better in all of them by more than a third, is changed.
+- The pilot of Phase 16 plays with each upgrade against its plain part. An upgrade that is worse in every fight, or better in all of them by more than a third, is changed.
 - A run is saved and taken up again with each strange part fitted, in the middle of what it does.

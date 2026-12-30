@@ -22,12 +22,18 @@ Written 30 Dec 2026. The human asked for the build to go on, with every decision
 | 11    | Arrivals: landings, a launch from the ship, and entrances and ends for the bosses                                    | [phase-11.md](phase-11.md) |
 | 12    | Strange machines: upgrades that change a part, and Veil-touched parts that change the mech                           | [phase-12.md](phase-12.md) |
 | 13    | The turn: machines, bosses and places that are ruined at the top and something else at the bottom                    | [phase-13.md](phase-13.md) |
-| 14    | The ways down: starting builds to earn, places only some machines reach, sealed routes, a hidden boss in each sector | [phase-14.md](phase-14.md) |
-| 15    | Finish: the balance measured again, loading, tidying, and a review of the whole                                      | written when it starts     |
+| 14    | Three acts: a city before the plant, the way to the space elevator after it, and a scene for each act                | [phase-14.md](phase-14.md) |
+| 15    | The ways down: starting builds to earn, places only some machines reach, sealed routes, a hidden boss in each sector | [phase-15.md](phase-15.md) |
+| 16    | Finish: the balance measured again, loading, tidying, and a review of the whole                                      | written when it starts     |
 
-The human asked for phases 11 to 14 on 30 Dec 2026, while Phase 10 was being reviewed. The finishing phase moved from 11 to 15 to make room.
+The human asked for phases 11 to 13 and 15 on 30 Dec 2026, while Phase 10 was being reviewed, and for Phase 14 later that day. The finishing phase moved from 11 to 16 to make room.
 
 Each phase ends on `main`, so the live site always holds a complete game.
+
+## For later, asked for by the human
+
+- **Other paths that unlock:** a different drop-site, and more of the planet to look into. Not now. But from Phase 14 on, the way a run goes is data (a drop-site, its acts, their sectors and their scenes), so that another way is a new entry and not a rebuild.
+- **On up the elevator.** The run ends at its foot for now.
 
 ## Left out, and why
 
