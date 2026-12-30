@@ -191,8 +191,8 @@ function browse(world: World, refit: Refit, by: number): void {
  * refuses: a slot of the wrong kind, or not enough power. The part comes
  * off the floor and works, unless it was offline when it was dropped. The
  * part it replaces, if any, drops where the mech stands, still offline if
- * it was, and so does whatever another core does not take. Fitting one of a salvage bay's offers takes the others away.
- * Returns whether it fitted.
+ * it was, and so does whatever another core does not take. Fitting one of a
+ * salvage bay's offers takes the others away. Returns whether it fitted.
  */
 export function fitSalvage(world: World, id: number, slot: SlotName): boolean {
   const item = salvageById(world.floor, id);

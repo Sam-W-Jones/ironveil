@@ -17,11 +17,11 @@ import { eatBullets } from './eat';
 import { stepEchoes } from './echoes';
 import { lightFire } from './fires';
 import { stepGrazes } from './graze';
-import { shedHeat } from './heat';
 import { buildBulletGrid, createBulletGrid } from './grid';
 import { MAX_ENEMY_BULLETS, MAX_PLAYER_BULLETS } from './limits';
 import { stepKick } from './kick';
 import { lootKill } from './loot';
+import { afterKills } from './onKill';
 import { createPlayer, isInvulnerable, stepPlayer, type PlayerInput } from './player';
 import { phantomsOf } from './phantoms';
 import { takeHeat, takeHits } from './playerHits';
@@ -205,7 +205,7 @@ export function step(world: World, input: PlayerInput): void {
   tally.enemyHits += hits;
   tally.plateHits += plateHits;
   tally.kills += kills;
-  if (kills > 0 && !down) shedHeat(player.weapon.heat, stats.heatPerKill * kills, stats.heat);
+  if (!down) afterKills(world, stats, kills);
   let fell = false;
   for (const enemy of dead) {
     lastBurst(world, enemy, stats);
