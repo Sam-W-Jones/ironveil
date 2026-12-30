@@ -108,3 +108,26 @@ test('aims where the stick points as it walks, however few frames are drawn', as
   }
   expect((await state(page)).player.y).toBeLessThan(from.y - 20);
 });
+
+test('a controller chooses a threat level with the stick, and begins at it', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('ironveil.save') === null) {
+      localStorage.setItem('ironveil.save', JSON.stringify({ won: { start: 5 } }));
+    }
+  });
+  await plugIn(page);
+  await openTitle(page);
+  await tap(page, PAD.a);
+  await untilMenu(page, 'new');
+  const row = page.getByRole('button', { name: /^Threat level/ });
+  await expect(row).toContainText('0');
+  // The first build has the focus: right on the stick raises its level.
+  await push(page, [1, 0], [0, 0]);
+  await expect(row).not.toContainText(/^Threat level\s*0/);
+  await push(page, [0, 0], [0, 0]);
+  const shown = Number((await row.textContent())!.replace(/\D/g, ''));
+  expect(shown).toBeGreaterThan(0);
+  await tap(page, PAD.a);
+  await untilMenu(page, null);
+  expect((await waitSteps(page, 2)).run!.level).toBe(shown);
+});

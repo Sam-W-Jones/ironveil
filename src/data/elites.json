@@ -4,7 +4,8 @@
     "name": "Plated",
     "healthScale": 2,
     "speedScale": 0.75,
-    "sign": "doubleRing"
+    "sign": "doubleRing",
+    "notWith": ["overcharged"]
   },
   {
     "id": "overcharged",

@@ -55,6 +55,8 @@ export class Saves {
   private readonly keeper: RunKeeper;
   /** What the run being played started from. */
   private start: NewRun = { seed: 0 };
+  /** The highest level won with the run's build when it began, or undefined for none. */
+  private wonBefore: number | undefined;
 
   constructor(
     private readonly store: SaveStore,
@@ -116,6 +118,7 @@ export class Saves {
     const { run, startBuild: build } = saved.state;
     const { seed, level, buildId } = run;
     this.start = { seed, level, buildId, build, mode: 'run' };
+    this.noteWon();
     this.keeper.resume(world, saved);
     this.play(world, this.start);
     return true;
@@ -124,6 +127,7 @@ export class Saves {
   /** Begins a new run, which takes the place of the one in progress. */
   newRun(start: NewRun): void {
     this.start = { mode: 'run', ...start };
+    this.noteWon();
     const world = createWorld({ ...this.game, ...this.start });
     this.keeper.begin(world, world.run ? (start.keeping ?? 'run') : 'nothing');
     this.play(world, this.start);
@@ -156,6 +160,30 @@ export class Saves {
     return this.store.save.won;
   }
 
+  /** The threat level chosen last with each build, by its id. One not in it is at 0. */
+  chosen(): Readonly<Record<string, number>> {
+    return this.store.save.chose;
+  }
+
+  /** Remembers the level chosen for a build, at once. */
+  choose(buildId: string, level: number): void {
+    this.store.save.chose[buildId] = level;
+    this.store.write();
+  }
+
+  /**
+   * The threat level that winning the run being played has just opened for its
+   * build, or null if it opens none: it was a level that was open already, or
+   * the last, or the run counts for nothing in the record.
+   */
+  opened(): number | null {
+    const { buildId, level = 0, keeping = 'run', mode } = this.start;
+    if (buildId == null || keeping !== 'run' || mode === 'sandbox') return null;
+    const next = level + 1;
+    if (next > this.game.content.threats.length) return null;
+    return this.wonBefore === undefined || level > this.wonBefore ? next : null;
+  }
+
   /** How often you have fitted each part and destroyed each enemy, by id, up to this moment. */
   counts(): Counts {
     return this.keeper.counts();
@@ -185,6 +213,11 @@ export class Saves {
   /** For the game: call once a frame. */
   flush(): void {
     this.keeper.flush();
+  }
+
+  private noteWon(): void {
+    const { buildId } = this.start;
+    this.wonBefore = buildId == null ? undefined : this.store.save.won[buildId];
   }
 
   /** The run in progress, if it was played with this content. */

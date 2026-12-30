@@ -15,7 +15,7 @@ export interface SummaryAsks {
 
 /** The end of a run, over the last moment of the fight. */
 export function summaryScreen(
-  { won, heading, place, rows }: SummaryModel,
+  { won, heading, place, rows, opens }: SummaryModel,
   asks: SummaryAsks,
 ): MenuScreen {
   const { root, body } = frame('summary', heading);
@@ -27,6 +27,7 @@ export function summaryScreen(
     el('dt', '', {}, list).textContent = label;
     el('dd', '', {}, list).textContent = value;
   }
+  if (opens) el('p', 'menu-place menu-opens', { role: 'status' }, body).textContent = opens;
   const keys = el('div', 'menu-across', { 'data-line': '' }, body);
   keys.append(
     entry('New run', asks.again),

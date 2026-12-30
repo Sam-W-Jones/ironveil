@@ -11,6 +11,8 @@ export interface SummaryModel {
   /** Where it ended. */
   readonly place: string;
   readonly rows: readonly (readonly [label: string, value: string])[];
+  /** What a win opened, as a line, or null when it opened nothing. */
+  readonly opens: string | null;
 }
 
 /** A length of play as minutes and seconds. */
@@ -38,7 +40,7 @@ export function causeText(cause: HitCause | null, { content }: World): string | 
  * Null while the run goes on, and in the sandbox. A run with its enemy
  * bullets slowed for any of it says so, since its time is not to be held against others.
  */
-export function summaryModel(world: World): SummaryModel | null {
+export function summaryModel(world: World, opened: number | null = null): SummaryModel | null {
   const { run, content, player } = world;
   if (!run?.ended) return null;
   const { stats } = run;
@@ -46,6 +48,7 @@ export function summaryModel(world: World): SummaryModel | null {
   // Only a mech that was put down was destroyed by something: you can end a run yourself.
   const cause =
     run.ended === 'lost' && isDown(player.armour) ? causeText(stats.lastHit, world) : null;
+  const build = content.builds.get(run.buildId ?? '')?.start?.name;
   return {
     won: run.ended === 'won',
     // You can also end a run yourself, from the pause menu.
@@ -54,6 +57,7 @@ export function summaryModel(world: World): SummaryModel | null {
     place: `Sector ${run.sector + 1} of ${content.sectors.length}, ${sector?.name ?? ''}`,
     rows: [
       ...(cause === null ? [] : [['Destroyed by', cause] as const]),
+      ...(run.level > 0 ? [['Threat level', String(run.level)] as const] : []),
       ['Time', clockText(stats.steps)],
       ['Rooms cleared', String(stats.roomsCleared)],
       ['Enemies destroyed', String(stats.kills)],
@@ -66,5 +70,9 @@ export function summaryModel(world: World): SummaryModel | null {
         : []),
       ['Seed', String(run.seed)],
     ],
+    opens:
+      run.ended === 'won' && opened !== null && build
+        ? `Threat level ${opened} is now open with the ${build} build.`
+        : null,
   };
 }

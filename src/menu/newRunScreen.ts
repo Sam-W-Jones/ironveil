@@ -2,7 +2,7 @@ import { el } from '../bay/bayDom';
 import { parseSeed } from '../sim/rng';
 import { frame } from './dom';
 import type { MenuScreen } from './menuHost';
-import { entry } from './rows';
+import { choice, entry, nudging } from './rows';
 
 /** A build to start from, as the screen shows it. */
 export interface StartingBuild {
@@ -11,19 +11,27 @@ export interface StartingBuild {
   readonly description: string;
   /** What opens it, or null once it is open. */
   readonly closed: string | null;
+  /** The highest threat level it may be played at: 0 until it has won. */
+  readonly open: number;
+  /** The level chosen last, never past `open`. */
+  readonly level: number;
 }
 
 export interface NewRunAsks {
   /** The build under the focus has changed: the stage shows it. */
   look(id: string): void;
-  /** Begins, on this seed, or on a new one for null. */
-  begin(id: string, seed: number | null): void;
+  /** Begins, on this seed, or on a new one for null, at a threat level. */
+  begin(id: string, seed: number | null, level: number): void;
+  /** A build's threat level has been chosen: it is remembered. */
+  choose(id: string, level: number): void;
   close(): void;
 }
 
 /** Picks what to start with, and a seed for those who have one. */
 export function newRunScreen(
   builds: () => readonly StartingBuild[],
+  /** What each threat level adds, from level 1. */
+  rules: readonly string[],
   /** Whether a run is in progress, which a new one takes the place of. */
   waiting: () => boolean,
   asks: NewRunAsks,
@@ -31,6 +39,62 @@ export function newRunScreen(
   const { root, body } = frame('new', 'NEW RUN');
   let seedBox: HTMLInputElement | null = null;
   let wrong: HTMLElement | null = null;
+  /** The levels chosen since the screen came up, by build. */
+  const levels = new Map<string, number>();
+  /** Where the threat row goes: it shows the open build looked at last. */
+  const threat = el('div', 'menu-threat');
+  /** The open build looked at last: Enter in the seed box begins with it. */
+  let picked: string | null = null;
+
+  const levelOf = ({ id, level, open }: StartingBuild): number =>
+    Math.min(levels.get(id) ?? level, open);
+  /** Chooses a build's level, and remembers it. */
+  const setLevel = (build: StartingBuild, level: number): void => {
+    levels.set(build.id, level);
+    asks.choose(build.id, level);
+  };
+  const pickedBuild = (): StartingBuild | undefined =>
+    builds().find(({ id, closed }) => id === picked && closed === null);
+
+  /** The threat row for the build picked, or a line on how to open the first level. */
+  const showThreat = (): void => {
+    const build = pickedBuild();
+    threat.replaceChildren();
+    if (!build) return;
+    if (build.open === 0) {
+      const line = el('p', 'menu-note menu-threat-note', {}, threat);
+      line.textContent = `Win a run with the ${build.name} build to open threat level 1.`;
+      return;
+    }
+    const options = Array.from({ length: build.open + 1 }, (_, n) => ({
+      value: n,
+      text: String(n),
+    }));
+    const note = el('p', 'menu-note menu-threat-note', { role: 'status' });
+    const list = el('ol', 'menu-rules', { 'aria-label': 'Rules in force' });
+    const describe = (): void => {
+      const level = levelOf(build);
+      const adds = level === 0 ? 'No rule added.' : `Adds: ${rules[level - 1] ?? ''}`;
+      note.textContent = `${build.name}. ${adds}`;
+      const now = rules.slice(0, level).map((text) => {
+        const item = el('li', '');
+        item.textContent = text;
+        return item;
+      });
+      list.replaceChildren(...now);
+    };
+    const row = choice(
+      'Threat level',
+      options,
+      () => levelOf(build),
+      (level) => {
+        setLevel(build, level);
+        describe();
+      },
+    );
+    describe();
+    threat.append(row.root, note, list);
+  };
 
   const begin = (id: string): void => {
     const typed = seedBox?.value.trim() ?? '';
@@ -40,15 +104,27 @@ export function newRunScreen(
       seedBox?.focus();
       return;
     }
-    asks.begin(id, seed);
+    const build = builds().find((each) => each.id === id);
+    asks.begin(id, seed, build ? levelOf(build) : 0);
   };
 
   const enter = (): void => {
     const typed = seedBox?.value ?? '';
+    levels.clear();
     const list = el('nav', 'menu-list', { 'aria-label': 'Starting builds' });
-    for (const { id, name, description, closed } of builds()) {
+    for (const build of builds()) {
+      const { id, name, description, closed, open } = build;
       const button = entry(name, () => closed === null && begin(id), closed ?? description);
       button.dataset.build = id;
+      // Left and right on an open build change its level, as they do on the row under the builds.
+      if (!closed && open > 0) {
+        nudging(button, (way) => {
+          const level = Math.min(open, Math.max(0, levelOf(build) + way));
+          if (level === levelOf(build)) return;
+          setLevel(build, level);
+          showThreat();
+        });
+      }
       // One that is still closed can be looked at, but not begun: it says what opens it.
       if (closed) {
         button.setAttribute('aria-disabled', 'true');
@@ -74,14 +150,13 @@ export function newRunScreen(
     });
     wrong = el('p', 'menu-foot', { role: 'alert' });
     wrong.textContent = warning;
-    body.replaceChildren(list, line, wrong);
+    showThreat();
+    body.replaceChildren(list, threat, line, wrong);
     const back = entry('Back', asks.close, 'Esc');
     back.classList.add('menu-back');
     body.append(back);
   };
 
-  /** The open build looked at last: Enter in the seed box begins with it. */
-  let picked: string | null = null;
   return {
     name: 'new',
     root,
@@ -90,7 +165,10 @@ export function newRunScreen(
     focused(to) {
       const id = to.dataset.build;
       if (!id) return;
-      if (!to.classList.contains('closed')) picked = id;
+      if (!to.classList.contains('closed') && picked !== id) {
+        picked = id;
+        showThreat();
+      }
       asks.look(id);
     },
   };

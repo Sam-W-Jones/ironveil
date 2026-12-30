@@ -1,5 +1,6 @@
 import type { Content } from '../data/content';
 import { kindsOf } from '../data/schemas';
+import { openLevel } from '../sim/threat';
 import type { StartingBuild } from './newRunScreen';
 
 /** The bosses in the order a run meets them. A run has three. */
@@ -24,6 +25,11 @@ function bossesOf({ enemies, encounters, sectors }: Content, sectorId: string): 
 export function startingBuilds(
   content: Content,
   destroyed: Readonly<Record<string, number>>,
+  /** The highest threat level won with each build, and the level chosen last. */
+  record: {
+    readonly won: Readonly<Record<string, number>>;
+    readonly chose: Readonly<Record<string, number>>;
+  } = { won: {}, chose: {} },
 ): StartingBuild[] {
   const made: StartingBuild[] = [];
   for (const { id, start } of content.builds.values()) {
@@ -33,7 +39,27 @@ export function startingBuilds(
       opensAfter === null ||
       bossesOf(content, opensAfter).some((boss) => (destroyed[boss] ?? 0) > 0);
     const turn = TURNS[content.sectors.findIndex((sector) => sector.id === opensAfter)];
-    made.push({ id, name, description, closed: open ? null : `Beat the ${turn} boss to unlock` });
+    const levels = openLevel(record.won[id], content.threats.length);
+    const closed = open ? null : `Beat the ${turn} boss to unlock`;
+    made.push({
+      id,
+      name,
+      description,
+      closed,
+      open: levels,
+      level: Math.min(record.chose[id] ?? 0, levels),
+    });
   }
   return made;
+}
+
+/** The highest threat level won with each build that has won, by its name, in the order of the builds. */
+export function levelsWon(
+  content: Content,
+  won: Readonly<Record<string, number>>,
+): { readonly name: string; readonly level: number }[] {
+  return [...content.builds.values()].flatMap(({ id, start }) => {
+    const level = won[id];
+    return start && level !== undefined ? [{ name: start.name, level }] : [];
+  });
 }

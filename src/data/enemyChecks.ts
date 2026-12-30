@@ -38,8 +38,15 @@ export function checkTraits(
   traits: ReadonlyMap<string, TraitDef>,
   patterns: ReadonlyMap<string, PatternDef>,
 ): void {
-  for (const { id, burst } of traits.values()) {
+  for (const { id, burst, notWith } of traits.values()) {
     if (id === 'any') throw new ContentError('elites.json: "any" means one at random');
+    for (const other of notWith) {
+      if (other === id || !traits.has(other)) {
+        throw new ContentError(
+          `elites.json: ${id} is never paired with "${other}", which is no other trait`,
+        );
+      }
+    }
     if (burst === undefined) continue;
     const pattern = patterns.get(burst);
     if (!pattern) throw new ContentError(`elites.json: ${id} uses unknown pattern "${burst}"`);

@@ -1,7 +1,7 @@
 import type { Tuning } from '../config/tuning';
 import type { Point } from '../data/schemas';
 import { endBullet, hasHit, passThrough, type BulletStore } from './bullets';
-import { healthOf, isDead, isTarget, type Enemy } from './enemy';
+import { healthOf, isDead, isTarget, phaseShareOf, type Enemy } from './enemy';
 import { bulletMeets, meetingAngle } from './hits';
 import { countOne } from './tally';
 
@@ -91,7 +91,7 @@ export function harm(enemy: Enemy, damage: number, pierces: boolean): void {
   enemy.sinceHit = 0;
   const later = enemy.def.phases[enemy.phase];
   if (!later) return;
-  const limit = healthOf(enemy) * (1 - later.belowHealth);
+  const limit = healthOf(enemy) * (1 - phaseShareOf(enemy, enemy.phase));
   if (enemy.harm < limit) return;
   enemy.harm = limit;
   enemy.phaseDue = true;

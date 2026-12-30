@@ -76,13 +76,22 @@ export function benchDistance(world: World, run: Run): number {
   const { arena, player } = world;
   if (!arena.bench || run.rooms[run.roomId].benchUsed) return Infinity;
   const { armour } = player;
-  if (armour.lost === 0 && offlineSlots(armour).length === 0) return Infinity;
+  const pips = world.threat.benchMendsPips && armour.lost > 0;
+  if (!pips && offlineSlots(armour).length === 0) return Infinity;
   return distanceTo(arena.bench, player.x, player.y);
 }
 
-/** Repairs every part and pip, and uses the bench up. */
+/** Repairs every part, and every pip too unless the threat level forbids it, and uses the bench up. */
 export function useBench(world: World, run: Run): void {
-  repairAll(world.player.armour);
+  const { armour } = world.player;
+  if (world.threat.benchMendsPips) repairAll(armour);
+  else {
+    // Parts come back, and the pips lost stay lost.
+    const { lost, lastLost } = armour;
+    repairAll(armour);
+    armour.lost = lost;
+    armour.lastLost = lastLost;
+  }
   run.rooms[run.roomId].benchUsed = true;
   world.tally.repairs += 1;
 }

@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { tuning } from '../config/tuning';
 import type { InputNames } from '../input/names';
-import { healthOf } from '../sim/enemies';
+import { healthOf, phaseShareOf } from '../sim/enemies';
 import { actionFor, type Action } from '../sim/interact';
 import { bossOf, currentSector, waveOf, type Run } from '../sim/runState';
 import type { World } from '../sim/world';
@@ -20,6 +20,9 @@ const PROMPTS: Readonly<Record<Action, string>> = {
   ride: 'RIDE THE LIFT',
   refit: 'REFIT',
 };
+
+/** The prompt at a bench that mends parts but not armour (threat level 6). */
+const PARTS_ONLY = 'REPAIR PARTS';
 
 /** What the HUD tells you besides the world: what your keys or buttons are called, and a hint, or ''. */
 export interface HudWords {
@@ -77,7 +80,10 @@ export class RunHud {
     const { hud, runHud: look, view } = tuning;
     const { run } = world;
     const action = world.refit ? null : actionFor(world);
-    const words = action ? `${names.interact.toUpperCase()}   ${PROMPTS[action]}` : '';
+    // Where the bench mends parts but not armour, the prompt says so.
+    const prompt =
+      action === 'repair' && !world.threat.benchMendsPips ? PARTS_ONLY : PROMPTS[action ?? 'refit'];
+    const words = action ? `${names.interact.toUpperCase()}   ${prompt}` : '';
     // What stands to be taken, or left behind, matters more than what was just paid.
     const line = footLine(world);
     const paid = this.paid.update(world, frameMs, look);
@@ -188,8 +194,8 @@ export class RunHud {
     g.fillRect(bar.x, y, bar.width * share, look.bossHeight);
     // A notch at each point where it changes how it fights.
     g.fillStyle(toColor(look.hereColor));
-    for (const { belowHealth } of boss.def.phases) {
-      g.fillRect(bar.x + bar.width * belowHealth - 0.75, y - 3, 1.5, look.bossHeight + 6);
+    for (let i = 0; i < boss.def.phases.length; i++) {
+      g.fillRect(bar.x + bar.width * phaseShareOf(boss, i) - 0.75, y - 3, 1.5, look.bossHeight + 6);
     }
   }
 

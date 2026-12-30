@@ -1,5 +1,5 @@
 import type { Tuning } from '../config/tuning';
-import type { EncounterDef, RoomKind, RoomTemplate } from '../data/schemas';
+import type { RoomKind, RoomTemplate } from '../data/schemas';
 import { isDown, mendPips } from './armour';
 import type { MechStats } from './build';
 import { endFall, isFallOver } from './bossFall';
@@ -17,7 +17,8 @@ import { currentRoom, type Run, type RoomPhase, type Transition } from './runSta
 import { clearFloor } from './salvage';
 import { setOutOffers, useBench } from './salvageBay';
 import { stepsIn } from './time';
-import { createWaves, drawFight, startWaves, stepWaves } from './waves';
+import { fightOf } from './fights';
+import { createWaves, startWaves, stepWaves } from './waves';
 import type { World } from './world';
 
 /**
@@ -97,19 +98,6 @@ export function stepFight(world: World, run: Run, context: EnemyContext, stats: 
     endFall(world, run, stats);
   }
   if (stepWaves(run.waves, world.spawner, world.enemies, context)) winFight(world, run, stats);
-}
-
-/**
- * The current room's fight, or null without one. It is drawn from a generator
- * of its own, so a run left mid-fight finds the same one again.
- */
-function fightOf({ content }: World, run: Run): EncounterDef | null {
-  const { encounterId, id, prize } = currentRoom(run);
-  const encounter = content.encounters.get(encounterId ?? '');
-  if (!encounter) return null;
-  // No sector has a hundred rooms, so no two rooms of a run share a number.
-  const rng = streamRng(run.seed, STREAM.fights, run.sector * 100 + id);
-  return drawFight(encounter, rng, prize === 'cache');
 }
 
 /** At the end of a step: leaves by a door the mech has walked into, or else does what E asks for. */
@@ -253,8 +241,12 @@ function winFight(world: World, run: Run, stats: MechStats): void {
   startWaves(run.waves, null);
   clearAllBullets(world);
   const { clearPips, bossMendShare } = tuning.run;
-  const mended = room.kind === 'boss' ? Math.ceil(stats.armour.pips * bossMendShare) : clearPips;
-  mendPips(player.armour, mended, stats.armour);
+  if (room.kind === 'boss') {
+    mendPips(player.armour, Math.ceil(stats.armour.pips * bossMendShare), stats.armour);
+  } else if ((run.stats.roomsCleared + 1) % world.threat.mendEvery === 0) {
+    // Counted from the start of the run, this room and the boss rooms included.
+    mendPips(player.armour, clearPips, stats.armour);
+  }
   payForClear(world, run, stats);
   run.lift = liftOf(world);
   // A door you fought beside must not take you away the moment it opens.

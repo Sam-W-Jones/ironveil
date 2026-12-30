@@ -8,7 +8,7 @@ import type { World } from '../sim/world';
 import type { StageView } from '../stage/space';
 import { clearSpot, type Box } from './hudLayout';
 import { viewPoint } from './hudNotes';
-import { SIGN_WORDS, signOf, type SignId } from './signs';
+import { BAY_PARTS_ONLY, SIGN_WORDS, signOf, type SignId } from './signs';
 
 /**
  * The signs at the doors (plan, Phase 8): what lies behind each way on, worked
@@ -60,13 +60,14 @@ export function doorSigns(world: World, view: StageView, tuning: Tuning): DoorSi
     const sign = signOf(room, run.rooms[door.to]);
     if (!sign) return [];
     const words = SIGN_WORDS[sign];
+    const bay = sign === 'bay' && !world.threat.benchMendsPips ? BAY_PARTS_ONLY : words.line;
     const scale = look.signScale * (sign === 'been' ? look.signBeenShare : 1);
     const size = { width: look.roomWidth * scale, height: look.roomHeight * scale };
     return {
       side: door.side,
       sign,
       word: words.word.toUpperCase(),
-      line: sign === 'been' ? (leftIn(run, door.to) ?? words.line) : words.line,
+      line: sign === 'been' ? (leftIn(run, door.to) ?? words.line) : bay,
       ...standAt(door, view, size, tuning),
       ...size,
       near: nearness(distance(player, door), look.signReach),

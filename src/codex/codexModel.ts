@@ -4,7 +4,7 @@ import type { Content } from '../data/content';
 import { kindsOf, type EnemyDef, type PartDef, type SectorDef } from '../data/schemas';
 import type { Counts } from '../save/runKeeper';
 import { enemyRows, type CodexRow } from './enemyStats';
-import { traitNotes, type TraitNote } from './traits';
+import { lateEliteNote, traitNotes, type TraitNote } from './traits';
 
 /**
  * Everything the codex says (plan, Phase 5), worked out from the content and
@@ -57,6 +57,8 @@ export interface CodexPage extends CodexEntry {
   readonly tierLine: string;
   /** The elite traits that suit an enemy, and the signs they show. */
   readonly traits: readonly TraitNote[];
+  /** Where an elite has two of them, or '' for none. */
+  readonly traitsNote: string;
   /** How often you have met it, in words. */
   readonly count: string;
 }
@@ -172,7 +174,7 @@ export function codexPage(
     position: `${two(at + 1)} / ${two(total)}`,
     count: timesText(kind, counts[kind][id] ?? 0),
   };
-  const bare = { tierLine: '', traits: [] };
+  const bare = { tierLine: '', traits: [], traitsNote: '' };
   if (!place.known) return { ...place, ...bare, tier: UNKNOWN, description: UNKNOWN, rows: [] };
   const part = kind === 'parts' ? content.parts.get(id) : undefined;
   if (part) {
@@ -198,6 +200,7 @@ export function codexPage(
     description,
     rows: enemyRows(enemy, content),
     traits,
+    traitsNote: traits.length > 0 ? lateEliteNote(content) : '',
   };
 }
 

@@ -11,6 +11,8 @@
     "test:e2e": "playwright test",
     "balance": "vitest run --config tests/balance/vitest.config.ts --root .",
     "balance:fights": "vitest run --config tests/balance/fightsConfig.ts --root .",
+    "balance:pairs": "vitest run --config tests/balance/pairsConfig.ts --root .",
+    "balance:threat": "vitest run --config tests/balance/threatConfig.ts --root .",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write ."
   },

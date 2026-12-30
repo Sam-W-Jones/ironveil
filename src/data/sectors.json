@@ -91,6 +91,7 @@
     "name": "Deep Floor",
     "fights": 7,
     "place": "deep",
+    "eliteTraits": 2,
     "floorTint": "#140f1a",
     "light": {
       "key": 0.16,

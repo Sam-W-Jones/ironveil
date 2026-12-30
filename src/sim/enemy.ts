@@ -1,6 +1,6 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
-import type { AttackDef, EnemyDef, MoveDef, Point, TraitDef } from '../data/schemas';
+import type { AttackDef, EnemyDef, MoveDef, Point, ThreatRules, TraitDef } from '../data/schemas';
 import type { Arena } from './arena';
 import type { Flow } from './flow';
 import { createEmitter, type Emitter } from './patterns';
@@ -9,6 +9,7 @@ import type { Rng } from './rng';
 import type { Sky } from './shells';
 import type { Spawner } from './spawning';
 import type { Tally } from './tally';
+import { NO_THREAT } from './threat';
 import { STEPS_PER_SECOND, stepsIn } from './time';
 
 /**
@@ -52,6 +53,8 @@ export interface Enemy {
   readonly traits: readonly TraitDef[];
   /** The id of the enemy that called it in, or null. */
   readonly owner: number | null;
+  /** The threat rules it was made under: its health, its rests and a boss's phases. */
+  readonly threat: ThreatRules;
   x: number;
   y: number;
   /** Where it was at the start of the last step. */
@@ -118,6 +121,10 @@ export interface EnemyContext {
   readonly enemies: Enemy[];
   readonly spawner: Spawner;
   readonly tally: Tally;
+  /** The rules of the run's threat level, which new enemies are made under. */
+  readonly threat: ThreatRules;
+  /** How many traits an elite brought in now has: the sector's own or the threat's, whichever is more. */
+  readonly eliteTraits: number;
   /** What doubles their volleys, or null when nothing does. */
   readonly phantoms: PhantomSource | null;
 }
@@ -126,6 +133,8 @@ export interface EnemyContext {
 export interface EnemyExtras {
   readonly traits?: readonly TraitDef[];
   readonly owner?: number | null;
+  /** The threat rules it is made under. None when left out. */
+  readonly threat?: ThreatRules;
 }
 
 /** Makes enemy `id` at `at`, facing `facing`, at the start of its warmup. */
@@ -135,15 +144,16 @@ export function createEnemy(
   at: Point,
   facing: number,
   rng: Rng,
-  { traits = [], owner = null }: EnemyExtras = {},
+  { traits = [], owner = null, threat = NO_THREAT }: EnemyExtras = {},
 ): Enemy {
   const last = def.attacks.length - 1;
-  const rest = def.attacks[last].cooldownMs * scaleOf(traits, 'cooldownScale');
+  const rest = def.attacks[last].cooldownMs * scaleOf(traits, 'cooldownScale') * threat.restScale;
   return {
     id,
     def,
     traits,
     owner,
+    threat,
     x: at.x,
     y: at.y,
     prevX: at.x,
@@ -197,8 +207,17 @@ const scaleOf = (
 ): number => traits.reduce((scale, trait) => scale * trait[key], 1);
 
 /** The damage it takes to kill it, its traits' share included. */
-export const healthOf = ({ def, traits }: Enemy): number =>
-  def.health * scaleOf(traits, 'healthScale');
+export const healthOf = ({ def, traits, threat }: Enemy): number =>
+  def.health * scaleOf(traits, 'healthScale') * threat.healthScale;
+
+/**
+ * The share of its health a boss has left when its later phase `index` (from
+ * 0) begins. A threat level may replace the shares, as many as it lists.
+ */
+export const phaseShareOf = (
+  { def, threat }: Pick<Enemy, 'def' | 'threat'>,
+  index: number,
+): number => threat.bossPhases?.[index] ?? def.phases[index].belowHealth;
 
 export function isDead(enemy: Enemy): boolean {
   return enemy.harm >= healthOf(enemy);
@@ -232,7 +251,7 @@ export const strideOf = ({ def, traits }: Enemy): number =>
 
 /** How many steps it waits after an attack before the next. */
 export const restAfter = (enemy: Enemy, attack: AttackDef): number =>
-  stepsIn(attack.cooldownMs) * scaleOf(enemy.traits, 'cooldownScale');
+  stepsIn(attack.cooldownMs) * scaleOf(enemy.traits, 'cooldownScale') * enemy.threat.restScale;
 
 /** The armour pips you lose when it touches you now: more, for some, during a charge. */
 export const contactOf = ({ def, charge, attack }: Enemy): number =>

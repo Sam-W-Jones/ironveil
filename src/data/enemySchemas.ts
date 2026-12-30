@@ -253,6 +253,8 @@ export const TraitDefSchema = z
     burst: id.optional(),
     /** Added in Phase 7: what is drawn at its feet, so that you can tell the trait. */
     sign: z.enum(SIGN_IDS),
+    /** Added in Phase 10: traits an elite with this one never has as its second, by id. Say why where it is set. */
+    notWith: z.array(id).default([]),
   })
   .refine((t) => t.healthScale > 1 || t.speedScale > 1 || t.cooldownScale < 1 || t.burst, {
     message: 'a trait must make an enemy harder in some way',

@@ -10,6 +10,11 @@ const nudges = new WeakMap<Element, (way: 1 | -1) => void>();
 /** What a step sideways does to an entry, if anything. */
 export const nudgeOf = (entry: Element): ((way: 1 | -1) => void) | undefined => nudges.get(entry);
 
+/** Lets a step sideways change something on an entry that is not a row, as a build's threat level. */
+export const nudging = (entry: Element, nudge: (way: 1 | -1) => void): void => {
+  nudges.set(entry, nudge);
+};
+
 let ids = 0;
 
 /** A plain entry, with a note under or beside it. */

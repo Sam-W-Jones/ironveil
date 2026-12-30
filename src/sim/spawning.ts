@@ -1,7 +1,7 @@
 import type { EnemyDef, Point, TraitDef } from '../data/schemas';
 import { bodyFits } from './body';
 import { findBossSpot } from './bossSpot';
-import { suits } from './elites';
+import { mayPair, traitsThatSuit } from './elites';
 import { createEnemy, type Enemy, type EnemyContext, type EnemyExtras } from './enemy';
 import { MAX_ENEMIES } from './limits';
 import { stepsIn } from './time';
@@ -93,7 +93,10 @@ export function addEnemy(
     (def.rank === 'boss' && findBossSpot(def.radius, context)) ||
     findSpot(def.radius, enemies, context);
   if (!at) return false;
-  add(spawner, def, at, enemies, context, { traits: traitsFor(def, elite, context) });
+  add(spawner, def, at, enemies, context, {
+    traits: traitsFor(def, elite, context),
+    threat: context.threat,
+  });
   return true;
 }
 
@@ -123,7 +126,7 @@ export function addNear(
   }
   at ??= findSpot(def.radius, enemies, context);
   if (!at) return false;
-  add(spawner, def, at, enemies, context, { owner: caller.id });
+  add(spawner, def, at, enemies, context, { owner: caller.id, threat: context.threat });
   return true;
 }
 
@@ -150,17 +153,25 @@ function defOf(id: string, { content }: EnemyContext): EnemyDef {
   return def;
 }
 
-/** The traits an enemy comes with: the one named, one of those that suit it, or none. */
+/**
+ * The traits an enemy comes with: the one named, or one of those that suit
+ * it, and where elites have two, a second that suits it too and may go with
+ * the first. None for a plain one.
+ */
 function traitsFor(
   def: EnemyDef,
   elite: string | undefined,
-  { content, rng }: EnemyContext,
+  { content, rng, eliteTraits }: EnemyContext,
 ): TraitDef[] {
   if (elite === undefined) return [];
+  const suited = traitsThatSuit(content, def);
   const named = content.elites.get(elite);
-  if (elite !== 'any') return named ? [named] : [];
-  const suited = [...content.elites.values()].filter((trait) => suits(trait, def));
-  return suited.length > 0 ? [suited[rng.int(0, suited.length - 1)]] : [];
+  if (elite !== 'any' && !named) return [];
+  const first = named ?? (suited.length > 0 ? suited[rng.int(0, suited.length - 1)] : undefined);
+  if (!first) return [];
+  if (eliteTraits < 2) return [first];
+  const others = suited.filter((trait) => mayPair(first, trait));
+  return others.length > 0 ? [first, others[rng.int(0, others.length - 1)]] : [first];
 }
 
 const isCrowded = (spot: Point, radius: number, enemies: readonly Enemy[]): boolean =>

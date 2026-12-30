@@ -38,7 +38,50 @@ export function createWaves(): Waves {
  * A fight as it will be, from what encounters.json allows: which types come
  * and how many of each. `longer` gives it one wave more, for a cache.
  */
-export function drawFight(encounter: EncounterDef, rng: Rng, longer: boolean): EncounterDef {
+export function drawFight(
+  encounter: EncounterDef,
+  rng: Rng,
+  longer: boolean,
+  late?: LateElite,
+): EncounterDef {
+  const fight = drawWaves(encounter, rng, longer);
+  return late ? { ...fight, waves: crown(fight.waves, late) } : fight;
+}
+
+/** What makes the last wave of a fight hold an elite (threat level 1). */
+export interface LateElite {
+  /** Chooses which of its enemies. A generator of its own, so no other draw moves. */
+  readonly rng: Rng;
+  /** Whether a kind of enemy can be an elite. */
+  readonly canBe: (enemyId: string) => boolean;
+}
+
+/**
+ * Turns one enemy of the last wave into an elite of any trait, or if none of
+ * its kinds can be one, of the wave before. A wave that already holds one is
+ * left as it is. The elite is one of its entry, split off from the rest.
+ */
+function crown(waves: readonly WaveDef[], { rng, canBe }: LateElite): WaveDef[] {
+  const result = [...waves];
+  for (let w = result.length - 1; w >= Math.max(0, result.length - 2); w--) {
+    const { enemies } = result[w];
+    if (enemies.some(({ elite }) => elite !== undefined)) break;
+    const fit = enemies.flatMap((entry, i) => (canBe(entry.enemyId) ? [i] : []));
+    if (fit.length === 0) continue;
+    const at = fit[rng.int(0, fit.length - 1)];
+    const entry = enemies[at];
+    const one = { ...entry, count: 1, elite: 'any' };
+    const rest = entry.count > 1 ? [{ ...entry, count: entry.count - 1 }, one] : [one];
+    result[w] = {
+      ...result[w],
+      enemies: [...enemies.slice(0, at), ...rest, ...enemies.slice(at + 1)],
+    };
+    break;
+  }
+  return result;
+}
+
+function drawWaves(encounter: EncounterDef, rng: Rng, longer: boolean): EncounterDef {
   const drawn = encounter.waves.map((wave) => drawWave(wave, rng));
   if (!longer) return { ...encounter, waves: drawn };
   // Its last wave comes again, drawn afresh, once the first of the two is nearly gone.

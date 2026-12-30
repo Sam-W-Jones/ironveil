@@ -14,6 +14,13 @@ import type { Moment } from './moment';
 
 const TAU = Math.PI * 2;
 
+/**
+ * How far out each of an elite's two signs lies, as a share of the usual: the
+ * first close in and the second wide of it, so that two rings or two crackles
+ * never lie on one another and each still reads on its own.
+ */
+const TWO_SIGNS: readonly number[] = [0.62, 1.3];
+
 /** What a sign remembers of its enemy between frames. */
 interface Sway {
   /** The way it has been going, in radians, and how fast, as a share of its full speed. */
@@ -121,9 +128,10 @@ export class EliteSigns {
     const sway = this.follow(enemy, moment);
     const look = this.looks(moment.tuning);
     const reach = def.radius * eliteReach;
-    for (const { sign } of traits) {
-      SIGNS[sign]({ enemy, x, y, sway, look, reach, width: eliteWidth }, moment);
-    }
+    traits.forEach(({ sign }, i) => {
+      const far = traits.length === 2 ? reach * TWO_SIGNS[i] : reach;
+      SIGNS[sign]({ enemy, x, y, sway, look, reach: far, width: eliteWidth }, moment);
+    });
   }
 
   private follow(enemy: Enemy, { dt, tuning }: Moment): Sway {

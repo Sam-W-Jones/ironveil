@@ -70,6 +70,8 @@ export const SaveSchema = z.object({
   best: count.nullable().catch(null).default(null),
   /** The highest threat level won with each build, by the build's id. One not in it has not won. */
   won: CountsSchema.catch({}).default({}),
+  /** The threat level chosen last with each build, by the build's id. One not in it is at 0. */
+  chose: CountsSchema.catch({}).default({}),
   run: SavedRunSchema.nullable().catch(null).default(null),
   /** Whatever the settings are. Their own shape checks them as they are read: see Saves.settings. */
   settings: z.record(z.string(), z.unknown()).catch({}).default({}),

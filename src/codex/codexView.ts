@@ -275,8 +275,8 @@ export class CodexView {
   }
 
   /** The elite traits an enemy may have, each with its sign: a heading, then a name and its words. */
-  private writeTraits({ traits }: CodexPage): void {
-    const same = traits.map(({ label, text }) => `${label}|${text}`).join('\n');
+  private writeTraits({ traits, traitsNote }: CodexPage): void {
+    const same = traits.map(({ label, text }) => `${label}|${text}`).join('\n') + traitsNote;
     if (this.traits.dataset.written === same) return;
     this.traits.dataset.written = same;
     this.traits.hidden = traits.length === 0;
@@ -288,7 +288,9 @@ export class CodexView {
     }
     const heading = el('h3', '');
     heading.textContent = 'As an elite';
-    this.traits.replaceChildren(heading, list);
+    const note = el('p', 'codex-late');
+    note.textContent = traitsNote;
+    this.traits.replaceChildren(heading, list, ...(traitsNote ? [note] : []));
   }
 
   private buildRow(): RowEls {

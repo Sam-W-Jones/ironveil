@@ -238,7 +238,9 @@ export class RunBot {
     const { player, floor, arena } = world;
     const action = actionFor(world);
     if (action === 'repair' || action === 'ride') return { ...NO_INPUT, interact: true };
-    const damaged = player.armour.lost > 0 || Object.values(player.armour.offline).includes(true);
+    // Where the bench mends no pips (threat level 6), lost pips are no reason to go to it.
+    const pips = world.threat.benchMendsPips && player.armour.lost > 0;
+    const damaged = pips || Object.values(player.armour.offline).includes(true);
     if (arena.bench && damaged && !run.rooms[run.roomId].benchUsed) {
       const { x, y, h } = arena.bench;
       return this.walk({ x: x - BODY - CELL, y: y + h / 2 });

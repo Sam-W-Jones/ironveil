@@ -53,3 +53,19 @@ export function traitNotes(enemy: EnemyDef, content: Content): TraitNote[] {
       };
     });
 }
+
+/**
+ * Where an elite has two traits, as one line: the sectors that give two, and
+ * the threat level from which every sector does. '' where none does.
+ */
+export function lateEliteNote(content: Content): string {
+  const places = content.sectors
+    .filter(({ eliteTraits }) => eliteTraits > 1)
+    .map(({ name }) => name);
+  const level = content.threats.findIndex(({ adds }) => (adds.eliteTraits ?? 1) > 1) + 1;
+  const where = [
+    ...(places.length > 0 ? [`in ${places.join(' and ')}`] : []),
+    ...(level > 0 ? [`from threat level ${level} on, anywhere`] : []),
+  ];
+  return where.length > 0 ? `Late elites have two of these, ${where.join(', and ')}.` : '';
+}

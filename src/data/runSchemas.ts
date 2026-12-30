@@ -157,6 +157,8 @@ export const SectorDefSchema = z.strictObject({
   bosses: z.array(z.strictObject({ encounterId: id, roomId: id })).min(1),
   /** Added in Phase 9: what its floor, walls and cover are built of. */
   place: z.enum(PLACE_IDS),
+  /** Added in Phase 10: how many traits its elites have at any threat level. 2 makes them late elites. */
+  eliteTraits: z.int().min(1).max(2).default(1),
   /** The colour of its floor. Dark, as #rrggbb. */
   floorTint: colour,
   light: SectorLightSchema,

@@ -9,6 +9,7 @@ import '../src/menu/menu.css';
 import { newRunScreen } from '../src/menu/newRunScreen';
 import { pauseScreen, titleScreen } from '../src/menu/screens';
 import { settingsScreen } from '../src/menu/settingsScreen';
+import { openLevel } from '../src/sim/threat';
 import { SettingsSchema, type Settings } from '../src/save/settings';
 import '../src/ui/fonts.css';
 
@@ -17,7 +18,9 @@ const query = new URLSearchParams(location.search);
 const host = document.getElementById('menus')!;
 const menus = new MenuHost(host, (top) => (document.body.dataset.top = top?.name ?? ''));
 let settings: Settings = SettingsSchema.parse({});
-const { builds, sectors } = loadBuiltInContent();
+const { builds, sectors, threats } = loadBuiltInContent();
+/** ?won=2 has the first build win at level 2, so levels 0 to 3 are open for it. */
+const won = query.has('won') ? Number(query.get('won')) : undefined;
 
 const openSettings = (): void =>
   menus.open(
@@ -39,13 +42,23 @@ const openNew = (): void =>
       () =>
         [...builds.values()].flatMap(({ id, start }) =>
           start
-            ? [{ id, ...start, closed: id === 'heavy' ? 'Opens when the Loom falls' : null }]
+            ? [
+                {
+                  id,
+                  ...start,
+                  closed: id === 'heavy' ? 'Opens when the Loom falls' : null,
+                  open: id === 'start' ? openLevel(won, threats.length) : 0,
+                  level: 0,
+                },
+              ]
             : [],
         ),
+      threats.map(({ text }) => text),
       () => true,
       {
         look: (id) => (document.body.dataset.look = id),
-        begin: (id, seed) => (document.body.dataset.begun = `${id} ${seed}`),
+        choose: (id, level) => (document.body.dataset.chose = `${id} ${level}`),
+        begin: (id, seed, level) => (document.body.dataset.begun = `${id} ${seed} ${level}`),
         close: () => menus.close(),
       },
     ),
@@ -66,7 +79,14 @@ const screens: Readonly<Record<string, () => void>> = {
     menus.open(
       titleScreen(
         { resume: nothing, begin: openNew, codex: nothing, settings: openSettings, how: openHow },
-        () => ({ waiting, runs: 12, wins: 2, best: 50_600, keeps: true }),
+        () => ({
+          waiting,
+          runs: 12,
+          wins: 2,
+          best: 50_600,
+          keeps: true,
+          levels: [{ name: 'Standard', level: 3 }],
+        }),
       ),
     ),
   pause: () => {
@@ -82,6 +102,7 @@ const screens: Readonly<Record<string, () => void>> = {
       () => inputNames('keys', DEFAULT_BINDINGS),
       () => true,
       () => true,
+      () => 3,
     );
     menus.open(screen);
   },

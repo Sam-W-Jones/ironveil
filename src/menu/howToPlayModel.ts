@@ -99,7 +99,7 @@ export function howToPlay(
       heading: 'The aim',
       lines: [
         `Clear the fight in each room: its doors open when you win it. The boss is in the room at the far end of the sector, and a run has ${word(sectors)} sectors. Beat the last boss to finish the run.`,
-        'After a boss falls, take its parts, then the lift to the next sector.',
+        'After a boss falls, take its parts, then the lift to the next sector. A win opens a harder threat level for its build, which changes some of the rules below.',
       ],
     },
     {

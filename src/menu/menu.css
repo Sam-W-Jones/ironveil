@@ -290,6 +290,31 @@
   min-height: max(40px, calc(var(--u) * 66));
 }
 
+/* The threat row, under the builds. Its note is a line, and the whole list of rules comes only where there is room for it. */
+.menu-threat {
+  display: grid;
+  width: min(100%, max(300px, calc(var(--u) * 560)));
+  margin-top: 0.6em;
+}
+
+.menu-threat-note {
+  margin: 0.5em 0 0;
+}
+
+.menu-rules {
+  display: none;
+  margin: 0.6em 0 0;
+  padding-left: 1.6em;
+  color: var(--dim);
+  font-size: max(12px, 0.8em);
+}
+
+@container (min-width: 1500px) and (min-height: 820px) {
+  .menu-rules {
+    display: block;
+  }
+}
+
 .menu-text {
   width: 11em;
   user-select: text;

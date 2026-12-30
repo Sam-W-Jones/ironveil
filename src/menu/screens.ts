@@ -27,17 +27,20 @@ export interface TitleFacts {
   readonly best: number | null;
   /** False when the browser lets the game keep nothing. */
   readonly keeps: boolean;
+  /** The highest threat level won with each build that has won. */
+  readonly levels: readonly { readonly name: string; readonly level: number }[];
 }
 
 /** `facts` is asked each time the title comes to the top, since a run may have ended since. */
 export function titleScreen(asks: TitleAsks, facts: () => TitleFacts): MenuScreen {
   const { root, body } = frame('title', 'IRONVEIL');
   const enter = (): void => {
-    const { waiting, runs, wins, best, keeps } = facts();
+    const { waiting, runs, wins, best, keeps, levels } = facts();
     const list = el('nav', 'menu-list', { 'aria-label': 'Menu' });
     if (waiting) {
-      const { sector, sectors, place, steps } = waiting;
-      const note = `Sector ${sector} of ${sectors}, ${place}, ${clockText(steps)}`;
+      const { sector, sectors, place, steps, level } = waiting;
+      const threat = level > 0 ? `, threat ${level}` : '';
+      const note = `Sector ${sector} of ${sectors}, ${place}, ${clockText(steps)}${threat}`;
       list.append(entry('Continue', asks.resume, note));
     }
     list.append(
@@ -56,7 +59,12 @@ export function titleScreen(asks: TitleAsks, facts: () => TitleFacts): MenuScree
             `${wins} complete`,
             ...(best === null ? [] : [`best ${clockText(best)}`]),
           ].join(', ');
-    body.replaceChildren(list, foot);
+    const top = el('p', 'menu-foot menu-won');
+    top.textContent =
+      levels.length === 0
+        ? ''
+        : `Highest threat won: ${levels.map(({ name, level }) => `${name} ${level}`).join(', ')}`;
+    body.replaceChildren(list, foot, top);
   };
   return { name: 'title', root, enter };
 }
@@ -84,6 +92,8 @@ export function pauseScreen(
   names: () => InputNames,
   kept: () => boolean,
   inRun: () => boolean,
+  /** The threat level the run is played at. */
+  level: () => number,
 ): MenuScreen {
   const { root, body } = frame('pause', 'PAUSED');
   const enter = (): void => {
@@ -112,7 +122,9 @@ export function pauseScreen(
       entry('Leave to the title', asks.leave, leaving(kept(), inRun())),
     );
     if (inRun()) list.append(end);
-    body.replaceChildren(list);
+    const threat = el('p', 'menu-foot menu-threat-now');
+    threat.textContent = inRun() && level() > 0 ? `Threat level ${level()}` : '';
+    body.replaceChildren(list, threat);
   };
   return { name: 'pause', root, enter, back: asks.resume };
 }

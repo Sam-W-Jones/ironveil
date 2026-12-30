@@ -21,3 +21,10 @@ export const NO_THREAT: ThreatRules = {
 /** The rules at a level, from 0. Past the last one, they are the last one's. */
 export const rulesAt = (threats: readonly ThreatDef[], level: number): ThreatRules =>
   threats.slice(0, level).reduce((rules, { adds }) => ({ ...rules, ...adds }), NO_THREAT);
+
+/**
+ * The highest level a build may be played at: one past the highest won with
+ * it, and 0 for a build that has not won. `won` is undefined for one that has not.
+ */
+export const openLevel = (won: number | undefined, levels: number): number =>
+  won === undefined ? 0 : Math.min(won + 1, levels);

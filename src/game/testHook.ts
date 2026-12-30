@@ -35,6 +35,8 @@ export interface BulletState {
 /** Where a run is, as the test hook reports it. */
 export interface RunState {
   readonly seed: number;
+  /** The threat level it is played at, from 0. */
+  readonly level: number;
   /** From 0. */
   readonly sector: number;
   readonly roomId: number;
@@ -292,6 +294,7 @@ function runStateOf(world: World): RunState | null {
   const boss = bossOf(world);
   return {
     seed: run.seed,
+    level: run.level,
     sector: run.sector,
     roomId: run.roomId,
     kind: currentRoom(run).kind,

@@ -294,3 +294,80 @@ test('the codex tells the elite traits, with their signs, on an enemy you have m
   await expect(traits).toBeHidden();
   await expect(codex.locator('.codex-tierline')).toContainText('Plain parts');
 });
+
+/** A record in which the standard build has won at this level, for a page to open on. */
+const wonAt = (level: number) => (page: Page) =>
+  page.addInitScript(
+    (record) => {
+      // Only the first time: a later page must find what the game kept.
+      if (localStorage.getItem('ironveil.save') === null)
+        localStorage.setItem('ironveil.save', record);
+    },
+    JSON.stringify({ runs: 1, wins: 1, best: 9000, won: { start: level } }),
+  );
+
+test('new run: with nothing won it says how to open level 1 and offers no row', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openTitle(page);
+  await expect(page.locator('.menu-won')).toHaveText('');
+  await choose(page, 'New run');
+  const screen = page.getByRole('dialog', { name: 'NEW RUN' });
+  await expect(screen).toContainText('Win a run with the Standard build to open threat level 1');
+  await expect(screen.getByRole('button', { name: /^Threat level/ })).toHaveCount(0);
+  await choose(page, 'Standard');
+  await untilMenu(page, null);
+  expect((await waitSteps(page, 2)).run!.level).toBe(0);
+});
+
+test('new run: a level is chosen by the arrow keys, remembered, and begins the run', async ({
+  page,
+}) => {
+  await wonAt(2)(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openTitle(page);
+  await expect(page.locator('.menu-won')).toContainText('Highest threat won: Standard 2');
+  await choose(page, 'New run');
+  const screen = page.getByRole('dialog', { name: 'NEW RUN' });
+  const row = screen.getByRole('button', { name: /^Threat level/ });
+  await expect(row).toContainText('0');
+  await expect(screen).toContainText('No rule added');
+  // Left and right on the build, or on the row, change the level, and no further than the open ones.
+  const standard = screen.getByRole('button', { name: /^Standard/ });
+  await standard.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(row).toContainText('0');
+  for (const level of [1, 2, 3, 3]) {
+    await page.keyboard.press('ArrowRight');
+    await expect(row).toContainText(String(level));
+  }
+  await expect(screen).toContainText('Adds: Only every second room you clear mends your armour');
+  // Enter on the row would turn it on again; Down goes to it, and Left steps it back.
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(row).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(row).toContainText('2');
+  // The seed box still works, at a level, and the run is at it.
+  await page.getByLabel('Seed').fill('4321');
+  await page.keyboard.press('Enter');
+  await untilMenu(page, null);
+  const { run } = await waitSteps(page, 2);
+  expect([run!.seed, run!.level]).toEqual([4321, 2]);
+  // The level is kept for the build: the next New run starts on it.
+  await page.keyboard.press('Escape');
+  await untilMenu(page, 'pause');
+  await expect(page.getByRole('dialog', { name: 'PAUSED' })).toContainText('Threat level 2');
+  await choose(page, 'Leave to the title');
+  await untilMenu(page, 'title');
+  // A new page, with no seed in its address: the record is what remembers.
+  await page.goto('./');
+  await untilMenu(page, 'title');
+  await expect(page.getByRole('button', { name: /^Continue/ })).toContainText('threat 2');
+  await choose(page, 'New run');
+  await expect(
+    page.getByRole('dialog', { name: 'NEW RUN' }).getByRole('button', { name: /^Threat level/ }),
+  ).toContainText('2');
+});

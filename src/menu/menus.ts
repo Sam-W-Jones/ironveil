@@ -15,7 +15,7 @@ import { MenuHost } from './menuHost';
 import { newRunScreen } from './newRunScreen';
 import { pauseScreen, titleScreen } from './screens';
 import { settingsScreen, type SettingsAccess } from './settingsScreen';
-import { startingBuilds } from './startingBuilds';
+import { levelsWon, startingBuilds } from './startingBuilds';
 import { summaryModel } from './summaryModel';
 import { summaryScreen } from './summaryScreen';
 import { TitleStage } from './titleStage';
@@ -88,7 +88,12 @@ export class Menus {
           settings: () => this.settings(),
           how: () => this.how(),
         },
-        () => ({ ...saves.totals(), waiting: saves.waiting(), keeps: saves.works }),
+        () => ({
+          ...saves.totals(),
+          waiting: saves.waiting(),
+          keeps: saves.works,
+          levels: levelsWon(this.game.content, saves.won()),
+        }),
       ),
     );
   }
@@ -125,6 +130,7 @@ export class Menus {
         this.game.names,
         () => this.game.saves.isKept(),
         () => run !== null,
+        () => run?.level ?? 0,
       ),
     );
   }
@@ -140,7 +146,7 @@ export class Menus {
   private summary(world: World): void {
     window.clearTimeout(this.timer);
     this.ended = world;
-    const model = summaryModel(world);
+    const model = summaryModel(world, this.game.saves.opened());
     if (!model) return;
     const { saves, newSeed } = this.game;
     this.host.clear(
@@ -168,13 +174,19 @@ export class Menus {
     const { content, saves, newSeed } = this.game;
     this.host.open(
       newRunScreen(
-        () => startingBuilds(content, saves.counts().enemies),
+        () =>
+          startingBuilds(content, saves.counts().enemies, {
+            won: saves.won(),
+            chose: saves.chosen(),
+          }),
+        content.threats.map(({ text }) => text),
         () => saves.waiting() !== null,
         {
           look: (id) => (this.look = id),
-          begin: (id, seed) => {
+          choose: (id, level) => saves.choose(id, level),
+          begin: (id, seed, level) => {
             const build = { ...this.buildOf(id) };
-            saves.newRun({ seed: seed ?? newSeed(), build, buildId: id });
+            saves.newRun({ seed: seed ?? newSeed(), build, buildId: id, level });
             this.play();
           },
           close: () => {
