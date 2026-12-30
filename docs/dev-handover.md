@@ -169,7 +169,8 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
 - `dev`: pages for looking at one thing at a time on the dev server:
   `/dev/viewer.html` (models), `/dev/room.html` (the fight's stage),
   `/dev/run.html` (any room of a run, or any layout, turned any way, by its
-  options), `/dev/cover.html` (every form of cover and crate), `/dev/foes.html` (enemies: elites, hits
+  options), `/dev/cover.html` (every form of cover and crate), `/dev/scars.html` (the marks a fight
+  leaves), `/dev/foes.html` (enemies: elites, hits
   and a boss's fall, by its options), `/dev/bay.html` (the bay) and
   `/dev/menu.html` (any menu). They are not in the build.
 - `src/data`: content as JSON, checked by the Zod schemas in `schemas.ts`.
@@ -269,8 +270,6 @@ a person yet. [playtest.md](playtest.md) lists what to try.
 - **GitHub draws about 3 frames a second.** If a browser test fails only there,
   suspect that first.
 - **Real controllers** have not been tried: the tests make one up.
-- **A mech in Veil-touched parts** reads as a near-black shape in the third
-  sector, where little is lit. Its lamp and pale eyes are what show.
 - **A dozen files** are over the 300-line guide, `GameScene.ts` the longest at
   about 375. Phase 11 tidies them.
 - **Two close colours:** the Husk's warning and its hit flash, both from

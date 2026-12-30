@@ -931,6 +931,14 @@ Crates:
 - **A pip of an enemy's shot does 6 to a crate** (`crates.pipDamage`), so one gives way to a Husk in about 9 seconds and to a Bulwark in 7.5. Your shots do their own damage.
 - **When a crate breaks, the enemies' way round is mended only near it,** which costs a third of working it all out again.
 
+Marks:
+
+- **A mark darkens the floor's own light** (it multiplies), so it is as strong on the near-black Deep Floor as in the Yards, and lies under every shadow, light and bullet.
+- **300 marks at most** (`scars.most`), the oldest fading out. Chips and pocks have two fifths of that to themselves, so a gun held on a wall does not push the scorches out.
+- **What a mark adds in light is under a quarter of the dimmest bullet's,** and a browser test holds that. The plan gave no number.
+- **The marks are drawn once, unseen, as a room is prepared,** so the first scorch of a fight does not stop the picture.
+- **A mech in Veil-touched parts has a thin edge of light in the Deep Floor only** (`veil.rimLight`, `veil.rimBelow`), as it could hardly be seen at the dark ends of a room.
+
 Layouts:
 
 - **There are 32 layouts, 21 of them for fights.** The ten new ones have 9 to 12.5% of their floor under cover. Twelve of the fight layouts have crates, 2 to 6 each, and so do the rooms you start in.
