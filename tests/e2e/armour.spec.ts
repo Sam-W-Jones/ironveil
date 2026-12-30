@@ -70,6 +70,7 @@ test('a hit covers the mech in its hit colour, fading out', async ({ page }) => 
   const errors = await start(page, '&stress=200&debug=1');
   // The longest flash, so the check lands well inside it on a slow machine.
   await page.getByLabel('mech.hitFlashMs').fill('3000');
+  await expect(page.getByLabel('mech.hitFlashMs')).toHaveValue('3000');
   const toggle = page.getByRole('checkbox', { name: 'invulnerable' });
   await toggle.uncheck();
   await expect
