@@ -6,7 +6,7 @@ import type { BossFall } from '../sim/runState';
 import { stepsIn } from '../sim/time';
 import { BossFalls, type Fallen, type FallReport } from './bossFall';
 import { DeathWatch, warningRadius, type Burst } from './effects';
-import { bodyKey, makeBody, paintBody, type EnemyBody } from './enemyBody';
+import { bodyKey, makeBody, paintBody, sizeBody, type EnemyBody } from './enemyBody';
 import { EnemyGuns } from './enemyGuns';
 import { EnemyHits, hitSparks } from './enemyHits';
 import { SHADOW } from './fightMarks';
@@ -17,7 +17,7 @@ import type { Moment } from './moment';
 import { Pyres } from './pyres';
 import { chargeEnded, scarMachine } from './scarWatch';
 import { swellOf } from './signs';
-import { place, yawOf } from './space';
+import { place } from './space';
 import { isPair, stanceOf, standingAt, standingOf } from './stances';
 import { Telegraphs } from './telegraphs';
 import { hotLooks } from './tone';
@@ -165,7 +165,7 @@ export class EnemyActors {
     const [body, key] = [this.bodyFor(def, false, moment), bodyKey(def)];
     // It was in the last of its phases.
     const stance = def.phases.length;
-    body.land({ ...standingAt(x, y, yawOf(moment.space, facing), unit, moment), stance });
+    body.land({ ...standingAt(def, x, y, facing, unit, moment), stance });
     this.root.add(body.root);
     return [{ x, y, body, unit, giveBack: () => this.putAway({ body, key }) }];
   }
@@ -222,9 +222,7 @@ export class EnemyActors {
     // Each keeps a time of its own, so that a group does not sway as one.
     const own = time + enemy.id * 1.7;
     body.pose(standingOf(enemy, x, y, unit, stance, moment), own, dt, tuning.walk);
-    // The root's place is in model units, so its scale has to reach the place too.
-    body.root.scale.setScalar(unit);
-    body.root.position.multiplyScalar(unit);
+    sizeBody(body, unit);
     if (body.shed && dt > 0) {
       at.copy(body.shed).multiplyScalar(unit);
       marks.throw(at, { ...hitSparks(tuning.sparks, UP), count: tuning.sparks.death, spread: 1 });

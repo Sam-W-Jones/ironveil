@@ -27,6 +27,8 @@ export interface Standing {
   readonly crouch: number;
   /** Which of its stances it is in, for one whose arms move: see stances.ts. The first, 0, unless given. */
   readonly stance?: number;
+  /** How many times as deep as drawn it stands, for one stretched as the room is: see stances.ts. 1 unless given. */
+  readonly deep?: number;
 }
 
 /** What an enemy is drawn as, whether a machine or a mech: the actor tells it where to be and what to show. */
@@ -39,6 +41,8 @@ export interface EnemyBody {
   /** How tall it is, in model units, so that a sweep starts clear of its top. */
   readonly tall: number;
   readonly nozzles: readonly Outlet[];
+  /** How many times as deep as drawn it stands now. */
+  readonly deep: number;
   /** Stands it somewhere at once, without walking there. */
   land(at: Standing): void;
   /** Moves on by `dt` seconds. */
@@ -57,6 +61,12 @@ export interface EnemyBody {
   readonly shed: Vector3 | null;
   castShadow(on: boolean): void;
   dispose(): void;
+}
+
+/** Sizes a body that has just been posed, at `unit` room pixels to one of its model's. Its place was in those units too. */
+export function sizeBody({ root, deep }: EnemyBody, unit: number): void {
+  root.scale.set(unit, unit, unit * deep);
+  root.position.multiplyScalar(unit);
 }
 
 /** Leans no further than this into a run, or a low one would dig its nose into the floor. */
@@ -136,6 +146,7 @@ class MachineBody implements EnemyBody {
   readonly plate: Skin | null;
   readonly tall: number;
   readonly nozzles: readonly Outlet[];
+  deep = 1;
   /** How far its lowest point is off the ground, for one that floats. */
   private readonly clearance: number;
   private readonly falling: ShedPlate | null;
@@ -165,8 +176,9 @@ class MachineBody implements EnemyBody {
     return this.falling?.from ?? null;
   }
 
-  land({ x, z, yaw, stance = 0 }: Standing): void {
+  land({ x, z, yaw, stance = 0, deep = 1 }: Standing): void {
     const { motion, drive, model } = this.machine;
+    this.deep = deep;
     const still = { vx: 0, vz: 0, leanForward: 0, leanSide: 0, crouch: 0 };
     // A base in the floor lies square to the room, and only what is on it turns.
     Object.assign(motion, { x, z, yaw: model.fixed ? 0 : yaw, stance, ...still });
@@ -186,6 +198,7 @@ class MachineBody implements EnemyBody {
     }
     motion.x = at.x;
     motion.z = at.z;
+    this.deep = at.deep ?? 1;
     if ((at.rooted || machine.model.fixed) && machine.body.moving.spin) {
       machine.drive.turn = turnBetween(motion.yaw, at.aim);
     } else {
@@ -198,7 +211,7 @@ class MachineBody implements EnemyBody {
     motion.stance = at.stance ?? 0;
     this.time = time;
     machine.pose(time, dt, { time: walk.armMs / 1000, lamp: walk.armLamp });
-    this.falling?.pose(motion.stance, dt, walk);
+    this.falling?.pose(motion.stance, dt, walk, this.deep);
   }
 
   sag(share: number): void {

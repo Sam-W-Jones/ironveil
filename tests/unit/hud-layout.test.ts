@@ -13,6 +13,7 @@ import {
   rowY,
   spreadLabels,
   stackUp,
+  standLabels,
   topSpan,
   type Box,
 } from '../../src/game/hudLayout';
@@ -223,6 +224,27 @@ describe('labels that clash', () => {
       { x: 100, y: 200, width: 60 },
     ];
     expect(spreadLabels(tags, 12)).toEqual([50, 50, 200]);
+  });
+
+  it('are the names of two traits too, twice as long, and at the edge of the view', () => {
+    const { hud, view } = defaultTuning();
+    const names = ['OVERCHARGED, SWIFT', 'OVERCHARGED, VOLATILE', 'PLATED, VOLATILE', 'SWIFT'];
+    const tags = names.flatMap((text, i) =>
+      [40, 470, 930].map((from) => ({
+        ...{ x: from + (i - 1.5) * 90, y: 200 + (i % 2) * 5 },
+        width: widthOf(text, hud.labelSize, 1),
+      })),
+    );
+    const height = hud.labelSize + 2;
+    const places = standLabels(tags, height, view.width, hud.shadePad);
+    places.forEach((a, i) => {
+      expect(a.x - tags[i]!.width / 2).toBeGreaterThanOrEqual(0);
+      expect(a.x + tags[i]!.width / 2).toBeLessThanOrEqual(view.width);
+      places.slice(0, i).forEach((b, j) => {
+        const beside = Math.abs(a.x - b.x) >= (tags[i]!.width + tags[j]!.width) / 2 - 1e-6;
+        expect(beside || Math.abs(a.y - b.y) >= height - 1e-6).toBe(true);
+      });
+    });
   });
 });
 

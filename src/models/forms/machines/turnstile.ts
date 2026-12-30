@@ -120,9 +120,10 @@ function turret(k: Kit): void {
 function grille(k: Kit): void {
   for (let i = -1; i <= 1; i++) {
     k.at([0, 0, 0], [0, Math.PI + i * 0.5, 0], () => {
-      k.hull('eye', B(1.5, 2.2, 0.08, { y: 1.45, z: 4.16 }), 0.01, { a: 0 });
-      for (let row = 0; row < 5; row++) {
-        k.at([0, 1.5 + row * 0.52, 4.42], [-0.62, 0, 0], () => k.hull('steel', B(1.86, 0.1, 0.62), 0.03, { a: 0, v: 0.7 }));
+      k.hull('eye', B(1.5, 1.4, 0.08, { y: 1.45, z: 4.16 }), 0.01, { a: 0 });
+      // Tipped along the camera's sight, or the light between them is thinner than a pixel, and flickers as the drum turns.
+      for (let row = 0; row < 4; row++) {
+        k.at([0, 1.55 + row * 0.66, 4.42], [-0.98, 0, 0], () => k.hull('steel', B(1.86, 0.26, 0.5, { y: -0.13 }), 0.03, { a: 0, v: 0.7 }));
       }
     });
   }

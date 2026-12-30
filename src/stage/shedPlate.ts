@@ -67,12 +67,12 @@ export class ShedPlate {
     this.age = Infinity;
   }
 
-  /** Moves on by `dt` seconds. */
-  pose(stance: number, dt: number, look: Tuning['walk']): void {
+  /** Moves on by `dt` seconds, on a machine that stands `deep` times as deep as drawn. */
+  pose(stance: number, dt: number, look: Tuning['walk'], deep: number): void {
     this.from = null;
     if (this.age === null) {
       if (stance < (this.machine.model.shedsAt ?? Infinity)) return;
-      this.letGo();
+      this.letGo(deep);
     } else if (this.age === Infinity) {
       return;
     } else {
@@ -81,7 +81,7 @@ export class ShedPlate {
     this.fall(look);
   }
 
-  private letGo(): void {
+  private letGo(deep: number): void {
     const { node } = this.piece;
     const { root }: { root: Group } = this.machine;
     // It stays where it hung, whatever the machine does next.
@@ -90,7 +90,10 @@ export class ShedPlate {
     ahead.set(0, 0, 1).applyQuaternion(node.quaternion);
     this.yaw = Math.atan2(ahead.x, ahead.z);
     this.age = 0;
-    this.from = this.start.clone().add(root.position);
+    this.from = this.start
+      .clone()
+      .setZ(this.start.z * deep)
+      .add(root.position);
     this.wear(this.loose);
     this.loose.uncut();
     this.loose.offline = 0;

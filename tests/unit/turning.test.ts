@@ -83,6 +83,22 @@ describe('one that turns by itself', () => {
     expect(turns).toEqual([120, 240, 360, 480, 600]);
   });
 
+  it('counts each sign as one warning, as it begins, so that it is heard', () => {
+    const world = openRoom({ you: { x: 200, y: 450 } });
+    const back = { everyMs: 2000, signMs: 500 };
+    const boss = turner(world, { kind: 'stand', turn: { degPerSec: 30, back } });
+    const heard: number[] = [];
+    let { warnings } = world.tally;
+    play(world, 360, (n) => {
+      if (world.tally.warnings === warnings) return;
+      expect(world.tally.warnings).toBe(warnings + 1);
+      expect(backShare(boss)).toBe(0);
+      ({ warnings } = world.tally);
+      heard.push(n);
+    });
+    expect(heard).toEqual([90, 210, 330]);
+  });
+
   it('is foreseen by facingAfter, over a turn back and all', () => {
     const world = openRoom({ you: { x: 200, y: 450 } });
     const back = { everyMs: 1500, signMs: 500 };

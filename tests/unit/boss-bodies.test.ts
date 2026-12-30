@@ -1,4 +1,4 @@
-import { Box3, Mesh, type Object3D } from 'three';
+import { Box3, Mesh, Vector3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { tuning } from '../../src/config/tuning';
 import { loadBuiltInContent, type Content } from '../../src/data/content';
@@ -8,8 +8,12 @@ import { createPair, isSecond } from '../../src/sim/pair';
 import { visit } from '../../src/sim/run';
 import { stepsIn } from '../../src/sim/time';
 import { createWorld, type World } from '../../src/sim/world';
-import { makeBody, type EnemyBody, type Standing } from '../../src/stage/enemyBody';
-import { isPair, STANCES, stanceOf } from '../../src/stage/stances';
+import { placeOutlet } from '../../src/models/part';
+import { makeBody, sizeBody, type EnemyBody, type Standing } from '../../src/stage/enemyBody';
+import { spaceOf } from '../../src/stage/fightStage';
+import type { Moment } from '../../src/stage/moment';
+import { seenAt } from '../../src/stage/space';
+import { isPair, STANCES, stanceOf, standingAt } from '../../src/stage/stances';
 import { show } from './stages';
 
 /**
@@ -145,6 +149,11 @@ describe('the two of the Twain', () => {
     expect(bodiesOf(stage).map(geometryOf)).toEqual([geometryOf(first!), geometryOf(second!)]);
   });
 
+  it('wears a light of its own, as the sector it is in is nearly dark', () => {
+    const { model } = loadBuiltInContent().enemies.get('twain')!;
+    expect(model.lit[0]!.strength).toBeGreaterThanOrEqual(1);
+  });
+
   it('is a pair of its own kind alone', () => {
     const content = loadBuiltInContent();
     expect(isPair(wearing(content, 'twain'))).toBe(true);
@@ -209,4 +218,46 @@ describe('the arms of a boss that is one machine', () => {
     other.phase = 2;
     expect(stanceOf(other)).toBe(0);
   });
+});
+
+describe('a boss that is fixed to the floor, and fires all round it', () => {
+  const content = loadBuiltInContent();
+  const def = content.enemies.get('turnstile')!;
+  const moment = { space: spaceOf(tuning.stage) } as Moment;
+  const TURN = Math.PI * 2;
+  const unit = tuning.stage.modelScale * def.model.scale;
+  /** The degrees between two ways. */
+  const apart = (a: number, b: number): number =>
+    (Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) * 360) / TURN;
+
+  it.each([0, 1, 2])(
+    'points an arm down each of its streams, whichever way it is turned: phase %i',
+    (phase) => {
+      const attacks = phase ? def.phases[phase - 1]!.attacks : def.attacks;
+      const first = attacks.find(({ kind }) => kind === 'fire') as { patternId: string };
+      const { bulletsPerVolley: streams, spreadDeg } = content.patterns.get(first.patternId)!;
+      const body = makeBody(def, content, { decals: false });
+      const [muzzle, out] = [new Vector3(), new Vector3()];
+      for (let turned = 0.2; turned < TURN; turned += 0.7) {
+        const standing = standingAt(def, 300, 200, turned, unit, moment);
+        for (let i = 0; i < stepsIn(2000); i++) {
+          body.pose({ ...standing, stance: phase }, i * DT, DT, tuning.walk);
+        }
+        sizeBody(body, unit);
+        body.root.updateMatrixWorld(true);
+        const ways = body.muzzles(0).map((outlet) => {
+          placeOutlet(outlet, muzzle, out);
+          const { x, y } = seenAt(moment.space, muzzle);
+          // As high as the bullets, or it would be seen beside them.
+          expect(Math.abs(muzzle.y - moment.space.plane)).toBeLessThan(5);
+          return Math.atan2(y - 200, x - 300);
+        });
+        for (let i = 0; i < streams; i++) {
+          const stream = turned + ((i / (streams - 1) - 0.5) * spreadDeg * Math.PI) / 180;
+          // Each of an arm's two barrels lies a little to one side.
+          expect(Math.min(...ways.map((way) => apart(way, stream)))).toBeLessThan(6);
+        }
+      }
+    },
+  );
 });
