@@ -2,6 +2,7 @@ import { expect, test, type Page } from 'playwright/test';
 import { bayOf, bayUp, dropAtFeet } from './bay';
 import { readLayout, wordProblems } from './bayLayout';
 import { open, state } from './game';
+import { PAD, plugIn, tap } from './menus';
 import { runState } from './run';
 
 /** Scrap and upgrades in the refit bay (Phase 12): by key, by mouse and in words. */
@@ -54,6 +55,20 @@ test('two presses of a key upgrade the part you wear, and the bay shows it at on
   await expect(bay.name).toHaveText('Autocannon');
   await expect(bay.name).toHaveClass(/\bupgraded\b/);
   await expect(works(page).getByRole('status')).toHaveText('Autocannon has Flak belt.');
+  expect(errors).toEqual([]);
+});
+
+test('a controller’s bumper upgrades it too, and the bay names the bumpers', async ({ page }) => {
+  await plugIn(page);
+  const errors = await runWith(page, 1);
+  await tap(page, PAD.x);
+  await bayUp(page);
+  await expect(works(page).getByRole('button').nth(0)).toContainText(/^LB.*Flak belt/);
+  await expect(works(page).getByRole('button').nth(1)).toContainText(/^RB.*Walking fire/);
+  await tap(page, PAD.bumper);
+  await expect(works(page).getByRole('button').nth(1)).toContainText('Press again');
+  await tap(page, PAD.bumper);
+  await poll(async () => (await state(page)).build.leftArm).toBe('autocannon^walkingfire');
   expect(errors).toEqual([]);
 });
 

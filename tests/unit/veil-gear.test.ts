@@ -256,8 +256,10 @@ describe('stillness', () => {
 });
 
 describe('the Veil-touched parts', () => {
-  it('are one for every slot, and two arms, with the exposure the plan gives them', () => {
-    const veil = [...content.parts.values()].filter(({ tier }) => tier === 'veil');
+  it('are one for every slot, and two arms, with the exposure the plan gives them, but for the strange', () => {
+    const veil = [...content.parts.values()].filter(
+      ({ tier, strange }) => tier === 'veil' && !strange,
+    );
     expect(veil.map(({ id, slot, exposure }) => `${id}: ${slot}, ${exposure}`)).toEqual([
       ...['null-core: core, 3', 'slip-legs: legs, 2'],
       ...['echo-carbine: arm, 1', 'hollow-lance: arm, 2'],

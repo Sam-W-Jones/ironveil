@@ -23,7 +23,8 @@ describe('the cores', () => {
   it('each give up something the others have', () => {
     const world = fitted({});
     const cores = [...world.content.parts.values()].filter(
-      (part): part is Extract<typeof part, { slot: 'core' }> => part.slot === 'core' && !part.base,
+      (part): part is Extract<typeof part, { slot: 'core' }> =>
+        part.slot === 'core' && !part.base && !part.strange,
     );
     expect(cores).toHaveLength(6);
     /** Everything better in more, so weight, heat load, the wait and exposure count the other way. */

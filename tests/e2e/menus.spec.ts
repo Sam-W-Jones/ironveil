@@ -208,7 +208,7 @@ test('how to play: reached from the title and the pause menu, by mouse and by ke
   }
   // Each sign is drawn beside its words.
   await expect(how.locator('.menu-how-signs svg polygon').first()).toBeVisible();
-  await expect(how.locator('.menu-how-signs svg')).toHaveCount(8);
+  await expect(how.locator('.menu-how-signs svg')).toHaveCount(9);
   const table = how.getByRole('table');
   for (const action of ['Walk', 'Aim', 'Fire', 'Dash', 'Back part', 'Use or pick up', 'Codex']) {
     await expect(table.getByRole('rowheader', { name: action })).toBeVisible();

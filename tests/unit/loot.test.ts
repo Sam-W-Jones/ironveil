@@ -38,6 +38,7 @@ const evenOdds: LootOdds = { chance: 1, tiers: { civil: 1, military: 1, prototyp
 describe('a strange part', () => {
   it('comes up as often as its share says against the others of its tier, and moves no other draw', () => {
     const odd = loadBuiltInContent();
+    for (const part of odd.parts.values()) delete part.strange;
     const veil: LootTiers = { tiers: { civil: 0, military: 0, prototype: 0, veil: 1 } };
     const before = picks(veil, { ...NO_LUCK, strangeShare: 0.25 }, 6000, odd);
     // None is strange, so the share changes nothing.

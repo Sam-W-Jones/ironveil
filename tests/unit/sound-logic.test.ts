@@ -125,7 +125,7 @@ describe('the sound cues', () => {
     const arms = [...world.content.parts.values()].filter(
       (part) => part.slot === 'arm' && !part.base,
     );
-    expect(arms.length).toBe(12);
+    expect(arms.length).toBeGreaterThanOrEqual(12);
     const heard = new Set(arms.map((arm) => JSON.stringify(arm.slot === 'arm' && arm.sound)));
     expect(heard.size).toBe(arms.length);
   });

@@ -23,16 +23,18 @@ import { dropPart } from '../../src/sim/salvage';
 import { step } from '../../src/sim/world';
 import { fitted, timeToKill, triggerHeld } from './shootingRange';
 
-/** All 34 parts as data: what the checks refuse, what the bay says of each, and that each weapon works. */
+/** All the parts as data: what the checks refuse, what the bay says of each, and that each weapon works. */
 
 const content = loadBuiltInContent();
 /** The parts in parts.json: those made from modifiers are tested in mods.test.ts. */
 const all = [...content.parts.values()].filter((part) => !part.base);
 const idsOf = (slot: PartDef['slot']) => all.filter((p) => p.slot === slot).map(({ id }) => id);
 
-describe('the 34 parts', () => {
-  it('are six cores, six legs, twelve arms, five heads and five backs', () => {
-    const counts = (['core', 'legs', 'arm', 'head', 'back'] as const).map((s) => idsOf(s).length);
+describe('the parts', () => {
+  it('are six cores, six legs, twelve arms, five heads and five backs, and the strange ones', () => {
+    const counts = (['core', 'legs', 'arm', 'head', 'back'] as const).map(
+      (slot) => idsOf(slot).filter((id) => !content.parts.get(id)!.strange).length,
+    );
     expect(counts).toEqual([6, 6, 12, 5, 5]);
   });
 

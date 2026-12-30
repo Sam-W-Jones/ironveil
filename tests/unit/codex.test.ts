@@ -28,7 +28,14 @@ const pageOf = (kind: CodexKind, id: string, counts: Counts) =>
 describe('the lists', () => {
   it('hold every part under its slot, and every enemy under the first sector it is met in', () => {
     const parts = codexList('parts', content, nothing);
-    expect(parts.groups.map(({ label, entries }) => [label, entries.length])).toEqual([
+    // Leaving out the strange ones, of which there may be any number.
+    const usual = (id: string) => !content.parts.get(id)!.strange;
+    expect(
+      parts.groups.map(({ label, entries }) => [
+        label,
+        entries.filter(({ id }) => usual(id)).length,
+      ]),
+    ).toEqual([
       ['Cores', 6],
       ['Legs', 6],
       ['Arms', 12],
@@ -105,7 +112,8 @@ describe('a page', () => {
       count: 'Fitted 3 times',
     });
     expect(page.tier.toLowerCase()).toBe(part.tier);
-    expect(page.position).toMatch(/^\d\d \/ 34$/);
+    const every = [...content.parts.values()].filter(({ base }) => !base).length;
+    expect(page.position).toMatch(new RegExp(`^\\d\\d / ${every}$`));
     // More than the refit bay has room for.
     expect(page.rows.map(({ label }) => label)).toEqual([
       'Damage / s',

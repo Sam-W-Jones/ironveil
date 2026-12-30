@@ -58,9 +58,8 @@ describe('the How to play page', () => {
       .columns.flat()
       .flatMap(({ lines }) => lines)
       .join(' ');
-    expect(words).toContain('Press Z twice there to strip a part');
     expect(words).toContain(
-      'For 7 scrap a part takes one of its two upgrades: press R or T twice.',
+      'In the bay, Z strips a part for scrap, and 7 scrap buys an upgrade with R or T.',
     );
   });
 

@@ -60,8 +60,10 @@ describe('built-in content', () => {
       ...['drover', 'turnstile', 'twain'],
     ]);
     expect([...content.elites.keys()]).toEqual(['plated', 'overcharged', 'swift', 'volatile']);
-    // The parts made from modifiers follow, in the order of mods.json.
-    expect([...content.parts.values()].filter((part) => !part.base).map(({ id }) => id)).toEqual([
+    // The parts made from modifiers follow, in the order of mods.json. The
+    // strange ones are among these, and are listed nowhere: see every-upgrade.test.ts.
+    const plain = [...content.parts.values()].filter(({ base, strange }) => !base && !strange);
+    expect(plain.map(({ id }) => id)).toEqual([
       ...['fission-core', 'overclocked-core', 'cold-core', 'bastion-core', 'skirmish-core'],
       'null-core',
       ...['biped-legs', 'hover-legs', 'siege-legs', 'sprint-legs', 'quad-legs', 'slip-legs'],

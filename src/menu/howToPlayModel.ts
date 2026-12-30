@@ -73,8 +73,8 @@ const SIGN_ORDER: readonly SignId[] = [
   'systems',
   'bay',
   'cache',
-  'boss',
   'scrap',
+  'boss',
 ];
 
 /** What the signs say, in the words the doors use. */
@@ -125,7 +125,7 @@ export function howToPlay(
       lines: [
         `When a fight is over, ${mine.interact} opens the refit bay on a part on the floor. Pick a slot, browse its parts and fit one with Enter. The part it replaces goes on the floor.`,
         `A part needs power, and weight over what your legs carry slows you by ${percent(weight.slowPerUnit)} a point. In a salvage bay or an elite room take one of the offers: the others go.`,
-        `Press ${mine.strip} twice there to strip a part from the floor for scrap. For ${num(scrap.upgradeCost)} scrap a part takes one of its two upgrades: press ${mine.upgrade.join(' or ')} twice.`,
+        `In the bay, ${mine.strip} strips a part for scrap, and ${num(scrap.upgradeCost)} scrap buys an upgrade with ${mine.upgrade.join(' or ')}.`,
       ],
     },
     {

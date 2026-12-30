@@ -373,7 +373,7 @@ body:has(#boot:not(.gone)) #menus .menu {
 .menu-how-column {
   display: grid;
   align-content: start;
-  gap: max(8px, calc(var(--u) * 16));
+  gap: max(8px, calc(var(--u) * 12));
 }
 
 .menu-how-section h2 {
@@ -387,7 +387,7 @@ body:has(#boot:not(.gone)) #menus .menu {
 }
 
 .menu-how-section p {
-  margin: 0 0 0.5em;
+  margin: 0 0 0.4em;
   color: #c4c3c7;
   text-wrap: pretty;
 }
@@ -396,7 +396,7 @@ body:has(#boot:not(.gone)) #menus .menu {
 .menu-how-signs {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.3em 1.1em;
+  gap: 0.2em 1.1em;
   margin: 0.2em 0 0;
   padding: 0;
   list-style: none;
