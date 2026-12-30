@@ -34,11 +34,18 @@ On entering each sector, the first one included. Each is a different way for a h
 
 ## 3. The launch
 
-- **A run begins aboard the ship:** a dark launch bay, your mech hanging in its cradle, lamps, a hatch that opens beneath it, and the drop, which becomes the landing.
-- **Control speaks,** in two to four short lines, set as words on the screen. They differ after a first launch, a lost run, one you ended yourself, and a won one. After a lost run they can name where it ended, or what ended it.
+Built first as a slow drop through a hatch. Changed by the human the same day: it should have a lot of motion, as if the mech is fired out of the ship by a rail cannon, and feel heroic, as in mecha anime.
+
+- **A run begins aboard the ship, in the breech of a rail cannon.** Your mech is locked onto a sled, feet clamped, and lowered into place. The outer doors open far down the barrel, on the dark and the planet. The rails light in turn, away from you, faster and faster. It braces. It is fired.
+- **It is fast, and always moving:** seven or eight short shots, no still camera, cuts on the beat, and each shot carries the last one's motion on. Close on the eyes as they light, a hand closing, the clamps slamming home; down the barrel as the rings light; low and wide as it goes past; with it, inside the barrel; and outside, as it bursts from the ship's side.
+- **It ends on a pose:** clear of the ship, thrusters opening like wings, arms and guns out, the sun behind it for a breath, and then it turns over and dives, which the landing takes up.
+- **Drawn the way such things are drawn:** a wide lens close by, speed lines, held frames before a blow, the picture smeared along the way it is going. Your own mech, with the parts you have fitted.
+- **It has music of its own,** a rising phrase that lands on the shot.
+- **Control speaks,** in two to four short lines, set as words on the screen, over the locking in. Their dryness stays: the picture is the hero, and the voice is at work. They differ after a first launch, a lost run, one you ended yourself, and a won one. After a lost run they can name where it ended, or what ended it. The rails wait for the last of them.
 - **The words never say who is flying.**
 - **Now and then a launch is a little wrong.** It is rare, small, and passes without comment. The chance is in tuning.
 - The lines are data, in `src/data/launches.json`. None is repeated until the others that fit have been heard.
+- About ten seconds, and any key skips it. With reduced motion it is a few still pictures, with no streaks and no flashes.
 
 ## 4. Bosses
 
@@ -58,7 +65,7 @@ Each of the six gets an entrance and an end that only it could have.
 
 ## 5. Sound
 
-New sounds, made with the synth as all of them are: the hatch, the fall, five kinds of impact, a pod's bolts, and one sound for each boss. The music ducks under a launch, and stops before a boss's entrance.
+New sounds, made with the synth as all of them are: the locks, the rails charging, the shot, the fall, five kinds of impact, a pod's bolts, and one sound for each boss. The music ducks under a launch, and stops before a boss's entrance.
 
 ## 6. How your mech moves
 
