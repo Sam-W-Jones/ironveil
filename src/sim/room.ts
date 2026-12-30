@@ -39,6 +39,7 @@ export function clearAllBullets(world: World): void {
   clearStore(world.playerBullets);
   world.shells.length = 0;
   world.echoes.length = 0;
+  world.grazes.length = 0;
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
 }
 

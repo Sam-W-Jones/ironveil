@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { EncounterDef, WaveDef } from '../../src/data/schemas';
 import { isActive } from '../../src/sim/enemies';
-import { createWaves, startWaves, stepWaves } from '../../src/sim/waves';
+import { Rng } from '../../src/sim/rng';
+import { createWaves, drawFight, startWaves, stepWaves } from '../../src/sim/waves';
 import { enemyContext } from '../../src/sim/world';
 import { makeWorld } from './worlds';
 
@@ -16,7 +17,13 @@ function fight(...waves: WaveDef[]) {
   const { enemies, spawner } = world;
   const context = enemyContext(world);
   const state = createWaves();
-  const encounter: EncounterDef = { id: 'test', kinds: ['fight'], sectors: ['here'], waves };
+  const encounter: EncounterDef = {
+    id: 'test',
+    kinds: ['fight'],
+    sectors: ['here'],
+    grade: 1,
+    waves,
+  };
   startWaves(state, encounter);
   const step = (): boolean => stepWaves(state, spawner, enemies, context);
   const run = (steps: number): void => {
@@ -103,5 +110,38 @@ describe('waves', () => {
     startWaves(state, null);
     expect(step()).toBe(false);
     expect(enemies).toEqual([]);
+  });
+});
+
+describe('a drawn fight', () => {
+  const encounter: EncounterDef = {
+    id: 'test',
+    kinds: ['fight'],
+    sectors: ['here'],
+    grade: 1,
+    waves: [
+      { enemies: [{ enemyId: 'husk', or: ['gnat'], count: 2, upTo: 4 }], nextWhenLeft: 1 },
+      { enemies: [{ enemyId: 'ram', count: 1 }] },
+    ],
+  };
+  const drawn = (seed: number, longer = false) => drawFight(encounter, new Rng(seed), longer);
+
+  it('is the same again from the same generator', () => {
+    for (let seed = 0; seed < 20; seed++) expect(drawn(seed)).toEqual(drawn(seed));
+  });
+
+  it('makes every choice the data leaves open, and no other', () => {
+    const firsts = Array.from({ length: 60 }, (_, seed) => drawn(seed).waves[0].enemies[0]);
+    expect(new Set(firsts.map(({ enemyId }) => enemyId))).toEqual(new Set(['husk', 'gnat']));
+    expect(new Set(firsts.map(({ count }) => count))).toEqual(new Set([2, 3, 4]));
+    expect(drawn(1).waves[1].enemies).toEqual([{ enemyId: 'ram', count: 1 }]);
+  });
+
+  it('has its last wave twice when it is longer', () => {
+    const { waves } = drawn(1, true);
+    expect(waves).toHaveLength(3);
+    // One enemy has to die before the wave after it, or both would come at once.
+    expect(waves[1].nextWhenLeft).toBe(0);
+    expect(waves[2]).toEqual({ enemies: [{ enemyId: 'ram', count: 1 }] });
   });
 });

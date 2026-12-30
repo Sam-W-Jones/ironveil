@@ -31,15 +31,34 @@ export const runSpec = {
     bossFallMs: num(1800, 0, 5000, 50, 'ms'),
     /** How many parts a boss drops, all different. */
     bossDrops: num(2, 0, 6, 1, ''),
-    /** At least one fight in this many leaves a part: if none dropped, the last enemy leaves one. */
-    pityClears: num(2, 1, 10, 1, ''),
     /** E uses the salvage bay's bench this close to it, from the mech's centre to its edge. */
     benchReach: num(44, 14, 120, 2, 'px'),
     /** The lift is a circle this big: E rides it when the mech's centre is on it. */
     liftRadius: num(48, 16, 120, 2, 'px'),
     /** The chance that a map's next room grows from any room so far, not the newest: more makes shorter, bushier maps. */
-    mapBranch: num(0.35, 0, 1, 0.05, ''),
+    mapBranch: num(0.8, 0, 1, 0.05, ''),
     /** The chance that a room goes where it touches two others, which makes a loop. */
     mapLoop: num(0.15, 0, 1, 0.05, ''),
+  },
+  /** How often each prize comes up, against the others: see prizes.ts. */
+  prizes: {
+    arms: num(30, 0, 100, 1, ''),
+    frame: num(20, 0, 100, 1, ''),
+    systems: num(20, 0, 100, 1, ''),
+    repair: num(20, 0, 100, 1, ''),
+    cache: num(10, 0, 100, 1, ''),
+    /** The pips a repair mends, on top of what any cleared room does and the one part it brings back. */
+    repairPips: num(2, 0, 12, 1, ''),
+  },
+  /** Near misses: see graze.ts. */
+  graze: {
+    /** A bullet that passes with its edge this close to your hitbox's edge counts. */
+    reachPx: num(18, 0, 60, 1, 'px'),
+    /** The heat it sheds... */
+    heat: num(4, 0, 30, 0.5, ''),
+    /** ...and what it takes off your back part's recharge. */
+    rechargeMs: num(150, 0, 2000, 10, 'ms'),
+    /** How long its spark shows. */
+    sparkMs: num(250, 0, 1000, 10, 'ms'),
   },
 };

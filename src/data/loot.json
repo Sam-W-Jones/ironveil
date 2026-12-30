@@ -11,7 +11,6 @@
       }
     },
     "clear": {
-      "chance": 0.15,
       "tiers": {
         "civil": 70,
         "military": 26,
@@ -60,7 +59,6 @@
       }
     },
     "clear": {
-      "chance": 0.15,
       "tiers": {
         "civil": 40,
         "military": 48,
@@ -109,7 +107,6 @@
       }
     },
     "clear": {
-      "chance": 0.15,
       "tiers": {
         "civil": 15,
         "military": 63,

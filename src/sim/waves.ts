@@ -1,5 +1,6 @@
 import type { EncounterDef, WaveDef } from '../data/schemas';
 import type { Enemy, EnemyContext } from './enemy';
+import type { Rng } from './rng';
 import { addEnemy, type Spawner } from './spawning';
 import { stepsIn } from './time';
 
@@ -30,6 +31,33 @@ export interface Waves {
 
 export function createWaves(): Waves {
   return { encounter: null, sent: 0, age: 0, waiting: [] };
+}
+
+/**
+ * A fight as it will be, from what encounters.json allows: which types come
+ * and how many of each. `longer` gives it one wave more, for a cache.
+ */
+export function drawFight(encounter: EncounterDef, rng: Rng, longer: boolean): EncounterDef {
+  const drawn = encounter.waves.map((wave) => drawWave(wave, rng));
+  if (!longer) return { ...encounter, waves: drawn };
+  // Its last wave comes again, drawn afresh, once the first of the two is nearly gone.
+  const last = drawn[drawn.length - 1];
+  const nextWhenLeft = last.enemies.reduce((sum, { count }) => sum + count, 0) > 1 ? 1 : 0;
+  const again = drawWave(encounter.waves[encounter.waves.length - 1], rng);
+  return { ...encounter, waves: [...drawn.slice(0, -1), { ...last, nextWhenLeft }, again] };
+}
+
+/** One wave with its choices made. It draws twice for each entry, whatever the entry leaves open. */
+function drawWave(wave: WaveDef, rng: Rng): WaveDef {
+  const enemies = wave.enemies.map(({ enemyId, or = [], count, upTo = count, elite }) => {
+    const types = [enemyId, ...or];
+    return {
+      enemyId: types[rng.int(0, types.length - 1)],
+      count: rng.int(count, upTo),
+      elite,
+    };
+  });
+  return { ...wave, enemies };
 }
 
 /** Starts a fight, or with null, clears the last one away. Its first wave comes in the next stepWaves. */

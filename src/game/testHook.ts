@@ -1,4 +1,4 @@
-import type { Point, Rect, RoomKind } from '../data/schemas';
+import type { Grade, Point, PrizeId, Rect, RoomKind } from '../data/schemas';
 import { abilityOf, type AbilityState } from '../sim/abilities';
 import { isDown, offlineSlots, pipsLeft } from '../sim/armour';
 import type { BulletStore } from '../sim/bullets';
@@ -39,6 +39,10 @@ export interface RunState {
   readonly sector: number;
   readonly roomId: number;
   readonly kind: RoomKind;
+  /** What winning the room's fight pays, or null in a room that is no plain fight. */
+  readonly prize: PrizeId | null;
+  /** How hard its fight is for the sector, 1 to 3, or null in a room that is no plain fight. */
+  readonly grade: Grade | null;
   readonly phase: RoomPhase;
   readonly doors: readonly DoorZone[];
   /** Whether the view is dark between two rooms. */
@@ -291,6 +295,8 @@ function runStateOf(world: World): RunState | null {
     sector: run.sector,
     roomId: run.roomId,
     kind: currentRoom(run).kind,
+    prize: currentRoom(run).prize,
+    grade: currentRoom(run).grade,
     phase: run.phase,
     doors: doorZones(world),
     moving: run.transition !== null,

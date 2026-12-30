@@ -12,6 +12,7 @@ import { stepBossPhases } from './bossPhases';
 import { stepEnemies, takePlayerFire, type Enemy, type EnemyContext } from './enemies';
 import { createFlow, type Flow } from './flow';
 import { stepEchoes, type Echo } from './echoes';
+import { stepGrazes, type Graze } from './graze';
 import { shedHeat } from './heat';
 import { buildBulletGrid, createBulletGrid, type BulletGrid } from './grid';
 import { MAX_ENEMY_BULLETS, MAX_PLAYER_BULLETS } from './limits';
@@ -65,6 +66,8 @@ export interface World {
   readonly shells: Shell[];
   /** Volleys of yours waiting to be fired again, oldest first: see echoes.ts. */
   readonly echoes: Echo[];
+  /** The latest near misses, oldest first: see graze.ts. */
+  readonly grazes: Graze[];
   /** Alive or warming up, oldest first. */
   readonly enemies: Enemy[];
   readonly spawner: Spawner;
@@ -131,6 +134,7 @@ export function createWorld({
     playerBullets: createBulletStore(MAX_PLAYER_BULLETS, content.patterns),
     shells: [],
     echoes: [],
+    grazes: [],
     enemies: [],
     spawner: createSpawner(),
     flow: createFlow(),
@@ -278,6 +282,7 @@ export function step(world: World, input: PlayerInput): void {
   takeHeat(world, stats);
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
   if (!run?.fall && !isPlayerInvulnerable(world, stats)) takeHits(world, stats);
+  stepGrazes(world);
   // Once this step is over, a run's doors, lift and bench work, and E on a
   // part opens the refit bay, unless the mech went down.
   if (run) stepExits(world, run, input);

@@ -8,7 +8,7 @@ import { playRun, type FightRecord } from '../unit/runBot';
  * The balance pass (plan, Phase 6): the run bot plays many seeds with each
  * starting build, and this prints how long rooms, bosses and runs took, how
  * many parts turned up, and where the bot fell when it could be hurt. RUNS
- * is how many seeds (30 when left out).
+ * is how many seeds (30 when left out), and STRAIGHT=1 sends the bot for each boss by the shortest way.
  *
  * The bot does not dash, press Q or dodge well, so its times say more than
  * its deaths, and neither says whether a run is any fun.
@@ -18,6 +18,8 @@ import { playRun, type FightRecord } from '../unit/runBot';
 declare const process: { readonly env: Readonly<Record<string, string | undefined>> };
 
 const SEEDS = Number(process.env.RUNS ?? 30);
+/** STRAIGHT=1 sends the bot for each sector's boss by the shortest way, not through every room. */
+const STRAIGHT = process.env.STRAIGHT === '1';
 
 /** The value a share of the way up a list, once sorted. */
 function at(values: readonly number[], share: number): number {
@@ -36,6 +38,7 @@ function play(content: Content, build: string, seed: number, invulnerable: boole
   let found = 0;
   let fitting = false;
   const fights = playRun(world, {
+    straight: STRAIGHT,
     onStep: () => {
       for (const { id } of world.floor.items) {
         if (seen.has(id)) continue;

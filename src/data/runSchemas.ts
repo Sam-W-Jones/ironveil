@@ -15,6 +15,19 @@ const ids = z.array(id);
 export const FightKindSchema = z.enum(['fight', 'elite', 'boss']);
 export type FightKind = z.infer<typeof FightKindSchema>;
 
+/**
+ * What winning a plain fight pays, rolled for each room as its sector's map
+ * grows (plan, Phase 8): a part for an arm, a core or legs, a part for the
+ * head or the back, a repair, or two parts for a longer fight. prizes.ts pays
+ * them, and runTuning.ts has the odds.
+ */
+export const PRIZE_IDS = ['arms', 'frame', 'systems', 'repair', 'cache'] as const;
+export type PrizeId = (typeof PRIZE_IDS)[number];
+
+/** How hard a fight is for its sector, from 1. Rooms near the boss get the higher ones. */
+const GradeSchema = z.literal([1, 2, 3]);
+export type Grade = z.infer<typeof GradeSchema>;
+
 /** Enemies that appear together. */
 export const WaveDefSchema = z
   .strictObject({
@@ -22,7 +35,12 @@ export const WaveDefSchema = z
       .array(
         z.strictObject({
           enemyId: id,
+          /** Added in Phase 8: types that may come instead, all of them of one type. Which is drawn as the fight begins. */
+          or: ids.min(1).optional(),
+          /** How many come, or with `upTo`, the fewest. */
           count: z.int().min(1).max(MAX_ENEMIES),
+          /** Added in Phase 8: the most that may come. */
+          upTo: z.int().min(1).max(MAX_ENEMIES).optional(),
           /** Added in Phase 4: what makes them elites, a trait's id from elites.json, or 'any' for one at random. */
           elite: id.optional(),
         }),
@@ -35,7 +53,16 @@ export const WaveDefSchema = z
   })
   .superRefine((wave, ctx) => {
     const total = wave.enemies.reduce((sum, { count }) => sum + count, 0);
-    if (total > MAX_ENEMIES) {
+    const most = wave.enemies.reduce((sum, { count, upTo }) => sum + (upTo ?? count), 0);
+    for (const [i, { count, upTo }] of wave.enemies.entries()) {
+      if (upTo === undefined || upTo > count) continue;
+      ctx.addIssue({
+        code: 'custom',
+        path: ['enemies', i, 'upTo'],
+        message: 'must be more than count',
+      });
+    }
+    if (most > MAX_ENEMIES) {
       ctx.addIssue({
         code: 'custom',
         path: ['enemies'],
@@ -60,6 +87,8 @@ export const EncounterDefSchema = z
     kinds: z.array(FightKindSchema).min(1),
     /** The sectors it suits, by id. */
     sectors: ids.min(1),
+    /** Added in Phase 8: how hard a plain fight is for its sector. */
+    grade: GradeSchema.default(1),
     waves: z.array(WaveDefSchema).min(1),
   })
   .superRefine(({ waves }, ctx) => {
@@ -99,8 +128,6 @@ export const SectorDefSchema = z.strictObject({
   name: z.string().min(1),
   /** How many ordinary fights its map has. */
   fights: z.int().min(2).max(12),
-  /** The chance that it also has an elite room. */
-  eliteChance: z.number().min(0).max(1),
   /** The room templates it uses, by id. Each serves for the kinds it suits: see rooms.json. */
   rooms: ids.min(1),
   /** Its fights, by the kind of room. */

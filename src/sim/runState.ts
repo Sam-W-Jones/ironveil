@@ -85,6 +85,8 @@ export interface RunStats {
   partsFitted: number;
   /** The damage of every hit you took, added up. */
   damageTaken: number;
+  /** Enemy bullets that passed close by and missed: see graze.ts. */
+  grazes: number;
   /** What cost you the last pip or part, or null before anything has. */
   lastHit: HitCause | null;
   /** The slowest your settings have made enemy bullets at any time in it, as a share of their speed. */
@@ -123,10 +125,6 @@ export interface Run {
   readonly stats: RunStats;
   /** What the sector's loot is drawn from: a generator of its own, so only what you kill and carry changes it. */
   loot: Rng;
-  /** Fights won in a row that left no part. */
-  dryClears: number;
-  /** The id the next part to drop had when the fight began, so its end can tell whether one did. */
-  firstDropId: number;
 }
 
 /** The room you are in, on the map. */

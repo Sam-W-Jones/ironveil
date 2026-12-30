@@ -12,7 +12,9 @@ const rooms: MapRoom[] = [
   { id: 1, kind: 'fight', x: 1, y: 0, doors: { west: 0, east: 2, south: 3 } },
   { id: 2, kind: 'boss', x: 2, y: 0, doors: { west: 1 } },
   { id: 3, kind: 'bay', x: 1, y: 1, doors: { north: 1 } },
-].map((room) => ({ ...room, templateId: '', encounterId: null }) as MapRoom);
+].map(
+  (room) => ({ ...room, templateId: '', encounterId: null, grade: null, prize: null }) as MapRoom,
+);
 
 const runAt = (roomId: number, visited: readonly number[]): Run =>
   ({

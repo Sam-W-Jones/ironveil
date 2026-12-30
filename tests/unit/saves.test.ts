@@ -22,7 +22,7 @@ const KEY = 'ironveil.save';
 function page(shelf: Shelf | null, content = loadBuiltInContent()) {
   // Nothing is left to chance: no part drops but those a test drops.
   for (const loot of content.loot.values()) {
-    for (const source of ['enemy', 'clear', 'elite'] as const) loot[source].chance = 0;
+    for (const source of ['enemy', 'elite'] as const) loot[source].chance = 0;
   }
   const store = new SaveStore(() => {
     if (!shelf) throw new Error('denied');
@@ -129,6 +129,8 @@ describe('a run on the shelf', () => {
     expect(shelf.writes).toBe(writes + 1);
     expect(written(shelf).run!.state.run.phase).toBe('cleared');
 
+    // The fight's prize may have laid a part down: this is about the one dropped here.
+    world().floor.items.length = 0;
     dropPart(world().floor, 'scattergun', world().player, false, world().tuning.salvage);
     press();
     expect(written(shelf).run!.state.floor.items).toHaveLength(1);
@@ -286,6 +288,8 @@ describe('what you have met', () => {
     expect(total).toBe(kills);
     expect(written(shelf).enemies).toEqual(saves.counts().enemies);
 
+    // The fight's prize may have laid a part down: this is about the one dropped here.
+    world().floor.items.length = 0;
     dropPart(world().floor, 'scattergun', world().player, false, world().tuning.salvage);
     press({ interact: true });
     press({ confirm: true });
