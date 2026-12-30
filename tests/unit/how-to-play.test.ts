@@ -47,6 +47,8 @@ describe('the How to play page', () => {
       .join(' ');
     expect(words).toContain('lock for 2 s');
     expect(words).toContain('Stop firing for 0.6 s and it drains 8 times as fast');
+    // 0.52, not 0.5: a gun that fires every 0.5 s never rests (the scattergun's pace).
+    expect(everything()).toContain('Stop firing for 0.52 s and it drains 12 times');
   });
 
   it('says what a repair prize and a near miss do, by their numbers in the tuning', () => {
