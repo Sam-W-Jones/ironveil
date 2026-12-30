@@ -103,6 +103,8 @@ export class MechActor {
     const shadow = mesh.shadow !== false;
     if (this.mech && this.shadow === shadow && sameMech(this.mech.choice, choice)) return this.mech;
     this.mech?.dispose();
+    // One that is coming apart comes apart again from the new one, as far along as it was.
+    this.breakup.reset();
     this.shadow = shadow;
     this.mech = new Mech(choice, mesh);
     this.root.add(this.mech.rig.root);

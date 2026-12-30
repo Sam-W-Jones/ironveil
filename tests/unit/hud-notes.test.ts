@@ -12,6 +12,8 @@ import {
 import { createEnemy } from '../../src/sim/enemies';
 import { dropPart, placeOffer } from '../../src/sim/salvage';
 import { stepsIn } from '../../src/sim/time';
+import { spaceOf } from '../../src/stage/fightStage';
+import { place, seenAt } from '../../src/stage/space';
 import { goTo, makeRun, roomOf, stand, startFight, win } from './runWorlds';
 
 const tuning = defaultTuning();
@@ -164,6 +166,16 @@ describe('the part nearest you on the floor', () => {
       tiers.add(nearPart(world, look.partReach)!.tier);
     }
     expect([...tiers].sort()).toEqual(['CIVIL', 'MILITARY', 'PROTOTYPE', 'VEIL-TOUCHED']);
+  });
+
+  it('stands under the whole of the ring, whose shape shows the tier', () => {
+    const { stage, salvage } = tuning;
+    const space = spaceOf(stage);
+    const reach = salvage.ringRadius * salvage.looseRing;
+    // The ring lies on the floor, which is lower down the screen than the part's place in the room.
+    const foot = place({ x: 0, y: 0, z: 0 }, space, 0, 0, 0);
+    foot.z += reach;
+    expect(look.partDrop).toBeGreaterThan(seenAt(space, foot).y);
   });
 });
 
