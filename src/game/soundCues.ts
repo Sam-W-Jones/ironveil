@@ -8,6 +8,8 @@ import type { SoundLook } from './synth';
 export interface CueSound {
   readonly look: SoundLook;
   readonly wave: OscillatorType;
+  /** The least time between two of it, where that is not sound.minGapMs. */
+  readonly gapMs?: number;
 }
 
 /** The sound groups in soundTuning.ts that cues play. */
@@ -15,6 +17,7 @@ type SoundGroup =
   | 'enemyShotSound'
   | 'hitSound'
   | 'hurtSound'
+  | 'grazeSound'
   | 'killSound'
   | 'pulseSound'
   | 'ventSound'
@@ -66,6 +69,14 @@ export const CUES = {
   enemyShot: { count: (t: Tally) => t.enemyVolleys, sound: tuned('enemyShotSound', 'triangle') },
   hit: { count: (t: Tally) => t.enemyHits, sound: tuned('hitSound', 'sine') },
   hurt: { count: (t: Tally) => t.playerHits, sound: tuned('hurtSound', 'sawtooth') },
+  graze: {
+    count: (t: Tally) => t.grazes,
+    sound: (tuning) => ({
+      look: tuning.grazeSound,
+      wave: 'triangle',
+      gapMs: tuning.sound.grazeGapMs,
+    }),
+  },
   kill: { count: (t: Tally) => t.kills, sound: tuned('killSound', 'sine') },
   pulse: { count: (t: Tally) => t.pulses, sound: tuned('pulseSound', 'sine') },
   vent: { count: (t: Tally) => t.vents, sound: tuned('ventSound', 'sine') },

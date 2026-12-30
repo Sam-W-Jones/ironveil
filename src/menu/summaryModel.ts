@@ -60,6 +60,7 @@ export function summaryModel(world: World): SummaryModel | null {
       ['Parts fitted', String(stats.partsFitted)],
       // Damage, whatever it took: once the pips are gone a hit costs a part, not a pip.
       ['Damage taken', String(stats.damageTaken)],
+      ['Near misses', String(stats.grazes)],
       ...(stats.slowest < 1
         ? [['Speed of enemy bullets', `${Math.round(stats.slowest * 100)}%`] as const]
         : []),

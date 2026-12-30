@@ -32,6 +32,8 @@ export function applySettings(change: Partial<Settings>, tuning: Tuning): void {
     tuning.light.flashFloor = flashes ? usual.light.flashFloor : 0;
     tuning.veil.burnMs = flashes ? usual.veil.burnMs : 0;
     tuning.fall.flash = flashes ? usual.fall.flash : 0;
+    const dimmed = flashes ? 1 : tuning.grazeSpark.calmShare;
+    tuning.grazeSpark.alpha = usual.grazeSpark.alpha * dimmed;
   }
   if (plainPhantoms !== undefined) tuning.phantoms.plain = plainPhantoms ? 1 : 0;
   if (bullets !== undefined) {

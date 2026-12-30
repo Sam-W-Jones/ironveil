@@ -2,7 +2,8 @@ import { color, num } from './spec';
 
 /**
  * The run's part of the HUD: the map, the boss's bar and card, the prompt and
- * the sector's name, and the short words by things (see hudLayout.ts).
+ * the sector's name, and the short words by things (see hudLayout.ts). And the
+ * spark of a near miss, which is in the room and does not grow with the HUD.
  */
 export const runHudSpec = {
   runHud: {
@@ -17,6 +18,28 @@ export const runHudSpec = {
     /** The marks on the map: a boss or an elite room, and a salvage bay. */
     dangerColor: color('#ff6200'),
     bayColor: color('#9db8e8'),
+    /** The sign of what a fight pays, on the map and at a door. Those of a boss, an elite room and a bay keep the two above. */
+    prizeColor: color('#b9b9b4'),
+    /**
+     * The signs at the doors: each is its room as the map draws it, this many
+     * times larger, and that of a room you have been in this share of that.
+     */
+    signScale: num(2, 1, 5, 0.1, '×'),
+    signBeenShare: num(0.65, 0.2, 1, 0.05, ''),
+    /** How dark a sign's plate is, over the room. */
+    signPlate: num(0.8, 0, 1, 0.05, ''),
+    signEdgeColor: color('#7c7c78'),
+    /** The arrow by one whose door is outside the view. */
+    signArrow: num(7, 0, 30, 0.5, 'px'),
+    /** The least space from a sign to the edge of the view, and from it to its door's side and to its words. */
+    signInset: num(12, 0, 60, 1, 'px'),
+    signGap: num(8, 0, 60, 1, 'px'),
+    /** How quickly it moves out of the way of the rest of the HUD: the time to cover about two thirds of the way. */
+    signMoveMs: num(90, 0, 600, 10, 'ms'),
+    /** Its words show once the mech is this near the door. */
+    signReach: num(170, 0, 600, 5, 'px'),
+    /** How long a room's prize is named for, once it has paid. */
+    paidMs: num(5000, 0, 15000, 100, 'ms'),
     /** The boss's health. It gives way to the map, and is never wider than the room left of it. */
     bossWidth: num(380, 100, 800, 10, 'px'),
     bossHeight: num(5, 1, 20, 0.5, 'px'),
@@ -51,5 +74,19 @@ export const runHudSpec = {
     partDrop: num(47, 0, 80, 1, 'px'),
     /** How long after a run ends its summary appears, so that you see how it ended. */
     summaryMs: num(1300, 0, 5000, 100, 'ms'),
+  },
+  /** The spark where a bullet just missed you: how long it lasts is graze.sparkMs. */
+  grazeSpark: {
+    /** Duller than any bullet, in every pair of bullet colours, and under them all. */
+    color: color('#757267'),
+    alpha: num(0.9, 0, 1, 0.05, ''),
+    /** With flashes turned off in the settings, it is this share as strong. */
+    calmShare: num(0.4, 0, 1, 0.05, ''),
+    /** Its three strokes: how long and how thick... */
+    length: num(7, 0, 30, 0.5, 'px'),
+    width: num(2, 0.5, 6, 0.25, 'px'),
+    /** ...how far they fly, away from you, and how far apart. */
+    travel: num(9, 0, 40, 0.5, 'px'),
+    spreadDeg: num(38, 0, 90, 1, '°'),
   },
 };

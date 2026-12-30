@@ -90,6 +90,7 @@ test('ends a run on the second press, and shows what it came to', async ({ page 
   await expect(summary).toContainText('RUN ENDED');
   // Nothing destroyed a mech you gave up yourself.
   await expect(summary).toContainText(/Damage taken\s*\d+/);
+  await expect(summary).toContainText(/Near misses\s*\d+/);
   await expect(summary).not.toContainText('Destroyed by');
   await choose(page, 'Title');
   await untilMenu(page, 'title');
@@ -189,7 +190,7 @@ test('how to play: reached from the title and the pause menu, by mouse and by ke
   expect(room.scroll).toBeLessThanOrEqual(room.shown);
   const frame = await how.locator('.menu-f').boundingBox();
   expect(frame!.height).toBeLessThanOrEqual(720);
-  // The aim, what offline means, heat, refitting, the marks of the map, and every action.
+  // The aim, what offline means, heat, near misses, refitting, the signs of the rooms, and every action.
   for (const words of [
     'doors open when you win',
     'far end of the sector',
@@ -199,10 +200,15 @@ test('how to play: reached from the title and the pause menu, by mouse and by ke
     'A core holds 50% of its heat',
     'Each shot adds heat',
     'opens the refit bay',
-    'A cross is a salvage bay',
+    'A near miss',
+    'Repair: mends a part',
+    'Salvage bay: parts on offer',
   ]) {
     await expect(how).toContainText(words);
   }
+  // Each sign is drawn beside its words.
+  await expect(how.locator('.menu-how-signs svg polygon').first()).toBeVisible();
+  await expect(how.locator('.menu-how-signs svg')).toHaveCount(8);
   const table = how.getByRole('table');
   for (const action of ['Walk', 'Aim', 'Fire', 'Dash', 'Back part', 'Use or pick up', 'Codex']) {
     await expect(table.getByRole('rowheader', { name: action })).toBeVisible();

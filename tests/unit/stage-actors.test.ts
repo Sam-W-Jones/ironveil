@@ -5,7 +5,7 @@ import { MACHINE_IDS } from '../../src/data/modelIds';
 import { machineOf } from '../../src/models/machines';
 import { Mech } from '../../src/models/mech';
 import { SLOT_NAMES } from '../../src/sim/build';
-import { dropPart } from '../../src/sim/salvage';
+import { dropPart, placeOffer } from '../../src/sim/salvage';
 import { stepsIn } from '../../src/sim/time';
 import { looseOf } from '../../src/stage/salvageActors';
 import { MODEL_SLOT, wearOf } from '../../src/stage/wear';
@@ -220,6 +220,29 @@ describe('shadows', () => {
 });
 
 describe('salvage on the stage', () => {
+  it('lays an offer on the floor like any part, but where the room has stands for it', () => {
+    const seen = (offer: boolean, stands: boolean): { height: number; scale: number } => {
+      const world = makeWorld(1, 0);
+      const bench = { x: 100, y: 100, w: 40, h: 40 };
+      const spot = { x: 300, y: 300 };
+      if (stands) world.room = { ...world.room, bay: { bench, stands: [spot, spot, spot] } };
+      if (offer) placeOffer(world.floor, 'scattergun', spot);
+      else dropPart(world.floor, 'scattergun', spot, false, world.tuning.salvage);
+      const stage = show(world);
+      stage.draw();
+      const [part] = stage.salvage.root.children;
+      return { height: part!.position.y, scale: part!.scale.x };
+    };
+    const loose = seen(false, false);
+    const inElite = seen(true, false);
+    const onStand = seen(true, true);
+    expect(inElite.scale).toBeCloseTo(loose.scale, 9);
+    // It is half awake, so it hovers a little over where a loose part lies, and no more.
+    expect(inElite.height - loose.height).toBeLessThan(12);
+    expect(onStand.height).toBeGreaterThan(inElite.height + 5);
+    expect(onStand.scale).toBeLessThan(inElite.scale);
+  });
+
   it('shows each part on the floor, and none that has gone', () => {
     const world = makeWorld(1, 0);
     const stage = show(world);

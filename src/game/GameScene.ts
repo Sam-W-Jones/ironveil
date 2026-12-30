@@ -16,6 +16,7 @@ import { easeToward, leanTarget } from './cameraLean';
 import { shakeOf } from './cameraShake';
 import { Controls, type ControlsPage, type Vec } from './controls';
 import { FixedStepClock } from './fixedStep';
+import { GrazeView } from './grazeView';
 import { HitboxView } from './hitboxView';
 import { ReticleView } from './reticleView';
 import { LAYER } from './layers';
@@ -58,6 +59,7 @@ export class GameScene extends Phaser.Scene {
   private enemyShots?: BulletView;
   private phantoms?: BulletView;
   private abilityView?: AbilityView;
+  private grazeView?: GrazeView;
   /** How many of the canvas's pixels each of the view's 960 by 540 has. */
   private pixels = 1;
   /** The camera's current lean away from the mech, eased toward the pointer. */
@@ -87,6 +89,7 @@ export class GameScene extends Phaser.Scene {
     this.controls.rest(this.holds.size > 0);
     this.pictures = this.makePictures(this.controls);
     this.abilityView = new AbilityView(this);
+    this.grazeView = new GrazeView(this);
     this.hitbox = new HitboxView(this);
     this.reticle = new ReticleView(this);
     this.playerShots = new BulletView(this, 'player-bullet', LAYER.playerBullets);
@@ -321,6 +324,7 @@ export class GameScene extends Phaser.Scene {
     // A mech that is down is gone until the room resets.
     this.hitbox?.place(x, y, !isDown(player.armour));
     this.abilityView?.draw(world, statsOf(world), tuning, x, y, alpha);
+    this.grazeView?.draw(world, tuning, x, y, alpha);
     const { rangeFadePx, lifeFadeMs } = tuning.bullets;
     const fade = [rangeFadePx, lifeFadeMs / STEP_MS] as const;
     this.playerShots?.draw(world.playerBullets, alpha, ...fade);

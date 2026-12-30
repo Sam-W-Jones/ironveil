@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../../src/config/tuning';
+import { SIGN_PIECES, SIGN_WORDS } from '../../src/game/signs';
 import { DEFAULT_BINDINGS, bind } from '../../src/input/bindings';
 import { controlRows, howToPlay } from '../../src/menu/howToPlayModel';
 import { enemyName } from '../../src/menu/wording';
@@ -33,6 +34,32 @@ describe('the How to play page', () => {
     expect(words).toContain('at most 4 a second');
     // The core goes last, and nothing is said that armour.ts does not do.
     expect(words).toContain('The core goes last');
+  });
+
+  it('says what a repair prize and a near miss do, by their numbers in the tuning', () => {
+    const tuning = defaultTuning();
+    tuning.prizes.repairPips = 3;
+    tuning.graze.heat = 6;
+    tuning.graze.rechargeMs = 250;
+    const words = howToPlay(tuning, DEFAULT_BINDINGS, 3)
+      .columns.flat()
+      .flatMap(({ lines }) => lines)
+      .join(' ');
+    expect(words).toContain('one offline part and mends three pips more');
+    expect(words).toContain('sheds 6 heat and takes 0.25 s off');
+    expect(everything()).toContain('takes 0.15 s off');
+  });
+
+  it("explains every sign there is, in the doors' own words, but the one for where you have been", () => {
+    const rows = howToPlay(defaultTuning(), DEFAULT_BINDINGS, 3)
+      .columns.flat()
+      .flatMap(({ signs }) => signs ?? []);
+    const wanted = Object.keys(SIGN_PIECES).filter((sign) => sign !== 'been');
+    expect(rows.map(({ sign }) => sign).sort()).toEqual(wanted.sort());
+    for (const { sign, text } of rows) {
+      const { word, line } = SIGN_WORDS[sign];
+      expect(text.toLowerCase()).toBe(`${word}: ${line}`.toLowerCase());
+    }
   });
 
   it('names the keys the player chose, and the mouse', () => {

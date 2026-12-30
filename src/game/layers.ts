@@ -7,7 +7,7 @@
 export const LAYER = {
   /** The scanner's lines, under every bullet. */
   floorMarks: 5,
-  /** The pulse's ring. */
+  /** The pulse's ring, and the sparks of near misses. */
   effects: 15,
   playerBullets: 20,
   enemyBullets: 30,

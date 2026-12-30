@@ -10,6 +10,7 @@ import { flashStrength } from '../stage/effects';
 import '../ui/fonts.css';
 import type { StageView } from '../stage/space';
 import { toColor } from './color';
+import { DoorSignView } from './doorSignView';
 import { edgeMark } from './edgeMarks';
 import { barX, blockBox, HUD_ROWS, hudRows, markX, pipSpan, rowY, type HudRow } from './hudLayout';
 import { NoteView } from './hudNoteView';
@@ -28,6 +29,7 @@ export class HudScene extends Phaser.Scene {
   private graphics?: Phaser.GameObjects.Graphics;
   private run?: RunHud;
   private notes?: NoteView;
+  private signs?: DoorSignView;
   private readonly labels = new Map<HudRow, Phaser.GameObjects.Text>();
   /** The canvas's pixels for each of the view's, as the labels were last drawn for. */
   private sharpness = 0;
@@ -55,6 +57,7 @@ export class HudScene extends Phaser.Scene {
     void document.fonts.load(`12px ${FONT}`).then(() => (this.sharpness = 0));
     this.run = new RunHud(this, FONT);
     this.notes = new NoteView(this, FONT);
+    this.signs = new DoorSignView(this, FONT);
   }
 
   update(_time: number, frameMs: number): void {
@@ -76,8 +79,15 @@ export class HudScene extends Phaser.Scene {
     shade(g, blockBox(tuning, rows, notes), tuning);
     this.write(rows, pixels, redraw);
     this.run?.draw(g, world, this.words(world, frameMs), frameMs, pixels, redraw);
-    if (redraw) this.notes?.sharpen(pixels);
-    this.notes?.draw(world, this.view(), rows, this.run?.foot ?? EMPTY);
+    if (redraw) {
+      this.notes?.sharpen(pixels);
+      this.signs?.sharpen(pixels);
+    }
+    const foot = this.run?.foot ?? EMPTY;
+    const map = this.run?.map;
+    const inUse = [blockBox(tuning, rows, notes), foot, ...(map ? [map] : [])];
+    const signs = this.signs?.draw(g, world, this.view(), inUse, frameMs) ?? [];
+    this.notes?.draw(world, this.view(), rows, [foot, ...signs]);
     this.point(g, world);
     const x = barX(tuning);
     const at = (row: HudRow): number => rowY(tuning, rows, row);

@@ -82,7 +82,8 @@ export class GameAudio {
     for (const cue of due) {
       const made = world && CUES[cue].sound(this.tuning, world);
       if (!made) continue;
-      if (!this.limit.allow(cue, now * 1000, made.look.ms, sound)) continue;
+      const limits = made.gapMs === undefined ? sound : { ...sound, minGapMs: made.gapMs };
+      if (!this.limit.allow(cue, now * 1000, made.look.ms, limits)) continue;
       playSound(context, effects, noise, made.look, made.wave, smooth, sound.noiseCutoff);
       this.played[cue] += 1;
     }

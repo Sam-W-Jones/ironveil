@@ -551,6 +551,22 @@ describe('what the bay explains', () => {
     press(world, { confirm: true });
     expect(model(world).offers).toBe('');
   });
+
+  it('says what goes with an offer by how many there are: an elite room has two', () => {
+    const seen = (ids: readonly string[]) => {
+      const world = makeWorld(1, 0);
+      const { x, y } = world.player;
+      ids.forEach((id, i) => placeOffer(world.floor, id, { x: x + i * 60, y }));
+      const { offers, action } = model(bayOn(world));
+      return [offers, action.note];
+    };
+    expect(seen(['scanner', 'pulse', 'beam-cutter'])).toEqual([
+      'Take one of three',
+      'The other offers go',
+    ]);
+    expect(seen(['scanner', 'pulse'])).toEqual(['Take one of two', 'The other offer goes']);
+    expect(seen(['scanner'])).toEqual(['Take the part on offer', '']);
+  });
 });
 
 /** Opens the bay on the first part on the floor. */

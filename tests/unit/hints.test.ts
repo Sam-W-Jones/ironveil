@@ -7,7 +7,7 @@ import { spawnBullet } from '../../src/sim/bulletStore';
 import { actionFor } from '../../src/sim/interact';
 import { createEnemy } from '../../src/sim/enemies';
 import { dropPart } from '../../src/sim/salvage';
-import { goTo, makeRun, roomOf, stand, startFight, win } from './runWorlds';
+import { goTo, makeRun, press, roomOf, stand, startFight, win } from './runWorlds';
 import { makeWorld } from './worlds';
 
 const { hints: look } = defaultTuning();
@@ -99,7 +99,7 @@ describe('the hints', () => {
   it('give the aim of a run in its first room, until you have cleared a room', () => {
     const { world, run } = makeRun(3);
     const hints = new Hints(
-      ['move', 'fire', 'dash', 'refit', 'ability', 'offline', 'lift'],
+      ['move', 'fire', 'dash', 'refit', 'ability', 'offline', 'lift', 'signs'],
       () => {},
     );
     const next = () => hints.next(world, names, look, MS);
@@ -118,7 +118,7 @@ describe('the hints', () => {
     const { world, kept, next } = start(['move', 'fire', 'dash', 'refit', 'ability']);
     expect(next()).toBe('');
     world.player.armour.offline.leftArm = true;
-    expect(next()).toBe('A part is offline. A salvage bay can repair it');
+    expect(next()).toBe('A part is offline. A repair prize or a salvage bay can mend it');
     // An empty slot cannot be offline in any way that matters.
     world.player.armour.offline.leftArm = false;
     world.player.build.head = null;
@@ -173,6 +173,92 @@ describe('the hints', () => {
     dropPart(world.floor, 'sprint-legs', world.player, false, world.tuning.salvage);
     expect(actionFor(world)).toBe('refit');
     expect(hints.next(world, names, look, MS)).toBe('');
+  });
+
+  /** A run whose every fight pays an arm, standing in its first room with the signs up. */
+  function atFirstDoors(learnt: string[] = ['move']) {
+    const { world, run } = makeRun(3);
+    const rooms = run.map.rooms.map((room) =>
+      room.kind === 'fight' ? { ...room, prize: 'arms' as const } : room,
+    );
+    run.map = { ...run.map, rooms };
+    const kept: string[][] = [];
+    const hints = new Hints(learnt, (all) => kept.push(all));
+    const next = (ms = MS) => {
+      press(world);
+      return hints.next(world, names, look, ms);
+    };
+    return { world, run, kept, hints, next };
+  }
+  const SIGNS = 'The sign at each door shows what its fight pays';
+
+  it('say what the signs are at the first open doors, before the aim of a run, once', () => {
+    const { world, run, kept, hints, next } = atFirstDoors([]);
+    next();
+    expect(next()).toBe('WASD to walk');
+    world.player.vx = 100;
+    hints.next(world, names, look, MS);
+    expect(next()).toBe(SIGNS);
+    expect(next(look.tellMs / 2)).toBe(SIGNS);
+    expect(next(look.tellMs / 2)).toMatch(/^Clear a room/);
+    expect(kept.at(-1)).toContain('signs');
+    goTo(world, roomOf(run, 'fight')!);
+    win(world);
+    for (let i = 0; i < 60; i++) expect(next()).not.toBe(SIGNS);
+  });
+
+  it('keep the line of the signs for the next open doors, if you left too soon to read it', () => {
+    const { world, run, kept, next } = atFirstDoors();
+    next();
+    expect(next(look.tellMs / 2)).toBe(SIGNS);
+    goTo(world, roomOf(run, 'fight')!);
+    // No signs show before a fight, so it goes at once.
+    expect(next()).not.toBe(SIGNS);
+    win(world);
+    next();
+    expect(kept.flat()).not.toContain('signs');
+    expect(next()).toBe(SIGNS);
+    next(look.tellMs / 2);
+    expect(kept.at(-1)).toContain('signs');
+  });
+
+  it('do not count the time a menu holds the game, when you cannot read them', () => {
+    const { world, hints, next } = atFirstDoors();
+    next();
+    expect(next()).toBe(SIGNS);
+    for (let i = 0; i < 5; i++) hints.next(world, names, look, look.tellMs);
+    expect(next()).toBe(SIGNS);
+  });
+
+  it('say what a near miss does the first time there is one, by whether there is a part to speed up', () => {
+    for (const [back, line] of [
+      ['pulse', 'A near miss cools your arms and speeds up your back part'],
+      [null, 'A near miss cools your arms'],
+    ] as const) {
+      const { world, kept, next } = start(['move', 'fire', 'dash', 'ability']);
+      world.player.build.back = back;
+      expect(next()).toBe('');
+      world.grazes.push({ x: 0, y: 0, age: 0 });
+      expect(next()).toBe(line);
+      // It outlasts the spark, for long enough to read.
+      world.grazes.length = 0;
+      world.tick += 1;
+      expect(next(look.tellMs * 0.9)).toBe(line);
+      world.tick += 1;
+      next(look.tellMs * 0.1);
+      expect(kept.at(-1)).toContain('graze');
+      world.grazes.push({ x: 0, y: 0, age: 0 });
+      expect(next()).toBe('');
+    }
+  });
+
+  it('leave a line that only tells you something for one that asks something of you', () => {
+    const { world, next } = start(['move', 'fire']);
+    world.grazes.push({ x: 0, y: 0, age: 0 });
+    expect(next()).toMatch(/^A near miss/);
+    spawnBullet(world.enemyBullets, world.player.x + 60, world.player.y, 0, 10, 5);
+    next(look.lingerMs);
+    expect(next()).toMatch(/to dash/);
   });
 
   it('are not held up by one whose thing never comes', () => {

@@ -84,6 +84,13 @@ describe('the summary', () => {
     expect(Object.fromEntries(summaryModel(won)!.rows)).not.toHaveProperty('Destroyed by');
   });
 
+  it('counts the near misses', () => {
+    const world = make('run');
+    world.run!.stats.grazes = 23;
+    endRun(world, world.run!, 'lost');
+    expect(Object.fromEntries(summaryModel(world)!.rows)['Near misses']).toBe('23');
+  });
+
   it('gives the damage taken as a plain number, since hits past the pips cost parts', () => {
     const world = make('run');
     world.run!.stats.damageTaken = 7;

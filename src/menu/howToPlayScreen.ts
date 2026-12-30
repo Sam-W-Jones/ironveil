@@ -1,6 +1,7 @@
 import { el } from '../bay/bayDom';
+import { SIGN_PIECES, type SignId } from '../game/signs';
 import { frame } from './dom';
-import type { HowToPlay } from './howToPlayModel';
+import type { HowToPlay, SignRow } from './howToPlayModel';
 import type { MenuScreen } from './menuHost';
 import { entry } from './rows';
 
@@ -25,10 +26,11 @@ export function howToPlayScreen(page: () => HowToPlay, close: () => void): MenuS
     text.replaceChildren(
       ...columns.map((passages, i) => {
         const column = el('div', 'menu-how-column');
-        for (const { heading, lines } of passages) {
+        for (const { heading, lines, signs } of passages) {
           const section = el('section', 'menu-how-section', { 'aria-label': heading }, column);
           el('h2', '', {}, section).textContent = heading;
           for (const line of lines) el('p', '', {}, section).textContent = line;
+          if (signs) section.append(legend(signs));
         }
         // The controls close the second column, under the rest.
         if (i === columns.length - 1) column.append(table(controls));
@@ -63,6 +65,33 @@ export function howToPlayScreen(page: () => HowToPlay, close: () => void): MenuS
     },
   };
 }
+
+/** The map's signs, each beside what it means. */
+function legend(rows: readonly SignRow[]): HTMLElement {
+  const list = el('ul', 'menu-how-signs');
+  for (const { sign, colour, text } of rows) {
+    const row = el('li', '', {}, list);
+    row.append(picture(sign, colour));
+    el('span', '', {}, row).textContent = text;
+  }
+  return list;
+}
+
+/** A sign as the HUD draws it. The words beside it say all that it does. */
+function picture(sign: SignId, colour: string): SVGElement {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '-1 -1 2 2');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('fill', colour);
+  for (const piece of SIGN_PIECES[sign]) {
+    const shape = document.createElementNS(SVG, 'polygon');
+    shape.setAttribute('points', piece.map(({ x, y }) => `${x},${y}`).join(' '));
+    svg.append(shape);
+  }
+  return svg;
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
 
 /** Every action, with its key and its button. */
 function table(rows: HowToPlay['controls']): HTMLElement {

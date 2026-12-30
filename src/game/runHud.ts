@@ -10,7 +10,10 @@ import { bossBarY, footBox, footX, mapBox, stackUp, topSpan, type Box } from './
 import { bossCard, fade, footLine, type BossCard } from './hudNotes';
 import { shade } from './hudShade';
 import { show, type TextLook } from './hudText';
-import { mapPicture, type MapCell } from './runMap';
+import { PaidNote, type PaidLine } from './paidNote';
+import { mapPicture, signSize, type MapCell } from './runMap';
+import { drawSign } from './signDraw';
+import { signColour } from './signs';
 
 const PROMPTS: Readonly<Record<Action, string>> = {
   repair: 'REPAIR',
@@ -48,8 +51,11 @@ export class RunHud {
   private readonly texts: Readonly<Record<Word, Phaser.GameObjects.Text>>;
   /** The run and sector whose name was last shown, and how long it has been up. */
   private banner = { run: null as Run | null, sector: -1, age: Infinity };
+  private readonly paid = new PaidNote();
   /** The space the lines at the foot took as last drawn: none, at the view's foot, when there are none. */
   foot: Box = { left: 0, top: tuning.view.height, right: 0, bottom: tuning.view.height };
+  /** The space the map took as last drawn, or null in the sandbox. */
+  map: Box | null = null;
 
   constructor(scene: Phaser.Scene, fontFamily: string) {
     const make = (): Phaser.GameObjects.Text => scene.add.text(0, 0, '', { fontFamily });
@@ -72,7 +78,12 @@ export class RunHud {
     const { run } = world;
     const action = world.refit ? null : actionFor(world);
     const words = action ? `${names.interact.toUpperCase()}   ${PROMPTS[action]}` : '';
-    this.drawFoot(words, footLine(world), world.refit ? '' : hint);
+    // What stands to be taken, or left behind, matters more than what was just paid.
+    const line = footLine(world);
+    const paid = this.paid.update(world, frameMs, look);
+    const note = line ? { text: line, alpha: 1 } : world.refit ? null : paid;
+    this.drawFoot(words, note, world.refit ? '' : hint);
+    this.map = null;
     if (!run) return;
 
     const sector = currentSector(world, run);
@@ -82,6 +93,7 @@ export class RunHud {
     this.write('sector', sector.name.toUpperCase(), right, hud.margin, labelAt);
     const picture = mapPicture(run, tuning, hud.margin + label + hud.shadePad);
     const box = mapBox(tuning, picture, this.texts.sector.width);
+    this.map = box;
     shade(g, box, tuning);
     g.lineStyle(1, toColor(look.unknownColor));
     for (const { x0, y0, x1, y1 } of picture.links) g.lineBetween(x0, y0, x1, y1);
@@ -100,14 +112,18 @@ export class RunHud {
   }
 
   /** The prompt, the line over it and the hint over that, stacked up from the foot and kept clear of the rows. */
-  private drawFoot(prompt: string, note: string, hint: string): void {
+  private drawFoot(prompt: string, note: PaidLine | null, hint: string): void {
     const { hud, runHud: look, view } = tuning;
     const wrap = footBox(tuning);
     const size = look.promptSize;
     const colour = look.hereColor;
     const lines: [Word, string, TextLook][] = [
       ['prompt', prompt, { size, colour, ox: 0.5, oy: 1, outline: true }],
-      ['note', note, { size, colour, ox: 0.5, oy: 1, outline: true }],
+      [
+        'note',
+        note?.text ?? '',
+        { size, colour, ox: 0.5, oy: 1, outline: true, alpha: note?.alpha },
+      ],
       ['hint', hint, { size, colour, ox: 0.5, oy: 1, outline: true }],
     ];
     const width = wrap.right - wrap.left;
@@ -125,7 +141,7 @@ export class RunHud {
   }
 
   private drawRoom(g: Phaser.GameObjects.Graphics, cell: MapCell): void {
-    const { runHud: look } = tuning;
+    const { runHud: look, view } = tuning;
     const { x, y, width, height, state, mark } = cell;
     if (state === 'unknown') {
       g.lineStyle(1, toColor(look.unknownColor));
@@ -135,19 +151,9 @@ export class RunHud {
       g.fillRect(x, y, width, height);
     }
     if (!mark) return;
-    const cx = x + width / 2;
-    const cy = y + height / 2;
-    const reach = Math.min(width, height) / 2 - 1.5;
-    // Each has a shape of its own, so the colours need not be told apart.
-    g.fillStyle(toColor(mark === 'bay' ? look.bayColor : look.dangerColor));
-    if (mark === 'bay') {
-      g.fillRect(cx - reach, cy - 0.75, reach * 2, 1.5);
-      g.fillRect(cx - 0.75, cy - reach, 1.5, reach * 2);
-    } else if (mark === 'boss') {
-      g.fillRect(cx - reach * 1.5, cy - reach, reach * 3, reach * 2);
-    } else {
-      g.fillTriangle(cx, cy - reach, cx + reach * 1.3, cy + reach, cx - reach * 1.3, cy + reach);
-    }
+    // The room you are in is pale, so its sign is dark.
+    const colour = state === 'here' ? view.background : signColour(mark, tuning);
+    drawSign(g, mark, x + width / 2, y + height / 2, signSize(tuning), colour);
   }
 
   /**
