@@ -35,12 +35,16 @@ export interface Shell {
   readonly pierces: boolean;
   /** The id of the pattern fired where it lands, or null. */
   readonly burst: string | null;
+  /** The enemy type that fired it, or null: yours, and any whose maker is not known. */
+  readonly maker: string | null;
 }
 
 /** Where one side's shells go: the world's list, and whose they are. */
 export interface Sky {
   readonly shells: Shell[];
   readonly side: Team;
+  /** The enemy type whose shells these are, as they are fired. */
+  readonly maker?: string;
 }
 
 /** How clear of walls and cover a shell lands, so that what bursts from it has room to start. */
@@ -48,7 +52,7 @@ const LANDING_CLEARANCE = 8;
 
 /** Fires a shell of a pattern with a lob. Returns false, firing nothing, when too many are in the air. */
 export function launchShell(
-  { shells, side }: Sky,
+  { shells, side, maker }: Sky,
   { lob, burst, piercesShields }: PatternDef,
   from: Point,
   to: Point,
@@ -71,6 +75,7 @@ export function launchShell(
     damage: lob.landDamage,
     pierces: piercesShields,
     burst: burst ?? null,
+    maker: maker ?? null,
   });
   return true;
 }

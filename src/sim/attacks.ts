@@ -1,5 +1,5 @@
 import type { AttackDef, ChargeDef, FireDef, PatternDef, SummonDef } from '../data/schemas';
-import type { BulletStore } from './bullets';
+import { setMaker, type BulletStore } from './bullets';
 import { attacksOf, restAfter, type Enemy, type EnemyContext } from './enemy';
 import { canSee, isOverCover, push } from './enemyMoves';
 import { MAX_ENEMIES } from './limits';
@@ -201,7 +201,16 @@ function launch(enemy: Enemy, attack: AttackDef, context: EnemyContext): void {
         const { radius, damage } = attack.stamp;
         // A shell that comes straight down: it lands, and hurts, in the next step.
         const down = { x0: x, y0: y, x1: x, y1: y, age: 0, prevAge: 0, steps: 1 };
-        sky.shells.push({ side: 'enemy', ...down, radius, damage, pierces: false, burst: null });
+        const maker = enemy.def.id;
+        sky.shells.push({
+          side: 'enemy',
+          ...down,
+          radius,
+          damage,
+          pierces: false,
+          burst: null,
+          maker,
+        });
       }
       return;
     case 'summon': {
@@ -233,7 +242,12 @@ function fire(enemy: Enemy, attack: FireDef, bullets: BulletStore, context: Enem
       ? edgeMuzzle(pattern, context)
       : muzzleOf(enemy);
   const from = bullets.count;
-  const volleys = stepEmitter(emitter, muzzle, bullets, arena, rng, sky);
+  setMaker(bullets, enemy.def.id);
+  const volleys = stepEmitter(emitter, muzzle, bullets, arena, rng, {
+    ...sky,
+    maker: enemy.def.id,
+  });
+  setMaker(bullets, null);
   if (volleys > 0) doubleVolley(bullets, from, muzzle, arena, phantoms);
   if (!isFiring(emitter)) finish(enemy);
   return volleys;

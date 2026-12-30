@@ -21,7 +21,8 @@ import { phantomsOf } from './phantoms';
 import { takeHeat, takeHits } from './playerHits';
 import { Rng, STREAM, streamRng } from './rng';
 import { emptyRoom, rebuildArena } from './room';
-import { beginRun, dropBossParts, endRun, stepExits, stepFight, stepPause } from './run';
+import { ageFall, beginFall, clearEnemyFire } from './bossFall';
+import { beginRun, endRun, stepExits, stepFight, stepPause } from './run';
 import type { Run } from './runState';
 import type { Shell } from './shells';
 import { shieldPace } from './shield';
@@ -196,6 +197,7 @@ export function step(world: World, input: PlayerInput): void {
     world.tick += 1;
     return;
   }
+  if (run) ageFall(run);
   stepArmour(world.player.armour);
   if (isResetDue(world.player.armour, statsOf(world).armour)) {
     if (run) {
@@ -247,14 +249,19 @@ export function step(world: World, input: PlayerInput): void {
   tally.plateHits += plateHits;
   tally.kills += kills;
   if (kills > 0 && !down) shedHeat(player.weapon.heat, stats.heatPerKill * kills, stats.heat);
+  let fell = false;
   for (const enemy of dead) {
     lastBurst(world, enemy, stats);
     // One called in leaves nothing, or its caller could be farmed for parts.
     if (enemy.owner !== null) continue;
     if (!run) rollDrop(floor, enemy, content, salvage, rng, stats.luck);
-    else if (enemy.def.rank === 'boss') dropBossParts(world, run, enemy, stats);
-    else lootKill(world, run, enemy, stats);
+    else if (enemy.def.rank === 'boss') {
+      beginFall(world, run, enemy);
+      fell = true;
+    } else lootKill(world, run, enemy, stats);
   }
+  // After every last burst, so that nothing is left that could hurt you.
+  if (fell) clearEnemyFire(world);
   stepBossPhases(world);
   for (; floor.requests > 0; floor.requests--) {
     dropPart(floor, randomPartId(content, rng), player, false, salvage);
@@ -270,7 +277,7 @@ export function step(world: World, input: PlayerInput): void {
   guard(world, input.ability, !down, stats);
   takeHeat(world, stats);
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
-  if (!isPlayerInvulnerable(world, stats)) takeHits(world, stats);
+  if (!run?.fall && !isPlayerInvulnerable(world, stats)) takeHits(world, stats);
   // Once this step is over, a run's doors, lift and bench work, and E on a
   // part opens the refit bay, unless the mech went down.
   if (run) stepExits(world, run, input);

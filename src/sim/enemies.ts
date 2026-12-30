@@ -2,7 +2,7 @@ import type { Tuning } from '../config/tuning';
 import type { Arena } from './arena';
 import { isLocked, isRooted, stepAttacks, stepCharge } from './attacks';
 import type { BulletStore } from './bullets';
-import { isTarget, type Enemy, type EnemyContext } from './enemy';
+import { isActive, isTarget, type Enemy, type EnemyContext } from './enemy';
 import { moveEnemy, push } from './enemyMoves';
 import { STEPS_PER_SECOND } from './time';
 
@@ -34,7 +34,7 @@ export function stepEnemies(enemies: Enemy[], bullets: BulletStore, context: Ene
   // Any called in during the step join the end, and wait until the next.
   const count = enemies.length;
   for (let k = 0; k < count; k++) volleys += stepEnemy(enemies[k], bullets, context);
-  separate(enemies, context.arena);
+  separate(enemies, context.arena, context.settings);
   shield(enemies, context.settings);
   return volleys;
 }
@@ -90,9 +90,11 @@ function shield(enemies: readonly Enemy[], settings: Tuning['enemies']): void {
 }
 
 /** How much an enemy gives way when another is in its place: 0 for one that must stay where it is. */
-function give(enemy: Enemy): number {
+function give(enemy: Enemy, settings: Tuning['enemies']): number {
   const { def, windup, charge, pause } = enemy;
   if (def.move.kind === 'stand' || windup !== null || charge || pause > 0) return 0;
+  // A boss does not move until it has warmed up.
+  if (def.rank === 'boss' && !isActive(enemy, settings)) return 0;
   return 1 / (def.radius * def.radius);
 }
 
@@ -102,7 +104,7 @@ function give(enemy: Enemy): number {
  * or about to fire not at all. Fliers pass over walkers. Two exactly on top
  * of each other part along x.
  */
-function separate(enemies: Enemy[], arena: Arena): void {
+function separate(enemies: Enemy[], arena: Arena, settings: Tuning['enemies']): void {
   for (let a = 0; a < enemies.length; a++) {
     for (let b = a + 1; b < enemies.length; b++) {
       const one = enemies[a];
@@ -113,8 +115,8 @@ function separate(enemies: Enemy[], arena: Arena): void {
       const distance = Math.hypot(dx, dy);
       const overlap = one.def.radius + two.def.radius - distance;
       if (overlap <= 0) continue;
-      const first = give(one);
-      const total = first + give(two);
+      const first = give(one, settings);
+      const total = first + give(two, settings);
       if (total === 0) continue;
       const ux = distance > 0 ? dx / distance : 1;
       const uy = distance > 0 ? dy / distance : 0;

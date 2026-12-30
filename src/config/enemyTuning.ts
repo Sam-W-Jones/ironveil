@@ -21,6 +21,12 @@ export const enemySpec = {
     warmupMs: num(600, 0, 3000, 50, 'ms'),
     /** How long a boss takes instead, while a card gives its name. */
     bossWarmupMs: num(1800, 0, 5000, 50, 'ms'),
+    /** A boss is set down at least this far from you, so that it arrives in view. */
+    bossNear: num(210, 0, 400, 10, 'px'),
+    /** And at most this far, when the room has a place that is. */
+    bossFar: num(300, 0, 500, 10, 'px'),
+    /** After a boss wakes it waits this long before its first attack begins. */
+    bossGraceMs: num(500, 0, 3000, 50, 'ms'),
     /** New enemies appear at least this far from you, when the room has space. */
     spawnDistance: num(400, 0, 1000, 10, 'px'),
     /** An enemy can see you when a shot this big, in radius, could reach you past the cover. */

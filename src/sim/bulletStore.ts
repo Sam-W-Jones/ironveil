@@ -40,6 +40,7 @@ const COLUMNS = [
   'piercesShields',
   'hollow',
   'phantom',
+  'origin',
 ] as const;
 type Column = (typeof COLUMNS)[number];
 
@@ -61,6 +62,10 @@ export type BulletStore = {
   readonly burstIds: string[];
   /** Bullets that have ended and not burst yet. */
   readonly ends: BulletEnds;
+  /** The enemy types that fired bullets here, by id. A bullet's `origin` is a place in this list. */
+  readonly makerIds: string[];
+  /** Whose bullets are being fired now, as a place in makerIds, or -1 for nobody: see setMaker. */
+  maker: number;
 } & {
   /**
    * x and y: the centre now. prevX and prevY: where the last step started,
@@ -73,7 +78,8 @@ export type BulletStore = {
    * place in burstIds, or -1. burstOnHit, piercesShields and hollow: 1 for
    * yes. phantom: 0 for a real bullet, and for a phantom one its age in
    * steps: 1 in the step it is fired, 2 in the next, and so on, however
-   * slowly it flies.
+   * slowly it flies. origin: the place in makerIds of the type that fired
+   * it, or -1: it stays when the bullet is gone, for what last hit you.
    */
   readonly [C in Column]: Float64Array;
 };
@@ -85,6 +91,8 @@ export interface BulletEnds {
   readonly y: Float64Array;
   readonly heading: Float64Array;
   readonly burst: Int32Array;
+  /** Whose each was, as a bullet's `origin`. */
+  readonly origin: Int32Array;
 }
 
 /** `patterns` is where bursts are looked up. A store that has none never bursts anything. */
@@ -99,12 +107,15 @@ export function createBulletStore(
     pace: 1,
     patterns,
     burstIds: [],
+    makerIds: [],
+    maker: -1,
     ends: {
       count: 0,
       x: new Float64Array(capacity),
       y: new Float64Array(capacity),
       heading: new Float64Array(capacity),
       burst: new Int32Array(capacity),
+      origin: new Int32Array(capacity),
     } satisfies BulletEnds,
   };
   for (const column of COLUMNS) store[column] = new Float64Array(capacity);
@@ -172,6 +183,7 @@ export function spawnBullet(
   store.piercesShields[i] = traits.piercesShields ? 1 : 0;
   store.hollow[i] = traits.hollow ? 1 : 0;
   store.phantom[i] = 0;
+  store.origin[i] = store.maker;
   return true;
 }
 
@@ -281,6 +293,7 @@ export function endBullet(store: BulletStore, i: number, struck: boolean): void 
     ends.y[k] = store.y[i];
     ends.heading[k] = Math.atan2(store.vy[i], store.vx[i]);
     ends.burst[k] = store.burst[i];
+    ends.origin[k] = store.origin[i];
   }
   removeBullet(store, i);
 }

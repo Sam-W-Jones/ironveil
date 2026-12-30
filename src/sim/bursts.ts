@@ -45,7 +45,10 @@ export function fireBursts(
   // makes the list longer as it goes. MAX_BURST_CHAIN bounds that.
   for (let k = 0; k < ends.count; k++) {
     const id = burstIds[ends.burst[k]];
+    // What bursts from a bullet belongs to whoever fired it.
+    bullets.maker = ends.origin[k];
     fireBurst(bullets, id, ends.x[k], ends.y[k], ends.heading[k], targets, arena, rng, phantoms);
   }
+  bullets.maker = -1;
   ends.count = 0;
 }
