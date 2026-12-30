@@ -101,9 +101,9 @@ const MEASURES: readonly Measure[] = [
     label: 'Heat load',
     read: (stats) => ({ value: stats.budget.heatLoad, limit: stats.heat.capacity }),
     unit: '',
-    // At the limit the arms can never fire: heat never cools below the load.
+    // At the limit each shot overheats the arms: heat never cools below the load.
     over: (r) => r.limit !== null && r.value >= r.limit,
-    cost: () => 'Heat load at the limit: the arms cannot fire',
+    cost: () => 'Heat load at the limit: every shot overheats the arms',
   },
   {
     id: 'load',

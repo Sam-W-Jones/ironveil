@@ -137,7 +137,7 @@ export class EnemyActors {
     for (const shown of this.shown.values()) this.putAway(shown);
     this.shown.clear();
     this.pyres.clear();
-    this.falls.clear();
+    this.falls.renew();
     for (const bodies of this.spare.values()) for (const body of bodies) body.dispose();
     this.spare.clear();
   }

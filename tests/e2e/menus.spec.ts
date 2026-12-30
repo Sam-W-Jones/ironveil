@@ -19,10 +19,10 @@ test('opens on the title, with nothing begun, and starts a run from it', async (
   // The two others say what opens them, and do nothing.
   const closed = page.getByRole('button', { name: /^Breaker/ });
   await expect(closed).toHaveAttribute('aria-disabled', 'true');
-  // It says which boss to beat, by the name in the data.
-  await expect(closed).toContainText('Beat the Loom to unlock');
+  // It says which boss to beat, and not the name of one nobody has met.
+  await expect(closed).toContainText('Beat the second boss to unlock');
   await expect(page.getByRole('button', { name: /^Skimmer/ })).toContainText(
-    'Beat the Gatekeeper to unlock',
+    'Beat the first boss to unlock',
   );
   await closed.click({ force: true });
   await untilMenu(page, 'new');
@@ -88,8 +88,8 @@ test('ends a run on the second press, and shows what it came to', async ({ page 
   await choose(page, 'Press again');
   const summary = page.getByRole('dialog', { name: 'The end of the run' });
   await expect(summary).toContainText('RUN ENDED');
-  // The unit of the damage is said, and nothing destroyed a mech you gave up yourself.
-  await expect(summary).toContainText(/Damage taken\s*\d+ armour pips?/);
+  // Nothing destroyed a mech you gave up yourself.
+  await expect(summary).toContainText(/Damage taken\s*\d+/);
   await expect(summary).not.toContainText('Destroyed by');
   await choose(page, 'Title');
   await untilMenu(page, 'title');

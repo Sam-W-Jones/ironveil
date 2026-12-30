@@ -51,7 +51,7 @@ export class EnemyGuns {
       const share = this.flash / (tuning.sparks.muzzleMs / 1000);
       const size = tuning.sparks.muzzlePx * 0.8;
       marks.jet(at, way, size, size * 0.42, looks.flame, share * 0.8);
-      marks.inAir(at, size * 0.25, looks.core, share * 0.8);
+      marks.inAir(at, size * 0.2, looks.core, share * 0.8);
       marks.light(enemy.x, enemy.y, tuning.light.flashRadius * 0.7, looks.pool, share * 0.7);
       this.flash = Math.max(0, this.flash - dt);
     }

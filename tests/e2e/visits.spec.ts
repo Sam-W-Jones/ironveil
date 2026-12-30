@@ -24,7 +24,9 @@ test('a run from a link says it is not kept, and leaves the one you had', async 
   const errors = await open(page, `seed=${linked}`);
   await page.keyboard.press('Escape');
   await untilMenu(page, 'pause');
-  await expect(button(page, /^Leave to the title/)).not.toContainText('kept');
+  // It no longer says the run is kept: it says that it is not.
+  await expect(button(page, /^Leave to the title/)).not.toContainText('The run is kept');
+  await expect(button(page, /^Leave to the title/)).toContainText('This run is not kept');
   await choose(page, 'End the run');
   await choose(page, 'Press again');
   // A new run from here would take the place of yours, so it asks as the title does.

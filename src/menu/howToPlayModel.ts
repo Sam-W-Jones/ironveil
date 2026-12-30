@@ -95,7 +95,7 @@ export function howToPlay(
     {
       heading: 'The map',
       lines: [
-        'In the corner: a bright room is where you are, a dim one you have cleared, an outline one is beyond a door you have not opened.',
+        'In the corner: a bright room is where you are, a dim one you have been in, an outline one is beyond a door you have not opened.',
         'A cross is a salvage bay, a triangle an elite room, which always leaves a part, and a wide bar the boss.',
       ],
     },

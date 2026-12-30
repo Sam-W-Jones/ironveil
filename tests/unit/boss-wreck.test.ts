@@ -5,8 +5,9 @@ import { loadBuiltInContent } from '../../src/data/content';
 import { applySettings } from '../../src/save/applySettings';
 import { createEnemy } from '../../src/sim/enemies';
 import { visit } from '../../src/sim/run';
+import { dropPart } from '../../src/sim/salvage';
 import { stepsIn } from '../../src/sim/time';
-import { createWorld, type World } from '../../src/sim/world';
+import { createWorld, rebuildArena, type World } from '../../src/sim/world';
 import { burstTimes } from '../../src/stage/bossFall';
 import { roomYOf } from '../../src/stage/space';
 import { makeBody } from '../../src/stage/enemyBody';
@@ -137,6 +138,7 @@ describe.each(BOSSES)('the fall of the %s', (id, sector) => {
     const space = spaceOf(world.tuning.stage);
     const { lift } = world.room;
     expect(lift).toBeDefined();
+    const { ringRadius, looseRing } = world.tuning.salvage;
     for (const box of boxes(stage.enemies.root)) {
       const x = (box.min.x + box.max.x) / 2;
       const y = roomYOf(space, (box.min.z + box.max.z) / 2);
@@ -148,7 +150,7 @@ describe.each(BOSSES)('the fall of the %s', (id, sector) => {
       for (const side of [-1, 1]) {
         const part = Math.hypot(x - boss.x - side * boss.def.radius, y - boss.y);
         // So that the ring round it stays whole.
-        expect(part).toBeGreaterThan(world.tuning.salvage.ringRadius);
+        expect(part).toBeGreaterThan(ringRadius * looseRing);
       }
     }
   });
@@ -160,7 +162,7 @@ describe.each(BOSSES)('the fall of the %s', (id, sector) => {
       at(age);
       expect(stage.enemies.wreck(), `${age} steps in`).not.toBeNull();
     }
-    world.arena = { ...world.arena };
+    visit(world, sector, 'fight');
     stage.draw();
     expect(stage.enemies.wreck()).toBeNull();
     expect(meshes(stage.enemies.root)).toEqual([]);
@@ -168,6 +170,64 @@ describe.each(BOSSES)('the fall of the %s', (id, sector) => {
     world.enemies.push(boss);
     stage.draw();
     expect(heights(stage.enemies.root).high).toBeCloseTo(before.high, 0);
+  });
+
+  it('keeps its wreck when a setting has the same room built again', () => {
+    const { world, stage, at } = fight(id, sector);
+    at(0);
+    at(FALL * 2);
+    const lying = places(stage.enemies.root);
+    rebuildArena(world);
+    stage.draw();
+    expect(places(stage.enemies.root)).toEqual(lying);
+  });
+
+  it('keeps its wreck when the quality changes, and goes on with its fall', () => {
+    const { stage, at } = fight(id, sector);
+    let thrown = 0;
+    at(0);
+    at(FALL * 2);
+    const { loose, pieces } = stage.enemies.wreck()!;
+    expect(loose).toBe(pieces);
+    const { throw: pass } = stage.marks;
+    stage.marks.throw = (point, burst) => {
+      thrown += 1;
+      pass.call(stage.marks, point, burst);
+    };
+    stage.draw(1, undefined, true);
+    expect(stage.enemies.wreck()).toMatchObject({ share: 1, pieces, loose });
+    expect(meshes(stage.enemies.root)).toHaveLength(pieces);
+    // Nor does it burst a second time.
+    const half = fight(id, sector);
+    for (let age = 0; age <= 60; age++) half.at(age);
+    const before = half.stage.enemies.wreck()!.loose;
+    half.stage.marks.throw = stage.marks.throw;
+    half.stage.draw(1, undefined, true);
+    // It stands a little otherwise, so a piece or two may go with another burst.
+    expect(Math.abs(half.stage.enemies.wreck()!.loose - before)).toBeLessThan(3);
+    expect(thrown).toBe(0);
+  });
+
+  it('throws its parts out of the wreck, from its middle to where they lie', () => {
+    const { world, boss, stage, at } = fight(id, sector);
+    for (let age = 0; age <= FALL; age++) at(age);
+    const { salvage } = world.tuning;
+    const items = [1, -1].map((side) => {
+      const place = { x: boss.x + side * boss.def.radius, y: boss.y };
+      return dropPart(world.floor, 'scattergun', place, false, salvage);
+    });
+    const farther = items.map(() => [] as number[]);
+    for (let age = FALL + 1; age <= FALL + 1 + stepsIn(salvage.throwMs); age++) {
+      at(age, 0);
+      stage.salvage.root.children.forEach(({ position }, i) => {
+        farther[i]!.push((position.x - boss.x) * (i === 0 ? 1 : -1));
+      });
+    }
+    for (const way of farther) {
+      expect(way[0]).toBeCloseTo(0, 3);
+      expect(way).toEqual([...way].sort((a, b) => a - b));
+      expect(way.at(-1)).toBeCloseTo(boss.def.radius, 3);
+    }
   });
 
   it('can be shown even if the boss never was', () => {

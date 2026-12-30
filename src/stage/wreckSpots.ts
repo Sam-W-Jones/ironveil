@@ -24,11 +24,12 @@ export function clearSpot(
   { arena, room, tuning }: World,
 ): Point {
   const { bossDrops, liftRadius } = tuning.run;
+  const { ringRadius, looseRing } = tuning.salvage;
   const size = Math.min(MOST_REACH, reach);
   const rounds = Array.from({ length: bossDrops }, (_, i) => {
     const angle = (2 * Math.PI * i) / bossDrops;
     const at = { x: boss.x + Math.cos(angle) * radius, y: boss.y + Math.sin(angle) * radius };
-    return { ...at, gap: tuning.salvage.ringRadius + size };
+    return { ...at, gap: ringRadius * looseRing + size };
   });
   if (room.lift) rounds.push({ ...room.lift, gap: liftRadius });
   const isClear = ({ x, y }: Point): boolean =>

@@ -260,7 +260,7 @@ export function step(world: World, input: PlayerInput): void {
     if (enemy.owner !== null) continue;
     if (!run) rollDrop(floor, enemy, content, salvage, rng, stats.luck);
     else if (enemy.def.rank === 'boss') {
-      beginFall(world, run, enemy);
+      beginFall(world, run, enemy, stats);
       fell = true;
     } else lootKill(world, run, enemy, stats);
   }

@@ -56,6 +56,9 @@ export class MechBreakup {
   /** The last step whose bursts have gone off, or -1 before the first. */
   private done = -1;
   private begun = false;
+  /** How many steps in it was when last drawn, and the world's step then. */
+  private age = 0;
+  private tick = 0;
 
   /** Whether it has thrown any part off: the mech must then be built again. */
   get broken(): boolean {
@@ -72,17 +75,22 @@ export class MechBreakup {
 
   /** Draws the fall, `downFor` steps in: the share of the time it takes from `moment`'s tuning. */
   draw(mech: Mech, parent: Group, moment: Moment, x: number, y: number, downFor: number): void {
-    const { tuning, alpha, dt } = moment;
+    const { world, tuning, alpha, dt } = moment;
     const look = tuning.breakup;
     const total = Math.max(1, stepsIn(tuning.armour.resetDelayMs));
-    const now = downFor + alpha;
+    // The mech's count stops as the run ends, maybe with an arm still in the
+    // air. The world's goes on, and brings it down before the summary.
+    this.age = this.begun ? Math.max(downFor, this.age + world.tick - this.tick) : downFor;
+    this.tick = world.tick;
+    const { age } = this;
+    const now = age + alpha;
     // Without the flashes setting, it comes apart as quietly as it can: no flashes of light, half the sparks.
     const calm = tuning.mech.hitFlashMs <= 0;
-    if (!this.broken) this.begin(mech, parent, moment, x, y, downFor);
-    this.bursts(moment, x, y, downFor, total, calm);
+    if (!this.broken) this.begin(mech, parent, moment, x, y, age);
+    this.bursts(moment, x, y, age, total, calm);
     this.fling(now / STEPS_PER_SECOND, tuning.sparks.gravity, look.bounce);
     this.lightsOut(mech, now / (total * look.lightsOut));
-    this.glow(moment, downFor, calm);
+    this.glow(moment, age, calm);
     this.burn(mech, moment, x, y, now, total, dt > 0);
   }
 

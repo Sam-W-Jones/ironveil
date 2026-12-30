@@ -16,10 +16,10 @@ describe('the builds to start with', () => {
     expect(closed({ gatekeeper: 1, loom: 3 })).toEqual([]);
   });
 
-  it('say which boss to beat to open one, by its name from the data', () => {
+  it('say which boss to beat to open one, without the name of one you may not have met', () => {
     const [, light, heavy] = startingBuilds(content, {});
-    expect(light?.closed).toBe('Beat the Gatekeeper to unlock');
-    expect(heavy?.closed).toBe('Beat the Loom to unlock');
+    expect(light?.closed).toBe('Beat the first boss to unlock');
+    expect(heavy?.closed).toBe('Beat the second boss to unlock');
     expect(startingBuilds(content, { gatekeeper: 1 })[1]?.closed).toBeNull();
   });
 });

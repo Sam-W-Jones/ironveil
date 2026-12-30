@@ -827,3 +827,42 @@ Balance:
 ## Phase 7 (30 Dec 2026)
 
 - **The build went on without a playtest, at the human's word.** Five reviews stood in for one, and [roadmap 2](plans/roadmap-2.md) rests on them. They can find what is hard to read, repeated or plainly wrong, but not what is fun.
+
+A boss's entrance and end:
+
+- **A boss is set down in view, 210 to 300 pixels from you, off cover and whole on the screen.** Eight of nine had begun out of sight. If no such spot is found in 96 tries, it takes the one that hangs over the edge least.
+- **It wakes for 1.8 s, and waits 0.5 s more before its first attack.** Nothing touches it until it has woken, and no other enemy can push it.
+- **A fall lasts 1.8 s, in which nothing can hurt you.** Enemy bullets and shells go at once, your own heat costs nothing, and the parts, the doors and the lift wait for its end. You can still move and shoot.
+- **If you go down in the same step as the boss, there is no fall.** The room is won and the run is lost, as before.
+- **No save is taken during a fall.** Left there, the run opens again at the start of the fight.
+- **Each bullet and shell keeps the type that fired it,** so the summary can name what destroyed you. A burst counts as the elite's that left it.
+
+What a hit looks like:
+
+- **A shot lights the edges and plates that face it, rather than the whole machine in one colour,** at most three times a second for one enemy, and less on a boss. The old flash stays for your own mech, since that is the hit you must not miss.
+- **A boss's fall is worked out from its age, and its pieces are cut from its own model.** So it is the same at any frame rate, and no new models were needed. Its wreck stays until you leave the room, clear of the parts, the lift and the doors.
+- **Each elite trait has a sign of its own on the floor,** a shape and a motion, as the colours are spoken for: a double ring, a crackle, streaks and a heartbeat. The sign is named in `elites.json`.
+- **The Paragon's seams go from blue to violet as its phases pass.** It was the last boss and the plainest to look at.
+- **With flashes off,** hits throw only sparks, and a fall's seams swell once and go dark.
+
+The room and your mech:
+
+- **A locked door is a thin strip, dim from afar and brighter as you near it.** It had been the brightest thing in the room.
+- **A part's tier is told by its ring:** the parts themselves are half as large again, and are thrown to where they lie.
+- **Bay stands keep their old size,** as their offers already stand apart.
+
+The words:
+
+- **The HUD starts half as large again,** so its three sizes are 1.5, 1.9 and 2.25 times the old one. A test holds the largest to a screen of 960 by 540 with the longest map and names.
+- **The foot of the HUD moves right of the middle at the largest size,** rather than lie on the rows beside it.
+- **A closed build says which boss opens it by its turn:** "Beat the first boss to unlock". Phase 6 said only that it was locked, and a goal you cannot read is no goal. The boss's name stays back, as the codex keeps it, until you have met it.
+- **The summary names what destroyed you only when something did.** A run you end yourself says nothing.
+- **How to play takes its numbers from the tuning,** and its keys from your own.
+
+What the review of the joined phase changed:
+
+- **A boss's bar goes the moment it dies,** and does not stay empty while the body comes apart. Its going is the first sign that you have won.
+- **A part flies out from the middle of a boss's wreck, and straight up where any other enemy stood.** It used to start outside and land on the wreck.
+- **A wreck belongs to its run, sector and room.** It used to go by the arena, which is built again when a setting or a tuning value changes, so the wreck vanished.
+- **The heart of a muzzle's flash is about a third smaller.** It was a pale disc wider than your hitbox, which should be the only white dot.
+- **"Damage taken" is a plain number again.** It had been called armour pips, but once the pips are gone a hit costs a part.
