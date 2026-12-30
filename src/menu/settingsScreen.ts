@@ -11,7 +11,7 @@ import {
 } from '../save/settings';
 import { frame } from './dom';
 import type { MenuScreen } from './menuHost';
-import { choice, entry, keyRow, slider, toggle, type Row } from './rows';
+import { choice, entry, fixedRow, keyRow, slider, toggle, type Row } from './rows';
 
 /** What the screen needs of the settings. */
 export interface SettingsAccess {
@@ -124,6 +124,10 @@ export function settingsScreen(settings: SettingsAccess, close: () => void): Men
         },
       ),
     ),
+    // The mouse is not a key, and cannot be given another job.
+    fixedRow('Aim', 'Mouse'),
+    fixedRow('Fire', 'Left mouse button'),
+    fixedRow('Dash, also', 'Right mouse button'),
     share('Controller aim pull', 'aimPull'),
   );
   keys.append(

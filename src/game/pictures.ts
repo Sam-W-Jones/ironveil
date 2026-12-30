@@ -1,5 +1,6 @@
 import { bayModel } from '../bay/bayInfo';
 import { BayStage } from '../bay/bayStage';
+import type { CloseUpReport } from '../bay/closeUp';
 import { BayView } from '../bay/bayView';
 import { ease, openShare } from '../bay/motion';
 import { Studio } from '../bay/studio';
@@ -48,6 +49,8 @@ export interface PictureReport {
   readonly showing: Showing;
   /** What the fight showed when it was last drawn. */
   readonly fight: FightReport;
+  /** Where the refit bay's close-up of a part is on its page, in pixels from the page's corner, or null. */
+  readonly closeUp: CloseUpReport | null;
 }
 
 /** A little more than two frames of a 60 Hz screen, in milliseconds. */
@@ -283,6 +286,7 @@ export class Pictures {
       ...this.picture.cost(),
       showing: this.showing,
       fight: this.fight.report(),
+      closeUp: this.showing === 'bay' ? this.bay.partBounds() : null,
     };
   }
 

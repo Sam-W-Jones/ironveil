@@ -16,13 +16,10 @@ describe('the builds to start with', () => {
     expect(closed({ gatekeeper: 1, loom: 3 })).toEqual([]);
   });
 
-  it('say where to go to open one, and never the name of a boss not met', () => {
-    const [, light] = startingBuilds(content, {});
-    expect(light?.closed).toBe('Opens once you destroy what holds the Upper Yards');
-    for (const { closed: how } of startingBuilds(content, {})) {
-      for (const { name, rank } of content.enemies.values()) {
-        if (rank === 'boss') expect(how ?? '').not.toContain(name);
-      }
-    }
+  it('say which boss to beat to open one, by its name from the data', () => {
+    const [, light, heavy] = startingBuilds(content, {});
+    expect(light?.closed).toBe('Beat the Gatekeeper to unlock');
+    expect(heavy?.closed).toBe('Beat the Loom to unlock');
+    expect(startingBuilds(content, { gatekeeper: 1 })[1]?.closed).toBeNull();
   });
 });

@@ -1,6 +1,8 @@
 import { isDown } from '../sim/armour';
+import type { HitCause } from '../sim/runState';
 import { STEPS_PER_SECOND } from '../sim/time';
 import type { World } from '../sim/world';
+import { enemyName } from './wording';
 
 /** What the end of a run shows. */
 export interface SummaryModel {
@@ -18,6 +20,21 @@ export function clockText(steps: number): string {
 }
 
 /**
+ * What the last hit was, as a phrase: "a Ram, by touch", "a Mortar's shell",
+ * "the heat of your own core". Null where it is not known, or names an enemy the
+ * content does not have.
+ */
+export function causeText(cause: HitCause | null, { content }: World): string | null {
+  if (!cause) return null;
+  if (cause.kind === 'heat') return 'the heat of your own core';
+  const enemy = content.enemies.get(cause.enemyId ?? '');
+  if (!enemy) return null;
+  const who = enemyName(enemy);
+  if (cause.kind === 'body') return `${who}, by touch`;
+  return `${who}'s ${cause.kind === 'shell' ? 'shell' : 'bullet'}`;
+}
+
+/**
  * Null while the run goes on, and in the sandbox. A run with its enemy
  * bullets slowed for any of it says so, since its time is not to be held against others.
  */
@@ -26,6 +43,9 @@ export function summaryModel(world: World): SummaryModel | null {
   if (!run?.ended) return null;
   const { stats } = run;
   const sector = content.sectors[run.sector];
+  // Only a mech that was put down was destroyed by something: you can end a run yourself.
+  const cause =
+    run.ended === 'lost' && isDown(player.armour) ? causeText(stats.lastHit, world) : null;
   return {
     won: run.ended === 'won',
     // You can also end a run yourself, from the pause menu.
@@ -33,11 +53,12 @@ export function summaryModel(world: World): SummaryModel | null {
       run.ended === 'won' ? 'RUN COMPLETE' : isDown(player.armour) ? 'MECH LOST' : 'RUN ENDED',
     place: `Sector ${run.sector + 1} of ${content.sectors.length}, ${sector?.name ?? ''}`,
     rows: [
+      ...(cause === null ? [] : [['Destroyed by', cause] as const]),
       ['Time', clockText(stats.steps)],
       ['Rooms cleared', String(stats.roomsCleared)],
       ['Enemies destroyed', String(stats.kills)],
       ['Parts fitted', String(stats.partsFitted)],
-      ['Damage taken', String(stats.damageTaken)],
+      ['Damage taken', `${stats.damageTaken} armour ${stats.damageTaken === 1 ? 'pip' : 'pips'}`],
       ...(stats.slowest < 1
         ? [['Speed of enemy bullets', `${Math.round(stats.slowest * 100)}%`] as const]
         : []),

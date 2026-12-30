@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { defaultTuning } from '../../src/config/tuning';
+import { DEFAULT_BINDINGS, bind } from '../../src/input/bindings';
+import { controlRows, howToPlay } from '../../src/menu/howToPlayModel';
+import { enemyName } from '../../src/menu/wording';
+
+const everything = (keys = DEFAULT_BINDINGS) =>
+  howToPlay(defaultTuning(), keys, 3)
+    .columns.flat()
+    .flatMap(({ lines }) => lines)
+    .join(' ');
+
+describe('the How to play page', () => {
+  it('says the aim of a run, with the number of sectors', () => {
+    const words = everything();
+    expect(words).toMatch(/doors open when you win/);
+    expect(words).toMatch(/far end/);
+    expect(words).toMatch(/three sectors/);
+  });
+
+  it('quotes what offline does from tuning.ts, so that it cannot drift', () => {
+    const tuning = defaultTuning();
+    tuning.offline.legsSpeedShare = 0.35;
+    tuning.offline.coreHeatShare = 0.25;
+    tuning.offline.armFireRate = 4;
+    const words = howToPlay(tuning, DEFAULT_BINDINGS, 3)
+      .columns.flat()
+      .flatMap(({ lines }) => lines)
+      .join(' ');
+    expect(words).toContain('35% speed');
+    expect(words).toContain('twice as long between dashes');
+    expect(words).toContain('25% of its heat');
+    expect(words).toContain('at most 4 a second');
+    // The core goes last, and nothing is said that armour.ts does not do.
+    expect(words).toContain('The core goes last');
+  });
+
+  it('names the keys the player chose, and the mouse', () => {
+    const keys = bind(DEFAULT_BINDINGS, 'dash', 'ShiftLeft');
+    const rows = Object.fromEntries(controlRows(keys).map((row) => [row.action, row]));
+    expect(rows.Dash).toEqual({
+      action: 'Dash',
+      keys: 'Left Shift, or right mouse button',
+      pad: 'A, or RB',
+    });
+    expect(rows.Aim?.keys).toBe('Mouse');
+    expect(rows.Fire?.keys).toBe('Left mouse button');
+    expect(rows['Use or pick up']?.keys).toBe('E');
+    expect(everything(keys)).toContain('E opens the refit bay');
+  });
+
+  it('has a row for every action a player can bind', () => {
+    const actions = controlRows(DEFAULT_BINDINGS).map(({ action }) => action);
+    for (const wanted of ['Walk', 'Aim', 'Fire', 'Dash', 'Back part', 'Use or pick up', 'Codex']) {
+      expect(actions).toContain(wanted);
+    }
+  });
+
+  it('puts "a" or "an" before an enemy, and "the" before a boss', () => {
+    expect(enemyName({ name: 'Ram', rank: 'common' })).toBe('a Ram');
+    expect(enemyName({ name: 'Anvil', rank: 'common' })).toBe('an Anvil');
+    expect(enemyName({ name: 'Loom', rank: 'boss' })).toBe('the Loom');
+  });
+});

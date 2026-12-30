@@ -13,6 +13,8 @@ export interface TitleAsks {
   begin(): void;
   codex(): void;
   settings(): void;
+  /** The How to play page. */
+  how(): void;
 }
 
 /** What the title says under its list. */
@@ -40,7 +42,8 @@ export function titleScreen(asks: TitleAsks, facts: () => TitleFacts): MenuScree
     }
     list.append(
       entry('New run', asks.begin),
-      entry('Codex', asks.codex),
+      entry('How to play', asks.how, 'The aim, armour, heat and the controls'),
+      entry('Codex', asks.codex, 'Every part and enemy you have met'),
       entry('Settings', asks.settings),
     );
     const foot = el('p', 'menu-foot');
@@ -58,9 +61,16 @@ export function titleScreen(asks: TitleAsks, facts: () => TitleFacts): MenuScree
   return { name: 'title', root, enter };
 }
 
+/** What leaving the pause menu for the title does to the run. */
+function leaving(kept: boolean, inRun: boolean): string {
+  if (kept) return 'The run is kept as it was when the last fight ended';
+  return inRun ? 'This run is not kept: leaving ends it' : '';
+}
+
 export interface PauseAsks {
   resume(): void;
   settings(): void;
+  how(): void;
   codex(): void;
   /** Back to the title, with the run kept. */
   leave(): void;
@@ -96,13 +106,10 @@ export function pauseScreen(
     });
     list.append(
       entry('Resume', asks.resume, names().back),
+      entry('How to play', asks.how),
       entry('Settings', asks.settings),
       entry('Codex', asks.codex),
-      entry(
-        'Leave to the title',
-        asks.leave,
-        kept() ? 'The run is kept as it was when the last fight ended' : '',
-      ),
+      entry('Leave to the title', asks.leave, leaving(kept(), inRun())),
     );
     if (inRun()) list.append(end);
     body.replaceChildren(list);

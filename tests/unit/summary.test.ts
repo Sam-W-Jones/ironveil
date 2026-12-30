@@ -5,6 +5,7 @@ import { NO_INPUT } from '../../src/sim/player';
 import { endRun, visit } from '../../src/sim/run';
 import { createWorld, step } from '../../src/sim/world';
 import { clockText, summaryModel } from '../../src/menu/summaryModel';
+import type { HitCause } from '../../src/sim/runState';
 
 const make = (mode: 'run' | 'sandbox') =>
   createWorld({ seed: 9, tuning: defaultTuning(), content: loadBuiltInContent(), mode });
@@ -49,5 +50,46 @@ describe('the summary', () => {
     expect(clockText(0)).toBe('0:00');
     expect(clockText(59)).toBe('0:00');
     expect(clockText(60 * 61)).toBe('1:01');
+  });
+
+  /** A run lost with the mech down, the last hit being `cause`. */
+  const lostTo = (cause: HitCause | null, down = true) => {
+    const world = make('run');
+    world.run!.stats.lastHit = cause;
+    if (down) world.player.armour.downFor = 0;
+    endRun(world, world.run!, 'lost');
+    return Object.fromEntries(summaryModel(world)!.rows);
+  };
+
+  it('says what destroyed you, and what it was', () => {
+    expect(lostTo({ kind: 'body', enemyId: 'ram' })['Destroyed by']).toBe('a Ram, by touch');
+    expect(lostTo({ kind: 'shell', enemyId: 'mortar' })['Destroyed by']).toBe("a Mortar's shell");
+    expect(lostTo({ kind: 'bullet', enemyId: 'husk' })['Destroyed by']).toBe("a Husk's bullet");
+    expect(lostTo({ kind: 'bullet', enemyId: 'gatekeeper' })['Destroyed by']).toBe(
+      "the Gatekeeper's bullet",
+    );
+    expect(lostTo({ kind: 'heat', enemyId: null })['Destroyed by']).toBe(
+      'the heat of your own core',
+    );
+  });
+
+  it('leaves the row out when there is nothing to say, or you ended the run yourself', () => {
+    expect(lostTo(null)).not.toHaveProperty('Destroyed by');
+    expect(lostTo({ kind: 'body', enemyId: 'nothing-like-it' })).not.toHaveProperty('Destroyed by');
+    // Ended from the pause menu, the mech still up: the last hit was not what ended it.
+    expect(lostTo({ kind: 'body', enemyId: 'ram' }, false)).not.toHaveProperty('Destroyed by');
+    const won = make('run');
+    won.run!.stats.lastHit = { kind: 'body', enemyId: 'ram' };
+    endRun(won, won.run!, 'won');
+    expect(Object.fromEntries(summaryModel(won)!.rows)).not.toHaveProperty('Destroyed by');
+  });
+
+  it('gives the damage taken its unit', () => {
+    const world = make('run');
+    world.run!.stats.damageTaken = 1;
+    endRun(world, world.run!, 'lost');
+    expect(Object.fromEntries(summaryModel(world)!.rows)['Damage taken']).toBe('1 armour pip');
+    world.run!.stats.damageTaken = 7;
+    expect(Object.fromEntries(summaryModel(world)!.rows)['Damage taken']).toBe('7 armour pips');
   });
 });

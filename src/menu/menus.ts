@@ -1,5 +1,7 @@
 import type { StudioScreen } from '../game/pictures';
+import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
+import { keyLayout } from '../input/layout';
 import type { InputNames } from '../input/names';
 import { DEFAULT_BUILD_ID } from '../sim/build';
 import type { Saves } from '../save/saves';
@@ -7,6 +9,8 @@ import type { Build } from '../sim/build';
 import { endRun } from '../sim/run';
 import type { World } from '../sim/world';
 import './menu.css';
+import { howToPlay } from './howToPlayModel';
+import { howToPlayScreen } from './howToPlayScreen';
 import { MenuHost } from './menuHost';
 import { newRunScreen } from './newRunScreen';
 import { pauseScreen, titleScreen } from './screens';
@@ -21,6 +25,8 @@ export interface MenuGame {
   readonly content: Content;
   readonly saves: Saves;
   readonly settings: SettingsAccess;
+  /** The numbers the game is running on now, which the How to play page quotes. */
+  tuning(): Tuning;
   world(): World | undefined;
   /** Holds the world still while a menu is open. */
   hold(on: boolean): void;
@@ -80,6 +86,7 @@ export class Menus {
           begin: () => this.newRun(),
           codex: game.codex,
           settings: () => this.settings(),
+          how: () => this.how(),
         },
         () => ({ ...saves.totals(), waiting: saves.waiting(), keeps: saves.works }),
       ),
@@ -106,6 +113,7 @@ export class Menus {
         {
           resume: () => this.host.close(),
           settings: () => this.settings(),
+          how: () => this.how(),
           codex: this.game.codex,
           leave: () => this.title(),
           end: () => {
@@ -175,6 +183,13 @@ export class Menus {
         },
       ),
     );
+  }
+
+  private how(): void {
+    const { content, settings, tuning } = this.game;
+    const page = () =>
+      howToPlay(tuning(), settings.read().keys, content.sectors.length, keyLayout());
+    this.host.open(howToPlayScreen(page, () => this.host.close()));
   }
 
   private settings(): void {

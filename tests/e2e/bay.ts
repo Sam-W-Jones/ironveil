@@ -45,6 +45,8 @@ export function bayOf(page: Page) {
     name: part.getByRole('heading', { level: 2 }),
     position: part.getByText(/^\d\d \/ \d\d/),
     note: part.locator('.bay-note'),
+    /** Why a part is refused: a row of its own. */
+    refusal: part.locator('.bay-refusal'),
   };
 }
 
@@ -199,7 +201,8 @@ export async function expectWords(page: Page): Promise<void> {
     await expect(bay.equip).toHaveText('EQUIP');
     if (short > 0) {
       await expect(bay.equip).toBeDisabled();
-      await expect(bay.note).toHaveText(`Needs ${short} more power`);
+      await expect(bay.refusal).toHaveText(`Needs ${short} more power`);
+      await expect(bay.note).toHaveText('');
     } else {
       await expect(bay.equip).toBeEnabled();
       const item = now.salvage.find((salvage) => salvage.id === shown.id);

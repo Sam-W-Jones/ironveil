@@ -52,6 +52,8 @@ export class CodexView {
   private readonly position: HTMLElement;
   private readonly name: HTMLElement;
   private readonly tier: HTMLElement;
+  private readonly tierLine: HTMLElement;
+  private readonly traits: HTMLElement;
   private readonly blurb: HTMLElement;
   private readonly stats: HTMLElement;
   private readonly count: HTMLElement;
@@ -96,10 +98,12 @@ export class CodexView {
     this.position = el('p', 'bay-count', {}, this.page);
     this.name = el('h2', 'bay-name', { id: 'codex-name' }, this.page);
     this.tier = el('p', 'codex-tier', {}, this.page);
+    this.tierLine = el('p', 'codex-tierline', {}, this.page);
     this.blurb = el('p', 'codex-blurb', { id: 'codex-blurb' }, this.page);
     this.page.setAttribute('aria-labelledby', 'codex-name');
     this.page.setAttribute('aria-describedby', 'codex-blurb');
     this.stats = el('dl', 'codex-stats', {}, this.page);
+    this.traits = el('section', 'codex-traits', {}, this.page);
     this.count = el('p', 'codex-times', {}, this.page);
 
     // A press on empty space keeps the keyboard where it was.
@@ -250,6 +254,8 @@ export class CodexView {
     this.w.text(this.position, page.position);
     this.w.text(this.name, page.name);
     this.w.text(this.tier, page.tier);
+    this.w.text(this.tierLine, page.tierLine);
+    this.writeTraits(page);
     this.w.text(this.blurb, page.description);
     this.w.text(this.count, page.count);
     this.w.flag(this.page, 'unknown', !page.known);
@@ -266,6 +272,23 @@ export class CodexView {
       this.w.text(els.value, row?.text ?? '');
       this.w.setBar(els.bar, row?.share ?? 0, row?.share ?? 0);
     });
+  }
+
+  /** The elite traits an enemy may have, each with its sign: a heading, then a name and its words. */
+  private writeTraits({ traits }: CodexPage): void {
+    const same = traits.map(({ label, text }) => `${label}|${text}`).join('\n');
+    if (this.traits.dataset.written === same) return;
+    this.traits.dataset.written = same;
+    this.traits.hidden = traits.length === 0;
+    if (traits.length === 0) return this.traits.replaceChildren();
+    const list = el('dl', '');
+    for (const { label, text } of traits) {
+      el('dt', '', {}, list).textContent = label;
+      el('dd', '', {}, list).textContent = text;
+    }
+    const heading = el('h3', '');
+    heading.textContent = 'As an elite';
+    this.traits.replaceChildren(heading, list);
   }
 
   private buildRow(): RowEls {
