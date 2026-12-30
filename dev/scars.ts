@@ -11,7 +11,7 @@ import type { Moment } from '../src/stage/moment';
 import { chargeEnded, scarMachine, scorchShell } from '../src/stage/scarWatch';
 import { Picture } from '../src/stage/picture';
 import { qualityFromQuery } from '../src/stage/quality';
-import { measureScars, movingMask } from './scarMeasure';
+import { measureScars, movingMask, type ScarMeasure } from './scarMeasure';
 
 /**
  * The floor of one room of a run, empty, with the most marks it can hold laid
@@ -68,9 +68,12 @@ const view = look
   ? { x: look[0] ?? 0, y: look[1] ?? 0, width: WIDTH, height: HEIGHT, zoom: look[2] ?? 1 }
   : { x: width / 2, y: height / 2, width: WIDTH, height: HEIGHT, zoom };
 
-/** Plays a second and a half, enough for every mark to have settled in. */
-function play(): void {
-  for (let i = 0; i < 90; i++) {
+/** Frames played before a picture: the marks settle in over 0.3 s and the fades are done in the shader. */
+const FRAMES = Number(query.get('frames') ?? 30);
+
+/** Plays on, enough for every mark to have settled in. */
+function play(frames: number): void {
+  for (let i = 0; i < frames; i++) {
     step(world, NO_INPUT);
     stage.draw(world, 1, view);
   }
@@ -178,20 +181,22 @@ function hitch(): void {
   document.body.dataset.ready = '1';
 }
 
-/** The room drawn bare and then with marks, and how far they stray. */
+/**
+ * The room drawn bare and then with marks, and how far they stray. One page
+ * does all of it, since each page costs a renderer and a floor to paint:
+ * the room bare (for its cost), with the most marks (data-measure), and with
+ * ?loud=1 also the same marks made far too strong, to show the limits refuse
+ * them (data-loud).
+ */
 function compare(): void {
-  play();
+  play(FRAMES);
   const before = pixels();
   // A second picture of the bare room shows what moves by itself, which is not the marks'.
-  play();
+  play(FRAMES);
   const moving = movingMask(before, pixels());
-  const none = query.get('fill') === '0';
-  if (query.get('demo') === '1') demo();
-  else if (!none) fill();
-  play();
-  const after = pixels();
+  document.body.dataset.bare = JSON.stringify(picture.cost());
   /** How far in from the walls it is measured: past the doors, whose lights move. */
-  const INSET = 70;
+  const INSET = 70 * (WIDTH / 1280);
   const room = {
     left: (0 - view.x) * view.zoom + WIDTH / 2,
     top: (0 - view.y) * view.zoom + HEIGHT / 2,
@@ -202,21 +207,43 @@ function compare(): void {
     x: (60 - view.x) * view.zoom + WIDTH / 2,
     y: (60 - view.y) * view.zoom + HEIGHT / 2,
   };
-  const measure = measureScars(
-    before,
-    after,
-    (x, y) =>
-      x < room.left + INSET ||
-      x > room.right - INSET ||
-      y < room.top + INSET ||
-      y > room.bottom - INSET ||
-      // Beyond the reach of the lamp it carries, which tests/e2e/scars.spec.ts allows for.
-      Math.hypot(x - mech.x, y - mech.y) < own.light.lampRadius * view.zoom ||
-      moving(x, y),
-  );
+  const marked = (): ScarMeasure => {
+    if (query.get('demo') === '1') demo();
+    else fill();
+    play(FRAMES);
+    return measureScars(
+      before,
+      pixels(),
+      (x, y) =>
+        x < room.left + INSET ||
+        x > room.right - INSET ||
+        y < room.top + INSET ||
+        y > room.bottom - INSET ||
+        // Beyond the reach of the lamp it carries, which tests/e2e/scars.spec.ts allows for.
+        Math.hypot(x - mech.x, y - mech.y) < own.light.lampRadius * view.zoom ||
+        moving(x, y),
+    );
+  };
+  const measure = marked();
   console.log(measure, stage.report().scars, picture.cost());
   document.body.dataset.measure = JSON.stringify(measure);
   document.body.dataset.cost = JSON.stringify(picture.cost());
+  // ?keep=1 leaves them on the page, to be looked at.
+  if (query.get('keep') === '1') {
+    document.body.dataset.ready = '1';
+    return;
+  }
+  // The marks gone again, nothing may be counted as one.
+  stage.scars.clear();
+  play(FRAMES);
+  document.body.dataset.still = JSON.stringify(
+    measureScars(before, pixels(), (x, y) => moving(x, y)),
+  );
+  if (query.get('loud') === '1') {
+    own.scars.bossDark = 0.9;
+    own.scars.plateLift = 3;
+    document.body.dataset.loud = JSON.stringify(marked());
+  }
   document.body.dataset.ready = '1';
 }
 

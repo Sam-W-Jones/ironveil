@@ -6,6 +6,7 @@ import type { World } from '../sim/world';
 import { hashOf } from './effects';
 import { ScarBatch, NEVER, type ScarWrite } from './scarBatch';
 import { KIND } from './scarShader';
+import { sectorLight } from './sectorLight';
 import { depthOf, place, type Space } from './space';
 
 /** Marks a ring keeps beyond its limit, so that the oldest can fade out before their places are used again. */
@@ -14,6 +15,8 @@ const SPARE = 24;
 const SLOTS = 700;
 /** The height a mark lies at over the floor, under the rings and shadows that are drawn on it. */
 const LEVEL = 0.4;
+/** How many scorches may darken the same spot: a third there adds nothing, so that a fight held in one place cannot make a black hole. */
+export const HEAP = 2;
 /** How far a scorch's dark middle reaches, as a share of its square's half width. */
 const BODY = 0.65;
 
@@ -76,9 +79,13 @@ export class Scars {
   private big = new Ring(0, 1, 1);
   private small = new Ring(1, 1, 1);
   private made = '';
+  /** The scorches that darken the floor, newest last, to see when a spot is full. */
+  private spots: { x: number; y: number; reach: number }[] = [];
   /** What the marks belong to: the room, as the world has it. */
   private room: readonly unknown[] = [];
   private tick = 0;
+  /** How much stronger the marks are on this room's floor: see `dimGain`. */
+  private gain = 1;
   /** Whether the first draw is still to come: see `warm`. */
   private warming = false;
 
@@ -105,6 +112,7 @@ export class Scars {
     this.room = room;
     this.arena = arena;
     this.look = world.tuning.scars;
+    this.gain = dimGain(this.look, sectorLight(world).floor);
     if (this.space && this.space.tilt !== space.tilt) this.clear();
     this.space = space;
     this.layout(this.look);
@@ -128,6 +136,7 @@ export class Scars {
     this.batch.clear();
     this.big = new Ring(this.big.first, this.big.slots, this.big.cap);
     this.small = new Ring(this.small.first, this.small.slots, this.small.cap);
+    this.spots = [];
   }
 
   dispose(): void {
@@ -152,17 +161,25 @@ export class Scars {
   scorch(x: number, y: number, reach: number, dark: number, delay = 0): void {
     const { look } = this;
     if (!look || reach <= 0 || dark <= 0) return;
+    dark = Math.min(MOST_DARK, dark * this.gain);
     const half = reach / BODY;
     const turn = hashOf(x, y, 1) * Math.PI * 2;
     const variant = Math.floor(hashOf(x, y, 2) * 4);
+    // A spot that has its three is dark enough: this one takes a place, so that the order of the ring holds, and shows nothing.
+    const full =
+      this.spots.filter((s) => Math.hypot(s.x - x, s.y - y) < s.reach + reach).length >= HEAP;
+    if (!full) {
+      this.spots.push({ x, y, reach });
+      if (this.spots.length > this.big.cap) this.spots.shift();
+    }
     this.lay(this.big, {
       x,
       y,
       a: half,
       b: half,
       turn,
-      tint: [1, 1, 1, look.ring],
-      shape: [KIND.scorch, hashOf(x, y, 3) * 50, dark, variant],
+      tint: [1, 1, 1, full ? 0 : look.ring],
+      shape: [KIND.scorch, hashOf(x, y, 3) * 50, full ? 0 : dark, variant],
       delay,
       settle: look.settleMs / 1000,
     });
@@ -177,7 +194,11 @@ export class Scars {
     if (!look) return;
     const sort = plate ? KIND.plate : KIND.shard;
     const vary = 0.85 + 0.25 * hashOf(x, y, 5);
-    const [r, g, b] = pieceFactor(paint, look.plateDull, look.plateLift * vary);
+    const [r, g, b] = pieceFactor(
+      paint,
+      look.plateDull,
+      1 + (look.plateLift * vary - 1) * this.gain,
+    );
     this.lay(this.big, {
       x,
       y,
@@ -204,7 +225,12 @@ export class Scars {
       b: half,
       turn: hashOf(x, y, 11) * Math.PI * 2,
       tint: [1, 1, 1, 0],
-      shape: [grit ? KIND.grit : KIND.pock, hashOf(x, y, 12) * 50, look.pockDark, 0],
+      shape: [
+        grit ? KIND.grit : KIND.pock,
+        hashOf(x, y, 12) * 50,
+        Math.min(MOST_DARK, look.pockDark * this.gain),
+        0,
+      ],
       delay: 0,
       settle: 0.05,
     });
@@ -255,6 +281,14 @@ export class Scars {
     this.big = new Ring(0, big + SPARE, big);
     this.small = new Ring(big + SPARE, small + SPARE, small);
   }
+}
+
+/** The darkest any mark is at its heart, however dim the floor. */
+const MOST_DARK = 0.85;
+
+/** How many times stronger the marks are on a floor of this light: 1 where it is bright, and up to 1 + dimGain where it is black. */
+export function dimGain({ dimGain: most, dimBelow }: Tuning['scars'], floor: number): number {
+  return 1 + most * Math.max(0, 1 - floor / dimBelow);
 }
 
 /**
