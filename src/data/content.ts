@@ -9,6 +9,8 @@ import { checkEnemies, checkTraits } from './enemyChecks';
 import enemiesFile from './enemies.json';
 import { parseLoot } from './lootContent';
 import lootFile from './loot.json';
+import { makeMods } from './mods';
+import modsFile from './mods.json';
 import partsFile from './parts.json';
 import { checkBursts } from './patternChecks';
 import patternsFile from './patterns.json';
@@ -26,6 +28,7 @@ import {
   type BuildDef,
   type EnemyDef,
   type LootDef,
+  type ModDef,
   type PartDef,
   type PatternDef,
   type RoomDef,
@@ -45,7 +48,12 @@ export interface Content extends RunContent {
   readonly elites: ReadonlyMap<string, TraitDef>;
   /** The sandbox's room. A run's rooms are in `rooms`. */
   readonly room: RoomDef;
+  /** Every part: those in parts.json, then the modified ones made from them. */
   readonly parts: ReadonlyMap<string, PartDef>;
+  /** The modifiers in mods.json, by id. */
+  readonly mods: ReadonlyMap<string, ModDef>;
+  /** The parts made from each plain part, by the plain part's id: a part with no modifier has none. */
+  readonly variants: ReadonlyMap<string, readonly PartDef[]>;
   readonly builds: ReadonlyMap<string, BuildDef>;
   /** What each sector pays in parts, by the sector's id. */
   readonly loot: ReadonlyMap<string, LootDef>;
@@ -60,23 +68,14 @@ export interface ContentFiles extends RunFiles {
   readonly elites: unknown;
   readonly room: unknown;
   readonly parts: unknown;
+  readonly mods: unknown;
   readonly builds: unknown;
   readonly loot: unknown;
   readonly threats: unknown;
 }
 
-/** Checks every content file and the ids they use to refer to each other. */
-export function parseContent(files: ContentFiles): Content {
-  const patterns = indexById('patterns.json', z.array(PatternDefSchema), files.patterns);
-  const enemies = indexById('enemies.json', z.array(EnemyDefSchema), files.enemies);
-  const elites = indexById('elites.json', z.array(TraitDefSchema), files.elites);
-  const room = check('room.json', RoomDefSchema, files.room);
-  const parts = indexById('parts.json', z.array(PartDefSchema), files.parts);
-  const builds = indexById('builds.json', z.array(BuildDefSchema), files.builds);
-
-  checkBursts(patterns);
-  checkEnemies({ patterns, enemies, builds });
-  checkTraits(elites, patterns);
+/** Checks that every gun's pattern is there, and that a shell is not charged. */
+function checkArms(parts: ReadonlyMap<string, PartDef>, patterns: ReadonlyMap<string, PatternDef>) {
   for (const part of parts.values()) {
     if (part.slot !== 'arm' || part.patternId === undefined) continue;
     const pattern = patterns.get(part.patternId);
@@ -88,6 +87,34 @@ export function parseContent(files: ContentFiles): Content {
       throw new ContentError(`parts.json: ${part.id} charges "${pattern.id}", which lobs shells`);
     }
   }
+}
+
+/** Checks every content file and the ids they use to refer to each other. */
+export function parseContent(files: ContentFiles): Content {
+  const plainPatterns = indexById('patterns.json', z.array(PatternDefSchema), files.patterns);
+  const enemies = indexById('enemies.json', z.array(EnemyDefSchema), files.enemies);
+  const elites = indexById('elites.json', z.array(TraitDefSchema), files.elites);
+  const room = check('room.json', RoomDefSchema, files.room);
+  const plainParts = indexById('parts.json', z.array(PartDefSchema), files.parts);
+  for (const { id, mod, base } of plainParts.values()) {
+    if (mod !== undefined || base !== undefined) {
+      throw new ContentError(`parts.json: ${id} names a modifier, which only mods.json may give`);
+    }
+  }
+  checkArms(plainParts, plainPatterns);
+  const made = makeMods(files.mods, plainParts, plainPatterns);
+  // The made ones follow the plain ones, so that every list of parts keeps its order.
+  const patterns = new Map([...plainPatterns, ...made.patterns.map((p) => [p.id, p] as const)]);
+  const parts = new Map([
+    ...plainParts,
+    ...[...made.parts.values()].flat().map((p) => [p.id, p] as const),
+  ]);
+  const builds = indexById('builds.json', z.array(BuildDefSchema), files.builds);
+
+  checkBursts(patterns);
+  checkEnemies({ patterns, enemies, builds });
+  checkTraits(elites, patterns);
+  checkArms(parts, patterns);
   for (const build of builds.values()) {
     for (const slot of SLOT_NAMES) {
       const id = build.slots[slot];
@@ -121,7 +148,10 @@ export function parseContent(files: ContentFiles): Content {
       throw new ContentError(`builds.json: ${id} opens after "${after}", which is no sector`);
     }
   }
-  return { patterns, enemies, elites, room, parts, builds, ...run, loot, threats };
+  return {
+    ...{ patterns, enemies, elites, room, parts, builds, ...run, loot, threats },
+    ...{ mods: made.defs, variants: made.parts },
+  };
 }
 
 /** The content shipped with the game. Throws if any file is invalid. */
@@ -132,6 +162,7 @@ export function loadBuiltInContent(): Content {
     elites: elitesFile,
     room: roomFile,
     parts: partsFile,
+    mods: modsFile,
     builds: buildsFile,
     rooms: roomsFile,
     encounters: encountersFile,

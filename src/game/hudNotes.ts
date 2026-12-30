@@ -141,14 +141,15 @@ const TIER_WORDS: Readonly<Record<Tier, string>> = {
   veil: 'VEIL-TOUCHED',
 };
 
-/** The part on the floor nearest the mech, if one is within `reach`, with its name and tier. */
+/** The part on the floor nearest the mech, if one is within `reach`, with its name and tier, and whether it has a modifier. */
 export function nearPart(
   world: World,
   reach: number,
-): { item: Salvage; name: string; tier: string } | null {
+): { item: Salvage; name: string; tier: string; modified: boolean } | null {
   const item = salvageInReach(world.floor, world.player, reach);
   const part = item && world.content.parts.get(item.partId);
-  return item && part ? { item, name: part.name, tier: TIER_WORDS[part.tier] } : null;
+  if (!item || !part) return null;
+  return { item, name: part.name, tier: TIER_WORDS[part.tier], modified: part.mod !== undefined };
 }
 
 const COUNT_WORDS = ['', 'ONE', 'TWO', 'THREE'];

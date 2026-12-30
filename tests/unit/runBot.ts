@@ -28,6 +28,10 @@ export interface FightRecord {
   readonly encounterId: string;
   /** From its first wave to its last kill. */
   readonly seconds: number;
+  /** Hits the mech took in it. */
+  readonly hits: number;
+  /** The parts it wore into it, by id. */
+  readonly worn: readonly string[];
 }
 
 /** Seconds with no hit landed, in a fight, after which the bot tries other ways to move. */
@@ -72,18 +76,31 @@ export function playRun(
   const run = world.run!;
   const fights: FightRecord[] = [];
   let began: number | null = null;
+  let hitsThen = 0;
+  let wornThen: string[] = [];
   for (let i = 0; i < maxSteps && !run.ended; i++) {
     const { encounterId } = currentRoom(run);
     const input = bot.input();
     onStep?.(input);
     step(world, input);
     if (run.phase === 'fighting') {
-      began ??= i;
+      if (began === null) {
+        began = i;
+        hitsThen = world.tally.playerHits;
+        wornThen = Object.values(world.player.build).filter((id): id is string => id !== null);
+      }
       if ((i - began) / STEPS_PER_SECOND <= fightLimit) continue;
     }
     if (began === null) continue;
     const seconds = (i - began) / STEPS_PER_SECOND;
-    fights.push({ sector: run.sector, encounterId: encounterId ?? '', seconds });
+    const hits = world.tally.playerHits - hitsThen;
+    fights.push({
+      sector: run.sector,
+      encounterId: encounterId ?? '',
+      seconds,
+      hits,
+      worn: wornThen,
+    });
     if (seconds > fightLimit) break;
     began = null;
   }

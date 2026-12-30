@@ -1,3 +1,4 @@
+import { plainId } from './madeParts';
 import type { PartDef, Point, Rect } from '../data/schemas';
 import { offlineSlots, repairAll } from './armour';
 import { fittedParts, mechStats } from './build';
@@ -29,8 +30,9 @@ export interface OfferRules {
 /**
  * Lays out parts to choose between, as a salvage bay's stands do: each for a
  * different kind of slot, by the source's odds, and none of them on your
- * mech. Fitting one takes the others away (see fitSalvage in refit.ts). The
- * room remembers which. They come from the generator in `rules`, so for the
+ * mech, though a part you wear may be offered with a modifier it has not got.
+ * No two are of the same plain part. Fitting one takes the others away (see
+ * fitSalvage in refit.ts). The room remembers which. They come from the generator in `rules`, so for the
  * same mech they depend on the run's seed and sector alone.
  */
 export function layOffers(world: World, run: Run, rules: OfferRules): void {
@@ -38,13 +40,20 @@ export function layOffers(world: World, run: Run, rules: OfferRules): void {
   const { build, armour } = player;
   const { luck } = mechStats(build, content, tuning, armour.offline);
   const { source, rng, places, spot, sure } = rules;
-  const fitted = fittedParts(build, content.parts);
+  const fitted = new Set(fittedParts(build, content.parts).map(({ id }) => id));
   const kinds = new Set<PartDef['slot']>();
-  const suits = (part: PartDef) => !kinds.has(part.slot) && !fitted.includes(part);
   const offers: string[] = [];
   for (let i = 0; i < places; i++) {
     if (!sure && !pays(lootOf(world, run)[source], luck, rng)) continue;
-    const id = pickFrom(world, run, source, luck, { suits, rng });
+    const bases = new Set(offers.map((offer) => plainId(content.parts.get(offer)!)));
+    const suits = (part: PartDef) => !kinds.has(part.slot) && !bases.has(part.id);
+    // A part you wear may come with a modifier it has not got. If all else fails, it may not come at all.
+    const id =
+      pickFrom(world, run, source, luck, { suits, rng, avoid: fitted }) ??
+      pickFrom(world, run, source, luck, {
+        suits: (part) => suits(part) && !fitted.has(part.id),
+        rng,
+      });
     const part = id === null ? undefined : content.parts.get(id);
     if (!part) continue;
     kinds.add(part.slot);

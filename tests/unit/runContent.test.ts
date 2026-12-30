@@ -6,6 +6,7 @@ import elites from '../../src/data/elites.json';
 import enemies from '../../src/data/enemies.json';
 import loot from '../../src/data/loot.json';
 import threats from '../../src/data/threats.json';
+import mods from '../../src/data/mods.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
 import room from '../../src/data/room.json';
@@ -45,7 +46,18 @@ const byId = <T extends { id: string }>(defs: T[], id: string): T => defs.find((
 function load(change: (files: Files) => void) {
   const run = structuredClone({ rooms, encounters, sectors }) as Files;
   change(run);
-  return parseContent({ patterns, enemies, elites, room, parts, builds, loot, threats, ...run });
+  return parseContent({
+    patterns,
+    enemies,
+    elites,
+    room,
+    parts,
+    mods,
+    builds,
+    loot,
+    threats,
+    ...run,
+  });
 }
 
 describe("the run's built-in content", () => {

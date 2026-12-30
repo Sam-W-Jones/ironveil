@@ -1,6 +1,7 @@
 import type { MechStats } from './build';
 import { isDown } from './armour';
 import type { Enemy } from './enemy';
+import { plainId } from './madeParts';
 import { lootOf, pays, pickFrom } from './loot';
 import { clearStore } from './bullets';
 import { buildBulletGrid } from './grid';
@@ -63,7 +64,7 @@ export function clearEnemyFire(world: World): void {
 }
 
 /**
- * Drops a boss's parts, all different, round the edge of where it stood, so
+ * Drops a boss's parts, all different plain parts, round the edge of where it stood, so
  * none is inside cover. The first is of the tier loot.json promises.
  */
 export function dropBossParts(
@@ -78,7 +79,7 @@ export function dropBossParts(
   for (let i = 0; i < tuning.run.bossDrops; i++) {
     if (!pays(odds, luck, run.loot)) continue;
     const id = pickFrom(world, run, 'boss', luck, {
-      suits: (part) => !parts.includes(part.id),
+      suits: (part) => !parts.some((id) => plainId(world.content.parts.get(id)!) === part.id),
       tier: parts.length === 0 ? odds.first : undefined,
     });
     if (id !== null) parts.push(id);

@@ -102,10 +102,27 @@ export function measureParts(content: Content, tuning: Tuning): Measured[] {
         reach: part.sweep ? part.sweep.radius : (pattern?.range ?? Infinity),
         shot,
         perHeat: part.heatPerShot > 0 ? shot / part.heatPerShot : Infinity,
+        // What a modifier gives or costs that no damage against one enemy shows.
+        pierce: pattern?.pierce ?? 0,
+        homing: pattern?.homing ?? 0,
+        speed: pattern?.speed ?? 0,
       };
       for (const tag of armTags(part, content)) tags.add(tag);
     } else {
       tags.add(part.behaviour);
+      // How a back part compares with another of its own kind: its reach, its damage and how soon it is ready.
+      if (part.slot === 'back') {
+        const { radius, fullDamage, cooldownMs, dashCharges } = part as unknown as Partial<
+          Record<string, number>
+        >;
+        numbers = {
+          ...costs,
+          reach: radius ?? 0,
+          damage: fullDamage ?? 0,
+          charges: dashCharges ?? 0,
+          wait: -(cooldownMs ?? 0),
+        };
+      }
     }
     out.push({ part, numbers, tags });
   }

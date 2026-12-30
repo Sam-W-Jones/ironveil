@@ -32,6 +32,8 @@ export class NoteView {
   private readonly tags: TextPool;
   private readonly marks: TextPool;
   private readonly parts: TextPool;
+  /** The diamond before the name of a part with a modifier. */
+  private readonly sign: Phaser.GameObjects.Graphics;
   private traitNow: TraitTag[] = [];
   private offlineNow: OfflineNote[] = [];
 
@@ -39,6 +41,7 @@ export class NoteView {
     this.tags = new TextPool(scene, font);
     this.marks = new TextPool(scene, font);
     this.parts = new TextPool(scene, font);
+    this.sign = scene.add.graphics();
   }
 
   sharpen(pixels: number): void {
@@ -124,6 +127,7 @@ export class NoteView {
     const near = nearPart(world, look.partReach);
     if (!near || world.refit) {
       this.parts.hideFrom(0);
+      this.sign.clear();
       return;
     }
     const p = viewPoint(view, near.item);
@@ -147,5 +151,24 @@ export class NoteView {
     const y = placeLabel(p, wide, high, look.partDrop, obstacles);
     name.setY(y);
     tier.setY(y + look.promptSize + look.lineGap / 2);
+    this.drawSign(near.modified, name);
+  }
+
+  /** The diamond of a part with a modifier, in the name's colour and edge, before the name. */
+  private drawSign(modified: boolean, name: Phaser.GameObjects.Text): void {
+    const { runHud: look } = tuning;
+    this.sign.clear();
+    if (!modified) return;
+    const r = look.modSize;
+    const x = name.x - name.width / 2 - look.modGap - r;
+    const y = name.y + name.height / 2;
+    // The dark edge is a larger diamond behind.
+    const diamond = (reach: number, colour: string): void => {
+      this.sign.fillStyle(Number.parseInt(colour.slice(1), 16));
+      this.sign.fillTriangle(x, y - reach, x + reach, y, x, y + reach);
+      this.sign.fillTriangle(x, y - reach, x - reach, y, x, y + reach);
+    };
+    diamond(r + look.outline / 2, look.outlineColor);
+    diamond(r, look.hereColor);
   }
 }

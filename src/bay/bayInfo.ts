@@ -61,6 +61,8 @@ export interface BaySlot {
   readonly label: string;
   /** The fitted part's name, or "Empty". */
   readonly part: string;
+  /** Whether the fitted part has a modifier. */
+  readonly modified: boolean;
   /** Whether the fitted part is offline. */
   readonly offline: boolean;
   readonly selected: boolean;
@@ -90,6 +92,13 @@ export interface BayShown {
   readonly offer: boolean;
   /** What its tier means, in a line. */
   readonly tierLine: string;
+  /** Its modifier's name and what it does, or null for a part that has none. */
+  readonly mod: { readonly name: string; readonly line: string } | null;
+  /**
+   * What the modifier changes, against the plain part it was made from, when
+   * that is not the part fitted (which the rows already compare it with).
+   */
+  readonly vsPlain: string;
 }
 
 /** The equip button. */
@@ -148,6 +157,28 @@ const offersLine = (count: number): string => {
 
 const two = (n: number): string => String(n).padStart(2, '0');
 
+/** A part's modifier, with what it does in a line. */
+function modOf(part: PartDef, content: Content): BayShown['mod'] {
+  const mod = part.mod === undefined ? undefined : content.mods.get(part.mod);
+  return mod ? { name: mod.name, line: mod.line } : null;
+}
+
+/** The most changes the line against the plain part names. */
+const MOST_VS = 3;
+
+/** What a modified part changes from the plain part it was made from, as a line: empty for a plain part or when the plain part is the one fitted. */
+function againstPlain(shown: PartDef, fitted: PartDef | null, content: Content): string {
+  const plain = shown.base === undefined ? undefined : content.parts.get(shown.base);
+  if (!plain || fitted?.id === plain.id) return '';
+  const changes = partRows(shown, plain, content, Infinity)
+    .filter(({ delta }) => delta !== '')
+    .slice(0, MOST_VS)
+    .map(({ label, delta }) => `${label} ${delta}`);
+  return changes.length === 0
+    ? ''
+    : `Against the plain ${plain.name.toLowerCase()}: ${changes.join('  ·  ')}`;
+}
+
 /** The bay's picture of the open refit, or null while none is open. */
 export function bayModel(world: World, content: Content): BayModel | null {
   const { refit } = world;
@@ -175,6 +206,7 @@ export function bayModel(world: World, content: Content): BayModel | null {
       key: i + 1,
       label: SLOT_LABEL[slot],
       part: id === null ? 'Empty' : (parts.get(id)?.name ?? id),
+      modified: id !== null && parts.get(id)?.mod !== undefined,
       offline: id !== null && armour.offline[slot],
       selected: slot === selected,
       onFloor: partsFor(world, slot).length,
@@ -194,6 +226,8 @@ export function bayModel(world: World, content: Content): BayModel | null {
     fitted: isFitted,
     offer: item?.offer === true,
     tierLine: tierLine(shownPart.tier),
+    mod: modOf(shownPart, content),
+    vsPlain: shownPart.id === fitted?.id ? '' : againstPlain(shownPart, fitted, content),
   };
 
   // The mech with the part shown fitted, even if the power will not allow it, so the bay can show why.

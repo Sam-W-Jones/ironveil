@@ -1,4 +1,5 @@
 import type { Content } from '../data/content';
+import { isPlain } from '../data/mods';
 import type { PartDef, PatternDef } from '../data/schemas';
 import { singleShot } from '../sim/patterns';
 import type { GunSettings } from '../sim/weapon';
@@ -176,6 +177,8 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     WEIGHT,
     EXPOSURE,
     POWER_DRAW,
+    // Last, so that it only takes a row a gun has no other use for.
+    stat('arm', 'Pierces', true, (p, content) => patternOf(p, content)?.pierce || null),
   ],
   head: [
     stat('head', 'Warning, ms', true, (p) => (p.behaviour === 'scanner' ? p.warnMs : null)),
@@ -230,7 +233,10 @@ export function partRows(
   content: Content,
   most = MAX_ROWS,
 ): BayRow[] {
-  const peers = [...content.parts.values()].filter((part) => part.slot === shown.slot);
+  // A modified part is measured against the plain ones, so that its bars say what it adds.
+  const peers = [...content.parts.values()].filter(
+    (part) => isPlain(part) && part.slot === shown.slot,
+  );
   const compared = fitted && fitted.id !== shown.id && fitted.slot === shown.slot ? fitted : null;
   const rows: BayRow[] = [];
   const has = STATS[shown.slot].filter((stat) => stat.value(shown, content) !== null);

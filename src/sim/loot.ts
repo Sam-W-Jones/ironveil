@@ -1,4 +1,6 @@
+import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
+import { isPlain } from './madeParts';
 import type {
   LootDef,
   LootOdds,
@@ -11,7 +13,7 @@ import type {
 import { SLOT_NAMES, type MechStats } from './build';
 import { keepCircleInRect, pushCircleOutOfRect } from './collision';
 import { isElite, type Enemy } from './enemy';
-import type { Rng } from './rng';
+import { STREAM, streamRng, type Rng } from './rng';
 import { currentRoom, type Run } from './runState';
 import { dropPart } from './salvage';
 import { pickWeighted } from './weighted';
@@ -20,7 +22,8 @@ import type { World } from './world';
 /**
  * What a run pays in parts (plan, Phase 4). loot.json says, for each sector
  * and each source, how often it pays and how likely each tier is. The tier is
- * picked first, then a part of it. Everything here draws from a generator of
+ * picked first, then a plain part of it, and last, by a draw of its own, the
+ * modifier it may have (see rollMod). Everything here draws from a generator of
  * the run's own, so nothing else in a fight changes what it gives.
  */
 
@@ -37,7 +40,10 @@ const TIERS: readonly Tier[] = ['civil', 'military', 'prototype', 'veil'];
 
 export interface PickRules {
   readonly luck: LootLuck | null;
-  /** The parts that come up less often, `repeatShare` as much as the others. */
+  /**
+   * The parts that come up less often, `repeatShare` as much as the others. A
+   * plain part that is only there with a modifier comes up half way between.
+   */
   readonly around: ReadonlySet<string>;
   readonly repeatShare: number;
   /** Which parts may come up at all. Every one when left out. */
@@ -47,9 +53,10 @@ export interface PickRules {
 }
 
 /**
- * Picks a part by a source's odds: its tier, then one of that tier. Tiers
+ * Picks a plain part by a source's odds: its tier, then one of that tier. Tiers
  * where nothing suits are passed over. Null when no part suits at all. It
- * draws from `rng` twice, whatever comes of it.
+ * draws from `rng` twice, whatever comes of it. A part with a modifier is
+ * never picked here: see rollMod.
  */
 export function pickPart(
   content: Content,
@@ -57,7 +64,8 @@ export function pickPart(
   rng: Rng,
   { luck, around, repeatShare, suits = () => true, tier: wanted }: PickRules,
 ): string | null {
-  const parts = [...content.parts.values()].filter(suits);
+  const parts = [...content.parts.values()].filter((part) => isPlain(part) && suits(part));
+  const withMod = new Set([...around].map((id) => content.parts.get(id)?.base));
   const has = (tier: Tier) => parts.some((part) => part.tier === tier);
   const forced = wanted !== undefined && has(wanted);
   const weights = TIERS.map((tier, rank) => {
@@ -69,10 +77,47 @@ export function pickPart(
   const choice = parts.filter((part) => part.tier === tier);
   const at = pickWeighted(
     rng,
-    choice.map(({ id }) => (around.has(id) ? repeatShare : 1)),
+    choice.map(({ id }) => weightOf(id, around, withMod, repeatShare)),
   );
   // With repeats turned off and nothing else in the tier, a repeat it is.
   return (choice[at] ?? choice[0])?.id ?? null;
+}
+
+/** How likely a plain part is against others: a repeat less, and one you have only with a modifier half as much less. */
+function weightOf(
+  id: string,
+  around: ReadonlySet<string>,
+  withMod: ReadonlySet<string | undefined>,
+  repeatShare: number,
+): number {
+  if (around.has(id)) return repeatShare;
+  return withMod.has(id) ? (1 + repeatShare) / 2 : 1;
+}
+
+/** The chance that a part of this tier has a modifier. Civil and Veil-touched parts never do. */
+export function modChance({ loot }: Pick<Tuning, 'loot'>, tier: Tier): number {
+  if (tier === 'military') return loot.modMilitary;
+  return tier === 'prototype' ? loot.modPrototype : 0;
+}
+
+/**
+ * Whether a plain part has a modifier, and which, by a draw of its own: from a
+ * generator made from the run's seed and `key` alone, so that no other draw
+ * in the run moves for it. `key` tells one pick from the next: the state of
+ * the generator that picked the part will do, since each pick moves it.
+ */
+export function rollMod(
+  { content, tuning }: Pick<World, 'content' | 'tuning'>,
+  seed: number,
+  key: number,
+  id: string,
+): string {
+  const part = content.parts.get(id);
+  const made = content.variants.get(id);
+  if (!part || !made || made.length === 0) return id;
+  const rng = streamRng(seed, STREAM.mods, key);
+  if (rng.next() >= modChance(tuning, part.tier)) return id;
+  return made[rng.int(0, made.length - 1)].id;
 }
 
 /** Whether a source pays this time. It draws from `rng` once. */
@@ -97,21 +142,42 @@ export function partsAround({ player, floor }: World): Set<string> {
   return around;
 }
 
-/** Picks one part from a source's odds, for where the mech is now and what it has fitted. By `run.loot` unless given another. */
+/** How many times a pick that came to a part to be avoided is tried again. */
+const TRIES = 6;
+
+/**
+ * Picks one part from a source's odds, for where the mech is now and what it
+ * has fitted: a plain part, and its modifier if it has one. By `run.loot`
+ * unless given another. A part in `avoid`, by its id as it comes, is picked
+ * again, and is never the result.
+ */
 export function pickFrom(
   world: World,
   run: Run,
   source: LootSource,
   luck: LootLuck | null,
-  { rng = run.loot, ...rules }: Pick<PickRules, 'suits' | 'tier'> & { readonly rng?: Rng } = {},
+  {
+    rng = run.loot,
+    avoid,
+    ...rules
+  }: Pick<PickRules, 'suits' | 'tier'> & {
+    readonly rng?: Rng;
+    readonly avoid?: ReadonlySet<string>;
+  } = {},
 ): string | null {
   const { content, tuning } = world;
-  return pickPart(content, lootOf(world, run)[source], rng, {
-    luck,
-    around: partsAround(world),
-    repeatShare: tuning.loot.repeatShare,
-    ...rules,
-  });
+  for (let attempt = 0; attempt < TRIES; attempt++) {
+    const plain = pickPart(content, lootOf(world, run)[source], rng, {
+      luck,
+      around: partsAround(world),
+      repeatShare: tuning.loot.repeatShare,
+      ...rules,
+    });
+    if (plain === null) return null;
+    const id = rollMod(world, run.seed, rng.state, plain);
+    if (!avoid?.has(id)) return id;
+  }
+  return null;
 }
 
 /** What an enemy you killed is to the loot table. */

@@ -1,4 +1,5 @@
 import type { Content } from '../data/content';
+import { isPlain } from '../data/mods';
 import type { PartDef } from '../data/schemas';
 import type { MechStats } from '../sim/build';
 import { armDps, compare, deltaText, fmt, gunDps, type Change } from './bayStats';
@@ -56,7 +57,7 @@ interface Measure {
 }
 
 const maxOf = (content: Content, pick: (part: PartDef) => number): number =>
-  Math.max(1, ...[...content.parts.values()].map(pick));
+  Math.max(1, ...[...content.parts.values()].filter(isPlain).map(pick));
 
 const noLimit = (): boolean => false;
 const pastLimit = (r: Reading): boolean => r.limit !== null && r.value > r.limit;

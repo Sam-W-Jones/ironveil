@@ -274,20 +274,25 @@ export class CodexView {
     });
   }
 
-  /** The elite traits an enemy may have, each with its sign: a heading, then a name and its words. */
-  private writeTraits({ traits }: CodexPage): void {
-    const same = traits.map(({ label, text }) => `${label}|${text}`).join('\n');
+  /**
+   * The elite traits an enemy may have, each with its sign, or the modifiers
+   * a part has been met with, each with what it does: a heading, then a name
+   * and its words.
+   */
+  private writeTraits({ traits, mods }: CodexPage): void {
+    const notes = traits.length > 0 ? traits : mods;
+    const same = notes.map(({ label, text }) => `${label}|${text}`).join('\n');
     if (this.traits.dataset.written === same) return;
     this.traits.dataset.written = same;
-    this.traits.hidden = traits.length === 0;
-    if (traits.length === 0) return this.traits.replaceChildren();
+    this.traits.hidden = notes.length === 0;
+    if (notes.length === 0) return this.traits.replaceChildren();
     const list = el('dl', '');
-    for (const { label, text } of traits) {
+    for (const { label, text } of notes) {
       el('dt', '', {}, list).textContent = label;
       el('dd', '', {}, list).textContent = text;
     }
     const heading = el('h3', '');
-    heading.textContent = 'As an elite';
+    heading.textContent = traits.length > 0 ? 'As an elite' : 'Met with';
     this.traits.replaceChildren(heading, list);
   }
 

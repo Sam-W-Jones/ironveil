@@ -23,10 +23,11 @@ describe('drops', () => {
     const counts = new Map<string, number>();
     for (const item of floor.items) counts.set(item.partId, (counts.get(item.partId) ?? 0) + 1);
     const usual = [...world.content.parts.values()].filter((part) => !isVeilTouched(part));
-    expect(usual).toHaveLength(28);
+    // 28 plain, and the 28 parts made from them with modifiers.
+    expect(usual).toHaveLength(56);
     expect([...counts.keys()].sort()).toEqual(usual.map(({ id }) => id).sort());
-    // About 90 each.
-    for (const [id, count] of counts) expect(count, id).toBeGreaterThan(55);
+    // About 45 each.
+    for (const [id, count] of counts) expect(count, id).toBeGreaterThan(25);
   });
 
   it('draw once a kill, and once more for the part', () => {

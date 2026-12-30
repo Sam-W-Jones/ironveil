@@ -4,6 +4,7 @@ import type { Content } from '../data/content';
 import type { Build } from '../sim/build';
 import { resumeRun } from '../sim/snapshot';
 import { createWorld, type World, type WorldOptions } from '../sim/world';
+import { isMade } from '../data/mods';
 import { fingerprint, type PastRun, type SavedRun } from './record';
 import { RunKeeper, type Counts, type Keeping } from './runKeeper';
 import type { SaveStore } from './saveStore';
@@ -194,8 +195,14 @@ export class Saves {
   }
 }
 
-/** All of the content as text, for its fingerprint. */
-const textOf = (content: Content): string =>
-  JSON.stringify(content, (_key, value: unknown) =>
-    value instanceof Map ? [...(value.values() as Iterable<unknown>)] : value,
-  );
+/**
+ * All of the content as text, for its fingerprint. What parseContent made of
+ * the files is left out: the files say all of it.
+ */
+export const textOf = (content: Content): string =>
+  JSON.stringify(content, (key, value: unknown) => {
+    if (key === 'variants') return undefined;
+    if (!(value instanceof Map)) return value;
+    const defs = [...(value.values() as Iterable<{ id?: string; base?: string }>)];
+    return defs.filter((def) => typeof def.id !== 'string' || !isMade({ ...def, id: def.id }));
+  });

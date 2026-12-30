@@ -113,7 +113,8 @@ describe('picking a part', () => {
   it('gives every part of a tier the same chance, and one that is around half of it', () => {
     const around = new Set(['autocannon', 'pulse']);
     const found = picks(evenOdds, { ...NO_LUCK, around }, 30_000);
-    expect(found.size).toBe(content.parts.size);
+    // A part with a modifier is never picked: the draw for it comes after.
+    expect(found.size).toBe([...content.parts.values()].filter((part) => !part.base).length);
     const others = [...found].filter(([id]) => tierOf(id) === 'military' && !around.has(id));
     const usual = others.reduce((sum, [, share]) => sum + share, 0) / others.length;
     for (const id of around) {

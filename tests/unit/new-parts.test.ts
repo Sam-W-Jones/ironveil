@@ -22,7 +22,9 @@ const stepsOf = (ms: number): number => Math.ceil((ms / 1000) * 60);
 describe('the cores', () => {
   it('each give up something the others have', () => {
     const world = fitted({});
-    const cores = [...world.content.parts.values()].filter((part) => part.slot === 'core');
+    const cores = [...world.content.parts.values()].filter(
+      (part): part is Extract<typeof part, { slot: 'core' }> => part.slot === 'core' && !part.base,
+    );
     expect(cores).toHaveLength(6);
     /** Everything better in more, so weight, heat load, the wait and exposure count the other way. */
     const merits = (core: (typeof cores)[number]) => [

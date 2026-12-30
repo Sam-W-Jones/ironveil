@@ -19,6 +19,10 @@ export const partSpec = {
   loot: {
     /** A part you have fitted, or that lies in the room, is this many times as likely as another. */
     repeatShare: num(0.5, 0, 1, 0.05, ''),
+    /** The chance that a military part from loot has a modifier. Civil and Veil-touched parts never do. */
+    modMilitary: num(0.25, 0, 1, 0.05, ''),
+    /** The same for a prototype part. */
+    modPrototype: num(0.5, 0, 1, 0.05, ''),
   },
 };
 
