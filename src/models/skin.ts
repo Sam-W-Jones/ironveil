@@ -97,6 +97,14 @@ export class Skin {
     this.uniforms.uFlashColour.value.set(colour).multiplyScalar(strength);
   }
 
+  /** 0 to 1: nearly black, its glow pale, with fine veins of light that creep over it (plan, Phase 5). */
+  get veil(): number {
+    return this.uniforms.uVeil.value;
+  }
+  set veil(share: number) {
+    this.uniforms.uVeil.value = share;
+  }
+
   /** Multiplies the idle colours of the armour, to paint a mech another colour. White leaves it graphite. */
   setTint(colour: ColorRepresentation): void {
     this.uniforms.uTint.value.set(colour);

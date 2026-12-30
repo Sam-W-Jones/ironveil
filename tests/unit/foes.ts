@@ -1,4 +1,5 @@
 import type { AttackDef, Point, Rect } from '../../src/data/schemas';
+import type { Build } from '../../src/sim/build';
 import { createEnemy, healthOf, type Enemy, type EnemyWarning } from '../../src/sim/enemies';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { rebuildArena } from '../../src/sim/room';
@@ -26,6 +27,13 @@ export function openRoom({ seed = 1, cover = [], you }: RoomOptions = {}): World
   world.invulnerable = true;
   Object.assign(world.player, you ?? { x: 600, y: 450 });
   Object.assign(world.player, { prevX: world.player.x, prevY: world.player.y });
+  return world;
+}
+
+/** The same room with you at its left, in the starting build but for these parts. */
+export function roomWith(parts: Partial<Build>, cover: Rect[] = []): World {
+  const world = openRoom({ cover, you: { x: 200, y: 450 } });
+  Object.assign(world.player.build, parts);
   return world;
 }
 

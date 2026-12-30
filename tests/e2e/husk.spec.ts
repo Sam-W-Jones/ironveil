@@ -1,4 +1,5 @@
 import { expect, test } from 'playwright/test';
+import enemies from '../../src/data/enemies.json' with { type: 'json' };
 import type { EnemyState, TestState } from '../../src/game/testHook';
 import { warningRadius } from '../../src/stage/effects';
 import { freeze, quietRoom, start, state, toPage, tuning, unfreeze } from './game';
@@ -102,14 +103,14 @@ test('the spawn button adds one at once, and your bullets flash it and wear it d
   // until `done` says its health is low enough; then let go. Freezing the
   // game lets go of the trigger too, as losing focus does.
   const full = (await state(page)).enemies[0]!.health;
-  let lastSeen = { x: 0, y: 0 };
+  let lastSeen = { x: 0, y: 0, tick: 0 };
   const fireUntil = async (done: (health: number) => boolean) => {
     let pressed = false;
     await poll(async () => {
       const now = await state(page);
       const [husk] = now.enemies;
       const health = husk?.health ?? 0;
-      if (husk) lastSeen = { x: husk.x, y: husk.y };
+      if (husk) lastSeen = { x: husk.x, y: husk.y, tick: now.tick };
       if (husk && !done(health) && inView(husk, now)) {
         const aim = await toPage(page, husk.x, husk.y);
         await page.mouse.move(aim.x, aim.y);
@@ -141,7 +142,10 @@ test('the spawn button adds one at once, and your bullets flash it and wear it d
   const burst = after.bursts.at(-1);
   if (!burst) throw new Error('no burst');
   expect(burst.radius).toBe(hurt.enemies[0].radius);
-  expect(Math.hypot(burst.x - lastSeen.x, burst.y - lastSeen.y)).toBeLessThan(40);
+  // It may have walked on between the last look and its death, for as long as there were steps.
+  const walked =
+    (enemies.find(({ id }) => id === 'husk')!.moveSpeed * (after.tick - lastSeen.tick)) / 60;
+  expect(Math.hypot(burst.x - lastSeen.x, burst.y - lastSeen.y)).toBeLessThanOrEqual(walked + 1);
   // The clicks above started the sound, so each hit and the kill were heard.
   expect(after.sound.played.hit).toBeGreaterThan(0);
   expect(after.sound.played.kill).toBe(1);

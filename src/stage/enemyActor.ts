@@ -185,6 +185,7 @@ export class EnemyActors {
       const size = tuning.sparks.muzzlePx * 0.8;
       marks.jet(at, way, size, size * 0.42, looks.flame, share * 0.8);
       marks.inAir(at, size * 0.25, looks.core, share * 0.8);
+      marks.light(enemy.x, enemy.y, tuning.light.flashRadius * 0.7, looks.pool, share * 0.7);
       shown.muzzle = Math.max(0, shown.muzzle - dt);
     }
     if (!enemy.charge) return;
@@ -194,7 +195,7 @@ export class EnemyActors {
       const width = nozzle.size * shown.unit * 2.2;
       marks.jet(at, way, tuning.sparks.flamePx * 1.3 * flicker, width, looks.flame, 0.9);
     }
-    marks.onFloor(enemy.x, enemy.y, enemy.def.radius * 3, looks.pool, 0.8);
+    marks.light(enemy.x, enemy.y, enemy.def.radius * 3, looks.pool, 0.8);
   }
 
   private paint(enemy: Enemy, shown: Shown, moment: Moment): void {
@@ -281,7 +282,7 @@ export class EnemyActors {
       marks.onPlane(x, y, radius, ringOf(death, look.deathWidth, radius), 1 - share);
       place(at, space, x, y, space.plane);
       marks.inAir(at, wreck.radius * 2.4 * (1 - share * 0.5), looks.flame, (1 - share) ** 2 * 0.8);
-      marks.onFloor(x, y, wreck.radius * 5, looks.pool, 1 - share);
+      marks.light(x, y, wreck.radius * 5, looks.pool, 1 - share);
     }
   }
 

@@ -12,7 +12,14 @@ export interface BulletLook {
   /** How far the glow reaches, as a multiple of the bullet's radius. */
   readonly glowSize: number;
   readonly glowAlpha: number;
+  /** The dark middle of a phantom: its colour, and the share of the bullet's radius it takes. */
+  readonly hole?: { readonly color: string; readonly share: number };
 }
+
+/** How strongly bullet i shows, from 0 to 1. One at 0 is not drawn. */
+export type Strength = (bullets: BulletStore, i: number) => number;
+
+const whole: Strength = () => 1;
 
 /**
  * Draws one side's bullets as a pool of images that share one canvas
@@ -30,7 +37,12 @@ export class BulletView {
   /** How many images the last frame showed. */
   private shown = 0;
 
-  constructor(scene: Phaser.Scene, key: string, depth: number) {
+  constructor(
+    scene: Phaser.Scene,
+    key: string,
+    depth: number,
+    private readonly strength: Strength = whole,
+  ) {
     const texture = scene.textures.createCanvas(key, 1, 1);
     if (!texture) throw new Error(`could not make the ${key} texture`);
     this.scene = scene;
@@ -39,7 +51,7 @@ export class BulletView {
     this.layer = scene.add.layer().setDepth(depth);
   }
 
-  /** Bakes the bullet: a solid round core, then a glow that fades out. */
+  /** Bakes the bullet: a solid round core, dark in the middle for a phantom, then a glow that fades out. */
   bake(look: BulletLook): void {
     const glowRadius = BAKED_RADIUS * look.glowSize;
     const size = 2 * Math.ceil(glowRadius);
@@ -55,7 +67,13 @@ export class BulletView {
     const core = BAKED_RADIUS / glowRadius;
     const soft = 0.5 / glowRadius;
     const rgba = rgbaOf(look.color);
-    gradient.addColorStop(0, rgba(1));
+    if (look.hole) {
+      const edge = core * look.hole.share;
+      const dark = rgbaOf(look.hole.color)(1);
+      gradient.addColorStop(0, dark);
+      gradient.addColorStop(Math.max(0, edge - soft), dark);
+      gradient.addColorStop(edge + soft, rgba(1));
+    } else gradient.addColorStop(0, rgba(1));
     gradient.addColorStop(Math.max(0, core - soft), rgba(1));
     if (core + soft < 1) gradient.addColorStop(core + soft, rgba(look.glowAlpha));
     gradient.addColorStop(1, rgba(0));
@@ -69,21 +87,25 @@ export class BulletView {
   }
 
   /**
-   * Places an image on each live bullet, `alpha` of the way through the last
+   * Places an image on each live bullet that shows, `alpha` of the way through the last
    * step. A bullet with a range fades out over the last `fadePx` of it.
    */
   draw(bullets: BulletStore, alpha: number, fadePx: number): void {
     const { count, x, y, prevX, prevY, radius, range } = bullets;
-    while (this.images.length < count) this.images.push(this.makeImage());
+    let used = 0;
     for (let i = 0; i < count; i++) {
-      this.images[i]
+      const strength = this.strength(bullets, i);
+      if (strength <= 0) continue;
+      if (used === this.images.length) this.images.push(this.makeImage());
+      this.images[used]
         .setPosition(prevX[i] + (x[i] - prevX[i]) * alpha, prevY[i] + (y[i] - prevY[i]) * alpha)
         .setScale(radius[i] / BAKED_RADIUS)
-        .setAlpha(range[i] < fadePx ? range[i] / fadePx : 1)
+        .setAlpha(strength * (range[i] < fadePx ? range[i] / fadePx : 1))
         .setVisible(true);
+      used += 1;
     }
-    for (let i = count; i < this.shown; i++) this.images[i].setVisible(false);
-    this.shown = count;
+    for (let i = used; i < this.shown; i++) this.images[i].setVisible(false);
+    this.shown = used;
   }
 
   private makeImage(): Phaser.GameObjects.Image {

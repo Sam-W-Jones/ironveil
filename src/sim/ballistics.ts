@@ -1,25 +1,31 @@
+import type { MechStats } from './build';
 import { stepBullets } from './bullets';
 import { fireBurst, fireBursts } from './bursts';
 import { isTarget, type Enemy } from './enemy';
 import { hurtNear } from './enemyHits';
+import { phantomsOf } from './phantoms';
 import { isLanding, stepShells, type Shell } from './shells';
+import { enemyPace } from './stillness';
 import type { World } from './world';
 
 /**
  * Everything both sides have in the air, for one step: the bullets fly and
  * home, those that ended since the last step burst, and the shells come
  * down. A landing shell hurts enemies here. One that lands on you is dealt
- * with among the step's other hits, in world.ts.
+ * with among the step's other hits, in world.ts. A stillness slows what the
+ * enemies have in the air, and your exposure doubles some of its bursts.
  */
-export function stepBallistics(world: World): void {
+export function stepBallistics(world: World, stats: MechStats): void {
   const { playerBullets, enemyBullets, shells, enemies, player, arena, tuning, tally, rng } = world;
   const foes = enemies.filter((enemy) => isTarget(enemy, tuning.enemies));
   const you = [player];
+  const pace = enemyPace(player.still, stats.stillness);
+  const phantoms = phantomsOf(world, stats.exposure);
   stepBullets(playerBullets, arena, foes);
-  stepBullets(enemyBullets, arena, you);
+  stepBullets(enemyBullets, arena, you, pace);
   fireBursts(playerBullets, foes, arena, rng);
-  fireBursts(enemyBullets, you, arena, rng);
-  stepShells(shells);
+  fireBursts(enemyBullets, you, arena, rng, phantoms);
+  stepShells(shells, pace);
   for (const shell of shells) {
     if (!isLanding(shell)) continue;
     const { side, x1, y1, damage, burst } = shell;
@@ -28,16 +34,21 @@ export function stepBallistics(world: World): void {
     if (yours) tally.enemyHits += hurtNear(foes, x1, y1, shell.radius, damage, shell.pierces);
     if (burst === null) continue;
     const heading = Math.atan2(y1 - shell.y0, x1 - shell.x0);
-    const bullets = yours ? playerBullets : enemyBullets;
-    fireBurst(bullets, burst, x1, y1, heading, yours ? foes : you, arena, rng);
+    if (yours) fireBurst(playerBullets, burst, x1, y1, heading, foes, arena, rng);
+    else fireBurst(enemyBullets, burst, x1, y1, heading, you, arena, rng, phantoms);
   }
 }
 
 /** Fires what a volatile elite leaves where it dies. */
-export function lastBurst(world: World, { trait, x, y, facing }: Enemy): void {
+export function lastBurst(
+  world: World,
+  { trait, x, y, facing }: Enemy,
+  { exposure }: MechStats,
+): void {
   if (!trait?.burst) return;
   const { enemyBullets, player, arena, rng } = world;
-  fireBurst(enemyBullets, trait.burst, x, y, facing, [player], arena, rng);
+  const phantoms = phantomsOf(world, exposure);
+  fireBurst(enemyBullets, trait.burst, x, y, facing, [player], arena, rng, phantoms);
 }
 
 /** An enemy shell landing on you in this step, or undefined. `radius` is your hitbox's. */

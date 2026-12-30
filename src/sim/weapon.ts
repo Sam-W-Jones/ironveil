@@ -53,6 +53,8 @@ export interface GunSettings {
   readonly spin?: SpinSettings;
   /** For an arm that aims and fires by itself: how far it can see. */
   readonly auto?: { readonly range: number };
+  /** For an arm whose volleys are fired again: how long after. See echoes.ts. */
+  readonly echoMs?: number;
   /** For a blade: what each sweep does. */
   readonly sweep?: SweepSettings;
   /** For a shield: what it stops. */

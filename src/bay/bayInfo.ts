@@ -39,7 +39,7 @@ export const SLOT_LABEL: Readonly<Record<SlotName, string>> = {
 export const TIERS: readonly string[] = TierSchema.options;
 
 /** The word for a tier on the screen. */
-const tierLabel = (tier: string): string => tier.charAt(0).toUpperCase() + tier.slice(1);
+export const tierLabel = (tier: string): string => tier.charAt(0).toUpperCase() + tier.slice(1);
 
 /** One slot in the list on the left. */
 export interface BaySlot {

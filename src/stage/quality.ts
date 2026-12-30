@@ -13,6 +13,8 @@ export interface Quality {
   readonly shadowMap: number;
   /** Whether hot orange light glows. */
   readonly bloom: boolean;
+  /** Whether bullets light the floor under them. */
+  readonly shotLight: boolean;
   /** Samples for each pixel, which smooth the edges. */
   readonly samples: number;
   /** The most canvas pixels Phaser draws for each pixel of the game's 960 by 540. */
@@ -25,6 +27,7 @@ const LEVELS: Readonly<Record<QualityLevel, Quality>> = {
     pixelRatio: 0.5,
     shadowMap: 0,
     bloom: false,
+    shotLight: false,
     samples: 0,
     overlayScale: 1,
   },
@@ -33,6 +36,7 @@ const LEVELS: Readonly<Record<QualityLevel, Quality>> = {
     pixelRatio: 1,
     shadowMap: 1024,
     bloom: true,
+    shotLight: true,
     samples: 2,
     overlayScale: 2,
   },
@@ -41,6 +45,7 @@ const LEVELS: Readonly<Record<QualityLevel, Quality>> = {
     pixelRatio: 2,
     shadowMap: 2048,
     bloom: true,
+    shotLight: true,
     samples: 4,
     overlayScale: 3,
   },

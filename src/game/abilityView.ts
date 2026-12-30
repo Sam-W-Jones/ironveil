@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
 import type { Tuning } from '../config/tuning';
 import type { MechStats } from '../sim/build';
+import { bulletAfter, isPhantom } from '../sim/bullets';
 import { forecast } from '../sim/scanner';
+import { enemyPace } from '../sim/stillness';
 import { stepsIn } from '../sim/time';
 import type { World } from '../sim/world';
 import { toColor } from './color';
@@ -9,12 +11,15 @@ import { LAYER } from './layers';
 
 /**
  * What the head and back parts show: the scanner's warnings, lines on the
- * floor from each enemy along each bullet of its next volley, and the
- * pulse's ring, growing from the mech and fading.
+ * floor from each enemy along each bullet of its next volley; the paths
+ * Second sight draws ahead of the bullets; and the ring of a pulse or a
+ * stillness, growing from the mech and fading.
  */
 export class AbilityView {
   private readonly warnings: Phaser.GameObjects.Graphics;
   private readonly ring: Phaser.GameObjects.Graphics;
+  /** Where the path being drawn ends. */
+  private readonly end = { x: 0, y: 0 };
 
   constructor(scene: Phaser.Scene) {
     // Under every bullet. Like everything on this canvas, they lie over the mechs.
@@ -29,6 +34,7 @@ export class AbilityView {
    */
   draw(world: World, stats: MechStats, tuning: Tuning, x: number, y: number, alpha: number) {
     this.drawWarnings(world, stats, tuning, alpha);
+    this.drawPaths(world, stats, tuning, alpha);
     this.drawRing(world, stats, tuning, x, y, alpha);
   }
 
@@ -57,7 +63,25 @@ export class AbilityView {
     }
   }
 
-  /** The ring reaches the pulse's radius as it fades out, over pulse.ringMs. */
+  /** A line from each real bullet to where it will be, `pathMs` from now, at the pace it has now. */
+  private drawPaths(world: World, stats: MechStats, tuning: Tuning, alpha: number): void {
+    const { sight } = stats;
+    if (!sight) return;
+    const g = this.warnings;
+    const { enemyBullets, player } = world;
+    const { count, x, y, prevX, prevY } = enemyBullets;
+    const steps = stepsIn(sight.pathMs) * enemyPace(player.still, stats.stillness);
+    g.lineStyle(tuning.sight.width, toColor(tuning.scanner.color), tuning.sight.alpha);
+    for (let i = 0; i < count; i++) {
+      if (isPhantom(enemyBullets, i)) continue;
+      bulletAfter(enemyBullets, i, steps, this.end);
+      const fromX = prevX[i] + (x[i] - prevX[i]) * alpha;
+      const fromY = prevY[i] + (y[i] - prevY[i]) * alpha;
+      g.lineBetween(fromX, fromY, this.end.x, this.end.y);
+    }
+  }
+
+  /** The ring reaches its full radius as it fades out: the pulse's own, or for a stillness, past the view. */
   private drawRing(
     world: World,
     stats: MechStats,
@@ -68,14 +92,18 @@ export class AbilityView {
   ): void {
     const g = this.ring;
     g.clear();
-    const { age } = world.player.pulse;
-    if (!stats.pulse || age === null) return;
+    const { pulse, still } = world.player;
     const look = tuning.pulse;
-    const share = (age + alpha) / Math.max(1, stepsIn(look.ringMs));
+    const { stillRadius, stillMs } = tuning.veil;
+    const [age, radius, ms] = stats.pulse
+      ? [pulse.age, stats.pulse.radius, look.ringMs]
+      : [stats.stillness ? still.age : null, stillRadius, stillMs];
+    if (age === null) return;
+    const share = (age + alpha) / Math.max(1, stepsIn(ms));
     if (share >= 1) return;
     // Fast at first, easing out as it reaches the edge.
     const reach = 1 - (1 - share) * (1 - share);
     g.lineStyle(look.ringWidth, toColor(look.color), 1 - share);
-    g.strokeCircle(x, y, stats.pulse.radius * reach);
+    g.strokeCircle(x, y, radius * reach);
   }
 }

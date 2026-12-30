@@ -10,11 +10,15 @@ import type { BodyPiece } from './skeleton';
 import { Skin } from './skin';
 
 /** A part off its mech: a weapon or back part by its form, or a piece of a body. */
-export type LooseChoice =
+export type LooseChoice = (
   | { readonly form: FormId }
   /** The four legs a mech can stand on. */
   | { readonly four: true }
-  | { readonly piece: 'core' | 'legs' | 'head'; readonly frame: FrameId };
+  | { readonly piece: 'core' | 'legs' | 'head'; readonly frame: FrameId }
+) & {
+  /** Whether it has the Veil's finish. */
+  readonly veiled?: boolean;
+};
 
 /** The pieces that stand for a whole slot, each with where it sits beside the first. */
 const PIECES: Readonly<
@@ -74,6 +78,7 @@ export class LoosePart {
         inner.add(node);
       }
     }
+    if (choice.veiled) this.skin.veil = 1;
     box.setFromObject(inner);
     box.getCenter(middle);
     inner.position.copy(middle).negate();

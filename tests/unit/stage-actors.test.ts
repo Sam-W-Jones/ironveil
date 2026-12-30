@@ -6,6 +6,7 @@ import { Mech } from '../../src/models/mech';
 import { SLOT_NAMES } from '../../src/sim/build';
 import { dropPart } from '../../src/sim/salvage';
 import { stepsIn } from '../../src/sim/time';
+import { looseOf } from '../../src/stage/salvageActors';
 import { MODEL_SLOT, wearOf } from '../../src/stage/wear';
 import { show } from './stages';
 import { makeWorld } from './worlds';
@@ -20,6 +21,7 @@ describe('what a build looks like', () => {
       left: { form: 'needle-carbine', mount: 'hand' },
       right: null,
       back: null,
+      veiled: [],
     });
     const heavy = content.builds.get('heavy')!.slots;
     expect(wearOf(heavy, content)).toMatchObject({
@@ -27,6 +29,18 @@ describe('what a build looks like', () => {
       right: { form: 'flak-battery', mount: 'shoulder' },
       back: 'sensor-mast',
     });
+  });
+
+  it('has the Veil’s finish on just the parts it has touched, worn or on the floor', () => {
+    const slots = {
+      ...content.builds.get('start')!.slots,
+      legs: 'slip-legs',
+      head: 'second-sight',
+    };
+    expect(wearOf(slots, content).veiled).toEqual(['legs', 'head']);
+    for (const part of content.parts.values()) {
+      expect(looseOf(part).veiled, part.id).toBe(part.tier === 'veil');
+    }
   });
 
   it('stands on four legs for the quad’s, whose skin is the legs’ own', () => {

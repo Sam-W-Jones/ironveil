@@ -39,6 +39,18 @@ function linear(hex: string): number[] {
   });
 }
 
+/** `share` of the way from one colour to another, as the canvas blends them. */
+const mixed = (from: string, to: string, share: number): string =>
+  '#' +
+  [1, 3, 5]
+    .map((i) => {
+      const [a, b] = [from, to].map((hex) => parseInt(hex.slice(i, i + 2), 16)) as [number, number];
+      return Math.round(a + (b - a) * share)
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('');
+
 /** Relative luminance, as WCAG defines it. */
 function luminance(hex: string): number {
   const [r, g, b] = linear(hex) as [number, number, number];
@@ -98,6 +110,17 @@ describe('the reserved colours', () => {
         expect(ratio, `${bullet} over ${surface}`).toBeGreaterThanOrEqual(3);
       }
     }
+  });
+
+  it('are nowhere in the middle of a phantom, which is dark where a bullet is bright', () => {
+    const [ring, middle] = [colour('bullets.enemyColor'), colour('phantoms.holeColor')];
+    expect(contrast(ring, middle)).toBeGreaterThan(5);
+    expect(difference(ring, middle)).toBeGreaterThan(80);
+    // At its faintest, over the lightest floor, its ring still shows round that middle.
+    const { faintest } = tuningSpec.phantoms;
+    const over = (top: string, under: string): string => mixed(under, top, faintest.value);
+    const floor = colour('floor.litColor');
+    expect(contrast(over(ring, floor), over(middle, floor))).toBeGreaterThan(1.8);
   });
 
   it('make the hitbox stand out from its ring', () => {

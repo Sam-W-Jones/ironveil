@@ -13,7 +13,8 @@ import { MAX_MOVE_PER_PASS } from './limits';
 
 /**
  * Round bodies moving through the room: the player's mech and the enemies.
- * They slide along walls and cover and never pass through them.
+ * They slide along walls and cover and never pass through them, but for a
+ * dash that slips through cover.
  */
 
 /**
@@ -57,6 +58,48 @@ export function moveBody(
     }
     fitted = settled;
   }
+}
+
+/** How much farther or less far slipReach tries each time, in pixels. */
+const SLIP_STEP = 2;
+
+/**
+ * How far a body should go from `pos` along `way`, a vector of length 1, to
+ * end clear of cover it passes through: `distance` if there is room there,
+ * or else the nearest to it, longer or shorter, up to twice as far. The outer
+ * walls stop it, as slipBody does.
+ */
+export function slipReach(
+  pos: Position,
+  way: Position,
+  distance: number,
+  radius: number,
+  arena: Arena,
+): number {
+  const clear = (reach: number): boolean => {
+    const end = { x: pos.x, y: pos.y };
+    slipBody(end, way.x * reach, way.y * reach, radius, arena);
+    return bodyFits(end, radius, arena);
+  };
+  for (let off = 0; off <= distance; off += SLIP_STEP) {
+    if (clear(distance + off)) return distance + off;
+    if (clear(distance - off)) return distance - off;
+  }
+  // Nowhere along the way: it stays where it is.
+  return 0;
+}
+
+/** Moves a body by (dx, dy) straight through cover, but never past the outer walls. */
+export function slipBody(
+  pos: Position,
+  dx: number,
+  dy: number,
+  radius: number,
+  arena: Arena,
+): void {
+  pos.x += dx;
+  pos.y += dy;
+  keepCircleInRect(pos, radius, arena.floor);
 }
 
 /** Whether the body is on the floor and clear of all cover. */

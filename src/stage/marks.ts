@@ -2,6 +2,7 @@ import {
   Color,
   CustomBlending,
   DoubleSide,
+  DstColorFactor,
   DynamicDrawUsage,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
@@ -36,8 +37,12 @@ export class Marks {
   private readonly most: number;
   private count = 0;
 
-  /** `most` is how many it can show at once. Any past that are left out. */
-  constructor(most: number) {
+  /**
+   * `most` is how many it can show at once. Any past that are left out.
+   * With `onto`, marks are light thrown on what is under them: a colour of 1
+   * makes it twice as bright, so its own pattern shows in the light.
+   */
+  constructor(most: number, onto = false) {
     this.most = most;
     const each = (size: number): InstancedBufferAttribute =>
       new InstancedBufferAttribute(new Float32Array(most * size), size).setUsage(DynamicDrawUsage);
@@ -66,8 +71,9 @@ export class Marks {
       // Colours arrive already multiplied by their strength, so that one
       // batch can hold marks that cover and marks that add light.
       blending: CustomBlending,
-      blendSrc: OneFactor,
-      blendDst: OneMinusSrcAlphaFactor,
+      blendSrc: onto ? DstColorFactor : OneFactor,
+      blendDst: onto ? OneFactor : OneMinusSrcAlphaFactor,
+      defines: onto ? { ONTO: 1 } : {},
     });
     this.mesh = new Mesh(geometry, material);
     this.mesh.frustumCulled = false;
@@ -189,6 +195,9 @@ void main() {
   float a = cover * vColour.a;
   if (a < .002) discard;
   gl_FragColor = vec4(vColour.rgb * a, a * (1. - vShape.z));
+  // Light multiplies a colour that has been through these already.
+  #ifndef ONTO
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  #endif
 }`;

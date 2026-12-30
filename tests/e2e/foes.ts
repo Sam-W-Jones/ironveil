@@ -14,7 +14,7 @@ export const poll = <T>(read: () => Promise<T>) =>
 /** Sets the build's slots through the debug panel, and waits for the game to have them. */
 export async function fit(
   page: Page,
-  parts: Partial<Record<'legs' | 'leftArm' | 'rightArm' | 'head' | 'back', string>>,
+  parts: Partial<Record<'core' | 'legs' | 'leftArm' | 'rightArm' | 'head' | 'back', string>>,
 ): Promise<void> {
   for (const [slot, id] of Object.entries(parts)) {
     await page.getByLabel(`build.${slot}`).selectOption(id);

@@ -1,27 +1,35 @@
 import { parseSeed } from '../sim/rng';
 
 /**
- * Reads the run seed from `?seed=` in the page URL. If it is missing or
- * invalid, picks a new one and writes it back into the URL (without
- * reloading), so the address bar always holds a reproducible seed.
+ * The run's seed in the page's address, as `?seed=`. The address always holds
+ * the seed being played, so any run can be played again or passed on. Beside
+ * it, in the browser's history, the page notes the seeds it drew itself. So
+ * it can tell one it wrote there before a reload from one that was typed in,
+ * or came in a link.
  */
-export function seedFromUrl(): number {
-  const typed = new URL(window.location.href).searchParams.get('seed');
-  const seed = parseSeed(typed);
-  if (seed === null) return newSeed();
-  if (typed !== String(seed)) writeSeed(seed);
-  return seed;
+
+/** Where the page notes a seed it drew. */
+interface Noted {
+  readonly drawnSeed?: number;
 }
 
-/** Picks a new seed and writes it into the page's address, so that the run can be played again. */
-export function newSeed(): number {
-  const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-  writeSeed(seed);
-  return seed;
+const noted = (): Noted => (history.state ?? {}) as Noted;
+
+/** The seed in the address, or a new one if it is missing or invalid, and whether someone asked for it. */
+export function seedFromUrl(): { readonly seed: number; readonly typed: boolean } {
+  const seed = parseSeed(new URL(location.href).searchParams.get('seed'));
+  if (seed === null) return { seed: newSeed(), typed: false };
+  return { seed, typed: noted().drawnSeed !== seed };
 }
 
-function writeSeed(seed: number): void {
-  const url = new URL(window.location.href);
+export const newSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0];
+
+/** Puts the seed now being played in the address, without reloading. One that is there already stays as it was asked for. */
+export function showSeed(seed: number): void {
+  const url = new URL(location.href);
+  const text = url.searchParams.get('seed');
+  if (text === String(seed)) return;
   url.searchParams.set('seed', String(seed));
-  history.replaceState(history.state, '', url);
+  const typed = parseSeed(text) === seed;
+  history.replaceState(typed ? history.state : { ...noted(), drawnSeed: seed }, '', url);
 }

@@ -180,6 +180,9 @@ export class HudScene extends Phaser.Scene {
 const FONT = 'Montserrat, sans-serif';
 
 const abilityColour = (kind: AbilityState['kind']): string =>
-  ({ pulse: tuning.pulse.color, vent: tuning.gear.ventColor, aegis: tuning.bullets.playerColor })[
-    kind
-  ];
+  ({
+    pulse: tuning.pulse.color,
+    vent: tuning.gear.ventColor,
+    aegis: tuning.bullets.playerColor,
+    stillness: tuning.pulse.color,
+  })[kind];

@@ -16,6 +16,11 @@ export interface HeatSettings {
   readonly lockoutMs: number;
   /** The fitted parts' heat loads added up: the heat never falls below it. */
   readonly floor: number;
+  /**
+   * For a core that never overheats: reaching the capacity burns the armour
+   * instead, and takes this much heat off. Left out, it locks the arms.
+   */
+  readonly heatPerPip?: number;
 }
 
 /**
@@ -24,6 +29,8 @@ export interface HeatSettings {
  * the capacity overheats the gun: it stays locked for the lockout while the
  * heat drains to its floor. Only the gun locks; the mech still moves and
  * dashes. The floor is the parts' standing heat, which never cools away.
+ * With a core that has a `heatPerPip` it never locks: reaching the capacity
+ * costs armour instead, which playerHits.ts takes later in the same step.
  * Times count in whole steps, like the dash's, so they never drift.
  */
 export interface Heat {
@@ -33,10 +40,12 @@ export interface Heat {
   sinceShot: number | null;
   /** Steps since the gun overheated: 0 in the step it does. Null when it is not locked. */
   lockAge: number | null;
+  /** Whether it has reached the capacity in this step and burns the armour for it. */
+  burns: boolean;
 }
 
 export function createHeat(): Heat {
-  return { value: 0, sinceShot: null, lockAge: null };
+  return { value: 0, sinceShot: null, lockAge: null, burns: false };
 }
 
 /**
@@ -48,6 +57,8 @@ export function createHeat(): Heat {
  */
 export function stepHeat(heat: Heat, settings: HeatSettings): void {
   const { capacity, floor } = settings;
+  // A core that never locks ends a lockout the last one left.
+  if (settings.heatPerPip !== undefined) heat.lockAge = null;
   if (heat.sinceShot !== null) heat.sinceShot += 1;
   if (heat.lockAge !== null) {
     heat.lockAge += 1;
@@ -65,7 +76,8 @@ export function stepHeat(heat: Heat, settings: HeatSettings): void {
 }
 
 /**
- * Adds one shot's heat. A shot that reaches the capacity overheats the gun.
+ * Adds one shot's heat. A shot that reaches the capacity overheats the gun,
+ * or burns the armour: once at most in a step, however many shots there were.
  * A shot you did not ask for, as from an arm that aims itself, does not hold
  * up the cooling (`pauses` false), or its heat would never leave.
  */
@@ -77,10 +89,14 @@ export function addShotHeat(
 ): void {
   if (pauses) heat.sinceShot = 0;
   heat.value += perShot;
-  if (heat.value >= settings.capacity) {
-    heat.value = settings.capacity;
-    heat.lockAge = 0;
+  if (heat.value < settings.capacity) return;
+  if (settings.heatPerPip !== undefined) {
+    heat.value = Math.max(settings.floor, settings.capacity - settings.heatPerPip);
+    heat.burns = true;
+    return;
   }
+  heat.value = settings.capacity;
+  heat.lockAge = 0;
 }
 
 /**

@@ -12,8 +12,10 @@ import { pulseCharge } from '../sim/pulse';
 import { bossOf, currentRoom, waveOf, type RoomPhase, type RunStats } from '../sim/runState';
 import type { Salvage } from '../sim/salvage';
 import { forecast } from '../sim/scanner';
+import { enemyPace } from '../sim/stillness';
 import { chargeShares } from '../sim/weapon';
 import { isPlayerInvulnerable, statsOf, type World } from '../sim/world';
+import type { CodexReport } from '../codex/codex';
 import type { FrameLog } from './frameStats';
 import type { SoundState } from './gameAudio';
 import type { PictureReport } from './pictures';
@@ -26,6 +28,8 @@ export interface BulletState {
   readonly prevX: number;
   readonly prevY: number;
   readonly radius: number;
+  /** Whether it is a phantom: it looks like a bullet and does nothing. */
+  readonly phantom: boolean;
 }
 
 /** Where a run is, as the test hook reports it. */
@@ -140,12 +144,18 @@ export interface TestState {
   } | null;
   /** Whether the debug panel's invulnerability toggle is on. */
   readonly invulnerableToggle: boolean;
+  /** How many volleys of yours wait to be fired again: see echoes.ts. */
+  readonly echoes: number;
   /** The cover blocks the simulation is using now. */
   readonly cover: readonly Rect[];
   readonly bullets: {
     /** How many enemy bullets, and how many of yours, are alive. */
     readonly enemy: number;
     readonly player: number;
+    /** How many of the enemy bullets are phantoms. */
+    readonly phantoms: number;
+    /** The share of its speed an enemy bullet moves at in the next step: under 1 while a stillness slows them. */
+    readonly pace: number;
     /** How many enemy bullets stress mode keeps flying; 0 when it is off. */
     readonly stress: number;
     /** Up to 32 bullets of each side, for tests that look at one. */
@@ -156,6 +166,8 @@ export interface TestState {
   readonly enemies: readonly EnemyState[];
   /** The bursts now showing where enemies died: each one's centre, and the dead enemy's radius. */
   readonly bursts: readonly { readonly x: number; readonly y: number; readonly radius: number }[];
+  /** The codex's page, or null while it is closed. */
+  readonly codex: CodexReport | null;
   /** Whether sound has started, the mute and volume, and how many sounds played or were skipped. */
   readonly sound: SoundState;
   /** What the 3D picture under the bullets is doing. */
@@ -169,6 +181,9 @@ export interface TestState {
     readonly zoom: number;
   };
 }
+
+/** What main.ts adds to the state, since the scene knows nothing of it. */
+export type AddedByMain = 'renderer' | 'sound' | 'codex';
 
 /**
  * The read-only test hook: the game's state, and the times of its last
@@ -191,15 +206,15 @@ export function exposeTestHook(hook: TestHook): void {
 }
 
 /**
- * What the browser tests read through window.ironveil, but the picture,
- * which the scene adds, and the sound and renderer, which main.ts adds: the world now, with the camera and the
- * death bursts the scene is showing.
+ * What the browser tests read through window.ironveil, but the picture, which
+ * the scene adds, and what main.ts adds: the world now, with the camera and
+ * the death bursts the scene is showing.
  */
 export function testStateOf(
   world: World,
   camera: TestState['camera'],
   bursts: TestState['bursts'],
-): Omit<TestState, 'sound' | 'renderer' | 'picture'> {
+): Omit<TestState, 'picture' | AddedByMain> {
   const { tick, player, arena, enemyBullets, playerBullets, enemies } = world;
   const stats = statsOf(world);
   return {
@@ -239,10 +254,13 @@ export function testStateOf(
       closing: world.refit.closing !== null,
     },
     invulnerableToggle: world.invulnerable,
+    echoes: world.echoes.length,
     cover: arena.cover.map((block) => ({ ...block })),
     bullets: {
       enemy: enemyBullets.count,
       player: playerBullets.count,
+      phantoms: phantomsIn(enemyBullets),
+      pace: enemyPace(player.still, stats.stillness),
       stress: world.stress,
       firstEnemy: firstBullets(enemyBullets),
       firstPlayer: firstBullets(playerBullets),
@@ -300,5 +318,13 @@ function firstBullets(bullets: BulletStore): BulletState[] {
     prevX: bullets.prevX[i],
     prevY: bullets.prevY[i],
     radius: bullets.radius[i],
+    phantom: bullets.phantom[i] > 0,
   }));
+}
+
+/** How many of a store's bullets are phantoms. */
+function phantomsIn(bullets: BulletStore): number {
+  let count = 0;
+  for (let i = 0; i < bullets.count; i++) if (bullets.phantom[i] > 0) count += 1;
+  return count;
 }

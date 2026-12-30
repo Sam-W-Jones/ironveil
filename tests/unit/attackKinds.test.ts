@@ -78,6 +78,7 @@ describe('a summon', () => {
     expect(world.enemies).toEqual([]);
     expect(world.dead).toHaveLength(3);
     expect(world.tally.kills).toBe(1);
+    expect(Object.values(world.tally.killsOf)).toEqual([1]);
   });
 
   it('leaves no parts, or a caller could be farmed for them', () => {

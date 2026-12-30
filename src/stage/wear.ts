@@ -1,6 +1,6 @@
 import type { Content } from '../data/content';
 import type { MechChoice, MechSlot } from '../models/mech';
-import { partOf, type Build, type SlotName } from '../sim/build';
+import { isVeilTouched, partOf, SLOT_NAMES, type Build, type SlotName } from '../sim/build';
 
 /** The model's name for each of the game's slots. */
 export const MODEL_SLOT: Readonly<Record<SlotName, MechSlot>> = {
@@ -32,5 +32,9 @@ export function wearOf(build: Build, content: Content): MechChoice {
     left: arm(build.leftArm),
     right: arm(build.rightArm),
     back: build.back === null ? null : partOf(content, build.back, 'back').model.form,
+    veiled: SLOT_NAMES.filter((slot) => {
+      const part = content.parts.get(build[slot] ?? '');
+      return part !== undefined && isVeilTouched(part);
+    }).map((slot) => MODEL_SLOT[slot]),
   };
 }

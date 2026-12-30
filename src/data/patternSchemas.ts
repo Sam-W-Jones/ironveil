@@ -31,7 +31,7 @@ export const PatternDefSchema = z
     bulletRadius: z.number().positive(),
     /** Added in Phase 1: armour pips or health removed per hit. */
     damage: z.int().min(1).default(1),
-    /** Phantom bullets arrive in Phase 5, so only 'normal' is accepted for now. */
+    /** Always 'normal': phantoms come from the exposure of your build, never from a pattern. */
     kind: z.enum(['normal']).default('normal'),
     /**
      * Added in Phase 2: how far each bullet flies from the end of the gun, in
@@ -59,6 +59,11 @@ export const PatternDefSchema = z
     burstOnHit: z.boolean().default(false),
     /** Added in Phase 4: a Bulwark's plate and a Warden's shield do nothing against it. */
     piercesShields: z.boolean().default(false),
+    /**
+     * Added in Phase 5: each bullet passes through cover and walls. It is
+     * gone by its range or life, or once it is out of the room.
+     */
+    hollow: z.boolean().default(false),
     /**
      * Added in Phase 4: each bullet is a shell that flies over everything and
      * lands where the shooter aimed, no farther off than `range`. It hurts

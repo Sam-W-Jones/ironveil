@@ -4,6 +4,7 @@ import type { AttackDef, EnemyDef, MoveDef, Point, TraitDef } from '../data/sche
 import type { Arena } from './arena';
 import type { Flow } from './flow';
 import { createEmitter, type Emitter } from './patterns';
+import type { PhantomSource } from './phantoms';
 import type { Rng } from './rng';
 import type { Sky } from './shells';
 import type { Spawner } from './spawning';
@@ -117,6 +118,8 @@ export interface EnemyContext {
   readonly enemies: Enemy[];
   readonly spawner: Spawner;
   readonly tally: Tally;
+  /** What doubles their volleys, or null when nothing does. */
+  readonly phantoms: PhantomSource | null;
 }
 
 /** What a new enemy may be besides its type. */

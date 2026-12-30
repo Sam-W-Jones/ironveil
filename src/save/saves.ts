@@ -1,0 +1,151 @@
+import type * as z from 'zod';
+import type { Tuning } from '../config/tuning';
+import type { Content } from '../data/content';
+import { resumeRun } from '../sim/snapshot';
+import { createWorld, type World, type WorldOptions } from '../sim/world';
+import { fingerprint, type PastRun, type SavedRun } from './record';
+import { RunKeeper, type Counts, type Keeping } from './runKeeper';
+import type { SaveStore } from './saveStore';
+
+/** What a new run starts from. */
+export interface NewRun extends Pick<WorldOptions, 'seed' | 'mode' | 'stress' | 'build'> {
+  /** What it may change in the record: everything when left out. The sandbox changes nothing, whatever this says. */
+  readonly keeping?: Keeping;
+}
+
+/** A run left in progress, as a menu may describe it. */
+export interface WaitingRun {
+  readonly seed: number;
+  /** Counted from 1, of how many. */
+  readonly sector: number;
+  readonly sectors: number;
+  /** The sector's name. */
+  readonly place: string;
+  /** How long it has gone on, in steps: clockText in src/ui/summary.ts writes it out. */
+  readonly steps: number;
+  readonly kills: number;
+}
+
+/** What is kept of all your runs. */
+export interface Totals {
+  readonly runs: number;
+  readonly wins: number;
+  /** The fastest win, in steps, or null before the first. */
+  readonly best: number | null;
+  /** The last ten, newest first. */
+  readonly past: readonly PastRun[];
+}
+
+/**
+ * Everything the menus need of the saves: the run to continue, a new one, the
+ * record, the codex's counts and the settings. It makes the worlds as well,
+ * so that none is ever played that the record does not know of. `play` puts
+ * one on the screen.
+ */
+export class Saves {
+  private readonly content: string;
+  private readonly keeper: RunKeeper;
+  /** What the run being played started from. */
+  private start: NewRun = { seed: 0 };
+
+  constructor(
+    private readonly store: SaveStore,
+    private readonly game: { readonly tuning: Tuning; readonly content: Content },
+    private readonly play: (world: World, start: NewRun) => void,
+  ) {
+    this.content = fingerprint(textOf(game.content));
+    this.keeper = new RunKeeper(store, this.content);
+  }
+
+  /** Whether the browser lets the game keep anything. When it does not, all else here still works, until the page closes. */
+  get works(): boolean {
+    return this.store.works;
+  }
+
+  /** The run that continueRun would take up, or null when there is none. */
+  waiting(): WaitingRun | null {
+    const saved = this.saved();
+    if (!saved) return null;
+    const { seed, sector, stats } = saved.state.run;
+    const { sectors } = this.game.content;
+    const place = sectors[sector]?.name ?? '';
+    const { steps, kills } = stats;
+    return { seed, sector: sector + 1, sectors: sectors.length, place, steps, kills };
+  }
+
+  /** Takes up the run left in progress. False when there is none, or it cannot be read, and then it is gone. */
+  continueRun(): boolean {
+    const saved = this.saved();
+    if (!saved) return false;
+    let world: World;
+    try {
+      world = resumeRun(this.game, saved.state);
+    } catch (error) {
+      console.warn('the saved run could not be taken up', error);
+      this.store.save.run = null;
+      return false;
+    }
+    this.start = { seed: saved.state.run.seed, build: saved.state.startBuild, mode: 'run' };
+    this.keeper.resume(world);
+    this.play(world, this.start);
+    return true;
+  }
+
+  /** Begins a new run, which takes the place of the one in progress. */
+  newRun(start: NewRun): void {
+    this.start = { mode: 'run', ...start };
+    const world = createWorld({ ...this.game, ...this.start });
+    this.keeper.begin(world, world.run ? (start.keeping ?? 'run') : 'nothing');
+    this.play(world, this.start);
+  }
+
+  /** Begins again with the same build: on the same seed, or on another, which is then a run like any other. */
+  again(seed?: number): void {
+    this.newRun(seed === undefined ? this.start : { ...this.start, seed, keeping: 'run' });
+  }
+
+  /** Your runs so far. */
+  totals(): Totals {
+    const { runs, wins, best, past } = this.store.save;
+    return { runs, wins, best, past };
+  }
+
+  /** How often you have fitted each part and destroyed each enemy, by id, up to this moment. */
+  counts(): Counts {
+    return this.keeper.counts();
+  }
+
+  /** The settings, read through their own schema. What it refuses, or was never saved, is as the schema has it from nothing. */
+  settings<T>(schema: z.ZodType<T>): T {
+    const kept = schema.safeParse(this.store.save.settings);
+    return kept.success ? kept.data : schema.parse({});
+  }
+
+  /** Keeps the settings, at once. A fight under way is not disturbed: what it has done so far is not written with them. */
+  keepSettings(settings: Readonly<Record<string, unknown>>): void {
+    this.store.save.settings = { ...settings };
+    this.store.write();
+  }
+
+  /** For the game: call after every step of the world. */
+  step(): void {
+    this.keeper.step();
+  }
+
+  /** For the game: call once a frame. */
+  flush(): void {
+    this.keeper.flush();
+  }
+
+  /** The run in progress, if it was played with this content. */
+  private saved(): SavedRun | null {
+    const { run } = this.store.save;
+    return run?.content === this.content ? run : null;
+  }
+}
+
+/** All of the content as text, for its fingerprint. */
+const textOf = (content: Content): string =>
+  JSON.stringify(content, (_key, value: unknown) =>
+    value instanceof Map ? [...(value.values() as Iterable<unknown>)] : value,
+  );

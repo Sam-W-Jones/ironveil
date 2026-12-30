@@ -16,6 +16,13 @@ const PITCH_SHARE = 0.19;
 /** A pointer held still this long before it is let go does not fling the mech. */
 const STILL_MS = 80;
 
+/** Lets a model that was flung go on turning, and come to rest, `dt` seconds on. */
+export function coast(turn: Turn, dt: number): void {
+  if (turn.dragging || Math.abs(turn.velocity) <= 0.0004) return;
+  turn.yaw += turn.velocity * Math.min(1, dt * 60);
+  turn.velocity *= Math.exp(-dt * 4);
+}
+
 /**
  * Turns `turn` as the pointer drags across `area`, by `perPixel()` radians
  * for each pixel. The listeners go when `signal` aborts.

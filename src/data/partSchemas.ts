@@ -28,6 +28,11 @@ export const CorePartSchema = z.strictObject({
   coolRate: z.number().min(0),
   /** The pause after the last shot before heat starts cooling. */
   coolDelayMs: z.number().min(0),
+  /**
+   * Added in Phase 5: reaching the limit never locks the arms. It costs an
+   * armour pip instead, and takes this much heat off. Left out, it locks them.
+   */
+  heatPerPip: z.number().positive().optional(),
   /** The torso and arms it is drawn as. */
   model: z.strictObject({ frame: z.enum(FRAME_IDS) }),
 });
@@ -73,6 +78,8 @@ export const LegsPartSchema = z.strictObject({
      * soon as the last is over. Charges come back one at a time.
      */
     charges: z.int().min(1).max(MAX_DASH_CHARGES).default(1),
+    /** Added in Phase 5: the dash goes through cover, and ends clear of it. Walls stop it like any other. */
+    slips: z.boolean().default(false),
   }),
 });
 
@@ -116,6 +123,13 @@ export const HeadPartSchema = z.discriminatedUnion('behaviour', [
     /** A kill takes heat off your arms. */
     behaviour: z.literal('coolant'),
     heatPerKill: z.number().min(0),
+  }),
+  z.strictObject({
+    ...headBase,
+    /** Shows phantoms plainly, and the way every enemy bullet is going. */
+    behaviour: z.literal('sight'),
+    /** How much of each bullet's way is drawn: where it goes in this long. */
+    pathMs: z.number().positive(),
   }),
 ]);
 
@@ -168,16 +182,34 @@ export const BackPartSchema = z.discriminatedUnion('behaviour', [
     /** From the shield going down, by a hit or by itself, to the earliest next one. */
     cooldownMs: z.number().min(0),
   }),
+  z.strictObject({
+    ...backBase,
+    /** Q slows every enemy bullet and shell in the room, those fired meanwhile too. */
+    behaviour: z.literal('stillness'),
+    /** The share of their speed they keep. */
+    slowShare: z.number().min(0).max(1),
+    /** How long they stay that slow... */
+    slowMs: z.number().positive(),
+    /** ...and how long they then take to be back at full speed. */
+    easeMs: z.number().min(0),
+    /** From one use to the earliest next one. */
+    cooldownMs: z.number().min(0),
+  }),
 ]);
 
 /** Any part. */
-export const PartDefSchema = z.discriminatedUnion('slot', [
-  CorePartSchema,
-  LegsPartSchema,
-  ArmPartSchema,
-  HeadPartSchema,
-  BackPartSchema,
-]);
+export const PartDefSchema = z
+  .discriminatedUnion('slot', [
+    CorePartSchema,
+    LegsPartSchema,
+    ArmPartSchema,
+    HeadPartSchema,
+    BackPartSchema,
+  ])
+  .refine(({ tier, exposure }) => (tier === 'veil') === exposure > 0, {
+    path: ['exposure'],
+    message: 'a part adds exposure if it is of the veil tier, and only then',
+  });
 export type PartDef = z.infer<typeof PartDefSchema>;
 
 const slotPart = z.string().min(1);

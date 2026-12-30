@@ -3,22 +3,25 @@ import { markColour, Marks, type MarkLook } from './marks';
 import { depthOf, place, viewDirection, type Space } from './space';
 import { Sparks, type SparkBurst, type SparkFlight } from './sparks';
 
-/** The most marks on the floor, in the air, and sparks at once. */
-const MOST_FLOOR = 256;
+/** The most lights on the floor, marks on it, marks in the air, and sparks at once. */
+const MOST_LIGHTS = 128;
+const MOST_FLOOR = 2400;
 const MOST_AIR = 1024;
 const MOST_SPARKS = 500;
 
 /** Just over the floor, so that marks never flicker against it. */
 const FLOOR_MARK = 0.6;
+const FLOOR_LIGHT = 0.4;
 
 const at = new Vector3();
 const across = new Vector3();
 const along = new Vector3();
 
-/** What a fight leaves on the floor and in the air, drawn afresh each frame in two calls. */
+/** What a fight leaves on the floor and in the air, drawn afresh each frame in three calls. */
 export class FightMarks {
   readonly root = new Group();
   readonly sparks = new Sparks(MOST_SPARKS);
+  private readonly lights = new Marks(MOST_LIGHTS, true);
   private readonly floor = new Marks(MOST_FLOOR);
   private readonly air = new Marks(MOST_AIR);
   private readonly view = new Vector3();
@@ -30,9 +33,11 @@ export class FightMarks {
   constructor(space: Space) {
     this.space = space;
     this.aim(space);
+    // Over the floor's shadows, so that light falls on a shaded floor as on any other.
+    this.lights.mesh.renderOrder = 0.5;
     this.floor.mesh.renderOrder = 1;
     this.air.mesh.renderOrder = 10;
-    this.root.add(this.floor.mesh, this.air.mesh);
+    this.root.add(this.lights.mesh, this.floor.mesh, this.air.mesh);
   }
 
   /** Follows a change of the camera's tilt. */
@@ -45,6 +50,7 @@ export class FightMarks {
 
   /** Starts a frame, `dt` seconds of the simulation after the last. */
   begin(dt: number, flight: SparkFlight): void {
+    this.lights.clear();
     this.floor.clear();
     this.air.clear();
     this.flight = flight;
@@ -54,8 +60,22 @@ export class FightMarks {
   /** Ends a frame: everything added since `begin` is drawn. */
   end(): void {
     if (this.flight) this.sparks.draw(this.air, this.view, this.flight);
+    this.lights.upload();
     this.floor.upload();
     this.air.upload();
+  }
+
+  /** How many lights fall on the floor now, for the tests. */
+  get lit(): number {
+    return this.lights.size;
+  }
+
+  /** Light on the floor under room point (x, y), round on the floor itself. The look's colour multiplies the floor's. */
+  light(x: number, y: number, radius: number, look: MarkLook, share?: number): void {
+    place(at, this.space, x, y, FLOOR_LIGHT);
+    across.set(radius, 0, 0);
+    along.set(0, 0, radius);
+    this.lights.add(at, across, along, look, share);
   }
 
   /**
@@ -154,6 +174,7 @@ export class FightMarks {
 
   dispose(): void {
     this.root.removeFromParent();
+    this.lights.dispose();
     this.floor.dispose();
     this.air.dispose();
   }

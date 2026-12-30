@@ -78,13 +78,17 @@ export function launchShell(
 /** Whether a shell lands in this very step. */
 export const isLanding = (shell: Shell): boolean => shell.age === shell.steps;
 
-/** Ages every shell by one step, after taking away those that landed in the last. */
-export function stepShells(shells: Shell[]): void {
+/**
+ * Ages every shell by one step, after taking away those that landed in the
+ * last. The enemies' get only `pace` of it, as under a stillness.
+ */
+export function stepShells(shells: Shell[], pace = 1): void {
   let kept = 0;
   for (const shell of shells) {
     if (isLanding(shell)) continue;
     shell.prevAge = shell.age;
-    shell.age += 1;
+    // Never past the age it lands at, which isLanding looks for.
+    shell.age = Math.min(shell.steps, shell.age + (shell.side === 'enemy' ? pace : 1));
     shells[kept] = shell;
     kept += 1;
   }

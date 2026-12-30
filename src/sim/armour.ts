@@ -20,6 +20,9 @@ export interface ArmourSettings {
  * part is offline the next hit puts the mech down. After a short pause the
  * room resets. Times count in whole steps, like the dash's.
  *
+ * A burn, from a core that pays for its heat in armour, takes one pip or one
+ * part in the same order, down to the last. It protects from nothing after.
+ *
  * The armour counts pips lost rather than pips left, so changing the pip
  * count in the debug panel, or fitting another core, takes effect at once.
  */
@@ -28,21 +31,31 @@ export interface Armour {
   lost: number;
   /** Which slots' parts are offline. */
   readonly offline: Record<SlotName, boolean>;
-  /** The slot whose part the last hit knocked offline: null if it took pips, or before any hit. */
+  /** The slot whose part the last hit or burn knocked offline: null if it took pips, or before any. */
   lastLost: SlotName | null;
   /** Steps since the last hit: 0 in the step it lands. Null before the first. */
   sinceHit: number | null;
+  /** The same for the last burn. */
+  sinceBurn: number | null;
   /** Steps since the mech went down: 0 in the step it does. Null while it is up. */
   downFor: number | null;
 }
 
 export function createArmour(): Armour {
-  return { lost: 0, offline: noneOffline(), lastLost: null, sinceHit: null, downFor: null };
+  return {
+    lost: 0,
+    offline: noneOffline(),
+    lastLost: null,
+    sinceHit: null,
+    sinceBurn: null,
+    downFor: null,
+  };
 }
 
 /** Ages the armour's clocks. Call at the start of each step. */
 export function stepArmour(armour: Armour): void {
   if (armour.sinceHit !== null) armour.sinceHit += 1;
+  if (armour.sinceBurn !== null) armour.sinceBurn += 1;
   if (armour.downFor !== null) armour.downFor += 1;
 }
 
@@ -59,6 +72,28 @@ export function takeHit(
   rng: Rng,
 ): void {
   armour.sinceHit = 0;
+  loseArmour(armour, damage, settings, build, rng);
+}
+
+/**
+ * Takes a burn: one pip, or with none left one working part, or with none
+ * working the mech goes down. So at the last pip nothing changes: heat goes on
+ * costing armour, and it can kill you. It leaves you as easy to hit as you
+ * were, or running hot would be a way to dodge.
+ */
+export function takeBurn(armour: Armour, settings: ArmourSettings, build: Build, rng: Rng): void {
+  armour.sinceBurn = 0;
+  loseArmour(armour, 1, settings, build, rng);
+}
+
+/** What a hit or a burn costs, in the order both take it. */
+function loseArmour(
+  armour: Armour,
+  damage: number,
+  settings: ArmourSettings,
+  build: Build,
+  rng: Rng,
+): void {
   armour.lastLost = null;
   if (pipsLeft(armour, settings) > 0) {
     armour.lost += damage;

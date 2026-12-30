@@ -79,6 +79,12 @@ export interface MechStats extends PlayerSettings, HeadStats, BackStats {
   readonly budget: Budget;
   /** The share of the legs' speed and dash distance the weight leaves: 1 within their limit, or on steady legs. */
   readonly speedShare: number;
+  /**
+   * How much the build mixes phantoms into enemy fire (see phantoms.ts): what
+   * every fitted part adds. It is what you carry, so an offline part adds as
+   * much as a working one, as it weighs as much.
+   */
+  readonly exposure: number;
 }
 
 /**
@@ -89,7 +95,8 @@ export interface MechStats extends PlayerSettings, HeadStats, BackStats {
  * An offline part keeps a weak function (plan, Phase 2): offline legs walk
  * slower and wait longer between dashes, an offline core holds less heat,
  * an offline arm fires weak single shots (see gunOf), and an offline head
- * or back does nothing. Offline parts still draw power, weigh and add heat.
+ * or back does nothing. Offline parts still draw power, weigh, and add heat
+ * and exposure.
  */
 export function mechStats(
   build: Build,
@@ -99,7 +106,8 @@ export function mechStats(
 ): MechStats {
   const core = partOf(content, build.core, 'core');
   const legs = partOf(content, build.legs, 'legs');
-  const budget = budgetOf(fittedParts(build, content.parts));
+  const fitted = fittedParts(build, content.parts);
+  const budget = budgetOf(fitted);
   const weak = tuning.offline;
   // Weight over what the legs carry slows the walk and shortens the dash.
   const share = legs.steady ? 1 : speedShare(budget, tuning.weight);
@@ -112,6 +120,8 @@ export function mechStats(
     charges: legs.dash.charges + dashCharges(back),
     gapMs: tuning.parts.dashGapMs,
     bufferMs: tuning.dash.bufferMs,
+    // Offline, it is stopped by cover like any other.
+    slips: legs.dash.slips && !offline.legs,
   };
   const armour: ArmourSettings = {
     pips: core.pips,
@@ -133,6 +143,8 @@ export function mechStats(
       coolDelayMs: core.coolDelayMs,
       lockoutMs: tuning.heat.lockoutMs,
       floor: budget.heatLoad,
+      // Offline too, so an offline core of this kind can still kill you.
+      ...(core.heatPerPip !== undefined && { heatPerPip: core.heatPerPip }),
     },
     guns: {
       leftArm: armOf(content, build.leftArm, offline.leftArm, tuning),
@@ -140,6 +152,7 @@ export function mechStats(
     },
     budget,
     speedShare: share,
+    exposure: fitted.reduce((sum, part) => sum + part.exposure, 0),
     ...headStats(head),
     ...backStats(back),
   };
@@ -172,6 +185,9 @@ export function fittedParts(build: Build, parts: ReadonlyMap<string, PartDef>): 
   }
   return fitted;
 }
+
+/** Whether a part is Veil-touched: it adds exposure to the build it is in. Loot, the bay and the codex go by this. */
+export const isVeilTouched = ({ exposure }: Pick<PartDef, 'exposure'>): boolean => exposure > 0;
 
 /** The part with this id, which must be of this kind. */
 export function partOf<K extends PartKind>(content: Content, id: string, kind: K): PartOf<K> {

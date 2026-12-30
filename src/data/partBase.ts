@@ -2,22 +2,28 @@ import * as z from 'zod';
 
 /** What parts of every kind have. The kinds are in partSchemas.ts, but for arms, in armSchemas.ts. */
 
-/**
- * Where a part comes from (design: four tiers). Veil-touched parts arrive in
- * Phase 5, so 'veil' is refused for now, as phantom bullets were in Phase 1.
- */
-export const TierSchema = z.enum(['civil', 'military', 'prototype']);
+/** Where a part comes from (design: four tiers), from the lowest up. Veil-touched parts are the last. */
+export const TierSchema = z.enum(['civil', 'military', 'prototype', 'veil']);
 export type Tier = z.infer<typeof TierSchema>;
+
+/** The most exposure one part may add. */
+const MAX_EXPOSURE = 3;
 
 /** What every part has, whatever its slot (the handover's PartDef). */
 export const partBase = {
   id: z.string().min(1),
   name: z.string().min(1),
   tier: TierSchema,
-  /** One plain line on what the part does, for the refit screen. No lore until Phase 5. */
+  /** One plain line on what the part does, for the refit screen, and nothing on why. */
   description: z.string().min(1),
   /** Standing heat: the heat never cools below every fitted part's load added up. */
   heatLoad: z.number().min(0),
+  /**
+   * Added in Phase 5: how much the part adds to the build's exposure, which
+   * mixes phantoms into enemy fire (see src/sim/phantoms.ts). Every part of
+   * the veil tier adds some, and no other part does.
+   */
+  exposure: z.int().min(0).max(MAX_EXPOSURE).default(0),
 };
 
 /** Power a part other than the core draws. The core supplies it: see budget.ts. */

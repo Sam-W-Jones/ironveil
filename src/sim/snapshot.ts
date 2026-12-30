@@ -1,3 +1,4 @@
+import type { Build } from './build';
 import type { Player } from './player';
 import { rebuildArena } from './room';
 import { Rng } from './rng';
@@ -8,26 +9,36 @@ import { createWorld, type World, type WorldOptions } from './world';
 
 /**
  * A run in progress as plain data, so it can be saved and picked up again
- * (plan, Phase 5). It is only ever taken while nothing is in flight: on
- * entering a room, or once a fight is won. So it needs no bullets and no
- * enemies, and a run left mid-fight starts that fight again.
+ * (plan, Phase 5). It is only ever taken while the world is calm: on
+ * entering a room, or once a fight is won. So it needs no bullets, shells or
+ * enemies, and a run left mid-fight starts that fight again. Shots of your
+ * own in the air at the time are gone.
  */
 export interface RunSnapshot {
   readonly tick: number;
   /** The random generator's state. */
   readonly rng: number;
+  /** The state of the one phantoms are drawn from. */
+  readonly phantomRng: number;
   readonly run: Omit<Run, 'loot'>;
   /** The state of the generator its loot is drawn from. */
   readonly loot: number;
   readonly player: Player;
+  /** The build it began with, to begin the same run again. */
+  readonly startBuild: Build;
   readonly floor: Floor;
   /** The id the next enemy gets. */
   readonly nextEnemy: number;
   readonly tally: Tally;
 }
 
-/** Whether nothing is moving but the mech, so that the run could be taken up again from here. */
-export function isCalm({ run, refit, enemies, enemyBullets, playerBullets }: World): boolean {
+/**
+ * Whether the run is between fights, with nothing alive, no screen open and
+ * nothing in the air that could hurt you: the time to save it, or to look
+ * something up. Your own shots do not count, or it would never be calm for
+ * one who keeps firing. With nothing to hit, they make no difference.
+ */
+export function isCalm({ run, refit, enemies, enemyBullets, shells }: World): boolean {
   return (
     run !== null &&
     run.ended === null &&
@@ -36,18 +47,19 @@ export function isCalm({ run, refit, enemies, enemyBullets, playerBullets }: Wor
     refit === null &&
     enemies.length === 0 &&
     enemyBullets.count === 0 &&
-    playerBullets.count === 0
+    shells.every(({ side }) => side === 'player')
   );
 }
 
 /** The run as it stands, or null when it is not calm. It is a copy: what happens next does not change it. */
 export function takeSnapshot(world: World): RunSnapshot | null {
-  const { tick, rng, run, player, floor, spawner, tally } = world;
+  const { tick, rng, phantomRng, run, player, startBuild, floor, spawner, tally } = world;
   if (!run || !isCalm(world)) return null;
   const { nextId: nextEnemy } = spawner;
   const { loot, ...rest } = run;
-  const generators = { rng: rng.state, loot: loot.state };
-  return structuredClone({ tick, ...generators, run: rest, player, floor, nextEnemy, tally });
+  const generators = { rng: rng.state, phantomRng: phantomRng.state, loot: loot.state };
+  const mech = { player, startBuild };
+  return structuredClone({ tick, ...generators, run: rest, ...mech, floor, nextEnemy, tally });
 }
 
 /**
@@ -56,15 +68,17 @@ export function takeSnapshot(world: World): RunSnapshot | null {
  * can be used again.
  */
 export function resumeRun(
-  options: Omit<WorldOptions, 'seed' | 'mode' | 'stress'>,
+  options: Omit<WorldOptions, 'seed' | 'mode' | 'stress' | 'build'>,
   snapshot: RunSnapshot,
 ): World {
-  const { tick, rng, loot, run, player, floor, nextEnemy, tally } = structuredClone(snapshot);
-  const world = createWorld({ ...options, seed: run.seed, mode: 'run' });
+  const saved = structuredClone(snapshot);
+  const { tick, rng, phantomRng, loot, run, player, startBuild, floor, nextEnemy, tally } = saved;
+  const world = createWorld({ ...options, seed: run.seed, mode: 'run', build: startBuild });
   const room = options.content.rooms.get(run.map.rooms[run.roomId]?.templateId ?? '');
   if (!room) throw new Error('the saved run is in a room that is not in the game');
   world.tick = tick;
   world.rng.state = rng;
+  world.phantomRng.state = phantomRng;
   world.run = { ...run, loot: rngAt(loot) };
   world.player = player;
   world.room = room;

@@ -4,6 +4,7 @@ import type { AegisSettings } from './aegis';
 import { halfArc } from './arc';
 import type { LootLuck } from './loot';
 import type { PulseSettings } from './pulse';
+import type { StillnessSettings } from './stillness';
 import type { VentSettings } from './vent';
 import type { GunSettings } from './weapon';
 
@@ -21,8 +22,8 @@ export type PartRules = Pick<Tuning, 'parts' | 'offline'>;
 
 /**
  * An arm's gun, blade or shield. Offline, each keeps a weak form:
- * - a gun fires a single bullet of its pattern each shot, uncharged and
- *   without spinning up;
+ * - a gun fires a single bullet of its pattern each shot, uncharged, without
+ *   spinning up and with no echo;
  * - a blade does 1 damage and no longer cuts bullets;
  * - a shield covers a share of its arc.
  *
@@ -33,7 +34,7 @@ export function gunOf(
   offline: boolean,
   { parts, offline: weak }: PartRules,
 ): GunSettings {
-  const { patternId, barrelLength, charge, spinUpMs, auto, sweep, shield } = arm;
+  const { patternId, barrelLength, charge, spinUpMs, auto, echoMs, sweep, shield } = arm;
   return {
     ...(patternId !== undefined && { patternId }),
     fireRate: offline ? Math.min(arm.fireRate, weak.armFireRate) : arm.fireRate,
@@ -42,6 +43,7 @@ export function gunOf(
     charge: offline ? null : (charge ?? null),
     single: offline,
     ...(auto && { auto: { range: auto.range } }),
+    ...(echoMs !== undefined && !offline && { echoMs }),
     ...(spinUpMs !== undefined &&
       !offline && {
         spin: { upMs: spinUpMs, downMs: parts.spinDownMs, startShare: parts.spinStartShare },
@@ -76,9 +78,14 @@ export interface HeadStats {
   readonly luck: LootLuck | null;
   /** The heat each kill takes off, with a coolant head: 0 without one. */
   readonly heatPerKill: number;
+  /** For the drawing: phantoms are shown plainly, and where each bullet goes in this long. Null without a head that does so. */
+  readonly sight: { readonly pathMs: number } | null;
 }
 
-const NO_HEAD: HeadStats = { scanner: null, homing: 0, luck: null, heatPerKill: 0 };
+const NO_HEAD: HeadStats = {
+  ...{ scanner: null, homing: 0, luck: null },
+  ...{ heatPerKill: 0, sight: null },
+};
 
 export function headStats(head: PartOfSlot<'head'> | null): HeadStats {
   switch (head?.behaviour) {
@@ -92,6 +99,8 @@ export function headStats(head: PartOfSlot<'head'> | null): HeadStats {
       return { ...NO_HEAD, luck: { dropScale: head.dropScale, tierScale: head.tierScale } };
     case 'coolant':
       return { ...NO_HEAD, heatPerKill: head.heatPerKill };
+    case 'sight':
+      return { ...NO_HEAD, sight: { pathMs: head.pathMs } };
   }
 }
 
@@ -103,9 +112,11 @@ export interface BackStats {
   readonly vent: VentSettings | null;
   /** Q's aegis, or null without one. */
   readonly aegis: AegisSettings | null;
+  /** Q's stillness, or null without one. */
+  readonly stillness: StillnessSettings | null;
 }
 
-const NO_BACK: BackStats = { pulse: null, vent: null, aegis: null };
+const NO_BACK: BackStats = { pulse: null, vent: null, aegis: null, stillness: null };
 
 export function backStats(back: PartOfSlot<'back'> | null): BackStats {
   switch (back?.behaviour) {
@@ -123,6 +134,10 @@ export function backStats(back: PartOfSlot<'back'> | null): BackStats {
     case 'aegis': {
       const { upMs, graceMs, cooldownMs } = back;
       return { ...NO_BACK, aegis: { upMs, graceMs, cooldownMs } };
+    }
+    case 'stillness': {
+      const { slowShare, slowMs, easeMs, cooldownMs } = back;
+      return { ...NO_BACK, stillness: { slowShare, slowMs, easeMs, cooldownMs } };
     }
   }
 }

@@ -487,6 +487,15 @@
   transform: translateY(calc(var(--slide) * 0.6));
 }
 
+.bay-totals.exposed {
+  grid-template-columns: repeat(4, 1fr) 1.15fr 1.25fr 0.9fr;
+}
+
+.bay-t[hidden],
+.bay-tiers span[hidden] {
+  display: none;
+}
+
 .bay-t {
   display: grid;
   grid-template-columns: auto 1fr;

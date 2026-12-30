@@ -62,6 +62,7 @@ describe('the tally', () => {
     expect(world.enemies).toEqual([]);
     expect(world.tally.enemyHits).toBe(health);
     expect(world.tally.kills).toBe(1);
+    expect(world.tally.killsOf).toEqual({ husk: 1 });
   });
 
   it('counts the shots of each arm apart, and both together', () => {
@@ -96,6 +97,7 @@ describe('the tally', () => {
     step(world, { ...NO_INPUT, leave: true });
     while (world.refit) step(world, NO_INPUT);
     expect(world.tally.partsFitted).toBe(0);
+    expect(world.tally.fitsOf).toEqual({});
     step(world, { ...NO_INPUT, interact: true });
     step(world, { ...NO_INPUT, confirm: true });
     expect(world.tally.partsFitted).toBe(1);
@@ -104,6 +106,7 @@ describe('the tally', () => {
     step(world, { ...NO_INPUT, leave: true });
     while (world.refit) step(world, NO_INPUT);
     expect(world.tally.partsFitted).toBe(1);
+    expect(world.tally.fitsOf).toEqual({ scanner: 1 });
   });
 
   it('counts each hit on you, and carries on through a room reset', () => {

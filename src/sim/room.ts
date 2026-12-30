@@ -33,11 +33,12 @@ export function emptyRoom(world: World): void {
   clearAllBullets(world);
 }
 
-/** Every bullet and shell of both sides vanishes. */
+/** Every bullet, phantom and shell of both sides vanishes, and so do the echoes still to come. */
 export function clearAllBullets(world: World): void {
   clearStore(world.enemyBullets);
   clearStore(world.playerBullets);
   world.shells.length = 0;
+  world.echoes.length = 0;
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
 }
 

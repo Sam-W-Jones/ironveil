@@ -4,7 +4,7 @@ How to pick this project up on another computer, and where it stands. This
 file is public and holds no story: see "The private docs" below. It is
 updated with every task, alongside [log.md](log.md).
 
-_Last updated: 30 Dec 2026, after Phase 4._
+_Last updated: 30 Dec 2026, after Phase 5._
 
 ## What it is
 
@@ -75,6 +75,17 @@ a click pick a slot; left and right browse the parts on the floor that fit
 it; Enter or the Equip button fits the one shown; X takes a part off; and
 Esc leaves. Drag to turn the mech.
 
+Six of the parts are Veil-touched. Each gives the build some exposure, which
+the bay then shows, and exposure brings phantoms: enemy bullets that cannot
+hurt you, drawn as rings with a dark middle.
+
+C opens the codex between fights, with a page for every part and enemy: one
+you have not fitted or destroyed yet is a dark shape with no name. The arrows
+or WASD browse, and C or Esc closes it.
+
+The browser keeps the run in progress, the codex's counts and the record of
+past runs, all under one key of its `localStorage` (`ironveil.save`).
+
 URL options:
 
 - `?debug=1` opens the debug panel. The backquote key toggles it. Every
@@ -83,6 +94,8 @@ URL options:
 - `?mode=sandbox` opens the one room of Phase 1, where Husks keep coming, and E
   works on any part in reach, mid-fight or not. `?stress` implies it.
 - `?seed=N` fixes the seed. The same seed and inputs replay the same run.
+  Such a run counts in the codex, but leaves the saved run and the record alone.
+- `?continue=1` takes up the saved run, if there is one.
 - `?stress=N` keeps N enemy bullets flying.
 - `?quality=low`, `medium` or `high` fixes how much the 3D picture draws.
   Without it, the game guesses from the graphics driver, and steps down if
@@ -99,16 +112,26 @@ URL options:
   `map.ts`, its fights in `waves.ts` and what they pay in `loot.ts`. An enemy's
   way of moving is in `enemyMoves.ts` and its attacks in `attacks.ts`; which it
   has is data. Bullets are in `bulletStore.ts` and `bullets.ts`, and lobbed
-  shells in `shells.ts`.
+  shells in `shells.ts`. The Veil-touched parts have a file each: `phantoms.ts`,
+  `echoes.ts`, `stillness.ts`, `sight.ts` and `heat.ts` (the core that burns),
+  with the slip legs in `dash.ts`.
 - `src/game`: Phaser, and what joins the pieces. `GameScene` steps the
   world, and draws the bullets and the hitbox. `HudScene` draws the HUD.
   `pictures.ts` draws the 3D picture under them, and fades between the fight
   and the bay. Sound is in `gameAudio.ts`, `soundCues.ts` and `synth.ts`.
 - `src/stage`: the fight in 3D, in three.js: the room, the mechs, the enemies,
   the parts on the floor and the effects. It reads the world and never
-  changes it. `space.ts` is the only place that maps the room to 3D.
+  changes it. `space.ts` is the only place that maps the room to 3D. The light
+  is in `sectorLight.ts` (each sector's own), `fightLights.ts` and
+  `glows.ts` (what the bullets throw on the floor).
 - `src/bay`: the refit bay. `bayStage.ts` is its 3D scene, `bayView.ts` its
   words and buttons (HTML), and `bayInfo.ts` works out what they say.
+  `studio.ts` is the dark studio it stands in, which the codex shares.
+- `src/codex`: the codex. `codexModel.ts` works out what it says, `codex.ts`
+  opens and closes it, and the rest is its model and its page.
+- `src/save`: what the browser keeps. `saves.ts` is the one object to ask,
+  `runKeeper.ts` decides when a run is saved and what counts, and `record.ts`
+  is the shape of it all. The saved state of a run is `src/sim/snapshot.ts`.
 - `src/models`: the model kit and every shape, built in code: no model files.
   `mech.ts` puts a whole mech together, and `machine.ts` an enemy.
   Content picks shapes by the names in `src/data/modelIds.ts`.
@@ -173,9 +196,10 @@ as a run artifact for 14 days.
 - **Phase 2b (the 3D look):** built. The plan is `docs/plans/phase-2b.md`.
 - **Phase 3 (a run):** built. The plan is `docs/plans/phase-3.md`.
 - **Phase 4 (loot and enemies):** built. The plan is `docs/plans/phase-4.md`.
-- **Phases 5 and 6:** being built in one long unattended run. See
-  `docs/plans/roadmap.md` for what each holds and how the work is run while
-  the human is away.
+- **Phase 5 (the veil, the codex and saves):** built. The plan is `docs/plans/phase-5.md`.
+- **Phase 6 (menus, settings, a controller, music):** being built in the same
+  long unattended run. See `docs/plans/roadmap.md` for what it holds and how
+  the work is run while the human is away.
 
 ## Open questions and known issues
 
@@ -190,7 +214,9 @@ as a run artifact for 14 days.
 - **To watch for in a playtest:** the Bulwark's fights vary most in length;
   the Paragon lands the most hits on the bot; and a badly damaged mech may
   need long to clear the Loom's Gnats.
-- **`tuning.ts`** is 325 lines, over the 300-line guide.
+- **A mech in Veil-touched parts** reads as a near-black shape in the third
+  sector, where little is lit. Its lamp and pale eyes are what show.
+- **`tuning.ts`** is 307 lines, over the 300-line guide.
 - **Two close colours:** the Husk's warning and its hit flash, both from
   Phase 1, are only ΔE 19.5 apart. They are never on screen at the same
   moment.

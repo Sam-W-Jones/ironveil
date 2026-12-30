@@ -12,7 +12,11 @@ import { STEPS_PER_SECOND } from './time';
  * cover stop bullets from both sides). A bullet with a range is removed
  * once it has flown that far, and one with a life once that is over. A
  * piercing bullet passes through enemies, and remembers each one it hits so
- * it never hits one twice. A homing one turns toward the nearest target.
+ * it never hits one twice. A homing one turns toward the nearest target. A
+ * hollow one passes through walls and cover too, until it is out of the room.
+ *
+ * A phantom (see phantoms.ts) is kept among the real bullets, but hits
+ * nothing and is stopped by nothing but the outer walls.
  *
  * A bullet may burst where it ends: endBullet notes the place, and
  * fireBursts, in bursts.ts, fires its burst there.
@@ -34,6 +38,8 @@ const COLUMNS = [
   'burst',
   'burstOnHit',
   'piercesShields',
+  'hollow',
+  'phantom',
 ] as const;
 type Column = (typeof COLUMNS)[number];
 
@@ -62,7 +68,10 @@ export type BulletStore = {
    * limit. pierce: how many more enemies it may pass through. hits: how many
    * enemies it has hit. homing: how far it can turn in a step, in radians.
    * life: how many more steps it lasts, Infinity for no limit. burst: its
-   * place in burstIds, or -1. burstOnHit and piercesShields: 1 for yes.
+   * place in burstIds, or -1. burstOnHit, piercesShields and hollow: 1 for
+   * yes. phantom: 0 for a real bullet, and for a phantom one its age in
+   * steps: 1 in the step it is fired, 2 in the next, and so on, however
+   * slowly it flies.
    */
   readonly [C in Column]: Float64Array;
 };
@@ -116,6 +125,8 @@ export interface BulletTraits {
   readonly burstOnHit?: boolean;
   /** Whether plates and wardens' shields do nothing against it. */
   readonly piercesShields?: boolean;
+  /** Whether it passes through walls and cover. */
+  readonly hollow?: boolean;
 }
 
 /** A plain bullet: 1 damage, no range, no piercing. */
@@ -123,8 +134,9 @@ export const PLAIN_BULLET: BulletTraits = { damage: 1, range: Infinity, pierce: 
 
 /**
  * Adds a bullet at (x, y) heading at `angle` radians (0 is right, a quarter
- * turn is down) at `speed` px/s. It first moves in the next step. Returns
- * false, adding nothing, when the store is full.
+ * turn is down) at `speed` px/s. It first moves in the next step. It is the
+ * last in the store. Returns false, adding nothing, when the store is full
+ * of real bullets: a phantom makes way for one.
  */
 export function spawnBullet(
   store: BulletStore,
@@ -135,7 +147,7 @@ export function spawnBullet(
   radius: number,
   traits: BulletTraits = PLAIN_BULLET,
 ): boolean {
-  if (store.count >= store.capacity) return false;
+  if (store.count >= store.capacity && !dropPhantom(store)) return false;
   const i = store.count;
   store.count += 1;
   const perStep = speed / STEPS_PER_SECOND;
@@ -155,7 +167,49 @@ export function spawnBullet(
   store.burst[i] = traits.burst === undefined ? -1 : burstPlace(store, traits.burst);
   store.burstOnHit[i] = traits.burstOnHit ? 1 : 0;
   store.piercesShields[i] = traits.piercesShields ? 1 : 0;
+  store.hollow[i] = traits.hollow ? 1 : 0;
+  store.phantom[i] = 0;
   return true;
+}
+
+/**
+ * Adds a phantom of bullet i at (x, y), moving by (vx, vy) a step. It is like
+ * the bullet in every other way, but does no harm and never bursts. When the
+ * store is full, it is left out.
+ */
+export function addPhantom(
+  store: BulletStore,
+  i: number,
+  x: number,
+  y: number,
+  vx: number,
+  vy: number,
+): void {
+  if (store.count >= store.capacity) return;
+  const at = store.count;
+  store.count += 1;
+  for (const column of COLUMNS) store[column][at] = store[column][i];
+  store.x[at] = store.prevX[at] = x;
+  store.y[at] = store.prevY[at] = y;
+  store.vx[at] = vx;
+  store.vy[at] = vy;
+  store.damage[at] = 0;
+  store.hits[at] = 0;
+  store.burst[at] = -1;
+  store.phantom[at] = 1;
+}
+
+/** Whether bullet i is a phantom. */
+export const isPhantom = (store: BulletStore, i: number): boolean => store.phantom[i] > 0;
+
+/** Takes one phantom out, to make room for a real bullet. Returns false if there is none. */
+function dropPhantom(store: BulletStore): boolean {
+  for (let i = store.count - 1; i >= 0; i--) {
+    if (!isPhantom(store, i)) continue;
+    removeBullet(store, i);
+    return true;
+  }
+  return false;
 }
 
 /** A burst's place in burstIds, which grows by one entry the first time each is used. */

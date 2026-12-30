@@ -10,6 +10,7 @@ import patterns from '../../src/data/patterns.json';
 import room from '../../src/data/room.json';
 import rooms from '../../src/data/rooms.json';
 import sectors from '../../src/data/sectors.json';
+import { MAX_PIERCE } from '../../src/sim/limits';
 
 type Files = ReturnType<typeof files>;
 // Fresh copies, so a test can break one file without touching the others.
@@ -54,11 +55,13 @@ describe('built-in content', () => {
     expect([...content.elites.keys()]).toEqual(['plated', 'overcharged', 'swift', 'volatile']);
     expect([...content.parts.keys()]).toEqual([
       ...['fission-core', 'overclocked-core', 'cold-core', 'bastion-core', 'skirmish-core'],
-      ...['biped-legs', 'hover-legs', 'siege-legs', 'sprint-legs', 'quad-legs'],
+      'null-core',
+      ...['biped-legs', 'hover-legs', 'siege-legs', 'sprint-legs', 'quad-legs', 'slip-legs'],
       ...['autocannon', 'scattergun', 'beam-cutter', 'charge-lance', 'rotary-cannon'],
       ...['missile-pod', 'siege-mortar', 'arc-blade', 'bulwark-shield', 'spotter-drone'],
-      ...['scanner', 'tracker', 'prospector', 'coolant-head'],
-      ...['pulse', 'vector-jets', 'razor-fins', 'aegis-projector'],
+      ...['echo-carbine', 'hollow-lance'],
+      ...['scanner', 'tracker', 'prospector', 'coolant-head', 'second-sight'],
+      ...['pulse', 'vector-jets', 'razor-fins', 'aegis-projector', 'stillness'],
     ]);
     expect([...content.builds.keys()]).toEqual(['start', 'light', 'heavy']);
     expect(content.room.width).toBe(1280);
@@ -91,7 +94,7 @@ describe('parseContent rejects', () => {
     expect(() => parseContent(bad)).toThrow(/enemies\.json/);
   });
 
-  it('phantom bullets, which wait for Phase 5', () => {
+  it('phantom bullets, which only exposure brings', () => {
     const bad = files();
     Object.assign(pattern(bad, 'husk-ring'), { kind: 'phantom' });
     expect(() => parseContent(bad)).toThrow(ContentError);
@@ -121,10 +124,29 @@ describe('parseContent rejects', () => {
     expect(() => parseContent(bad)).toThrow(/scattergun uses unknown pattern "nope"/);
   });
 
-  it('a veil-tier part, which waits for later phases', () => {
-    const bad = files();
-    Object.assign(byId(bad.parts, 'autocannon'), { tier: 'veil' });
-    expect(() => parseContent(bad)).toThrow(/parts.json/);
+  it('a veil-tier part with no exposure, and any other part with some', () => {
+    const wrong: [string, object][] = [
+      ['autocannon', { tier: 'veil' }],
+      ['autocannon', { exposure: 1 }],
+      ['null-core', { exposure: 0 }],
+      ['null-core', { tier: 'prototype' }],
+    ];
+    for (const [id, changes] of wrong) {
+      const bad = files();
+      Object.assign(byId(bad.parts, id), changes);
+      expect(() => parseContent(bad), id).toThrow(/adds exposure if it is of the veil tier/);
+    }
+    const fine = files();
+    Object.assign(byId(fine.parts, 'autocannon'), { tier: 'veil', exposure: 1 });
+    expect(() => parseContent(fine)).not.toThrow();
+  });
+
+  it('an exposure that is not a whole number from 0 to 3', () => {
+    for (const exposure of [-1, 1.5, 4]) {
+      const bad = files();
+      Object.assign(byId(bad.parts, 'null-core'), { exposure });
+      expect(() => parseContent(bad), String(exposure)).toThrow(/exposure/);
+    }
   });
 
   it('a core with no armour pips', () => {
@@ -159,7 +181,7 @@ describe('parseContent rejects', () => {
 
   it('a pattern that pierces more enemies than a bullet can remember', () => {
     const bad = files();
-    Object.assign(byId(bad.patterns, 'beam-cutter'), { pierce: 8 });
+    Object.assign(byId(bad.patterns, 'beam-cutter'), { pierce: MAX_PIERCE + 1 });
     expect(() => parseContent(bad)).toThrow(/patterns.json/);
   });
 

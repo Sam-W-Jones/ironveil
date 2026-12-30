@@ -2,6 +2,7 @@
   {
     "id": "husk",
     "name": "Husk",
+    "description": "Walks up to mid range and stops. Fires a short burst at you, then a slow ring.",
     "sandbox": true,
     "health": 10,
     "radius": 14,
@@ -32,6 +33,7 @@
   {
     "id": "gnat",
     "name": "Gnat",
+    "description": "Flies round you, even over cover, and fires single shots. Easily destroyed.",
     "health": 3,
     "radius": 9,
     "moveSpeed": 150,
@@ -60,6 +62,7 @@
   {
     "id": "ram",
     "name": "Ram",
+    "description": "Lines up with you and charges. It stands still for a moment after.",
     "health": 14,
     "radius": 18,
     "moveSpeed": 105,
@@ -92,6 +95,7 @@
   {
     "id": "sentry",
     "name": "Sentry",
+    "description": "Never moves. Fires a turning spiral, first one way round and then the other.",
     "health": 16,
     "radius": 16,
     "moveSpeed": 0,
@@ -122,6 +126,7 @@
   {
     "id": "lancer",
     "name": "Lancer",
+    "description": "Keeps its distance. Shows a line, then fires one very fast shot along it.",
     "health": 8,
     "radius": 13,
     "moveSpeed": 100,
@@ -152,6 +157,7 @@
   {
     "id": "mortar",
     "name": "Mortar",
+    "description": "Lobs shells over cover at where you stand. They burst into a ring where they land.",
     "health": 14,
     "radius": 17,
     "moveSpeed": 60,
@@ -179,6 +185,7 @@
   {
     "id": "bulwark",
     "name": "Bulwark",
+    "description": "Its plate stops bullets from the front, and turns slowly. Fires wide fans.",
     "health": 24,
     "radius": 18,
     "moveSpeed": 62,
@@ -210,6 +217,7 @@
   {
     "id": "minelayer",
     "name": "Minelayer",
+    "description": "Wanders about the room and leaves a trail of mines. Each lasts a few seconds.",
     "health": 12,
     "radius": 15,
     "moveSpeed": 95,
@@ -236,6 +244,7 @@
   {
     "id": "warden",
     "name": "Warden",
+    "description": "Flies behind other enemies. Those near it take less than half the damage.",
     "health": 16,
     "radius": 16,
     "moveSpeed": 95,
@@ -268,6 +277,7 @@
   {
     "id": "gatekeeper",
     "name": "Gatekeeper",
+    "description": "Slow and heavy. Fires sweeps, and walls with one gap. Once damaged, it comes close and stamps.",
     "rank": "boss",
     "health": 230,
     "radius": 46,
@@ -380,6 +390,7 @@
   {
     "id": "loom",
     "name": "Loom",
+    "description": "Flies round you, weaving crossed spirals. Later it calls in help and fires from the walls.",
     "rank": "boss",
     "health": 260,
     "radius": 44,
@@ -481,6 +492,7 @@
   {
     "id": "paragon",
     "name": "Paragon",
+    "description": "Seldom still. Dashes aside, cuts up close, and shows a line before it fires its lance.",
     "rank": "boss",
     "health": 300,
     "radius": 24,

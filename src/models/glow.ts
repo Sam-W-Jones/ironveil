@@ -24,8 +24,14 @@ void main() {
   gl_FragColor = vec4(t.rgb * smoothstep(1.2, 2.3, hot), 1.);
 }`;
 
-/** A little noise on the last pass, so that the dark gradients do not break into bands. */
-const DITHER = `
+/**
+ * The last of the last pass: colour and light drained from the picture's
+ * edge, then a little noise, so that the dark gradients do not break into bands.
+ */
+const FINISH = `
+  float rim = smoothstep(.42, .98, length((vUv - .5) * vec2(1.5, 1.35)) * 1.12);
+  float grey = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(grey), rim * uEdge.x) * (1. - rim * uEdge.y);
   gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 170.;
 }`;
 
@@ -33,6 +39,7 @@ const DITHER = `
 export class StudioComposer {
   readonly composer: EffectComposer;
   readonly bloom: UnrealBloomPass;
+  private readonly rim = new Vector2();
 
   constructor(renderer: WebGLRenderer, scene: Scene, camera: Camera, samples = 4) {
     const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples });
@@ -40,10 +47,18 @@ export class StudioComposer {
     this.bloom = new UnrealBloomPass(new Vector2(4, 4), 0.34, 0.45, 0);
     this.bloom.materialHighPassFilter.fragmentShader = HOT_ORANGE;
     const output = new OutputPass();
-    output.material.fragmentShader = output.material.fragmentShader.replace(/}\s*$/, DITHER);
+    output.material.uniforms.uEdge = { value: this.rim };
+    output.material.fragmentShader = output.material.fragmentShader
+      .replace('void main', 'uniform vec2 uEdge;\nvoid main')
+      .replace(/}\s*$/, FINISH);
     this.composer.addPass(new RenderPass(scene, camera));
     this.composer.addPass(this.bloom);
     this.composer.addPass(output);
+  }
+
+  /** How much colour and light the picture loses toward its edge, from 0 to 1. */
+  edge(drain: number, dark: number): void {
+    this.rim.set(drain, dark);
   }
 
   /** Follows the canvas: its size in CSS pixels, and the renderer's pixel ratio. */

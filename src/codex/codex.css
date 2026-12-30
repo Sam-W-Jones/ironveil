@@ -1,0 +1,234 @@
+/*
+ * The codex, in the refit bay's type, lines and colours: see src/bay/bay.css,
+ * whose sizes and frame it shares. The 3D model shows through its clear middle.
+ */
+.codex {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+
+.codex[hidden],
+.codex [hidden] {
+  display: none;
+}
+
+/* The menus it was opened from come back when it closes. */
+.under-codex > :not(.codex) {
+  visibility: hidden !important;
+}
+
+.codex :focus {
+  outline: none;
+}
+
+.codex button:focus-visible,
+.codex-page:focus-visible {
+  outline: 1px solid var(--hot);
+  outline-offset: 6px;
+}
+
+/* Where the 3D stage draws the model. It takes no clicks. */
+.codex-stage {
+  position: absolute;
+  pointer-events: none;
+  left: max(calc(var(--u) * 460), 288px);
+  right: max(calc(var(--u) * 520), 334px);
+  top: max(calc(var(--u) * 120), 64px);
+  bottom: max(calc(var(--u) * 70), 34px);
+}
+
+.codex-side {
+  position: absolute;
+  left: max(calc(var(--u) * 88), 24px);
+  top: max(calc(var(--u) * 142), 76px);
+  bottom: max(calc(var(--u) * 48), 20px);
+  width: max(calc(var(--u) * 330), 220px);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  row-gap: 4px;
+}
+
+.codex-tabs {
+  display: flex;
+  gap: max(calc(var(--u) * 34), 20px);
+  border-bottom: 1px solid var(--line);
+}
+
+.codex-f .codex-tab {
+  min-height: max(calc(var(--u) * 46), 34px);
+  margin-bottom: -1px;
+  border-bottom: 1px solid transparent;
+  color: #8a898e;
+  transition: color 0.2s;
+}
+
+.codex-f .codex-tab:hover {
+  color: var(--ink);
+}
+
+.codex-f .codex-tab[aria-selected='true'] {
+  color: var(--ink);
+  border-color: var(--hot);
+}
+
+.codex-tab small {
+  margin-left: 0.7em;
+  font-size: 0.82em;
+  color: #77767b;
+  font-variant-numeric: tabular-nums;
+}
+
+.codex-panel {
+  min-height: 0;
+}
+
+.codex-list {
+  height: 100%;
+  overflow-y: auto;
+  /* It fades out at both ends, so that a list cut short looks it, and no line is cut through. */
+  padding: 14px 0 20px;
+  mask-image: linear-gradient(transparent, #000 14px calc(100% - 20px), transparent);
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3f transparent;
+  pointer-events: auto;
+}
+
+.codex-group + .codex-group {
+  margin-top: max(calc(var(--u) * 16), 9px);
+}
+
+.codex-heading {
+  scroll-margin-top: 14px;
+  padding: 0.3em 0;
+  font-size: max(12px, calc(var(--u) * 14));
+  color: #77767b;
+}
+
+.codex-entry {
+  display: flex;
+  align-items: center;
+  min-height: max(calc(var(--u) * 34), 24px);
+  line-height: 1.2;
+  scroll-margin: 14px 0 20px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+/* The bay's orange line beside what is picked. */
+.codex-entry::before {
+  content: '';
+  flex: none;
+  width: 0;
+  height: 2px;
+  background: var(--hot);
+  transition:
+    width 0.25s cubic-bezier(0.2, 0.9, 0.2, 1),
+    margin 0.25s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.codex-entry.unknown {
+  color: #5d5c61;
+}
+
+.codex-entry:hover {
+  color: #ffa364;
+}
+
+.codex-entry[aria-selected='true'] {
+  color: var(--hot);
+}
+
+.codex-entry[aria-selected='true']::before {
+  width: max(calc(var(--u) * 22), 14px);
+  margin-right: max(calc(var(--u) * 12), 8px);
+}
+
+.codex-list:focus .codex-entry[aria-selected='true'] {
+  box-shadow: inset 0 0 0 1px rgb(255 98 0 / 55%);
+}
+
+.codex-hint {
+  padding-top: 6px;
+  color: #77767b;
+  font-size: max(12px, calc(var(--u) * 14));
+}
+
+/* The page. */
+.codex-page {
+  position: absolute;
+  right: max(calc(var(--u) * 88), 24px);
+  top: max(calc(var(--u) * 150), 80px);
+  width: max(calc(var(--u) * 384), 266px);
+  user-select: text;
+  -webkit-user-select: text;
+  pointer-events: auto;
+}
+
+.codex-page .bay-name {
+  margin-top: 0.1em;
+}
+
+.codex-page.unknown .bay-name,
+.codex-page.unknown .codex-tier,
+.codex-page.unknown .codex-blurb {
+  color: #5d5c61;
+}
+
+.codex-tier {
+  color: var(--dim);
+}
+
+.codex-page .codex-blurb {
+  margin: max(calc(var(--u) * 20), 11px) 0 max(calc(var(--u) * 24), 13px);
+  color: #a9a8ad;
+  text-wrap: pretty;
+}
+
+.codex-stats {
+  display: grid;
+  gap: max(5px, calc(var(--u) * 10));
+  margin: 0;
+}
+
+.codex-row {
+  display: grid;
+  grid-template-columns: 7.6em 1fr 3.4em;
+  align-items: center;
+  column-gap: 10px;
+  white-space: nowrap;
+}
+
+.codex-row dt {
+  color: #a9a8ad;
+}
+
+.codex-row dd {
+  margin: 0;
+  grid-column: 3;
+  grid-row: 1;
+  text-align: right;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.codex-row .codex-meter {
+  grid-column: 2;
+}
+
+.codex-page .codex-times {
+  margin-top: max(calc(var(--u) * 26), 14px);
+  padding-top: max(calc(var(--u) * 18), 10px);
+  border-top: 1px solid var(--line);
+}
+
+/* Short: as in the bay, the floors on the sizes come down. */
+@container (max-height: 600px) {
+  .codex-side {
+    top: 68px;
+  }
+
+  .codex-page {
+    top: 72px;
+  }
+}

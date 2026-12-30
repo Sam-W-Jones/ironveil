@@ -3,6 +3,7 @@ import type { Point } from '../data/schemas';
 import { endBullet, hasHit, passThrough, type BulletStore } from './bullets';
 import { healthOf, isDead, isTarget, type Enemy } from './enemy';
 import { bulletMeets, meetingAngle } from './hits';
+import { countOne } from './tally';
 
 /**
  * What your shots do to enemies: health and the deaths that follow, a
@@ -25,13 +26,15 @@ export interface FireResult {
  * in one step, it hits the oldest first. A plate stops it whatever it
  * pierces, unless it pierces shields. Dead enemies are then removed, and
  * added to `dead`, with any they had called in. Returns how many hits there
- * were, and how many enemies your shots killed.
+ * were, and how many enemies your shots killed, which are added to `killsOf`
+ * by type.
  */
 export function takePlayerFire(
   enemies: Enemy[],
   bullets: BulletStore,
   settings: Tuning['enemies'],
   dead: Enemy[] = [],
+  killsOf: Record<string, number> = {},
 ): FireResult {
   let hits = 0;
   let plateHits = 0;
@@ -53,7 +56,7 @@ export function takePlayerFire(
       break;
     }
   }
-  return { hits, plateHits, kills: bury(enemies, dead) };
+  return { hits, plateHits, kills: bury(enemies, dead, killsOf) };
 }
 
 /**
@@ -114,10 +117,18 @@ function covers({ def, facing }: Enemy, angle: number): boolean {
   return turn <= (plate.arcDeg * Math.PI) / 360;
 }
 
-/** Takes the dead away, and with each the enemies it called in. Returns how many your shots killed. */
-function bury(enemies: Enemy[], dead: Enemy[]): number {
+/**
+ * Takes the dead away, and with each the enemies it called in. Returns how
+ * many your shots killed, and adds them to `killsOf`: those that went with
+ * their caller are not among them.
+ */
+function bury(enemies: Enemy[], dead: Enemy[], killsOf: Record<string, number>): number {
   let kills = 0;
-  for (const enemy of enemies) if (isDead(enemy)) kills += 1;
+  for (const enemy of enemies) {
+    if (!isDead(enemy)) continue;
+    kills += 1;
+    countOne(killsOf, enemy.def.id);
+  }
   if (kills === 0) return 0;
   for (const enemy of enemies) {
     if (!isDead(enemy)) continue;

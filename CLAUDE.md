@@ -35,10 +35,11 @@ Read docs/handover.md and docs/design.md before large changes.
   but must never state either. (The handover and design docs are local only.)
 
 ## Current phase
-- Phase 5: the veil, the codex and saves (docs/plans/phase-5.md). Update this line when a
-  phase is done.
+- Phase 6: menus, settings, a controller and music (docs/plans/phase-6.md). Update this
+  line when a phase is done.
 - Phase 2b, the 3D look, and Phase 3, a run, were finished on 29 Dec 2026, and Phase 4,
-  loot and enemies, on 30 Dec 2026. All wait for a playtest.
+  loot and enemies, and Phase 5, the veil, the codex and saves, on 30 Dec 2026. All wait
+  for a playtest.
 - Phase 2 was approved as done on 29 Dec 2026, with parts as health kept.
 - From 29 Dec 2026 the human has handed over all decisions for a long unattended
   build: see docs/plans/roadmap.md. Until they are back, plans need no approval,

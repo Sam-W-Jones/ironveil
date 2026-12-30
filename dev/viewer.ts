@@ -43,6 +43,7 @@ import '../src/ui/fonts.css';
  *   still=1                stops time: no sway, and a walk that stays put
  *   yaw= tilt= zoom=       turns the mech and the camera, in degrees
  *   select=<slots> offline=<slots> core, legs, head, back, left, right... with commas between, or all
+ *   veil=<slots>           the same names: those parts have the Veil's finish
  *   flash=0..1             a white flash over the whole mech
  *   view=studio|field      field is the combat camera: 124 px tall in 480 x 270, shown at 2x
  * It sets document.body.dataset.ready once the first frame is drawn.
@@ -202,6 +203,7 @@ async function main(): Promise<void> {
   for (const [slot, skin] of skins) {
     skin.selected = chosen('select', slot) ? 1 : 0;
     skin.offline = chosen('offline', slot) ? 1 : 0;
+    skin.veil = chosen('veil', slot) ? 1 : 0;
     skin.flash = number('flash', 0);
   }
 

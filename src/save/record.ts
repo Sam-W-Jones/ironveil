@@ -11,7 +11,7 @@ import type { RunSnapshot } from '../sim/snapshot';
  * The shape of a saved run. Add one whenever World, Run, Player or Tally gain
  * or lose a field: tests/unit/save.test.ts fails until you do.
  */
-export const RUN_VERSION = 1;
+export const RUN_VERSION = 3;
 
 const count = z.number().int().nonnegative();
 
@@ -29,15 +29,25 @@ const PastRunSchema = z.object({
 });
 export type PastRun = Readonly<z.infer<typeof PastRunSchema>>;
 
+/** What the menus say of a run in progress before it is taken up again. */
+const GlanceSchema = z.looseObject({
+  run: z.looseObject({
+    seed: count,
+    sector: count,
+    stats: z.looseObject({ steps: count, kills: count }),
+  }),
+});
+
 /**
- * A run in progress. Only its wrapping is checked here: what is inside is the
- * simulation's own state, which `version` and `content` vouch for.
+ * A run in progress. Only its wrapping is checked here, and what the menus
+ * read of it: the rest is the simulation's own state, which `version` and
+ * `content` vouch for.
  */
 const SavedRunSchema = z.object({
   version: z.literal(RUN_VERSION),
   /** The fingerprint of the content it was played with. */
   content: z.string(),
-  state: z.custom<RunSnapshot>((value) => typeof value === 'object' && value !== null),
+  state: z.custom<RunSnapshot>((value) => GlanceSchema.safeParse(value).success),
 });
 export type SavedRun = Readonly<z.infer<typeof SavedRunSchema>>;
 
@@ -53,6 +63,8 @@ export const SaveSchema = z.object({
   /** The fastest win, in steps, or null before the first. */
   best: count.nullable().catch(null).default(null),
   run: SavedRunSchema.nullable().catch(null).default(null),
+  /** Whatever the settings are. Their own shape checks them as they are read: see Saves.settings. */
+  settings: z.record(z.string(), z.unknown()).catch({}).default({}),
 });
 export type Save = z.infer<typeof SaveSchema>;
 
@@ -60,6 +72,18 @@ export const emptySave = (): Save => SaveSchema.parse({});
 
 /** How many past runs are kept. */
 const PAST_KEPT = 10;
+
+/** Adds what was met since the last time to the counts in the record. */
+export function addCounts(
+  to: Record<string, number>,
+  now: Readonly<Record<string, number>>,
+  before: Readonly<Record<string, number>>,
+): void {
+  for (const [id, times] of Object.entries(now)) {
+    const more = times - (before[id] ?? 0);
+    if (more > 0) to[id] = (to[id] ?? 0) + more;
+  }
+}
 
 /** Adds a finished run to the record, and takes away the one in progress. */
 export function recordRun(save: Save, run: PastRun): void {

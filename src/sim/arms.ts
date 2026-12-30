@@ -2,6 +2,7 @@ import type { Tuning } from '../config/tuning';
 import type { PatternDef, Point } from '../data/schemas';
 import { isDown } from './armour';
 import type { MechStats } from './build';
+import { addEcho } from './echoes';
 import type { Enemy } from './enemies';
 import { singleShot, startPattern, stepEmitter, type Muzzle } from './patterns';
 import type { Player } from './player';
@@ -94,7 +95,8 @@ function targetOf(world: World, slot: ArmSlot, gun: GunSettings | null): Enemy |
  * Runs both arms for one step: fires a shot from each arm whose trigger
  * allows it, a charged one with its charge's damage, and every volley due
  * from either arm's pattern, from the tip of that arm's barrel. A blade
- * begins its sweep instead. Returns how many volleys and sweeps there were.
+ * begins its sweep instead. An arm with an echo notes each volley to be fired
+ * again. Returns how many volleys and sweeps there were.
  */
 export function fireArms(
   world: World,
@@ -136,8 +138,14 @@ export function fireArms(
       }
       const { playerBullets, arena, rng, shells } = world;
       const sky: Sky = { shells, side: 'player' };
+      const { pattern, fired: first, damage } = gun.emitter;
       count = stepEmitter(gun.emitter, muzzle, playerBullets, arena, rng, sky);
       if (count > 0) gun.shotAngle = muzzle.facing;
+      if (pattern && settings.echoMs !== undefined) {
+        for (let volley = first; volley < first + count; volley++) {
+          addEcho(world.echoes, { slot, pattern, volley, damage }, muzzle, settings.echoMs);
+        }
+      }
     }
     if (count === 0) continue;
     gun.sinceShot = 0;

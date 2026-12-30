@@ -24,6 +24,8 @@ export interface MechChoice {
   readonly left: ArmChoice | null;
   readonly right: ArmChoice | null;
   readonly back: PartId | null;
+  /** The slots whose parts have the Veil's finish. Left out, none has. */
+  readonly veiled?: readonly MechSlot[];
 }
 
 /** Whether two mechs would be built from the same shapes. */
@@ -75,6 +77,10 @@ export class Mech {
     this.four = choice.body.four ? new Machine(FOUR_LEGS, options) : null;
     if (this.four) rig.root.add(this.four.root);
     this.four?.land();
+    for (const slot of choice.veiled ?? []) {
+      const skin = this.skinOf(slot);
+      if (skin) skin.veil = 1;
+    }
     rig.pose(0, true);
   }
 

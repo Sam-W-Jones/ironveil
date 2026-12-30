@@ -32,6 +32,8 @@ export class GearMarks {
       this.aegis(x, y, moment);
     }
     this.vent(x, y, moment);
+    this.burn(x, y, moment);
+    this.echoes(moment);
     this.missiles(moment);
   }
 
@@ -103,10 +105,39 @@ export class GearMarks {
     const reach = stats.vent.radius * (1 - (1 - share) ** 2);
     const strength = (0.4 + 0.6 * heat) * (1 - share);
     marks.onPlane(x, y, reach, ringOf(flame, 5 + 9 * (1 - share), reach), strength);
-    marks.onFloor(x, y, reach * 1.2, pool, 2 * strength);
+    marks.light(x, y, reach * 1.2, pool, 2 * strength);
     place(at, space, x, y, space.plane * 0.6);
     marks.inAir(at, reach * 0.8, flame, strength * 0.35);
     marks.inAir(at, 26, core, strength * (1 - share));
+  }
+
+  /** The flare as heat past the limit burns a pip of your armour away. */
+  private burn(x: number, y: number, moment: Moment): void {
+    const { world, marks, tuning, space } = moment;
+    const left = flashStrength(world.player.armour.sinceBurn, tuning.veil.burnMs);
+    if (left <= 0) return;
+    const { flame, core, pool } = this.hot(tuning);
+    const reach = 60 * (1 - left * left);
+    marks.onPlane(x, y, reach, ringOf(flame, 2 + 6 * left, reach), left);
+    marks.light(x, y, 90, pool, left);
+    place(at, space, x, y, space.plane);
+    marks.inAir(at, 34, flame, left * 0.8);
+    marks.inAir(at, 16, core, left * left);
+  }
+
+  /** A ring closing on each place an echo is about to fire from, and a glow growing in it. */
+  private echoes({ world, marks, tuning, alpha }: Moment): void {
+    const { echoRadius } = tuning.veil;
+    const { edge, light } = this.looks(tuning);
+    for (const { muzzle, age, steps } of world.echoes) {
+      const share = Math.min(1, (age + alpha) / steps);
+      const { x, y, facing, reach } = muzzle;
+      const atX = x + Math.cos(facing) * reach;
+      const atY = y + Math.sin(facing) * reach;
+      const radius = echoRadius * (1 - 0.75 * share);
+      marks.onPlane(atX, atY, radius, ringOf(edge, 1.5, radius), 0.25 + 0.6 * share);
+      marks.onPlane(atX, atY, radius, light, 0.5 * share * share);
+    }
   }
 
   /** A flame behind each of your bullets that burns out in time, as a missile does. */

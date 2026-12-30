@@ -74,6 +74,26 @@ export const EncounterDefSchema = z
 export type EncounterDef = z.infer<typeof EncounterDefSchema>;
 
 /** One sector: a map of rooms with a boss at the far end. The file lists them in the order you go down. */
+const colour = z.string().regex(/^#[0-9a-f]{6}$/, 'must be a colour as #rrggbb');
+const share = z.number().min(0).max(2);
+
+/** A sector's light. Each share is of what the debug panel's `stage` and `light` groups give. */
+export const SectorLightSchema = z.strictObject({
+  /** The main light, which casts the shadows: its strength, its colour, and how high it stands. */
+  key: share,
+  keyColor: colour,
+  heightDeg: z.number().min(20).max(85),
+  /** The two lights behind, which edge everything. */
+  rim: share,
+  /** What metal reflects. */
+  reflections: share,
+  /** How bright the floor is. */
+  floor: share,
+  /** The lamp you carry. */
+  lamp: share,
+});
+export type SectorLight = z.infer<typeof SectorLightSchema>;
+
 export const SectorDefSchema = z.strictObject({
   id,
   name: z.string().min(1),
@@ -87,6 +107,7 @@ export const SectorDefSchema = z.strictObject({
   encounters: z.strictObject({ fight: ids.min(1), elite: ids }),
   bossEncounterId: id,
   /** The colour of its floor. Dark, as #rrggbb. */
-  floorTint: z.string().regex(/^#[0-9a-f]{6}$/, 'must be a colour as #rrggbb'),
+  floorTint: colour,
+  light: SectorLightSchema,
 });
 export type SectorDef = z.infer<typeof SectorDefSchema>;

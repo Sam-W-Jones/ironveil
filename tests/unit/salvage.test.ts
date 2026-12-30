@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isVeilTouched } from '../../src/sim/build';
 import { PLAIN_BULLET, spawnBullet } from '../../src/sim/bullets';
 import { createEnemy } from '../../src/sim/enemies';
 import { NO_INPUT } from '../../src/sim/player';
@@ -11,7 +12,7 @@ import { makeWorld } from './worlds';
 const quiet = (seed = 1): World => makeWorld(seed, 0);
 
 describe('drops', () => {
-  it('come from about 30% of kills, picked evenly from every part', () => {
+  it('come from about 30% of kills, picked evenly from every part but the Veil-touched', () => {
     const world = quiet();
     const floor = createFloor();
     const settings = { ...world.tuning.salvage, maxOnFloor: 10_000 };
@@ -21,7 +22,9 @@ describe('drops', () => {
     expect(floor.items.length / 8400).toBeLessThan(0.33);
     const counts = new Map<string, number>();
     for (const item of floor.items) counts.set(item.partId, (counts.get(item.partId) ?? 0) + 1);
-    expect([...counts.keys()].sort()).toEqual([...world.content.parts.keys()].sort());
+    const usual = [...world.content.parts.values()].filter((part) => !isVeilTouched(part));
+    expect(usual).toHaveLength(28);
+    expect([...counts.keys()].sort()).toEqual(usual.map(({ id }) => id).sort());
     // About 90 each.
     for (const [id, count] of counts) expect(count, id).toBeGreaterThan(55);
   });

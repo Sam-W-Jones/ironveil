@@ -1,0 +1,181 @@
+import { tierLabel } from '../bay/bayInfo';
+import { partRows } from '../bay/bayStats';
+import type { Content } from '../data/content';
+import type { EnemyDef, PartDef, SectorDef } from '../data/schemas';
+import type { Counts } from '../save/runKeeper';
+import { enemyRows, type CodexRow } from './enemyStats';
+
+/**
+ * Everything the codex says (plan, Phase 5), worked out from the content and
+ * the record as plain data. Nothing here draws. It names no part and no enemy
+ * of its own, so new content shows up by itself, and a thing you have not met
+ * gives away nothing but its place in the list.
+ */
+
+/** The two lists, by the names the record keeps their counts under. */
+export type CodexKind = keyof Counts;
+export const CODEX_KINDS: readonly CodexKind[] = ['parts', 'enemies'];
+
+/** What stands for every word of something you have not met. */
+export const UNKNOWN = '—';
+
+export interface CodexEntry {
+  readonly id: string;
+  /** Whether you have fitted it, or destroyed one. */
+  readonly known: boolean;
+  /** Its name, or UNKNOWN. */
+  readonly name: string;
+}
+
+export interface CodexGroup {
+  readonly label: string;
+  readonly entries: readonly CodexEntry[];
+}
+
+export interface CodexList {
+  readonly kind: CodexKind;
+  readonly label: string;
+  readonly groups: readonly CodexGroup[];
+  /** How many of them you know, of how many. */
+  readonly known: number;
+  readonly total: number;
+}
+
+/** One thing's page. */
+export interface CodexPage extends CodexEntry {
+  readonly kind: CodexKind;
+  /** The group it is in. */
+  readonly group: string;
+  /** Where it is in the whole list, such as "03 / 28". */
+  readonly position: string;
+  /** A part's tier, or an enemy's rank. */
+  readonly tier: string;
+  readonly description: string;
+  readonly rows: readonly CodexRow[];
+  /** How often you have met it, in words. */
+  readonly count: string;
+}
+
+const LIST_LABEL: Readonly<Record<CodexKind, string>> = { parts: 'Parts', enemies: 'Enemies' };
+
+/** The heading for each kind of part, in the order of the mech's slots. */
+const SLOT_GROUPS: Readonly<Record<PartDef['slot'], string>> = {
+  core: 'Cores',
+  legs: 'Legs',
+  arm: 'Arms',
+  head: 'Heads',
+  back: 'Back parts',
+};
+
+const RANK_LABEL: Readonly<Record<EnemyDef['rank'], string>> = { common: 'Common', boss: 'Boss' };
+
+/** A heading, and the ids under it. */
+interface Shelf {
+  readonly label: string;
+  readonly ids: readonly string[];
+}
+
+function partShelves({ parts }: Content): Shelf[] {
+  return Object.entries(SLOT_GROUPS).map(([slot, label]) => ({
+    label,
+    ids: [...parts.values()].filter((part) => part.slot === slot).map(({ id }) => id),
+  }));
+}
+
+/** Every enemy a sector's fights bring in, and those they call in themselves. */
+function enemiesOf({ encounters, bossEncounterId }: SectorDef, content: Content): Set<string> {
+  const fights = [...encounters.fight, ...encounters.elite, bossEncounterId];
+  const found = new Set<string>();
+  for (const { waves } of fights.flatMap((id) => content.encounters.get(id) ?? [])) {
+    for (const { enemyId } of waves.flatMap(({ enemies }) => enemies)) found.add(enemyId);
+  }
+  // A set takes in what is added while it is walked through.
+  for (const id of found) {
+    const enemy = content.enemies.get(id);
+    for (const { attacks } of enemy ? [enemy, ...enemy.phases] : []) {
+      for (const attack of attacks) if (attack.kind === 'summon') found.add(attack.enemyId);
+    }
+  }
+  return found;
+}
+
+/** The enemies under the first sector each is met in, and any that is in no sector last. */
+function enemyShelves(content: Content): Shelf[] {
+  const left = new Set(content.enemies.keys());
+  const shelves = content.sectors.map((sector): Shelf => {
+    const met = enemiesOf(sector, content);
+    const ids = [...left].filter((id) => met.has(id));
+    for (const id of ids) left.delete(id);
+    return { label: sector.name, ids };
+  });
+  return [...shelves, { label: 'Elsewhere', ids: [...left] }];
+}
+
+const shelvesOf = (kind: CodexKind, content: Content): Shelf[] =>
+  (kind === 'parts' ? partShelves(content) : enemyShelves(content)).filter(
+    ({ ids }) => ids.length > 0,
+  );
+
+function entryOf(kind: CodexKind, id: string, content: Content, counts: Counts): CodexEntry {
+  const known = (counts[kind][id] ?? 0) > 0;
+  return { id, known, name: known ? (content[kind].get(id)?.name ?? id) : UNKNOWN };
+}
+
+/** One of the two lists, with everything in its place, met or not. */
+export function codexList(kind: CodexKind, content: Content, counts: Counts): CodexList {
+  const groups = shelvesOf(kind, content).map(({ label, ids }) => ({
+    label,
+    entries: ids.map((id) => entryOf(kind, id, content, counts)),
+  }));
+  const all = groups.flatMap(({ entries }) => entries);
+  const known = all.filter((entry) => entry.known).length;
+  return { kind, label: LIST_LABEL[kind], groups, known, total: all.length };
+}
+
+/** Everything in a list, in its order. */
+export const entriesOf = ({ groups }: CodexList): CodexEntry[] =>
+  groups.flatMap(({ entries }) => entries);
+
+/** The entry `by` places on from the one with this id, stopping at the ends. The first when there is no such id. */
+export function entryAfter(list: CodexList, id: string | null, by: number): CodexEntry {
+  const all = entriesOf(list);
+  const at = all.findIndex((entry) => entry.id === id);
+  return all[at < 0 ? 0 : Math.min(all.length - 1, Math.max(0, at + by))];
+}
+
+/** The page for one part or enemy. What you have not met has a page too, with nothing on it. */
+export function codexPage(
+  list: CodexList,
+  id: string,
+  content: Content,
+  counts: Counts,
+): CodexPage {
+  const { kind, groups, total } = list;
+  const at = entriesOf(list).findIndex((entry) => entry.id === id);
+  const two = (n: number): string => String(n).padStart(2, '0');
+  const place = {
+    kind,
+    ...entryOf(kind, id, content, counts),
+    group: groups.find(({ entries }) => entries.some((entry) => entry.id === id))?.label ?? '',
+    position: `${two(at + 1)} / ${two(total)}`,
+    count: timesText(kind, counts[kind][id] ?? 0),
+  };
+  if (!place.known) return { ...place, tier: UNKNOWN, description: UNKNOWN, rows: [] };
+  const part = kind === 'parts' ? content.parts.get(id) : undefined;
+  if (part) {
+    const { tier, description } = part;
+    const rows = partRows(part, null, content, Infinity);
+    return { ...place, tier: tierLabel(tier), description, rows };
+  }
+  const enemy = content.enemies.get(id);
+  if (!enemy) return { ...place, tier: UNKNOWN, description: UNKNOWN, rows: [] };
+  const { rank, description } = enemy;
+  return { ...place, tier: RANK_LABEL[rank], description, rows: enemyRows(enemy, content) };
+}
+
+/** How often you have met something, in words. */
+export function timesText(kind: CodexKind, times: number): string {
+  if (times === 0) return kind === 'parts' ? 'Not fitted yet' : 'Not destroyed yet';
+  const often = times === 1 ? 'once' : times === 2 ? 'twice' : `${times} times`;
+  return `${kind === 'parts' ? 'Fitted' : 'Destroyed'} ${often}`;
+}

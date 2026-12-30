@@ -11,13 +11,15 @@ import { createBulletStore, type BulletStore } from './bullets';
 import { stepBossPhases } from './bossPhases';
 import { stepEnemies, takePlayerFire, type Enemy, type EnemyContext } from './enemies';
 import { createFlow, type Flow } from './flow';
+import { stepEchoes, type Echo } from './echoes';
 import { shedHeat } from './heat';
 import { buildBulletGrid, createBulletGrid, type BulletGrid } from './grid';
 import { MAX_ENEMY_BULLETS, MAX_PLAYER_BULLETS } from './limits';
 import { lootKill } from './loot';
 import { createPlayer, isInvulnerable, stepPlayer, type Player, type PlayerInput } from './player';
-import { takeHits } from './playerHits';
-import { Rng } from './rng';
+import { phantomsOf } from './phantoms';
+import { takeHeat, takeHits } from './playerHits';
+import { Rng, STREAM, streamRng } from './rng';
 import { emptyRoom, rebuildArena } from './room';
 import { beginRun, dropBossParts, endRun, stepExits, stepFight, stepPause } from './run';
 import type { Run } from './runState';
@@ -43,6 +45,8 @@ export interface World {
   /** Steps taken since the world was made. A room reset does not restart it. */
   tick: number;
   readonly rng: Rng;
+  /** Only phantoms draw from this one, so that a fight is otherwise the same with exposure or without. */
+  readonly phantomRng: Rng;
   readonly tuning: Tuning;
   readonly content: Content;
   /** The room the mech is in: the sandbox's own, or the current room's template in a run. */
@@ -58,6 +62,8 @@ export interface World {
   readonly playerBullets: BulletStore;
   /** Lobbed shells of both sides in the air, oldest first: see shells.ts. */
   readonly shells: Shell[];
+  /** Volleys of yours waiting to be fired again, oldest first: see echoes.ts. */
+  readonly echoes: Echo[];
   /** Alive or warming up, oldest first. */
   readonly enemies: Enemy[];
   readonly spawner: Spawner;
@@ -67,7 +73,7 @@ export interface World {
   enemyGrid: BulletGrid;
   /** How many enemy bullets stress mode keeps flying; 0 when it is off. Enemies only come from the panel's button then. */
   readonly stress: number;
-  /** The debug panel's toggle: while on, enemy bullets and bodies pass through the player. */
+  /** The debug panel's toggle: while on, enemy bullets and bodies pass through the player, and heat costs no armour. */
   invulnerable: boolean;
   /** Scratch space for searching the grid, as long as the enemy store. */
   readonly found: Int32Array;
@@ -112,6 +118,7 @@ export function createWorld({
   const world: World = {
     tick: 0,
     rng: new Rng(seed),
+    phantomRng: streamRng(seed, STREAM.phantoms, 0),
     tuning,
     content,
     room: content.room,
@@ -122,6 +129,7 @@ export function createWorld({
     enemyBullets: createBulletStore(MAX_ENEMY_BULLETS, content.patterns),
     playerBullets: createBulletStore(MAX_PLAYER_BULLETS, content.patterns),
     shells: [],
+    echoes: [],
     enemies: [],
     spawner: createSpawner(),
     flow: createFlow(),
@@ -210,8 +218,9 @@ export function step(world: World, input: PlayerInput): void {
     stepPlayer(player, input, world.arena, stats, shieldPace(player.weapon, stats.guns));
     if (player.dash.age === 0) world.tally.dashes += 1;
   }
-  stepBallistics(world);
+  stepBallistics(world, stats);
   // After the bullets move, so new ones are drawn first at the barrels' tips.
+  stepEchoes(world);
   world.tally.shots += fireArms(
     world,
     input.fire && !down,
@@ -219,7 +228,7 @@ export function step(world: World, input: PlayerInput): void {
     stats,
     world.tally.armShots,
   );
-  const context = enemyContext(world);
+  const context = enemyContext(world, stats);
   const { tally } = world;
   tally.enemyVolleys += stepEnemies(world.enemies, world.enemyBullets, context);
   strike(world, input.ability, !down, stats);
@@ -231,13 +240,14 @@ export function step(world: World, input: PlayerInput): void {
     world.playerBullets,
     rules,
     dead,
+    tally.killsOf,
   );
   tally.enemyHits += hits;
   tally.plateHits += plateHits;
   tally.kills += kills;
   if (kills > 0 && !down) shedHeat(player.weapon.heat, stats.heatPerKill * kills, stats.heat);
   for (const enemy of dead) {
-    lastBurst(world, enemy);
+    lastBurst(world, enemy, stats);
     // One called in leaves nothing, or its caller could be farmed for parts.
     if (enemy.owner !== null) continue;
     if (!run) rollDrop(floor, enemy, content, salvage, rng, stats.luck);
@@ -257,6 +267,7 @@ export function step(world: World, input: PlayerInput): void {
     topUpStress(world.enemyBullets, world.stress, world.arena, world.rng, world.tuning.stress);
   }
   guard(world, input.ability, !down, stats);
+  takeHeat(world, stats);
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
   if (!isPlayerInvulnerable(world, stats)) takeHits(world, stats);
   // Once this step is over, a run's doors, lift and bench work, and E on a
@@ -267,7 +278,7 @@ export function step(world: World, input: PlayerInput): void {
 }
 
 /** What the enemies read from the world this step. */
-export function enemyContext(world: World): EnemyContext {
+export function enemyContext(world: World, stats = statsOf(world)): EnemyContext {
   return {
     arena: world.arena,
     content: world.content,
@@ -279,5 +290,6 @@ export function enemyContext(world: World): EnemyContext {
     enemies: world.enemies,
     spawner: world.spawner,
     tally: world.tally,
+    phantoms: phantomsOf(world, stats.exposure),
   };
 }

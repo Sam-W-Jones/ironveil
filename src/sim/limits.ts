@@ -41,14 +41,6 @@ export const MAX_SHELLS = 64;
 export const MAX_BURST_CHAIN = 2;
 
 /**
- * The most enemies a bullet may pass through (a pattern's `pierce`). Each
- * bullet remembers every enemy it has hit, in room for one more than this,
- * so it never hits the same one twice.
- */
-export const MAX_PIERCE = 7;
-export const HIT_MEMORY = MAX_PIERCE + 1;
-
-/**
  * The side of the bullet grid's square cells, in pixels. It changes only how
  * fast the grid answers, never what it finds (see grid.test.ts).
  */
@@ -65,6 +57,14 @@ export const FLOW_CELL_SIZE = 20;
  * the debug panel's spawn button can reach it, and spawns past it are dropped.
  */
 export const MAX_ENEMIES = 32;
+
+/**
+ * The most enemies a bullet may pass through (a pattern's `pierce`): all the
+ * others there can be. Each bullet remembers every enemy it has hit, in room
+ * for one more than this, so it never hits the same one twice.
+ */
+export const MAX_PIERCE = MAX_ENEMIES - 1;
+export const HIT_MEMORY = MAX_PIERCE + 1;
 
 /** The most dashes a pair of legs, or a back part, may hold ready. */
 export const MAX_DASH_CHARGES = 5;

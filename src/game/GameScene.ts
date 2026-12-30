@@ -1,19 +1,12 @@
 import Phaser from 'phaser';
 import { tuning } from '../config/tuning';
-import type { Content } from '../data/content';
 import type { Arena } from '../sim/arena';
 import { isDown } from '../sim/armour';
+import { isPhantom } from '../sim/bullets';
 import { NO_INPUT, type PlayerInput } from '../sim/player';
 import { darkness } from '../sim/runState';
 import { STEP_MS } from '../sim/time';
-import {
-  createWorld,
-  rebuildArena,
-  statsOf,
-  step,
-  type World,
-  type WorldOptions,
-} from '../sim/world';
+import { rebuildArena, statsOf, step, type World } from '../sim/world';
 import { AbilityView } from './abilityView';
 import { BulletView } from './bulletView';
 import { easeToward, leanTarget } from './cameraLean';
@@ -21,16 +14,23 @@ import { Controls, type Vec } from './controls';
 import { FixedStepClock } from './fixedStep';
 import { HitboxView } from './hitboxView';
 import { LAYER } from './layers';
+import { phantomStrength } from './phantomLook';
 import type { StageView } from '../stage/space';
 import { aimOverlay, overlayScale, viewOf } from './overlay';
 import type { Pictures } from './pictures';
-import { testStateOf, type TestState } from './testHook';
+import { testStateOf, type AddedByMain, type TestState } from './testHook';
 
-/** What a world starts from, besides its content: see createWorld. */
-export type Start = Pick<WorldOptions, 'seed' | 'mode' | 'stress' | 'build'>;
+/** What the scene tells the rest of the game. */
+export interface SceneNews {
+  /** After every step of the world. */
+  stepped(): void;
+  /** The codex's key was pressed. */
+  codex(): void;
+}
 
 /**
- * The scene that plays. It owns the simulation world, steps it at a fixed
+ * The scene that plays the world it was last given, or shows nothing of its
+ * own before it is given one. It steps it at a fixed
  * 60 Hz from the time between drawn frames, and draws the bullets and the
  * hitbox. The 3D picture under them is drawn from here too, so both show the
  * same moment.
@@ -43,6 +43,7 @@ export class GameScene extends Phaser.Scene {
   private hitbox?: HitboxView;
   private playerShots?: BulletView;
   private enemyShots?: BulletView;
+  private phantoms?: BulletView;
   private abilityView?: AbilityView;
   /** How many of the canvas's pixels each of the view's 960 by 540 has. */
   private pixels = 1;
@@ -52,6 +53,8 @@ export class GameScene extends Phaser.Scene {
   private readonly aimPoint = new Phaser.Math.Vector2();
   /** True while the window is in the background: the game waits for you. */
   private paused = false;
+  /** The screens the world stands still under. */
+  private readonly holds = new Set<object>();
 
   /** The room the camera's bounds were last set for. */
   private arena: Arena | null = null;
@@ -59,20 +62,27 @@ export class GameScene extends Phaser.Scene {
   /** `makePictures` makes the 3D picture, once there is something to ask of its bay. */
   constructor(
     private readonly makePictures: (controls: Controls) => Pictures,
-    private readonly content: Content,
-    private readonly start: Start,
+    private readonly news: SceneNews,
   ) {
     super('Game');
   }
 
   create(): void {
-    this.world = createWorld({ ...this.start, tuning, content: this.content });
     this.controls = new Controls(this.game.canvas.parentElement ?? this.game.canvas);
+    this.controls.rest(this.holds.size > 0);
     this.pictures = this.makePictures(this.controls);
     this.abilityView = new AbilityView(this);
     this.hitbox = new HitboxView(this);
     this.playerShots = new BulletView(this, 'player-bullet', LAYER.playerBullets);
-    this.enemyShots = new BulletView(this, 'enemy-bullet', LAYER.enemyBullets);
+    const { enemyBullets } = LAYER;
+    // Under the real ones, so no phantom ever covers a bullet that hurts.
+    this.phantoms = new BulletView(this, 'phantom-bullet', enemyBullets, (bullets, i) => {
+      if (!isPhantom(bullets, i)) return 0;
+      return phantomStrength(bullets.phantom[i], this.plainPhantoms(), tuning.phantoms);
+    });
+    this.enemyShots = new BulletView(this, 'enemy-bullet', enemyBullets, (bullets, i) =>
+      isPhantom(bullets, i) ? 0 : 1,
+    );
     this.sizeCanvas();
     this.applyTuning();
     this.draw(0, null);
@@ -86,10 +96,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(): void {
-    if (!this.world || !this.controls || this.paused) return;
+    if (!this.controls || this.paused) return;
     // rawDelta is the real time since the last frame. Phaser's own delta is
     // averaged and clamped, which would blur the fixed step's timing.
     const frameMs = this.game.loop.rawDelta;
+    if (!this.world || this.holds.size > 0) {
+      this.draw(frameMs, null);
+      return;
+    }
     const pointer = this.pointer();
     const move = this.controls.move();
     const input: PlayerInput = {
@@ -116,22 +130,39 @@ export class GameScene extends Phaser.Scene {
       const fire = this.controls.takeFire();
       const ability = this.controls.takeAbility();
       step(this.world, { ...input, dash, fire, ability, ...this.controls.takeRefit() });
-      for (let i = 1; i < steps; i++) step(this.world, input);
+      this.news.stepped();
+      for (let i = 1; i < steps; i++) {
+        step(this.world, input);
+        this.news.stepped();
+      }
     }
     this.draw(frameMs, pointer);
+    if (this.controls.takeCodex()) this.news.codex();
   }
 
-  /** Begins again on `seed`, in a new world. Whatever the debug panel had switched on stays on. */
-  restart(seed: number): void {
-    if (!this.world) return;
-    const { invulnerable } = this.world;
-    this.world = createWorld({ ...this.start, seed, tuning, content: this.content, invulnerable });
+  /**
+   * Plays `world` from the next frame on, in place of the one before.
+   * Whatever the debug panel had switched on stays on.
+   */
+  play(world: World): void {
+    if (this.world) world.invulnerable = this.world.invulnerable;
+    this.world = world;
     this.lean = { x: 0, y: 0 };
     this.clock.reset();
     this.controls?.forget();
   }
 
-  /** The world, for the HUD and the debug panel. Undefined until the scene has started. */
+  /**
+   * Holds the world still for `screen`, one that lies over the game, or lets
+   * it go. It moves again once no screen holds it. Meanwhile no key reaches it.
+   */
+  hold(screen: object, on: boolean): void {
+    if (on) this.holds.add(screen);
+    else this.holds.delete(screen);
+    this.controls?.rest(this.holds.size > 0);
+  }
+
+  /** The world, for the HUD and the debug panel. Undefined until it is given one. */
   currentWorld(): World | undefined {
     return this.world;
   }
@@ -166,6 +197,11 @@ export class GameScene extends Phaser.Scene {
     this.scale.setGameSize(width * pixels, height * pixels);
   }
 
+  /** Whether phantoms are told apart for you: Second sight does it. */
+  private plainPhantoms(): boolean {
+    return this.world !== undefined && statsOf(this.world).sight !== null;
+  }
+
   /** What the camera sees now, for the HUD. */
   view(): StageView {
     return viewOf(this.cameras.main, this.pixels);
@@ -179,8 +215,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Rebuilds the room and redraws everything from the live tuning and content. */
   applyTuning(): void {
-    if (!this.world) return;
-    rebuildArena(this.world);
+    if (this.world) rebuildArena(this.world);
     this.pictures?.rebuild();
     this.hitbox?.bake(tuning);
     const shots = tuning.bullets;
@@ -189,19 +224,22 @@ export class GameScene extends Phaser.Scene {
       glowSize: shots.playerGlowSize,
       glowAlpha: shots.playerGlowAlpha,
     });
-    this.enemyShots?.bake({
+    const theirs = {
       color: shots.enemyColor,
       glowSize: shots.enemyGlowSize,
       glowAlpha: shots.enemyGlowAlpha,
-    });
+    };
+    this.enemyShots?.bake(theirs);
+    const { holeColor, hole } = tuning.phantoms;
+    this.phantoms?.bake({ ...theirs, hole: { color: holeColor, share: hole } });
     if (this.paused) this.draw(0, null);
   }
 
   /**
    * What the browser tests read through window.ironveil (see testHook.ts),
-   * but the sound and renderer, which main.ts adds.
+   * but what main.ts adds.
    */
-  testState(): Omit<TestState, 'sound' | 'renderer'> | null {
+  testState(): Omit<TestState, AddedByMain> | null {
     if (!this.world || !this.pictures) return null;
     const { x, y, width, height, zoom } = this.view();
     const camera = { scrollX: x - width / 2, scrollY: y - height / 2, width, height, zoom };
@@ -215,7 +253,11 @@ export class GameScene extends Phaser.Scene {
    */
   private draw(frameMs: number, pointer: Vec | null): void {
     const { world, pictures } = this;
-    if (!world || !pictures) return;
+    if (!pictures) return;
+    if (!world) {
+      pictures.drawAlone(frameMs);
+      return;
+    }
     if (pictures.pace(frameMs)) this.sizeCanvas();
     const { player, refit, arena, run } = world;
     const camera = this.cameras.main;
@@ -235,12 +277,15 @@ export class GameScene extends Phaser.Scene {
     this.abilityView?.draw(world, statsOf(world), tuning, x, y, alpha);
     const fade = tuning.bullets.rangeFadePx;
     this.playerShots?.draw(world.playerBullets, alpha, fade);
+    this.phantoms?.draw(world.enemyBullets, alpha, fade);
     this.enemyShots?.draw(world.enemyBullets, alpha, fade);
 
     // The view moves in on the mech as the bay opens, and stops leaning.
     const look = tuning.camera;
     const target = leanTarget(refit ? null : pointer, tuning.view, look);
-    this.lean = easeToward(this.lean, target, frameMs, look.leanSmoothMs);
+    if (this.holds.size === 0) {
+      this.lean = easeToward(this.lean, target, frameMs, look.leanSmoothMs);
+    }
     const zoom = pictures.zoomOf(world, this.clock.alpha);
     aimOverlay(camera, x + this.lean.x, y + this.lean.y, zoom, this.pixels);
     // Phaser holds the view inside the room only as it draws, and the stage

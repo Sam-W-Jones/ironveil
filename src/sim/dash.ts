@@ -19,6 +19,8 @@ export interface DashSettings {
   readonly gapMs: number;
   /** How long a press made before the dash is ready is kept. */
   readonly bufferMs: number;
+  /** Whether it goes through cover and ends clear of it. It does not when left out. */
+  readonly slips?: boolean;
 }
 
 /**
@@ -34,6 +36,8 @@ export interface Dash {
   /** The last dash's direction, as a vector of length 1. */
   dirX: number;
   dirY: number;
+  /** How far the last dash goes in all, for one that slips through cover. Null for any other, which goes its settings' distance. */
+  reach: number | null;
   /** Steps a press has waited for the dash to be ready, or null if none is waiting. */
   waiting: number | null;
   /** Charges used and not yet back. */
@@ -43,14 +47,14 @@ export interface Dash {
 }
 
 export function createDash(): Dash {
-  return { age: null, dirX: 0, dirY: 0, waiting: null, spent: 0, recharge: 0 };
+  return { age: null, dirX: 0, dirY: 0, reach: null, waiting: null, spent: 0, recharge: 0 };
 }
 
 /**
  * Starts a step for the dash: ages the last dash and any waiting press,
  * brings charges back, one at a time, and takes a new press. A press waits
  * up to `bufferMs` for the dash to be ready. Returns true if a dash begins
- * this step; the caller then sets its direction.
+ * this step; the caller then sets its direction, and its reach if it slips.
  */
 export function startDashStep(dash: Dash, pressed: boolean, settings: DashSettings): boolean {
   if (dash.age !== null) dash.age += 1;
@@ -97,8 +101,8 @@ export function dashShare(dash: Dash, settings: DashSettings): number {
 }
 
 /** How far the dash moves in one whole step. Call only while dashShare is above 0. */
-export function dashStepDistance(settings: DashSettings): number {
-  return settings.distance / stepsIn(settings.durationMs);
+export function dashStepDistance(dash: Dash, settings: DashSettings): number {
+  return (dash.reach ?? settings.distance) / stepsIn(settings.durationMs);
 }
 
 /**

@@ -186,7 +186,7 @@ export class MechActor {
         const size = sparks.muzzlePx;
         marks.jet(from, way, size, size * 0.42, looks.flame, share);
         marks.inAir(from, size * 0.32, looks.core, share);
-        marks.onFloor(this.x, this.y, size * 2.2, looks.pool, share * 0.6);
+        marks.light(this.x, this.y, tuning.light.flashRadius, looks.pool, share);
       }
       const charge = charges[ARM_OF[side]];
       if (charge > 0 && muzzle && !down) {
@@ -219,7 +219,7 @@ export class MechActor {
       marks.jet(from, way, flamePx * power * flicker, width, looks.flame, 0.9);
     }
     if (dashing && !back) this.heelFlames(mech, moment, flamePx * flicker);
-    if (dashing) marks.onFloor(this.x, this.y, 60, looks.pool, 0.8);
+    if (dashing) marks.light(this.x, this.y, 60, looks.pool, 0.8);
   }
 
   /** A mech with no back part dashes on the vents in its calves. */

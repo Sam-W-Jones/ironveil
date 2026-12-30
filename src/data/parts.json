@@ -85,6 +85,25 @@
     }
   },
   {
+    "id": "null-core",
+    "name": "Null core",
+    "slot": "core",
+    "tier": "veil",
+    "description": "Never overheats. Heat past the limit costs an armour pip instead, or a part with none left.",
+    "exposure": 3,
+    "powerSupply": 12,
+    "weight": 4,
+    "heatLoad": 0,
+    "pips": 3,
+    "heatCapacity": 100,
+    "coolRate": 30,
+    "coolDelayMs": 400,
+    "heatPerPip": 60,
+    "model": {
+      "frame": "swift"
+    }
+  },
+  {
     "id": "biped-legs",
     "name": "Biped legs",
     "slot": "legs",
@@ -193,6 +212,29 @@
     "model": {
       "frame": "condor",
       "gait": "quad"
+    }
+  },
+  {
+    "id": "slip-legs",
+    "name": "Slip legs",
+    "slot": "legs",
+    "tier": "veil",
+    "description": "The dash goes through cover, and ends clear of it.",
+    "exposure": 2,
+    "powerDraw": 3,
+    "carry": 11,
+    "heatLoad": 2,
+    "moveSpeed": 225,
+    "dash": {
+      "distance": 170,
+      "durationMs": 200,
+      "invulnMs": 220,
+      "cooldownMs": 1200,
+      "slips": true
+    },
+    "model": {
+      "frame": "swift",
+      "gait": "walk"
     }
   },
   {
@@ -471,6 +513,61 @@
     }
   },
   {
+    "id": "echo-carbine",
+    "name": "Echo carbine",
+    "slot": "arm",
+    "tier": "veil",
+    "description": "Every volley is fired again half a second later, from where you fired it.",
+    "exposure": 1,
+    "powerDraw": 3,
+    "weight": 3,
+    "heatLoad": 3,
+    "patternId": "echo-carbine",
+    "fireRate": 5,
+    "heatPerShot": 5,
+    "barrelLength": 24,
+    "echoMs": 500,
+    "sound": {
+      "wave": "triangle",
+      "volume": 0.22,
+      "hz": 760,
+      "ms": 110,
+      "drop": 0.45,
+      "noise": 0.1
+    },
+    "model": {
+      "form": "needle-carbine",
+      "mount": "hand"
+    }
+  },
+  {
+    "id": "hollow-lance",
+    "name": "Hollow lance",
+    "slot": "arm",
+    "tier": "veil",
+    "description": "Slow, heavy shots that pass through walls, cover, shields and everything they hit.",
+    "exposure": 2,
+    "powerDraw": 4,
+    "weight": 6,
+    "heatLoad": 5,
+    "patternId": "hollow-lance",
+    "fireRate": 0.9,
+    "heatPerShot": 28,
+    "barrelLength": 34,
+    "sound": {
+      "wave": "sine",
+      "volume": 0.42,
+      "hz": 190,
+      "ms": 380,
+      "drop": 0.25,
+      "noise": 0.2
+    },
+    "model": {
+      "form": "rail-rifle",
+      "mount": "hand"
+    }
+  },
+  {
     "id": "scanner",
     "name": "Scanner",
     "slot": "head",
@@ -529,6 +626,22 @@
     "heatPerKill": 20,
     "model": {
       "frame": "swift"
+    }
+  },
+  {
+    "id": "second-sight",
+    "name": "Second sight",
+    "slot": "head",
+    "tier": "veil",
+    "description": "Shows phantoms plainly, and where every enemy bullet will go in the next half second.",
+    "exposure": 1,
+    "powerDraw": 2,
+    "weight": 1,
+    "heatLoad": 2,
+    "behaviour": "sight",
+    "pathMs": 500,
+    "model": {
+      "frame": "kestrel"
     }
   },
   {
@@ -594,6 +707,25 @@
     "cooldownMs": 14000,
     "model": {
       "form": "aegis-projector"
+    }
+  },
+  {
+    "id": "stillness",
+    "name": "Stillness",
+    "slot": "back",
+    "tier": "veil",
+    "description": "Press Q to slow every enemy bullet to a quarter of its speed for a moment. Slow to recharge.",
+    "exposure": 2,
+    "powerDraw": 2,
+    "weight": 2,
+    "heatLoad": 2,
+    "behaviour": "stillness",
+    "slowShare": 0.25,
+    "slowMs": 1500,
+    "easeMs": 400,
+    "cooldownMs": 10000,
+    "model": {
+      "form": "atlas-boosters"
     }
   }
 ]

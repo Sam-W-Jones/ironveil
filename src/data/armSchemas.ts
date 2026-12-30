@@ -27,7 +27,8 @@ export type SoundDef = z.infer<typeof SoundDefSchema>;
 /**
  * An arm. Most are guns, which fire the pattern `patternId` names. One with a
  * `sweep` or a `shield` has no pattern: it cuts, or it blocks, instead. A gun
- * may have one twist: a `charge`, a `spinUpMs`, or an `auto` that aims it.
+ * may have one twist: a `charge`, a `spinUpMs`, an `auto` that aims it, or an
+ * `echoMs`.
  */
 export const ArmPartSchema = z
   .strictObject({
@@ -73,6 +74,11 @@ export const ArmPartSchema = z
         range: z.number().positive(),
       })
       .optional(),
+    /**
+     * Added in Phase 5: every volley is fired again this long after, from
+     * where you fired it and the same way, for no more heat.
+     */
+    echoMs: z.number().positive().optional(),
     /** Cuts an arc in front of the mech. It hurts each enemy in it once, and destroys the enemy bullets in it. */
     sweep: z
       .strictObject({
@@ -102,10 +108,13 @@ export const ArmPartSchema = z
       ctx.addIssue({ code: 'custom', path: [path], message });
     const uses = [arm.patternId, arm.sweep, arm.shield].filter((use) => use !== undefined);
     if (uses.length !== 1) refuse('patternId', 'an arm needs one of patternId, sweep or shield');
-    const twists = [arm.charge, arm.spinUpMs, arm.auto].filter((twist) => twist !== undefined);
-    if (twists.length > 1) refuse('charge', 'an arm has at most one of charge, spinUpMs and auto');
+    const { charge, spinUpMs, auto, echoMs } = arm;
+    const twists = [charge, spinUpMs, auto, echoMs].filter((twist) => twist !== undefined);
+    if (twists.length > 1) {
+      refuse('charge', 'an arm has at most one of charge, spinUpMs, auto and echoMs');
+    }
     if (twists.length > 0 && arm.patternId === undefined) {
-      refuse('patternId', 'only a gun may have a charge, a spinUpMs or an auto');
+      refuse('patternId', 'only a gun may have a charge, a spinUpMs, an auto or an echoMs');
     }
     if (arm.shield === undefined && arm.fireRate === 0) {
       refuse('fireRate', 'must be above 0, or the arm would never fire');

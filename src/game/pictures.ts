@@ -2,6 +2,7 @@ import { bayModel } from '../bay/bayInfo';
 import { BayStage } from '../bay/bayStage';
 import { BayView } from '../bay/bayView';
 import { ease, openShare } from '../bay/motion';
+import { Studio } from '../bay/studio';
 import type { Tuning } from '../config/tuning';
 import type { Arena } from '../sim/arena';
 import { darkness } from '../sim/runState';
@@ -22,6 +23,19 @@ export interface Layers {
   readonly bay: HTMLElement;
 }
 
+/** What the 3D canvas shows: the game's own two pictures, or a screen's. */
+export type Showing = 'fight' | 'bay' | StudioScreen['name'];
+
+/**
+ * A screen over the game that has something of its own standing in the
+ * studio, in place of the game's picture: see Pictures.show.
+ */
+export interface StudioScreen {
+  readonly name: 'codex';
+  /** Draws a frame, `dt` seconds after the last, for a page of this size. */
+  draw(studio: Studio, width: number, height: number, tuning: Tuning, dt: number): void;
+}
+
 /** What the picture is doing, for the debug panel and the browser tests. */
 export interface PictureReport {
   readonly quality: QualityLevel;
@@ -30,7 +44,7 @@ export interface PictureReport {
   readonly calls: number;
   readonly triangles: number;
   /** Which picture it was. */
-  readonly showing: 'fight' | 'bay';
+  readonly showing: Showing;
   /** What the fight showed when it was last drawn. */
   readonly fight: FightReport;
 }
@@ -46,10 +60,15 @@ const TWO_BEATS_MS = 36;
 export class Pictures {
   private readonly picture: Picture;
   private readonly fight: FightStage;
+  private readonly studio: Studio;
   private readonly bay: BayStage;
   private readonly words: BayView;
   private readonly guard = new QualityGuard();
-  private showing: 'fight' | 'bay' = 'fight';
+  private showing: Showing = 'fight';
+  /** The screen that has the canvas, or null while the game does. */
+  private screen: StudioScreen | null = null;
+  /** How long ago the canvas changed hands, in milliseconds. */
+  private sinceChange = Infinity;
   /** Set when the stage must be built again: a new room, a changed look or a new quality. */
   private stale = true;
   private bayOpen = false;
@@ -66,11 +85,12 @@ export class Pictures {
     this.picture = new Picture(layers.stage, level ?? 'medium');
     if (!level) this.picture.setLevel(guessQuality(this.picture.driver));
     this.fight = new FightStage(this.picture, tuning);
-    this.bay = new BayStage(this.picture);
+    this.studio = new Studio(this.picture);
+    this.bay = new BayStage(this.studio);
     this.words = new BayView(layers.bay, ask, () => (tuning.refit.dragDeg * Math.PI) / 180);
     this.picture.onRestored = () => {
       this.fight.restore();
-      this.bay.restore();
+      this.studio.restore();
       this.stale = true;
     };
   }
@@ -92,9 +112,9 @@ export class Pictures {
    */
   pace(frameMs: number): boolean {
     if (this.level) return false;
-    // The bay takes time of its own. So do the shapes built as the game starts,
+    // The studio takes time of its own. So do the shapes built as the game starts,
     // though never enough to be why a frame is as slow as this.
-    if (this.showing === 'bay' || (this.fight.preparing && frameMs < TWO_BEATS_MS)) {
+    if (this.showing !== 'fight' || (this.fight.preparing && frameMs < TWO_BEATS_MS)) {
       this.guard.restart();
       return false;
     }
@@ -105,11 +125,30 @@ export class Pictures {
     return true;
   }
 
+  /**
+   * Gives the canvas to `screen`, which comes up out of the dark, or with null
+   * back to the game. Returns the screen that had it, so that one opened over
+   * another can hand it back.
+   */
+  show(screen: StudioScreen | null): StudioScreen | null {
+    const before = this.screen;
+    this.screen = screen;
+    this.sinceChange = 0;
+    return before;
+  }
+
   /** How far the camera has moved in on the mech, on the way to the bay: 1 in play. */
   zoomOf(world: World, alpha: number): number {
     const { refit } = this.tuning;
     const open = world.refit ? ease(openShare(world.refit, refit, alpha)) : 0;
     return 1 + (refit.zoom - 1) * Math.min(1, open * 2);
+  }
+
+  /** Draws a frame with no world to show, as before the first run: the screen that has the canvas, or the dark. */
+  drawAlone(frameMs: number): void {
+    if (this.drawScreen(frameMs)) return;
+    fade(this.layers.stage, 0);
+    fade(this.layers.game, 0);
   }
 
   /**
@@ -126,13 +165,15 @@ export class Pictures {
     canvas: HTMLElement,
     frameMs: number,
   ): void {
+    if (this.drawScreen(frameMs)) return;
+    const up = this.upShare();
     const { refit, run } = world;
     const share = refit ? openShare(refit, this.tuning.refit, now) : 0;
     this.showing = share > 0.5 ? 'bay' : 'fight';
     const bright = ease(Math.abs(2 * share - 1));
     const dark = run ? darkness(run, this.tuning.run, now) : 0;
-    fade(this.layers.stage, bright * (1 - dark));
-    fade(this.layers.game, share < 0.5 ? bright : 0);
+    fade(this.layers.stage, up * bright * (1 - dark));
+    fade(this.layers.game, share < 0.5 ? up * bright : 0);
     // A door led to another room, or the world is a new one.
     if (this.stale || this.arena !== world.arena) {
       this.fight.build(world);
@@ -143,6 +184,30 @@ export class Pictures {
     }
     if (this.showing === 'bay') this.drawBay(world, bright, frameMs / 1000);
     else this.drawFight(world, alpha, view, canvas);
+  }
+
+  /** How far the picture has come up since the canvas changed hands, from 0 to 1. */
+  private upShare(): number {
+    const { fadeMs } = this.tuning.codex;
+    return this.sinceChange < fadeMs ? ease(this.sinceChange / fadeMs) : 1;
+  }
+
+  /** Draws the screen that has the canvas. Returns whether there is one. */
+  private drawScreen(frameMs: number): boolean {
+    this.sinceChange += frameMs;
+    const { screen } = this;
+    if (!screen) return false;
+    this.showing = screen.name;
+    this.words.hide();
+    this.bayOpen = false;
+    fade(this.layers.stage, this.upShare());
+    fade(this.layers.game, 0);
+    const { clientWidth: width, clientHeight: height } = this.layers.screen;
+    this.picture.fit({ left: 0, top: 0, width, height });
+    if (width > 0 && height > 0) {
+      screen.draw(this.studio, width, height, this.tuning, Math.min(0.1, frameMs / 1000));
+    }
+    return true;
   }
 
   private drawFight(world: World, alpha: number, view: StageView, canvas: HTMLElement): void {
@@ -207,6 +272,7 @@ export class Pictures {
     this.words.destroy();
     this.fight.dispose();
     this.bay.dispose();
+    this.studio.dispose();
     this.picture.dispose();
   }
 }

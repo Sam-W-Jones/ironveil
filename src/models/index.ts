@@ -30,6 +30,7 @@ export {
 export { BODY_SLOTS, MechRig, type BodySlot } from './rig';
 export { MOUNTS, type Mount } from './skeleton';
 export { Skin } from './skin';
+export { creep } from './skinShader';
 export {
   createSoftboxEnvironment,
   createStudioLights,

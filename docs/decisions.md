@@ -707,3 +707,42 @@ How it looks:
 - **The scanner draws no line for a mine or a wall of bullets.** One line at you would be wrong for both.
 - **A homing shot that has passed through an enemy goes on to the next,** where it used to turn back to the one it could no longer hurt.
 - **Models are built a little in each frame** (`stage.buildMs`, 3 ms). Phase 4 has about three times as many, and whole ones took up to a quarter of a second each, in the first seconds of play. The automatic quality ignores that time only where it could explain a late frame.
+
+## Phase 5 (30 Dec 2026)
+
+Exposure and phantoms:
+
+- **Phantoms draw from random numbers of their own,** so a seed plays the same with them or without. A part that is offline still adds its exposure, as it still weighs.
+- **Each point adds a 5% chance that a volley is doubled,** up to half of them. A bot at one point saw a phantom for every twenty real bullets; at eleven, one for every two.
+- **Phantoms fly over cover, and shields and blades pass through them.** The pulse clears them with the rest. A real bullet pushes one out when the store is full.
+- **Resting mines and lobbed shells are never doubled.** A still phantom would sit on top of the real thing, and a shell's warning must always be true.
+- **A phantom is a ring with a dark middle, and throws no light on the floor.** It swells and fades twice a second but never below 45% strength, so none comes from nowhere. Tests hold its middle and its ring to a contrast.
+- **Second sight's lines are the scanner's colour.** Both mean the same: where a bullet is going to be.
+
+The Veil-touched parts:
+
+- **They have a tier of their own, "veil".** A part is of that tier when it adds exposure and not otherwise, which the content check enforces. The bay does not name the tier until such a part is in front of you, and shows the build's exposure only when there is some.
+- **They come at low odds:** about one run in two showed a bot at least one. A boss's first part is still a prototype.
+- **Null core: a burn takes a pip, then parts, then you,** in the same order as a hit. It happens at most once a step and brings no moment of safety, and neither the aegis nor a dash stops it.
+- **Slip legs end at the clear spot nearest the dash's full length,** which can be short of it or up to twice as far.
+- **Echoes cost no heat, and still fire if you lose the arm.** A ring closes on the place each will fire from.
+- **The hollow lance is slow and hot.** At its first numbers it beat every other gun.
+- **Stillness slows a bullet's homing, range and life along with its speed,** so it still goes everywhere it would have gone. The picture's edge loses its colour while it lasts.
+- **They borrow other parts' shapes and wear a finish of their own:** near-black plates, a pale eye, and fine veins that creep. A finish on the skin works on every shape at once, and says "touched" better than six more shapes would.
+
+Light:
+
+- **Each sector's light is data, in `sectors.json`:** the key and fill lights, the floor's colours and how much of your lamp burns.
+- **You carry a lamp.** It is out in the first sector and at its strongest in the third, where little else is lit.
+- **Bullets light the floor by the strongest one near, not by their sum.** Added up, a thick volley turned the floor white and hid itself.
+- **Low quality has neither the shots' light nor the drained edge.** Both need the pass that draws the glow.
+
+The codex and saves:
+
+- **What you have not met is a flat dark shape.** A black skin gave the model away at its edges. Neither its name nor its id is anywhere in the page.
+- **An enemy is listed under the first sector it appears in,** and its numbers are measured against its own rank.
+- **What you meet and the saved run are written together.** A fight left halfway is as if it had never begun, so nothing in it counts twice.
+- **A run is saved whenever nothing in the air could hurt you.** Your own shots do not hold it back: at first they did, and someone who never let go of the trigger lost a refit.
+- **A run on a seed from a link counts in the codex and nowhere else.** It leaves the saved run, the count of runs and the best time alone. The sandbox leaves everything alone.
+- **The game marks the seeds it draws in the page's history,** or a reload would take the one in the address for a typed one.
+- **A change to any content file drops the run in progress,** as does a change of the saved shape. The rest of the record is kept.

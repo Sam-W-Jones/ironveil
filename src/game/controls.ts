@@ -20,6 +20,8 @@ const DASH_KEY = 'Space';
 const ABILITY_KEY = 'KeyQ';
 /** Picks up the part you stand on, by position: E on a QWERTY keyboard. */
 const INTERACT_KEY = 'KeyE';
+/** Opens the codex between fights, by position: C on a QWERTY keyboard. */
+export const CODEX_KEY = 'KeyC';
 /** Closes the refit bay. */
 const LEAVE_KEY = 'Escape';
 /** Equips the part the refit bay shows. */
@@ -105,6 +107,10 @@ export class Controls {
   private dashPressed = false;
   /** Whether the ability key was pressed since the game last asked. */
   private abilityPressed = false;
+  /** Whether the codex key was pressed since the game last asked. */
+  private codexPressed = false;
+  /** While a screen over the game takes the keys, no press reaches the game. */
+  private resting = false;
   /** The refit keys pressed since the game last asked. Of two that ask for the same thing, the last wins. */
   private refitKeys = NO_REFIT_KEYS;
   /** Whether the left button is down, after being pressed over the game area. */
@@ -162,8 +168,15 @@ export class Controls {
   forget(): void {
     this.dashPressed = false;
     this.abilityPressed = false;
+    this.codexPressed = false;
     this.refitKeys = NO_REFIT_KEYS;
     this.firePressed = false;
+  }
+
+  /** Stops taking presses while a screen lies over the game, or starts again with none waiting. */
+  rest(on: boolean): void {
+    this.resting = on;
+    this.forget();
   }
 
   move(): Vec {
@@ -184,6 +197,13 @@ export class Controls {
   takeAbility(): boolean {
     const pressed = this.abilityPressed;
     this.abilityPressed = false;
+    return pressed;
+  }
+
+  /** Whether the codex key was pressed since this was last asked, and forgets the press. */
+  takeCodex(): boolean {
+    const pressed = this.codexPressed;
+    this.codexPressed = false;
     return pressed;
   }
 
@@ -234,6 +254,7 @@ export class Controls {
   }
 
   private press(event: KeyboardEvent): void {
+    if (this.resting) return;
     // Keys typed into a box are meant for the box.
     if (takesTyping(event.target)) return;
     // Enter and Space on a button of the bay's, reached by Tab, press that button.
@@ -242,6 +263,7 @@ export class Controls {
     // Holding the dash key dashes once, not again with every key repeat.
     if (event.code === DASH_KEY && !event.repeat) this.dashPressed = true;
     if (event.code === ABILITY_KEY && !event.repeat) this.abilityPressed = true;
+    if (event.code === CODEX_KEY && !event.repeat) this.codexPressed = true;
     const refit = event.repeat ? null : refitKeysFor(event.code);
     if (refit) this.askRefit(refit);
     // These keys would also scroll the page or the debug panel, and Space

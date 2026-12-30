@@ -23,11 +23,11 @@ describe('the cores', () => {
   it('each give up something the others have', () => {
     const world = fitted({});
     const cores = [...world.content.parts.values()].filter((part) => part.slot === 'core');
-    expect(cores).toHaveLength(5);
-    /** Everything better in more, so weight, heat load and the wait count the other way. */
+    expect(cores).toHaveLength(6);
+    /** Everything better in more, so weight, heat load, the wait and exposure count the other way. */
     const merits = (core: (typeof cores)[number]) => [
       ...[core.pips, core.powerSupply, core.heatCapacity - core.heatLoad, core.coolRate],
-      ...[-core.weight, -core.coolDelayMs],
+      ...[-core.weight, -core.coolDelayMs, -core.exposure],
     ];
     for (const one of cores) {
       for (const other of cores) {

@@ -4,6 +4,7 @@ import { attacksOf, restAfter, type Enemy, type EnemyContext } from './enemy';
 import { canSee, isOverCover, push } from './enemyMoves';
 import { MAX_ENEMIES } from './limits';
 import { edgeMuzzle } from './edges';
+import { doubleVolley } from './phantoms';
 import { isFiring, isVolleyDue, startPattern, stepEmitter, type Muzzle } from './patterns';
 import { clearRun, isClear } from './sight';
 import { addNear } from './spawning';
@@ -224,14 +225,16 @@ function launch(enemy: Enemy, attack: AttackDef, context: EnemyContext): void {
 /** Fires the volleys due, from the enemy's edge or the room's. A flier holds its fire over cover. */
 function fire(enemy: Enemy, attack: FireDef, bullets: BulletStore, context: EnemyContext): number {
   const { emitter } = enemy;
-  const { arena, rng, sky } = context;
+  const { arena, rng, sky, phantoms } = context;
   if (isOverCover(enemy, arena)) return 0;
   const pattern = emitter.pattern;
   const muzzle =
     pattern && attack.origin === 'edges' && isVolleyDue(emitter)
       ? edgeMuzzle(pattern, context)
       : muzzleOf(enemy);
+  const from = bullets.count;
   const volleys = stepEmitter(emitter, muzzle, bullets, arena, rng, sky);
+  if (volleys > 0) doubleVolley(bullets, from, muzzle, arena, phantoms);
   if (!isFiring(emitter)) finish(enemy);
   return volleys;
 }

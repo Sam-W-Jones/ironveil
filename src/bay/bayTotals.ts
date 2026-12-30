@@ -4,13 +4,13 @@ import type { MechStats } from '../sim/build';
 import { armDps, compare, deltaText, fmt, gunDps, type Change } from './bayStats';
 
 /**
- * The six totals along the foot of the bay: the mech as it is, and as it
- * would be with the part shown fitted. Pure, like bayStats.ts.
+ * The totals along the foot of the bay: the mech as it is, and as it would
+ * be with the part shown fitted. There are six, and exposure once there is any. Pure, like bayStats.ts.
  */
 
 /** One total. */
 export interface BayTotal {
-  readonly id: 'armour' | 'damage' | 'speed' | 'heat' | 'load' | 'power';
+  readonly id: 'armour' | 'damage' | 'speed' | 'heat' | 'load' | 'power' | 'exposure';
   readonly label: string;
   /** The value shown: with the part fitted when the bay previews one, else as it is now. */
   readonly text: string;
@@ -43,6 +43,10 @@ interface Measure {
   readonly unit: string;
   /** Whether the value is shown as a whole number. */
   readonly whole?: boolean;
+  /** Whether less of it is better. */
+  readonly lowerIsBetter?: boolean;
+  /** Whether it is left out while it is zero, both now and with the part fitted. */
+  readonly onlyAboveZero?: boolean;
   /** Whether the value is past its limit, and it matters. */
   readonly over: (reading: Reading, stats: MechStats) => boolean;
 }
@@ -108,7 +112,26 @@ const MEASURES: readonly Measure[] = [
     unit: '',
     over: pastLimit,
   },
+  {
+    id: 'exposure',
+    label: 'Exposure',
+    read: (stats) => ({ value: stats.exposure, limit: null }),
+    unit: '',
+    over: noLimit,
+    top: mostExposure,
+    lowerIsBetter: true,
+    onlyAboveZero: true,
+  },
 ];
+
+/** The most exposure a mech can carry, which its bar is against: the most in each kind of slot, and arms count twice. */
+function mostExposure({ parts }: Content): number {
+  const most: Partial<Record<PartDef['slot'], number>> = {};
+  for (const { slot, exposure } of parts.values()) {
+    most[slot] = Math.max(most[slot] ?? 0, exposure);
+  }
+  return Object.values(most).reduce((sum, points) => sum + points, most.arm ?? 0);
+}
 
 /** A reading's bar: against its limit, else against `top`. */
 const shareOf = (reading: Reading, top: number): number => {
@@ -121,7 +144,11 @@ const shareOf = (reading: Reading, top: number): number => {
  * it is fitted. Both come from mechStats, so they are the sim's own numbers.
  */
 export function bayTotals(now: MechStats, after: MechStats | null, content: Content): BayTotal[] {
-  return MEASURES.map((measure) => {
+  const shown = MEASURES.filter(({ onlyAboveZero, read }) => {
+    if (!onlyAboveZero) return true;
+    return read(now, content).value > 0 || (after !== null && read(after, content).value > 0);
+  });
+  return shown.map((measure) => {
     const before = measure.read(now, content);
     const next = after ? measure.read(after, content) : before;
     const top = measure.top?.(content) ?? 1;
@@ -129,7 +156,7 @@ export function bayTotals(now: MechStats, after: MechStats | null, content: Cont
     // Against a limit, headroom is what matters, so more of it is better.
     const score = (r: Reading): number => (r.limit === null ? r.value : r.limit - r.value);
     const same = after === null || (before.value === next.value && before.limit === next.limit);
-    const change = same ? 'same' : compare(score(before), score(next), true);
+    const change = same ? 'same' : compare(score(before), score(next), !measure.lowerIsBetter);
     // The delta follows the value; when only the limit moved, it follows the limit.
     const moved = measure.whole
       ? Math.round(next.value) - Math.round(before.value)

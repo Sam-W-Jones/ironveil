@@ -155,6 +155,8 @@ export const EnemyDefSchema = z
   .strictObject({
     id,
     name: z.string().min(1),
+    /** Added in Phase 5: one plain line on what it does in a fight, for the codex. No lore. */
+    description: z.string().min(1),
     /** Added in Phase 3: what it is to a run. A boss drops parts of its own. */
     rank: z.enum(['common', 'boss']).default('common'),
     /** Added in Phase 4: whether the sandbox brings it in. */

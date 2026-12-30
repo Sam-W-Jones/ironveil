@@ -21,6 +21,7 @@ import { FOUR_LEGS } from '../src/models/quadLegs';
 import { FightLights } from '../src/stage/fightLights';
 import { spaceOf } from '../src/stage/fightStage';
 import { Picture } from '../src/stage/picture';
+import { PLAIN_LIGHT } from '../src/stage/sectorLight';
 import { place, yawOf } from '../src/stage/space';
 import { aimStageCamera } from '../src/stage/stageCamera';
 
@@ -81,7 +82,7 @@ scene.environment = picture.environment;
 scene.environmentIntensity = tuning.stage.reflections;
 scene.background = new Color('#000000');
 const lights = new FightLights();
-lights.set(tuning.stage, 4096);
+lights.set(tuning.stage, PLAIN_LIGHT, 4096);
 const floor = new Mesh(
   new PlaneGeometry(8000, 8000),
   // About as dark as the room's floor comes out.
@@ -233,7 +234,7 @@ const view = {
 aimStageCamera(camera, space, view);
 lights.follow(space, view);
 for (let i = 0; i < 2; i++) {
-  picture.draw({ scene, camera }, tuning.stage.exposure, tuning.stage.bloom, 0);
+  picture.draw({ scene, camera }, tuning.stage, 0);
 }
 console.log(`drawn in ${Math.round(performance.now() - began)} ms`);
 document.body.dataset.ready = '1';

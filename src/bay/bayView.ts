@@ -65,6 +65,7 @@ export class BayView {
   private readonly slots: SlotEls[] = [];
   private readonly rows: RowEls[] = [];
   private readonly totals: TotalEls[] = [];
+  private readonly totalsRow: HTMLElement;
   private readonly tiers = new Map<string, HTMLElement>();
   private readonly tierRow: HTMLElement;
   private readonly count: HTMLElement;
@@ -145,7 +146,8 @@ export class BayView {
     this.note = el('p', 'bay-note', { 'aria-live': 'polite' }, act);
 
     const totals = el('section', 'bay-totals', { 'aria-label': 'Mech totals' }, f);
-    for (let i = 0; i < 6; i++) this.totals.push(this.buildTotal(totals));
+    this.totalsRow = totals;
+    for (let i = 0; i < MOST_TOTALS; i++) this.totals.push(this.buildTotal(totals));
 
     this.observer = new ResizeObserver(() => this.measure());
     this.observer.observe(this.root);
@@ -300,6 +302,8 @@ export class BayView {
     }
     for (const [id, node] of this.tiers) {
       const now = model.shown?.tier === id;
+      // Nothing speaks of the Veil's tier until a part of it is in front of you.
+      node.hidden = id === VEIL && !now;
       this.w.flag(node, 'now', now);
       this.w.flag(node, 'fit', now && model.shown?.fitted === true);
       this.w.attr(node, 'aria-current', String(now));
@@ -317,9 +321,11 @@ export class BayView {
   }
 
   private showTotals(totals: readonly BayTotal[]): void {
-    totals.forEach((total, i) => {
-      const els = this.totals[i];
-      if (!els) return;
+    this.w.flag(this.totalsRow, 'exposed', totals.length === MOST_TOTALS);
+    this.totals.forEach((els, i) => {
+      const total = totals[i];
+      els.root.hidden = !total;
+      if (!total) return;
       this.w.text(els.label, total.over ? `${total.label}, over the limit` : total.label);
       this.w.text(els.value, total.text);
       this.w.text(els.unit, total.unit);
@@ -330,6 +336,10 @@ export class BayView {
     });
   }
 }
+
+/** The mech's totals, and its exposure when it has any. */
+const MOST_TOTALS = 7;
+const VEIL = 'veil';
 
 const ZERO: Box = { x: 0, y: 0, width: 0, height: 0 };
 

@@ -1,11 +1,5 @@
-import { Group, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { Group, Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
-import {
-  createStudioLights,
-  STUDIO_ENVIRONMENT_INTENSITY,
-  studioBackground,
-  StudioFloor,
-} from '../models';
 import { LoosePart } from '../models/loosePart';
 import { Mech, sameMech, type MechSlot } from '../models/mech';
 import { animateParts } from '../models/motion';
@@ -13,16 +7,12 @@ import { DISPLAY_SWAY, PART_FORMS } from '../models/partForms';
 import type { SlotName } from '../sim/build';
 import type { World } from '../sim/world';
 import { closed } from '../stage/footwork';
-import type { Picture } from '../stage/picture';
 import { looseOf } from '../stage/salvageActors';
 import { MODEL_SLOT, wearOf } from '../stage/wear';
+import { coast } from './bayDrag';
 import type { Box, Turn } from './bayView';
+import { FOV, LOOK_AT, type Studio } from './studio';
 
-/** The reference's camera: how wide it sees, the height it looks at, and how much of the mech's height and width it fits. */
-const FOV = 24;
-const LOOK_AT = 5.75;
-const FIT_HEIGHT = 12.7;
-const FIT_WIDTH = 9;
 /** How far the camera looks down, in radians, before you drag it. */
 const TILT = 0.055;
 /** How near the close-up hangs, as a share of the way to the mech. */
@@ -61,12 +51,10 @@ export interface BayShot {
 
 /** The refit bay in 3D: your mech on a turntable in a dark studio, and the part in hand beside its panel. */
 export class BayStage {
-  readonly scene = new Scene();
-  readonly camera = new PerspectiveCamera(FOV, 1, 0.5, 160);
+  /** Everything the bay puts in the studio. */
+  private readonly root = new Group();
   private readonly table = new Group();
   private readonly display = new Group();
-  private readonly lights = createStudioLights();
-  private readonly floor: StudioFloor;
   private mech: Mech | null = null;
   private part: { id: string; loose: LoosePart } | null = null;
   /** How lit each slot is, from 0 to 1. */
@@ -88,48 +76,27 @@ export class BayStage {
   /** Seconds the bay has been open, for everything that sways. */
   private time = 0;
 
-  constructor(private readonly picture: Picture) {
-    const background = studioBackground();
-    this.floor = new StudioFloor(background);
-    this.scene.background = background;
-    this.scene.environment = picture.environment;
-    this.scene.environmentIntensity = STUDIO_ENVIRONMENT_INTENSITY;
-    this.scene.add(this.lights.group, this.floor.group, this.table, this.display);
+  constructor(private readonly studio: Studio) {
+    this.root.add(this.table, this.display);
   }
 
   /** Starts a visit: the mech turns in from the side. */
   open(): void {
-    this.setShadows();
     this.yaw = this.facing - 1.1;
     this.lastSlot = null;
     this.print = null;
   }
 
-  /** Gives the main light the shadows this quality asks for. */
-  private setShadows(): void {
-    const { key } = this.lights;
-    const size = this.picture.level.shadowMap;
-    key.castShadow = size > 0;
-    if (size === 0 || key.shadow.mapSize.x === size) return;
-    key.shadow.mapSize.set(size, size);
-    key.shadow.map?.dispose();
-    key.shadow.map = null;
-  }
-
-  /** Takes the studio's reflections again, after the graphics were lost. */
-  restore(): void {
-    this.scene.environment = this.picture.environment;
-  }
-
   draw(shot: BayShot, tuning: Tuning, dt: number): void {
     this.time += dt;
+    this.studio.stand(this.root);
     this.wear(shot);
     this.show(shot);
     this.turnTable(shot, dt);
-    this.aim(shot);
+    this.studio.aim(shot.mechBox, shot.width, shot.height, this.tilt);
     this.light(shot, tuning.refit.printMs / 1000, dt);
     this.hang(shot, dt);
-    this.picture.draw(this, tuning.stage.exposure, tuning.stage.bloom, dt);
+    this.studio.draw(tuning, dt);
   }
 
   /** Builds the mech again after a refit, and prints the part that changed. */
@@ -138,7 +105,7 @@ export class BayStage {
     if (this.mech && sameMech(this.mech.choice, choice)) return;
     const refitted = this.mech !== null && this.lastSlot !== null;
     this.mech?.dispose();
-    const shadow = this.picture.level.shadowMap > 0;
+    const { shadow } = this.studio;
     this.mech = new Mech(choice, { shadow, decals: true });
     this.table.add(this.mech.rig.root);
     this.print = refitted ? { slot: MODEL_SLOT[slot], age: 0 } : null;
@@ -161,10 +128,7 @@ export class BayStage {
       this.facing = target + Math.round((this.yaw - FACING[slot]) / (2 * Math.PI)) * 2 * Math.PI;
       this.lastSlot = slot;
     }
-    if (!turn.dragging && Math.abs(turn.velocity) > 0.0004) {
-      turn.yaw += turn.velocity * Math.min(1, dt * 60);
-      turn.velocity *= Math.exp(-dt * 4);
-    }
+    coast(turn, dt);
     const time = turn.dragging ? 1 / 22 : 1 / 5.5;
     this.yaw += (this.facing + turn.yaw - this.yaw) * closed(dt, time);
     this.tilt += (TILT + turn.pitch - this.tilt) * closed(dt, 0.12);
@@ -172,28 +136,6 @@ export class BayStage {
     this.mech?.pose(this.time, dt);
     const { left = null, right = null, back = null } = this.mech?.parts ?? {};
     for (const part of [left, right, back]) if (part) animateParts(part, this.time, dt, 1);
-  }
-
-  /** Places the camera so that the mech fills its box on the page. */
-  private aim({ mechBox, width, height }: BayShot): void {
-    const { camera, tilt } = this;
-    const visible = Math.max(
-      (FIT_HEIGHT * height) / Math.max(1, mechBox.height),
-      (FIT_WIDTH * height) / Math.max(1, mechBox.width),
-    );
-    const distance = visible / 2 / Math.tan((FOV * Math.PI) / 360);
-    camera.aspect = width / height;
-    camera.setViewOffset(
-      width,
-      height,
-      width / 2 - (mechBox.x + mechBox.width / 2),
-      height / 2 - (mechBox.y + mechBox.height / 2),
-      width,
-      height,
-    );
-    camera.position.set(0, LOOK_AT + Math.sin(tilt) * distance, Math.cos(tilt) * distance);
-    camera.lookAt(0, LOOK_AT, 0);
-    camera.updateMatrixWorld();
   }
 
   /** Lights the slot you picked, darkens what is offline, and prints a part just fitted. */
@@ -226,7 +168,8 @@ export class BayStage {
   private hang({ partBox, width, height, offline }: BayShot, dt: number): void {
     this.display.visible = this.part !== null && partBox.width > 0 && partBox.height > 0;
     if (!this.part || !this.display.visible) return;
-    const { camera, display } = this;
+    const { display } = this;
+    const { camera } = this.studio;
     const { loose } = this.part;
     const { root, skin, choice } = loose;
     const distance = camera.position.distanceTo(ahead.set(0, LOOK_AT, 0)) * NEARER;
@@ -257,7 +200,5 @@ export class BayStage {
   dispose(): void {
     this.mech?.dispose();
     this.part?.loose.dispose();
-    this.floor.dispose();
-    this.lights.key.dispose();
   }
 }

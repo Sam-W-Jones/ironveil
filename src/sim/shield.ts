@@ -1,6 +1,6 @@
 import { crossesRim } from './arc';
 import type { MechStats } from './build';
-import { removeBullet } from './bullets';
+import { isPhantom, removeBullet } from './bullets';
 import { addShotHeat, isOverheated } from './heat';
 import { ARM_SLOTS, type GunSettings, type PerArm, type Weapon } from './weapon';
 import type { World } from './world';
@@ -44,6 +44,8 @@ export function stepShields(world: World, stats: MechStats): void {
     const arc = { x, y, reach: shield.radius, heading: aim, half: shield.half };
     // From the end, so the bullet a removal moves into slot i has been checked.
     for (let i = bullets.count - 1; i >= 0 && !isOverheated(heat); i--) {
+      // A phantom goes through a shield as it goes through you.
+      if (isPhantom(bullets, i)) continue;
       const fromX = bullets.prevX[i] - prevX;
       const fromY = bullets.prevY[i] - prevY;
       const toX = bullets.x[i] - x;

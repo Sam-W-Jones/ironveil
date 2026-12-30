@@ -1,5 +1,5 @@
 import { takeOnAegis } from './aegis';
-import { takeHit } from './armour';
+import { isDown, takeBurn, takeHit } from './armour';
 import { shellOnPlayer } from './ballistics';
 import type { MechStats } from './build';
 import { endBullet } from './bullets';
@@ -40,6 +40,24 @@ export function takeHits(world: World, stats: MechStats): void {
       moversMeet(player, enemy, radius + enemy.def.radius),
   );
   if (body) hurt(world, contactOf(body), stats);
+}
+
+/**
+ * Takes what the step's heat costs a mech whose core never overheats: a pip,
+ * or a part once the pips are gone (see takeBurn). No aegis and no dash stops
+ * it, since nothing hit you, but the debug toggle does. It comes before the
+ * step's hits, so the pip a hit takes next is one fewer.
+ */
+export function takeHeat(world: World, stats: MechStats): void {
+  const { player, tally, run } = world;
+  const { heat } = player.weapon;
+  if (!heat.burns) return;
+  heat.burns = false;
+  if (world.invulnerable || isDown(player.armour)) return;
+  takeBurn(player.armour, stats.armour, player.build, world.rng);
+  tally.burns += 1;
+  if (run) run.stats.damageTaken += 1;
+  if (player.armour.lastLost !== null) tally.partsLost += 1;
 }
 
 /**

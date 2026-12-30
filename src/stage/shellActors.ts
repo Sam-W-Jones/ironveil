@@ -128,7 +128,7 @@ export class ShellActors {
       place(at, space, x, y, space.plane * 0.4);
       marks.inAir(at, radius * 0.7, flame, fade * 0.8);
       marks.inAir(at, radius * 0.3, core, fade * fade);
-      marks.onFloor(x, y, radius * 2.2, pool, 1 - share);
+      marks.light(x, y, radius * 2.2, pool, 1 - share);
       landing.age += dt;
     }
   }

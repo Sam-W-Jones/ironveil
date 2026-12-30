@@ -27,7 +27,11 @@ export function createPulse(): Pulse {
  * was pressed, the mech has a pulse and it has recharged. A press while it
  * recharges does nothing. Returns whether it fires this step.
  */
-export function stepPulse(pulse: Pulse, pressed: boolean, settings: PulseSettings | null): boolean {
+export function stepPulse(
+  pulse: Pulse,
+  pressed: boolean,
+  settings: Pick<PulseSettings, 'cooldownMs'> | null,
+): boolean {
   if (pulse.age !== null) pulse.age += 1;
   if (!pressed || !settings) return false;
   if (pulse.age !== null && pulse.age < stepsIn(settings.cooldownMs)) return false;
@@ -39,7 +43,7 @@ export function stepPulse(pulse: Pulse, pressed: boolean, settings: PulseSetting
  * How far the pulse has recharged, between steps: from just above 0 after
  * it fires to 1 when a press would fire it in the next step, as dashCharge.
  */
-export function pulseCharge(pulse: Pulse, settings: PulseSettings): number {
+export function pulseCharge(pulse: Pulse, settings: Pick<PulseSettings, 'cooldownMs'>): number {
   const cooldown = stepsIn(settings.cooldownMs);
   if (pulse.age === null || cooldown <= 0) return 1;
   return Math.min(1, (pulse.age + 1) / cooldown);

@@ -1,6 +1,7 @@
 import { Color, OrthographicCamera, Scene } from 'three';
 import type { Tuning } from '../config/tuning';
 import { statsOf, type World } from '../sim/world';
+import { enemyPace } from '../sim/stillness';
 import { STEPS_PER_SECOND } from '../sim/time';
 import type { Arena } from '../sim/arena';
 import { doorZones } from '../sim/doors';
@@ -11,13 +12,15 @@ import { FightLights } from './fightLights';
 import { FightMarks } from './fightMarks';
 import { Fixtures, type FixtureReport } from './fixtures';
 import { GearMarks } from './gearMarks';
+import { Glows } from './glows';
 import { floorLook } from './floorLook';
 import { MechActor, type MechReport } from './mechActor';
 import type { Moment } from './moment';
-import type { Picture } from './picture';
+import type { Finish, Picture } from './picture';
 import { shapesToBuild, workFor } from './prepare';
 import { RoomModel } from './roomModel';
 import { SalvageActors } from './salvageActors';
+import { sectorLight } from './sectorLight';
 import { ShellActors } from './shellActors';
 import type { Space, StageView } from './space';
 import { aimStageCamera } from './stageCamera';
@@ -45,6 +48,7 @@ export class FightStage {
   readonly scene = new Scene();
   readonly camera = new OrthographicCamera();
   private readonly lights = new FightLights();
+  private readonly glows = new Glows();
   private readonly marks: FightMarks;
   private readonly mech = new MechActor();
   private readonly gear = new GearMarks();
@@ -73,6 +77,7 @@ export class FightStage {
     this.scene.environment = picture.environment;
     this.scene.add(
       this.lights.root,
+      this.glows.lamp,
       this.marks.root,
       this.mech.root,
       this.enemies.root,
@@ -92,8 +97,9 @@ export class FightStage {
     this.space = spaceOf(stage);
     this.marks.aim(this.space);
     this.scene.background = new Color(view.background);
-    this.scene.environmentIntensity = stage.reflections;
-    this.lights.set(stage, shadowMap);
+    const light = sectorLight(world);
+    this.scene.environmentIntensity = stage.reflections * light.reflections;
+    this.lights.set(stage, light, shadowMap);
     const scale = Math.max(1, Math.min(2, pixelRatio * (window.devicePixelRatio || 1)));
     const shadow = shadowMap > 0;
     const look = floorLook(world);
@@ -123,9 +129,11 @@ export class FightStage {
     const stats = statsOf(world);
     const moment: Moment = { world, stats, tuning, space, marks, alpha, time, dt, mesh };
     marks.begin(dt, tuning.sparks);
+    if (this.picture.level.shotLight) this.glows.shots(moment);
     this.fixtures?.draw(moment);
     this.mech.draw(moment);
     this.gear.draw(this.mech.x, this.mech.y, moment);
+    this.glows.carry(this.mech.x, this.mech.y, sectorLight(world), moment);
     this.enemies.draw(moment);
     this.shells.draw(moment);
     this.salvage.draw(moment);
@@ -136,7 +144,22 @@ export class FightStage {
       this.building ??= shapesToBuild(world.content);
       this.preparing = workFor(this.building, tuning.stage.buildMs);
     }
-    this.picture.draw(this, tuning.stage.exposure, tuning.stage.bloom, dt);
+    const { exposure, bloom } = tuning.stage;
+    this.picture.draw(this, { exposure, bloom, ...this.edge(moment) }, dt);
+  }
+
+  /**
+   * What the Veil does to the picture's edge: more with each point of
+   * exposure your parts carry, and most of its colour goes while a stillness
+   * holds the bullets back.
+   */
+  private edge({ world, stats, tuning }: Moment): Pick<Finish, 'drain' | 'dark'> {
+    const { light, veil } = tuning;
+    const slowed = 1 - enemyPace(world.player.still, stats.stillness);
+    return {
+      drain: Math.min(1, light.edgeDrain * stats.exposure + veil.stillDrain * slowed),
+      dark: Math.min(0.6, light.edgeDark * stats.exposure),
+    };
   }
 
   /** Paints again what was painted once, after the graphics were lost: the next build does the room. */
@@ -168,6 +191,7 @@ export class FightStage {
     this.shells.dispose();
     this.salvage.dispose();
     this.marks.dispose();
+    this.glows.dispose();
     this.lights.dispose();
   }
 }

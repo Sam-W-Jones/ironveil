@@ -9,12 +9,14 @@ import {
   SaveSchema,
   type PastRun,
 } from '../../src/save/record';
-import { SaveStore, type Shelf } from '../../src/save/saveStore';
+import { SaveStore } from '../../src/save/saveStore';
+import { NO_INPUT } from '../../src/sim/player';
 import { visit } from '../../src/sim/run';
 import { resumeRun, takeSnapshot, type RunSnapshot } from '../../src/sim/snapshot';
 import { step, type World } from '../../src/sim/world';
 import { playRun } from './runBot';
 import { makeRun, wait } from './runWorlds';
+import { memory } from './shelves';
 
 /** What the browser's storage does to a snapshot. */
 const stored = (snapshot: RunSnapshot): RunSnapshot =>
@@ -30,9 +32,21 @@ const resume = (snapshot: RunSnapshot, invulnerable = true): World => {
 };
 
 /** Everything in a world that decides what happens next, without the content it shares. */
-const stateOf = ({ tick, rng, run, player, enemies, floor, tally, spawner, arena }: World) => ({
+const stateOf = ({
+  tick,
+  rng,
+  phantomRng,
+  run,
+  player,
+  enemies,
+  floor,
+  tally,
+  spawner,
+  arena,
+}: World) => ({
   tick,
   rng: rng.state,
+  phantomRng: phantomRng.state,
   run,
   player,
   floor,
@@ -57,8 +71,11 @@ describe('a saved run', () => {
     }
   });
 
-  it('is only taken while nothing is in flight', () => {
+  it('is only taken while the world is calm, whatever you are firing at the walls', () => {
     const { world, run } = makeRun(4);
+    expect(takeSnapshot(world)).not.toBeNull();
+    step(world, { ...NO_INPUT, fire: true, aimAt: { x: 0, y: 0 } });
+    expect(world.playerBullets.count).toBeGreaterThan(0);
     expect(takeSnapshot(world)).not.toBeNull();
     visit(world, 0, 'fight');
     expect(run.phase).toBe('arriving');
@@ -82,8 +99,12 @@ describe('a saved run', () => {
   it('has the shape its version stands for', () => {
     // If this fails, the state has gained or lost a field. Add one to
     // RUN_VERSION, so that older saves are dropped, and put the new list here.
+    // An empty object counts as a field of its own: counts by id start as one.
     const names = (value: unknown, path = ''): string[] =>
-      value === null || typeof value !== 'object' || Array.isArray(value)
+      value === null ||
+      typeof value !== 'object' ||
+      Array.isArray(value) ||
+      Object.keys(value).length === 0
         ? [path]
         : Object.entries(value).flatMap(([key, inner]) => names(inner, `${path}.${key}`));
     const shape = fingerprint(
@@ -93,8 +114,8 @@ describe('a saved run', () => {
     );
     expect([RUN_VERSION, shape]).toMatchInlineSnapshot(`
       [
-        1,
-        "b70a2151",
+        3,
+        "70bd6e77",
       ]
     `);
   });
@@ -107,16 +128,6 @@ const past = (seed: number, won: boolean, steps: number): PastRun => ({
   sector: 1,
   kills: 0,
 });
-
-/** A shelf in memory. */
-function memory(start: Record<string, string> = {}): Shelf & { held: Record<string, string> } {
-  const held = { ...start };
-  return {
-    held,
-    getItem: (key) => held[key] ?? null,
-    setItem: (key, value) => void (held[key] = value),
-  };
-}
 
 describe('the record', () => {
   it('counts runs, keeps the last ten and the fastest win', () => {
@@ -138,6 +149,11 @@ describe('the record', () => {
   it('keeps what still makes sense of a record with a bad piece', () => {
     const old = { parts: { autocannon: 2 }, runs: 'many', run: { version: 0 }, extra: 1 };
     expect(SaveSchema.parse(old)).toEqual({ ...emptySave(), parts: { autocannon: 2 } });
+  });
+
+  it('drops a run whose inside the menus could not read', () => {
+    const run = { version: RUN_VERSION, content: 'x', state: { run: { seed: 'seven' } } };
+    expect(SaveSchema.parse({ runs: 2, run })).toEqual({ ...emptySave(), runs: 2 });
   });
 
   it('puts a record it cannot read aside, and begins another', () => {

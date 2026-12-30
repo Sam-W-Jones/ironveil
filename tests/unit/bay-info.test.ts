@@ -90,7 +90,7 @@ describe('bayModel', () => {
   it('lists every tier the content has', () => {
     const made = model(bay('scattergun'));
     expect(made.tiers.map((t) => t.id)).toEqual([...TIERS]);
-    expect(made.tiers.map((t) => t.label)).toEqual(['Civil', 'Military', 'Prototype']);
+    expect(made.tiers.map((t) => t.label)).toEqual(['Civil', 'Military', 'Prototype', 'Veil']);
   });
 });
 

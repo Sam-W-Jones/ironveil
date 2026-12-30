@@ -20,6 +20,9 @@ type SoundGroup =
   | 'ventSound'
   | 'aegisSound'
   | 'aegisBreakSound'
+  | 'echoSound'
+  | 'stillSound'
+  | 'burnSound'
   | 'dashSound'
   | 'plateSound'
   | 'warningSound'
@@ -68,6 +71,9 @@ export const CUES = {
   vent: { count: (t: Tally) => t.vents, sound: tuned('ventSound', 'sine') },
   aegis: { count: (t: Tally) => t.aegisRaised, sound: tuned('aegisSound', 'triangle') },
   aegisBreak: { count: (t: Tally) => t.aegisBroken, sound: tuned('aegisBreakSound', 'triangle') },
+  echo: { count: (t: Tally) => t.echoes, sound: tuned('echoSound', 'triangle') },
+  still: { count: (t: Tally) => t.stills, sound: tuned('stillSound', 'sine') },
+  burn: { count: (t: Tally) => t.burns, sound: tuned('burnSound', 'sawtooth') },
   dash: { count: (t: Tally) => t.dashes, sound: tuned('dashSound', 'sine') },
   plate: { count: (t: Tally) => t.plateHits, sound: tuned('plateSound', 'square') },
   warning: { count: (t: Tally) => t.warnings, sound: tuned('warningSound', 'triangle') },

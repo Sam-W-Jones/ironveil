@@ -48,14 +48,20 @@ const lightOf = (finish: Finish, state: 'idle' | 'selected'): number[] =>
     ? finish.light.colour.clone().multiplyScalar(finish.light[state]).toArray()
     : [0, 0, 0];
 
-/** The finishes, shared by every skin. */
+/** The finishes, and the seconds a veil's veins have crept, shared by every skin. */
 const finishUniforms = {
   uIdle: perRole((f) => new Color(f.idle).toArray()),
   uPicked: perRole((f) => new Color(f.selected).toArray()),
   uIdleLight: perRole((f) => lightOf(f, 'idle')),
   uPickedLight: perRole((f) => lightOf(f, 'selected')),
   uFinish: perRole((f) => [f.metalness, f.roughness]),
+  uCreep: { value: 0 },
 };
+
+/** Lets the veins of every veiled skin creep on. Call it once a frame. */
+export function creep(dt: number): void {
+  finishUniforms.uCreep.value += dt;
+}
 
 /** One skin's own state. `Skin` says what each does. */
 export const createSkinUniforms = () => ({
@@ -72,6 +78,7 @@ export const createSkinUniforms = () => ({
   uTint: { value: new Color(1, 1, 1) },
   uOffline: { value: 0 },
   uOpacity: { value: 1 },
+  uVeil: { value: 0 },
 });
 
 export type SkinUniforms = ReturnType<typeof createSkinUniforms>;
@@ -82,7 +89,7 @@ attribute float shade;
 uniform vec3 uIdle[${ROLES.length}], uPicked[${ROLES.length}];
 uniform vec3 uIdleLight[${ROLES.length}], uPickedLight[${ROLES.length}];
 uniform vec2 uFinish[${ROLES.length}];
-uniform float uSelected, uGlow;
+uniform float uSelected, uGlow, uVeil;
 uniform vec3 uTint;
 varying vec3 vOP;
 varying vec3 vWP;
@@ -92,6 +99,9 @@ flat varying vec3 vTint;
 flat varying vec3 vLight;
 flat varying vec2 vFinish;`;
 
+/** How much of its colour a veiled part keeps. */
+const VEIL_SHARE = 0.4;
+
 // A decal's own matrix stretches x and y but never z, so z gives the model's size.
 const VERTEX_BODY = `#include <project_vertex>
 vOP = position;
@@ -100,7 +110,9 @@ vScale = length(modelMatrix[2].xyz);
 int r = int(role + .5);
 float picked = r == ${ROLES.indexOf('glow')} ? max(uSelected, uGlow) : uSelected;
 vShade = shade;
-vTint = mix(uIdle[r] * uTint, uPicked[r], picked);
+// A veiled part is nearly black, but for its orange when it is selected.
+float veil = r == ${ROLES.indexOf('accent')} ? uVeil * (1. - picked) : uVeil;
+vTint = mix(uIdle[r] * uTint, uPicked[r], picked) * mix(1., ${VEIL_SHARE}, veil);
 vLight = mix(uIdleLight[r], uPickedLight[r], picked);
 vFinish = uFinish[r];`;
 
@@ -117,7 +129,7 @@ flat varying float vScale;
 flat varying vec3 vTint;
 flat varying vec3 vLight;
 flat varying vec2 vFinish;
-uniform float uHeat, uCut, uDir, uScan, uScanA, uLift, uFlash, uOffline, uOpacity;
+uniform float uHeat, uCut, uDir, uScan, uScanA, uLift, uFlash, uOffline, uOpacity, uVeil, uCreep;
 uniform vec3 uFlashColour;
 ${NOISE_GLSL}
 float dither2(vec2 p) { p = floor(p); return fract(p.x * .5 + p.y * p.y * .75); }
@@ -139,14 +151,27 @@ float g1 = ns(vOP * 3.1), g2 = ns(vOP * vec3(38., 9., 38.)), g3 = ns(vOP * 55.);
 diffuseColor.rgb *= vTint * vShade * (.78 + .3 * g1 + .16 * g2);`;
 
 const ROUGHNESS = `#include <roughnessmap_fragment>
-roughnessFactor = clamp(vFinish.y + (g1 - .5) * .3 + (g3 - .5) * .16, .18, 1.);`;
+roughnessFactor = clamp(vFinish.y + (g1 - .5) * .3 + (g3 - .5) * .16 - uVeil * .22, .18, 1.);`;
 
 const METALNESS = `#include <metalnessmap_fragment>
 metalnessFactor = vFinish.x;`;
 
 const LIGHT = `#include <emissivemap_fragment>
 float facing = abs(dot(normal, normalize(vViewPosition)));
-totalEmissiveRadiance += vLight * uHeat * (1. - uOffline);
+vec3 pale = vec3(.62, .74, .7);
+// What is orange on other parts is pale on a veiled one.
+vec3 glowing = mix(vLight, pale * max(vLight.r, max(vLight.g, vLight.b)), uVeil);
+totalEmissiveRadiance += glowing * uHeat * (1. - uOffline);
+if (uVeil > 0.) {
+  // Veins run where two slow clouds of noise cross their middles, and creep as the clouds do.
+  float a = ns(vOP * 1.5 + vec3(0., uCreep * .05, 0.));
+  float b = ns(vOP * 4.1 - vec3(uCreep * .07, 0., 0.));
+  // One finer than a pixel is drawn a pixel wide and as much dimmer, so that a small mech does not sparkle.
+  vec2 fine = vec2(.028, .024), wide = max(fine, fwidth(vec2(a, b)) * 1.5);
+  vec2 line = (1. - smoothstep(vec2(0.), wide, abs(vec2(a, b) - .5))) * fine / wide;
+  float veins = line.x * smoothstep(.4, .62, b) + line.y * smoothstep(.55, .66, a) * .4;
+  totalEmissiveRadiance += pale * .6 * veins * uVeil * vShade * (1. - uOffline);
+}
 totalEmissiveRadiance += vec3(1., .36, .05) * (
   4. * exp(-max(cutD, 0.) * 14.)
   + uScanA * 2.2 * exp(-abs(vWP.y - uScan) / vScale * 9.)

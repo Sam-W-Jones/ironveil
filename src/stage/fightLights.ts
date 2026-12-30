@@ -1,9 +1,11 @@
 import { DirectionalLight, Group, Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
+import type { SectorLight } from '../data/schemas';
 import { place, type Space, type StageView } from './space';
 
-/** The way each light comes from, seen from the room's middle. x is right, y up, z toward the viewer. */
-const KEY_FROM = new Vector3(-0.5, 0.95, 0.62).normalize();
+/** The way over the floor the key comes from: x is right, z toward the viewer. How high it stands is the sector's. */
+const KEY_SIDE = new Vector3(-0.5, 0, 0.62).normalize();
+/** The way the other two come from. */
 const COOL_FROM = new Vector3(-0.8, 0.55, -0.75).normalize();
 const WARM_FROM = new Vector3(0.8, 0.6, -0.7).normalize();
 
@@ -19,6 +21,7 @@ const MARGIN = 90;
  */
 export class FightLights {
   readonly root = new Group();
+  private readonly keyFrom = new Vector3(0, 1, 0);
   private readonly key = new DirectionalLight(0xfff6ee);
   private readonly cool = new DirectionalLight(0xdfe8ff);
   private readonly warm = new DirectionalLight(0xffeadc);
@@ -29,11 +32,14 @@ export class FightLights {
     this.root.add(this.key, this.key.target, this.cool, this.warm);
   }
 
-  /** Takes the strengths from the tuning, and a shadow map `shadowMap` pixels a side, or 0 for none. */
-  set(look: Tuning['stage'], shadowMap: number): void {
-    this.key.intensity = look.keyLight;
-    this.cool.intensity = look.rimLight * 1.1;
-    this.warm.intensity = look.rimLight * 0.9;
+  /** Takes the strengths from the tuning and the sector, and a shadow map `shadowMap` pixels a side, or 0 for none. */
+  set(look: Tuning['stage'], light: SectorLight, shadowMap: number): void {
+    this.key.intensity = look.keyLight * light.key;
+    this.key.color.set(light.keyColor);
+    const height = (light.heightDeg * Math.PI) / 180;
+    this.keyFrom.copy(KEY_SIDE).multiplyScalar(Math.cos(height)).setY(Math.sin(height));
+    this.cool.intensity = look.rimLight * 1.1 * light.rim;
+    this.warm.intensity = look.rimLight * 0.9 * light.rim;
     this.key.castShadow = shadowMap > 0;
     const { shadow } = this.key;
     if (shadowMap > 0 && shadow.mapSize.x !== shadowMap) {
@@ -51,7 +57,7 @@ export class FightLights {
   follow(space: Space, view: StageView): void {
     const { target, position, shadow } = this.key;
     place(target.position, space, view.x, view.y, 0);
-    position.copy(target.position).addScaledVector(KEY_FROM, DISTANCE);
+    position.copy(target.position).addScaledVector(this.keyFrom, DISTANCE);
     const { camera } = shadow;
     // The view's half height is longer on the floor than on the screen.
     const reach = Math.max(view.width, view.height / Math.cos(space.tilt)) / 2 / view.zoom + MARGIN;

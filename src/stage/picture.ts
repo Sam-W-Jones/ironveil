@@ -6,7 +6,7 @@ import {
   type Scene,
   type Texture,
 } from 'three';
-import { createSoftboxEnvironment, StudioComposer } from '../models';
+import { createSoftboxEnvironment, creep, StudioComposer } from '../models';
 import { graphicsDriver, qualityOf, type Quality, type QualityLevel } from './quality';
 
 /** Where the picture goes on the page, in CSS pixels from its host's corner. */
@@ -21,6 +21,16 @@ export interface Frame {
 export interface Shot {
   readonly scene: Scene;
   readonly camera: Camera;
+}
+
+/** How a scene is finished, once it is drawn. */
+export interface Finish {
+  readonly exposure: number;
+  /** How strongly hot light glows. */
+  readonly bloom: number;
+  /** How much colour, and how much light, the picture's edge loses: from 0 to 1. None if left out. */
+  readonly drain?: number;
+  readonly dark?: number;
 }
 
 /**
@@ -92,10 +102,11 @@ export class Picture {
   }
 
   /** Draws one scene. `dt` is the time since the last frame, in seconds. */
-  draw({ scene, camera }: Shot, exposure: number, bloom: number, dt: number): void {
+  draw({ scene, camera }: Shot, finish: Finish, dt: number): void {
     const { renderer } = this;
+    creep(dt);
     renderer.info.reset();
-    renderer.toneMappingExposure = exposure;
+    renderer.toneMappingExposure = finish.exposure;
     if (!this.quality.bloom) {
       renderer.render(scene, camera);
       return;
@@ -107,7 +118,8 @@ export class Picture {
       composer.setSize(width, height, this.pixelRatio());
       this.composers.set(scene, composer);
     }
-    composer.bloom.strength = bloom;
+    composer.bloom.strength = finish.bloom;
+    composer.edge(finish.drain ?? 0, finish.dark ?? 0);
     composer.render(dt);
   }
 

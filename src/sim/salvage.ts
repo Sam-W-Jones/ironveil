@@ -1,6 +1,7 @@
 import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { Point } from '../data/schemas';
+import { isVeilTouched } from './build';
 import type { LootLuck } from './loot';
 import type { Rng } from './rng';
 
@@ -85,9 +86,13 @@ export function clearOffers(floor: Floor): void {
   }
 }
 
-/** A part picked evenly from every part in parts.json, by `rng`. */
+/**
+ * A part picked evenly by `rng` from every one in parts.json but the
+ * Veil-touched: those come only from a run's loot, by its odds.
+ */
 export function randomPartId(content: Content, rng: Rng): string {
-  const ids = [...content.parts.keys()];
+  const ids: string[] = [];
+  for (const [id, part] of content.parts) if (!isVeilTouched(part)) ids.push(id);
   return ids[rng.int(0, ids.length - 1)] as string;
 }
 

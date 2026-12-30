@@ -18,6 +18,7 @@ import {
   takeSalvage,
   type Salvage,
 } from './salvage';
+import { countOne } from './tally';
 import { stepsIn } from './time';
 import type { World } from './world';
 
@@ -134,6 +135,7 @@ export function stepRefit(world: World, refit: Refit, input: PlayerInput): void 
     if (fitSalvage(world, refit.salvageId, refit.selected)) {
       refit.salvageId = null;
       world.tally.partsFitted += 1;
+      countOne(world.tally.fitsOf, world.player.build[refit.selected] ?? '');
       if (world.run) world.run.stats.partsFitted += 1;
     }
   }

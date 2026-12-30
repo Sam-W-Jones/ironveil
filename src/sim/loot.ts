@@ -25,7 +25,7 @@ export interface LootLuck {
 }
 
 /** The tiers from the lowest up: the order the luck counts them in. */
-const TIERS: readonly Tier[] = ['civil', 'military', 'prototype'];
+const TIERS: readonly Tier[] = ['civil', 'military', 'prototype', 'veil'];
 
 export interface PickRules {
   readonly luck: LootLuck | null;

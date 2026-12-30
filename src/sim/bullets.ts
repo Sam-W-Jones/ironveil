@@ -33,12 +33,15 @@ export function carryBullet(
 
 /**
  * Moves every bullet one step, ending those that reach a wall or cover, or
- * are out of range or life. `targets` is what homing bullets follow.
+ * are out of range or life. `targets` is what homing bullets follow. `pace`
+ * is the share of a step they get, as under a stillness: their turning, range
+ * and life slow with them, so they still go everywhere they would have gone.
  */
 export function stepBullets(
   store: BulletStore,
   arena: Arena,
   targets: readonly Target[] = [],
+  pace = 1,
 ): void {
   let i = 0;
   while (i < store.count) {
@@ -47,8 +50,9 @@ export function stepBullets(
       endBullet(store, i, false);
       continue;
     }
-    if (store.homing[i] > 0) steer(store, i, targets);
-    if (moveBullet(store, i, arena)) i += 1;
+    if (store.phantom[i] > 0) store.phantom[i] += 1;
+    if (store.homing[i] > 0) steer(store, i, targets, pace);
+    if (moveBullet(store, i, arena, pace)) i += 1;
     // The last bullet, not yet moved this step, now sits at i and moves next.
     else endBullet(store, i, true);
   }
@@ -84,19 +88,54 @@ export function nearestTarget(
  * places a bullet cannot be.
  */
 export function touchesSolid(x: number, y: number, radius: number, arena: Arena): boolean {
-  const { floor, cover } = arena;
-  if (
-    x - radius < floor.x ||
-    x + radius > floor.x + floor.w ||
-    y - radius < floor.y ||
-    y + radius > floor.y + floor.h
-  ) {
-    return true;
-  }
+  if (offFloor(x, y, radius, arena)) return true;
+  const { cover } = arena;
   for (let i = 0; i < cover.length; i++) {
     if (circleTouchesRect(x, y, radius, cover[i])) return true;
   }
   return false;
+}
+
+/** Whether a circle reaches past the floor's edge, into the outer walls. */
+export function offFloor(x: number, y: number, radius: number, { floor }: Arena): boolean {
+  return (
+    x - radius < floor.x ||
+    x + radius > floor.x + floor.w ||
+    y - radius < floor.y ||
+    y + radius > floor.y + floor.h
+  );
+}
+
+/**
+ * Where bullet i will be in `steps` steps if nothing stops it, written into
+ * `out`. It takes it to fly straight on, whatever its homing, and stops it at
+ * the end of its range or life. For drawing its path: under a stillness, give
+ * it as many steps as the bullet will get (see enemyPace in stillness.ts).
+ */
+export function bulletAfter(
+  store: BulletStore,
+  i: number,
+  steps: number,
+  out: { x: number; y: number },
+): void {
+  const vx = store.vx[i];
+  const vy = store.vy[i];
+  const range = store.range[i];
+  // How many steps its range leaves it. One that never moves uses none up.
+  const speed = range === Infinity ? 0 : Math.hypot(vx, vy);
+  const left = Math.max(0, Math.min(steps, store.life[i], speed > 0 ? range / speed : Infinity));
+  out.x = store.x[i] + vx * left;
+  out.y = store.y[i] + vy * left;
+}
+
+/** Whether something stops bullet i at (x, y): a hollow one only the far side of the walls, a phantom only the walls. */
+function isStopped(store: BulletStore, i: number, x: number, y: number, arena: Arena): boolean {
+  const radius = store.radius[i];
+  if (store.hollow[i] === 1) {
+    const { width, height } = arena;
+    return x + radius < 0 || x - radius > width || y + radius < 0 || y - radius > height;
+  }
+  return store.phantom[i] > 0 ? offFloor(x, y, radius, arena) : touchesSolid(x, y, radius, arena);
 }
 
 /**
@@ -104,7 +143,7 @@ export function touchesSolid(x: number, y: number, radius: number, arena: Arena)
  * speed stays the same. One that has passed through an enemy goes on to the
  * next, and does not turn back to the one it can no longer hit.
  */
-function steer(store: BulletStore, i: number, targets: readonly Target[]): void {
+function steer(store: BulletStore, i: number, targets: readonly Target[], pace: number): void {
   const passed = store.hits[i] > 0 ? (id: number): boolean => hasHit(store, i, id) : undefined;
   const target = nearestTarget(targets, store.x[i], store.y[i], passed);
   if (!target) return;
@@ -114,7 +153,8 @@ function steer(store: BulletStore, i: number, targets: readonly Target[]): void 
   const dy = target.y - store.y[i];
   // The angle from its heading to the target, from -π to π.
   const off = Math.atan2(vx * dy - vy * dx, vx * dx + vy * dy);
-  const turn = Math.min(store.homing[i], Math.max(-store.homing[i], off));
+  const most = store.homing[i] * pace;
+  const turn = Math.min(most, Math.max(-most, off));
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
   store.vx[i] = vx * cos - vy * sin;
@@ -122,20 +162,22 @@ function steer(store: BulletStore, i: number, targets: readonly Target[]): void 
 }
 
 /**
- * Moves bullet i through one step. Returns false if it reached a wall or
- * cover. Its last stretch stops exactly at its range, and it is gone in the
+ * Moves bullet i through `pace` of a step. Returns false if it reached a wall
+ * or cover. Its last stretch stops exactly at its range, and it is gone in the
  * step after, so it can still hit something on that stretch.
  */
-function moveBullet(store: BulletStore, i: number, arena: Arena): boolean {
+function moveBullet(store: BulletStore, i: number, arena: Arena, pace: number): boolean {
   store.prevX[i] = store.x[i];
   store.prevY[i] = store.y[i];
-  store.life[i] -= 1;
+  store.life[i] -= pace;
   const left = store.range[i];
-  if (left === Infinity) return sweep(store, i, store.vx[i], store.vy[i], arena);
-  const length = Math.hypot(store.vx[i], store.vy[i]);
+  const vx = store.vx[i] * pace;
+  const vy = store.vy[i] * pace;
+  if (left === Infinity) return sweep(store, i, vx, vy, arena);
+  const length = Math.hypot(vx, vy);
   const share = length > left ? left / length : 1;
   store.range[i] = share < 1 ? 0 : left - length;
-  return sweep(store, i, store.vx[i] * share, store.vy[i] * share, arena);
+  return sweep(store, i, vx * share, vy * share, arena);
 }
 
 /**
@@ -147,7 +189,6 @@ function moveBullet(store: BulletStore, i: number, arena: Arena): boolean {
 function sweep(store: BulletStore, i: number, dx: number, dy: number, arena: Arena): boolean {
   const startX = store.x[i];
   const startY = store.y[i];
-  const radius = store.radius[i];
   // One pass even when still, so a block moved onto a bullet removes it.
   const passes = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dy * dy) / MAX_MOVE_PER_PASS));
   for (let pass = 1; pass <= passes; pass++) {
@@ -155,7 +196,7 @@ function sweep(store: BulletStore, i: number, dx: number, dy: number, arena: Are
     const share = pass / passes;
     const x = startX + dx * share;
     const y = startY + dy * share;
-    if (touchesSolid(x, y, radius, arena)) return false;
+    if (isStopped(store, i, x, y, arena)) return false;
     store.x[i] = x;
     store.y[i] = y;
   }

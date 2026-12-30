@@ -1,6 +1,6 @@
 import type { Arena } from './arena';
 import { circleMeetsArc, type Arc } from './arc';
-import { removeBullet, type BulletStore } from './bullets';
+import { isPhantom, removeBullet, type BulletStore } from './bullets';
 import { isTarget, type Enemy } from './enemies';
 import { harm, stopsFrom } from './enemyHits';
 import { isClear } from './sight';
@@ -73,11 +73,12 @@ export function strikeArc(
   return hits;
 }
 
-/** Destroys every bullet with any part in the arc. Returns how many. */
+/** Destroys every bullet with any part in the arc, but for phantoms, which a blade goes through. Returns how many. */
 export function cutBullets(bullets: BulletStore, arc: Arc): number {
   let cut = 0;
   // From the end, so the bullet a removal moves into slot i has been checked.
   for (let i = bullets.count - 1; i >= 0; i--) {
+    if (isPhantom(bullets, i)) continue;
     if (!circleMeetsArc(bullets.x[i], bullets.y[i], bullets.radius[i], arc)) continue;
     removeBullet(bullets, i);
     cut += 1;

@@ -31,13 +31,16 @@ export function compare(now: number, after: number, higherIsBetter: boolean): Ch
 }
 
 /** What gunDps reads of a gun. */
-type Weapon = Pick<GunSettings, 'patternId' | 'fireRate' | 'charge' | 'single' | 'sweep'>;
+type Weapon = Pick<
+  GunSettings,
+  'patternId' | 'fireRate' | 'charge' | 'single' | 'sweep' | 'echoMs'
+>;
 
 /**
  * The damage an arm does a second held down, if everything hits: bullets a
  * shot, times the shots a second, times each bullet's damage. A charged arm
- * counts its full charge, and one that spins up its full speed. A blade
- * counts one enemy, and a shield does none. An offline arm (`single`) fires
+ * counts its full charge, one that spins up its full speed, and one with an
+ * echo both volleys. A blade counts one enemy, and a shield does none. An offline arm (`single`) fires
  * one bullet of its pattern.
  */
 export function gunDps(gun: Weapon, content: Content): number {
@@ -45,7 +48,7 @@ export function gunDps(gun: Weapon, content: Content): number {
   const pattern = content.patterns.get(gun.patternId ?? '');
   if (!pattern) return 0;
   const shot = gun.single ? singleShot(pattern) : pattern;
-  const bullets = shot.bulletsPerVolley * shot.volleys;
+  const bullets = shot.bulletsPerVolley * shot.volleys * (gun.echoMs === undefined ? 1 : 2);
   return gun.fireRate * bullets * bulletDamage(shot, gun.charge?.fullDamage, content);
 }
 
@@ -60,15 +63,16 @@ function bulletDamage(pattern: PatternDef, charged: number | undefined, content:
 
 /** The damage a second of an arm from parts.json, working. */
 export function armDps(arm: ArmPart, content: Content): number {
-  const { sweep, fireRate, patternId, charge = null } = arm;
+  const { sweep, fireRate, patternId, echoMs, charge = null } = arm;
   if (sweep) return fireRate * sweep.damage;
-  return gunDps({ patternId, fireRate, charge, single: false }, content);
+  return gunDps({ patternId, fireRate, charge, echoMs, single: false }, content);
 }
 
 /**
  * The most rows a part shows: the panel has no height for more. A part with
  * more to say leaves out its last ones, which are the weight, power and heat
- * load that the totals along the foot of the bay show anyway.
+ * load that the totals along the foot of the bay show anyway. Exposure stays
+ * whatever goes, so you always know of it before you fit the part.
  */
 export const MAX_ROWS = 5;
 
@@ -107,6 +111,12 @@ const WEIGHT: Stat = {
   value: (part) => ('weight' in part ? part.weight : null),
   higherIsBetter: false,
 };
+/** Only a Veil-touched part has any. */
+const EXPOSURE: Stat = {
+  label: 'Exposure',
+  value: (part) => part.exposure || null,
+  higherIsBetter: false,
+};
 const HEAT_LOAD: Stat = {
   label: 'Heat load',
   value: (part) => part.heatLoad,
@@ -123,7 +133,7 @@ const patternOf = (arm: ArmPart, { patterns }: Content) => patterns.get(arm.patt
 
 /**
  * The rows for each kind of part, from the most to the least telling. A part
- * shows the first MAX_ROWS it has. Labels are at most 13 letters, to fit
+ * shows the first MAX_ROWS it has, exposure among them. Labels are at most 13 letters, to fit
  * their column.
  */
 const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
@@ -131,9 +141,11 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     stat('core', 'Armour pips', true, (p) => p.pips),
     stat('core', 'Power supply', true, (p) => p.powerSupply),
     stat('core', 'Heat limit', true, (p) => p.heatCapacity),
+    stat('core', 'Heat a pip', true, (p) => p.heatPerPip),
     stat('core', 'Cooling / s', true, (p) => p.coolRate),
     stat('core', 'Cool wait, ms', false, (p) => p.coolDelayMs),
     WEIGHT,
+    EXPOSURE,
     HEAT_LOAD,
   ],
   legs: [
@@ -143,6 +155,7 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     stat('legs', 'Dashes', true, (p) => (p.dash.charges > 1 ? p.dash.charges : null)),
     stat('legs', 'Recharge, s', false, (p) => seconds(p.dash.cooldownMs)),
     stat('legs', 'Carry', true, (p) => p.carry),
+    EXPOSURE,
     POWER_DRAW,
     HEAT_LOAD,
   ],
@@ -151,6 +164,7 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     stat('arm', 'Heat / s', false, (p) => (p.shield ? null : p.fireRate * p.heatPerShot)),
     stat('arm', 'Charge, s', false, (p) => seconds(p.charge?.fullMs)),
     stat('arm', 'Spin-up, s', false, (p) => seconds(p.spinUpMs)),
+    stat('arm', 'Echo, s', false, (p) => seconds(p.echoMs)),
     stat('arm', 'Homing, °/s', true, (p, content) => patternOf(p, content)?.homing || null),
     stat('arm', 'Blast, px', true, (p, content) => patternOf(p, content)?.lob?.landRadius),
     stat('arm', 'Reach, px', true, (p) => p.sweep?.radius),
@@ -160,6 +174,7 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     stat('arm', 'Pace, %', true, (p) => percent(p.shield?.speedShare)),
     HEAT_LOAD,
     WEIGHT,
+    EXPOSURE,
     POWER_DRAW,
   ],
   head: [
@@ -168,18 +183,27 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     stat('head', 'Finds, ×', true, (p) => (p.behaviour === 'prospector' ? p.dropScale : null)),
     stat('head', 'Tier odds, ×', true, (p) => (p.behaviour === 'prospector' ? p.tierScale : null)),
     stat('head', 'Heat a kill', true, (p) => (p.behaviour === 'coolant' ? p.heatPerKill : null)),
+    stat('head', 'Path, s', true, (p) => (p.behaviour === 'sight' ? p.pathMs / 1000 : null)),
     POWER_DRAW,
     WEIGHT,
+    EXPOSURE,
     HEAT_LOAD,
   ],
   back: [
     stat('back', 'Reach, px', true, (p) => ('radius' in p ? p.radius : null)),
     stat('back', 'Damage', true, (p) => (p.behaviour === 'vent' ? p.fullDamage : null)),
     stat('back', 'Extra dashes', true, (p) => (p.behaviour === 'jets' ? p.dashCharges : null)),
-    stat('back', 'Lasts, s', true, (p) => (p.behaviour === 'aegis' ? p.upMs / 1000 : null)),
+    stat('back', 'Slows to, %', false, (p) =>
+      p.behaviour === 'stillness' ? percent(p.slowShare) : null,
+    ),
+    stat('back', 'Lasts, s', true, (p) => {
+      if (p.behaviour === 'stillness') return p.slowMs / 1000;
+      return p.behaviour === 'aegis' ? p.upMs / 1000 : null;
+    }),
     stat('back', 'Recharge, s', false, (p) => ('cooldownMs' in p ? p.cooldownMs / 1000 : null)),
     POWER_DRAW,
     WEIGHT,
+    EXPOSURE,
     HEAT_LOAD,
   ],
 };
@@ -199,14 +223,23 @@ export interface BayRow {
   readonly delta: string;
 }
 
-/** The rows for `shown`, compared with `fitted` when that is another part of the same kind. */
-export function partRows(shown: PartDef, fitted: PartDef | null, content: Content): BayRow[] {
+/** The rows for `shown`, `most` at most, compared with `fitted` when that is another part of the same kind. */
+export function partRows(
+  shown: PartDef,
+  fitted: PartDef | null,
+  content: Content,
+  most = MAX_ROWS,
+): BayRow[] {
   const peers = [...content.parts.values()].filter((part) => part.slot === shown.slot);
   const compared = fitted && fitted.id !== shown.id && fitted.slot === shown.slot ? fitted : null;
   const rows: BayRow[] = [];
-  for (const { label, value: read, higherIsBetter } of STATS[shown.slot]) {
-    const value = read(shown, content);
-    if (value === null || rows.length === MAX_ROWS) continue;
+  const has = STATS[shown.slot].filter((stat) => stat.value(shown, content) !== null);
+  const room = most - (has.includes(EXPOSURE) ? 1 : 0);
+  const kept = has.filter((stat) => stat !== EXPOSURE).slice(0, room);
+  for (const stat of has) {
+    if (stat !== EXPOSURE && !kept.includes(stat)) continue;
+    const { label, value: read, higherIsBetter } = stat;
+    const value = read(shown, content) ?? 0;
     const top = Math.max(...peers.map((part) => read(part, content) ?? 0), 0);
     const barOf = (at: number): number => (top > 0 ? Math.min(1, at / top) : 0);
     // A fitted part of another sort may have no such number to compare.

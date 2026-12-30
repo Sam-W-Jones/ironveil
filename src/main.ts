@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Codex } from './codex/codex';
 import { tuning } from './config/tuning';
 import { loadBuiltInContent, type Content } from './data/content';
 import { FrameStats } from './game/frameStats';
@@ -7,18 +8,21 @@ import { GameScene } from './game/GameScene';
 import { HudScene } from './game/HudScene';
 import { Pictures } from './game/pictures';
 import { rendererName } from './game/rendererName';
-import { newSeed, seedFromUrl } from './game/seedFromUrl';
+import { newSeed, seedFromUrl, showSeed } from './game/seedFromUrl';
 import { exposeTestHook } from './game/testHook';
+import { Saves } from './save/saves';
+import { SaveStore } from './save/saveStore';
 import { offlineSlots, repairAll } from './sim/armour';
 import { fitPart, type Build, type MechStats, type SlotName } from './sim/build';
 import { statsOf } from './sim/world';
 import { visit } from './sim/run';
+import { isCalm } from './sim/snapshot';
 import { parseStress } from './sim/stress';
 import { qualityFromQuery } from './stage/quality';
 import { createDebugPanel } from './ui/debugPanel';
 import { Summary } from './ui/summary';
 
-const seed = seedFromUrl();
+const { seed, typed } = seedFromUrl();
 const query = new URLSearchParams(location.search);
 // Throws if a content file is invalid: the game should not start on bad data.
 const content = loadBuiltInContent();
@@ -43,9 +47,27 @@ const scene = new GameScene(
       throw error;
     }
   },
-  content,
-  { seed, mode, stress, build: buildFromUrl(query.get('build'), content) },
+  {
+    stepped: () => saves.step(),
+    codex: () => {
+      const world = scene.currentWorld();
+      if (world && isCalm(world)) codex.open();
+    },
+  },
 );
+const saves = new Saves(new SaveStore(() => localStorage), { tuning, content }, (world, start) => {
+  scene.play(world);
+  showSeed(start.seed);
+});
+const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const codex: Codex = new Codex(byId('menus'), {
+  content,
+  counts: () => saves.counts(),
+  hold: (on) => scene.hold(codex, on),
+  present: (screen) => scene.currentPictures()?.show(screen) ?? null,
+  still: () => lessMotion.matches,
+  dragTurn: () => (tuning.refit.dragDeg * Math.PI) / 180,
+});
 const hud = new HudScene(
   () => scene.currentWorld(),
   () => scene.pixelsPerPoint(),
@@ -55,11 +77,12 @@ const audio = new GameAudio(tuning);
 const summary = new Summary(
   byId('menus'),
   {
-    again: () => scene.restart(newSeed()),
-    same: () => scene.restart(scene.currentWorld()?.run?.seed ?? seed),
+    again: () => saves.again(newSeed()),
+    same: () => saves.again(),
   },
   () => tuning.runHud.summaryMs,
 );
+begin();
 
 /** The mech's numbers now, or null before the game has started. */
 const mechNow = (): MechStats | null => {
@@ -106,6 +129,7 @@ game.events.on(Phaser.Core.Events.POST_STEP, () => {
   const world = scene.currentWorld();
   audio.update(world);
   if (world) summary.update(world);
+  saves.flush();
 });
 game.events.on(Phaser.Core.Events.BLUR, () => audio.pause());
 game.events.on(Phaser.Core.Events.FOCUS, () => audio.resume());
@@ -182,10 +206,23 @@ createDebugPanel(
 exposeTestHook({
   state: () => {
     const state = scene.testState();
-    return state && { ...state, renderer: rendererName(game), sound: audio.state() };
+    if (!state) return null;
+    const added = { renderer: rendererName(game), sound: audio.state(), codex: codex.report() };
+    return { ...state, ...added };
   },
   frames: (count) => frames.recent(count),
 });
+
+/**
+ * Begins the game, until there is a title screen to ask: with ?continue=1 it
+ * takes up the run left in progress, if there is one, and otherwise it starts
+ * a new one. A seed someone typed or linked to leaves the saved run alone.
+ */
+function begin(): void {
+  if (mode === 'run' && query.get('continue') === '1' && saves.continueRun()) return;
+  const build = buildFromUrl(query.get('build'), content);
+  saves.newRun({ seed, mode, stress, build, keeping: typed ? 'codex' : 'run' });
+}
 
 /** What to show where the 3D picture cannot start, in place of a black page. */
 function noPicture(): HTMLElement {

@@ -11,7 +11,7 @@ import { goTo, makeRun, press, roomOf, setLoot, startFight, win } from './runWor
 
 const content = loadBuiltInContent();
 const NO_LUCK: PickRules = { luck: null, around: new Set(), repeatShare: 0.5 };
-const TIERS: readonly Tier[] = ['civil', 'military', 'prototype'];
+const TIERS: readonly Tier[] = ['civil', 'military', 'prototype', 'veil'];
 const tierOf = (id: string): Tier => content.parts.get(id)!.tier;
 const kindOf = (id: string): string => content.parts.get(id)!.slot;
 
@@ -28,12 +28,12 @@ function picks(odds: LootOdds, rules: PickRules, count = 6000, from: Content = c
 
 /** The share of the picks each tier has. */
 function tierShares(found: ReadonlyMap<string, number>): Record<Tier, number> {
-  const shares = { civil: 0, military: 0, prototype: 0 };
+  const shares = { civil: 0, military: 0, prototype: 0, veil: 0 };
   for (const [id, share] of found) shares[tierOf(id)] += share;
   return shares;
 }
 
-const evenOdds: LootOdds = { chance: 1, tiers: { civil: 1, military: 1, prototype: 1 } };
+const evenOdds: LootOdds = { chance: 1, tiers: { civil: 1, military: 1, prototype: 1, veil: 1 } };
 
 describe('pickWeighted', () => {
   it('picks each place as often as its weight says, and a 0 never', () => {
@@ -61,7 +61,7 @@ describe('pickWeighted', () => {
 
 describe('the shipped loot', () => {
   it('gets better as the run goes down, for every source', () => {
-    /** The average rank of a source's tier, from 0 for civil to 2. */
+    /** The average rank of a source's tier, from 0 for civil to 3. */
     const rank = ({ tiers }: LootOdds): number => {
       const total = TIERS.reduce((sum, tier) => sum + tiers[tier], 0);
       return TIERS.reduce((sum, tier, i) => sum + (i * tiers[tier]) / total, 0);
@@ -80,6 +80,18 @@ describe('the shipped loot', () => {
       expect([elite.tiers.civil, boss.tiers.civil]).toEqual([0, 0]);
       expect(boss.first).toBe('prototype');
     }
+  });
+
+  it("has Veil-touched parts only from elites, bosses and the last sector's stands", () => {
+    const paying = content.sectors.flatMap(({ id }) =>
+      LOOT_SOURCES.filter((source) => content.loot.get(id)![source].tiers.veil > 0).map(
+        (source) => `${id} ${source}`,
+      ),
+    );
+    expect(paying.sort()).toEqual([
+      ...['deep-floor bay', 'deep-floor boss', 'deep-floor elite'],
+      ...['middle-halls boss', 'middle-halls elite', 'upper-yards boss', 'upper-yards elite'],
+    ]);
   });
 });
 
@@ -116,10 +128,11 @@ describe('picking a part', () => {
   it('scales the odds of each tier against the one below with a prospector', () => {
     const luck = { dropScale: 1, tierScale: 2 };
     const shares = tierShares(picks(evenOdds, { ...NO_LUCK, luck }));
-    // 1 to 2 to 4.
-    expect(shares.civil).toBeCloseTo(1 / 7, 1);
-    expect(shares.military).toBeCloseTo(2 / 7, 1);
-    expect(shares.prototype).toBeCloseTo(4 / 7, 1);
+    // 1 to 2 to 4 to 8.
+    expect(shares.civil).toBeCloseTo(1 / 15, 1);
+    expect(shares.military).toBeCloseTo(2 / 15, 1);
+    expect(shares.prototype).toBeCloseTo(4 / 15, 1);
+    expect(shares.veil).toBeCloseTo(8 / 15, 1);
     // What a source never pays, no luck brings.
     const elite = content.loot.get('upper-yards')!.elite;
     expect(tierShares(picks(elite, { ...NO_LUCK, luck })).civil).toBe(0);
@@ -213,7 +226,7 @@ describe('loot in a run', () => {
       expect(tierOf(parts[0]!)).toBe('prototype');
       seconds.add(tierOf(parts[1]!));
     }
-    expect([...seconds].sort()).toEqual(['military', 'prototype']);
+    expect([...seconds].sort()).toEqual(['military', 'prototype', 'veil']);
   });
 
   it('is three offers in a bay, for three different slots and none you have fitted', () => {

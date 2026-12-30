@@ -1,4 +1,4 @@
-import type { BulletStore } from './bullets';
+import { isPhantom, type BulletStore } from './bullets';
 import { queryBulletGrid, type BulletGrid } from './grid';
 
 /** A circle's centre now and at the start of the last step. */
@@ -13,6 +13,7 @@ export interface Mover {
  * Finds a bullet that touched a moving circle at any moment of the last
  * step, not only at its end, so a fast bullet can never slip through the
  * hitbox between two steps. Returns the bullet's index, or -1 if none did.
+ * A phantom never touches anything.
  * `found` is scratch space for the grid search, as long as the store, so it
  * can never fill up.
  */
@@ -29,6 +30,7 @@ export function findHit(
   const reach = radius + moved + grid.maxStep;
   const count = queryBulletGrid(grid, bullets, circle.x, circle.y, reach, found);
   for (let k = 0; k < count; k++) {
+    if (isPhantom(bullets, found[k])) continue;
     if (bulletMeets(bullets, found[k], circle, radius)) return found[k];
   }
   return -1;

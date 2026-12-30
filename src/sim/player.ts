@@ -2,7 +2,7 @@ import type { Point } from '../data/schemas';
 import { createAegis, isAegisGrace, type Aegis, type AegisSettings } from './aegis';
 import type { Arena } from './arena';
 import { createArmour, isArmourInvulnerable, type Armour, type ArmourSettings } from './armour';
-import { moveBody } from './body';
+import { moveBody, slipBody, slipReach } from './body';
 import type { Build, SlotName } from './build';
 import {
   createDash,
@@ -39,6 +39,8 @@ export interface Player {
   /** The same for a vent, and for an aegis: see vent.ts and aegis.ts. */
   readonly vent: Vent;
   readonly aegis: Aegis;
+  /** The same for a stillness: see stillness.ts. */
+  readonly still: Pulse;
   readonly armour: Armour;
   /** The parts fitted now. The debug panel can change them. */
   readonly build: Build;
@@ -128,6 +130,7 @@ export function createPlayer(start: Point, build: Build): Player {
     pulse: createPulse(),
     vent: createVent(),
     aegis: createAegis(),
+    still: createPulse(),
     armour: createArmour(),
     build: { ...build },
   };
@@ -162,12 +165,15 @@ export function stepPlayer(
     const aim = length > 0 ? Math.atan2(moveY, moveX) : aimFor(player, input);
     dash.dirX = Math.cos(aim);
     dash.dirY = Math.sin(aim);
+    const { slips, distance } = settings.dash;
+    const way = { x: dash.dirX, y: dash.dirY };
+    dash.reach = slips ? slipReach(player, way, distance, settings.player.bodyRadius, arena) : null;
   }
   // A dash replaces walking. Its last step may be only partly dash, and the
   // rest of that step walks. Gliding legs come out of a dash at walking
   // speed in its direction, and glide on from there.
   const share = dashShare(dash, settings.dash);
-  const burst = share > 0 ? dashStepDistance(settings.dash) * share : 0;
+  const burst = share > 0 ? dashStepDistance(dash, settings.dash) * share : 0;
   const legs = settings.player;
   if (share > 0 && legs.glide) {
     player.vx = dash.dirX * legs.moveSpeed;
@@ -176,9 +182,17 @@ export function stepPlayer(
     steerVelocity(player, moveX, moveY, legs.moveSpeed * pace, legs.glide);
   }
   const walk = (1 - share) / STEPS_PER_SECOND;
-  const dx = player.vx * walk + dash.dirX * burst;
-  const dy = player.vy * walk + dash.dirY * burst;
-  moveBody(player, dx, dy, legs.bodyRadius, arena);
+  let dx = player.vx * walk;
+  let dy = player.vy * walk;
+  const slips = share > 0 && dash.reach !== null;
+  if (slips) {
+    slipBody(player, dash.dirX * burst, dash.dirY * burst, legs.bodyRadius, arena);
+  } else {
+    dx += dash.dirX * burst;
+    dy += dash.dirY * burst;
+  }
+  // Part way through cover it must not be pushed out: only the end of the dash is clear.
+  if (!slips || share < 1) moveBody(player, dx, dy, legs.bodyRadius, arena);
   if (legs.glide && share === 0) {
     const movedX = player.x - player.prevX;
     const movedY = player.y - player.prevY;

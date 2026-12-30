@@ -104,6 +104,30 @@
     "bulletRadius": 2.5
   },
   {
+    "id": "echo-carbine",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 680,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 3
+  },
+  {
+    "id": "hollow-lance",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 900,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 5,
+    "damage": 9,
+    "pierce": 31,
+    "piercesShields": true,
+    "hollow": true
+  },
+  {
     "id": "husk-burst",
     "bulletsPerVolley": 1,
     "spreadDeg": 0,

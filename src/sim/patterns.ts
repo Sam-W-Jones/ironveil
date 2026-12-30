@@ -133,6 +133,7 @@ const traitsOf = (pattern: PatternDef, damage: number): BulletTraits => ({
   burst: pattern.burst,
   burstOnHit: pattern.burstOnHit,
   piercesShields: pattern.piercesShields,
+  hollow: pattern.hollow,
 });
 
 /** Fires volley `volley` of a pattern: all its bullets or shells, at once. */

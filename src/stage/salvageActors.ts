@@ -2,6 +2,7 @@ import { Group } from 'three';
 import type { PartDef } from '../data/schemas';
 import { LoosePart, type LooseChoice } from '../models/loosePart';
 import { animateParts } from '../models/motion';
+import { isVeilTouched } from '../sim/build';
 import { salvageInReach } from '../sim/salvage';
 import { BLOCK_SCALE } from './blocks';
 import { SHADOW } from './fightMarks';
@@ -15,7 +16,12 @@ import { place } from './space';
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
 /** What a part looks like off its mech. */
-export function looseOf(part: PartDef): LooseChoice {
+export const looseOf = (part: PartDef): LooseChoice => ({
+  ...shapeOf(part),
+  veiled: isVeilTouched(part),
+});
+
+function shapeOf(part: PartDef): LooseChoice {
   switch (part.slot) {
     case 'arm':
     case 'back':

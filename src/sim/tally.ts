@@ -2,7 +2,7 @@ import type { ArmSlot } from './weapon';
 
 /**
  * Running counts of what has happened in the world, for the game's sound
- * (task 10). They only ever go up, and a room reset does not clear them, so
+ * (task 10) and the codex (src/save). They only ever go up, and a room reset does not clear them, so
  * the game can tell what happened between two frames however many steps ran
  * in between. Nothing in the simulation reads them.
  */
@@ -11,12 +11,16 @@ export interface Tally {
   shots: number;
   /** The same for each arm, and the bullets its shield has stopped, so each can sound like its own weapon. */
   armShots: Record<ArmSlot, number>;
-  /** Volleys enemies have fired. A three-shot burst is three. */
+  /** Volleys of yours that have been fired again, by an arm with an echo. Not counted in `shots`. */
+  echoes: number;
+  /** Volleys enemies have fired. A three-shot burst is three. The phantoms among them are not counted. */
   enemyVolleys: number;
   /** Hits on enemies, by your bullets, shells, blades and vents, the killing ones included. */
   enemyHits: number;
   /** Enemies you killed. */
   kills: number;
+  /** The same by type, under each one's id: only those you have killed one of. */
+  killsOf: Record<string, number>;
   /** Hits on you, by bullet, shell or touch. One your aegis took is not one. */
   playerHits: number;
   /** Your bullets that an enemy's plate stopped. */
@@ -39,6 +43,8 @@ export interface Tally {
   aegisRaised: number;
   /** ...and times a hit broke it. */
   aegisBroken: number;
+  /** Times your back part has slowed the enemies' bullets. */
+  stills: number;
   /** Sweeps your blades have begun... */
   sweeps: number;
   /** ...and the enemy bullets they destroyed. */
@@ -47,10 +53,14 @@ export interface Tally {
   blocks: number;
   /** Dashes you have begun. */
   dashes: number;
-  /** Hits that took one of your parts offline. */
+  /** Armour pips and parts that heat past the limit has cost you, with a core that lets it. Not hits. */
+  burns: number;
+  /** Hits and burns that took one of your parts offline. */
   partsLost: number;
   /** Parts fitted at the refit screen, counted as each one finishes sliding on. */
   partsFitted: number;
+  /** The same by part, under each one's id: only those you have fitted. */
+  fitsOf: Record<string, number>;
   /** Doors you have gone through, in a run. */
   doorsOpened: number;
   /** Fights that have begun: the moment their doors lock. */
@@ -67,9 +77,11 @@ export function createTally(): Tally {
   return {
     shots: 0,
     armShots: { leftArm: 0, rightArm: 0 },
+    echoes: 0,
     enemyVolleys: 0,
     enemyHits: 0,
     kills: 0,
+    killsOf: {},
     playerHits: 0,
     plateHits: 0,
     shellLandings: 0,
@@ -81,16 +93,24 @@ export function createTally(): Tally {
     vents: 0,
     aegisRaised: 0,
     aegisBroken: 0,
+    stills: 0,
     sweeps: 0,
     cuts: 0,
     blocks: 0,
     dashes: 0,
+    burns: 0,
     partsLost: 0,
     partsFitted: 0,
+    fitsOf: {},
     doorsOpened: 0,
     fightsBegun: 0,
     roomsCleared: 0,
     repairs: 0,
     liftRides: 0,
   };
+}
+
+/** Adds one to a count kept by id. */
+export function countOne(counts: Record<string, number>, id: string): void {
+  counts[id] = (counts[id] ?? 0) + 1;
 }

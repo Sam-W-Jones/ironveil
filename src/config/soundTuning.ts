@@ -65,6 +65,12 @@ export const soundSpec = {
   /** Your aegis going up, and a hit breaking it. */
   aegisSound: sound(0.3, 420, 340, 1.4, 0.05),
   aegisBreakSound: sound(0.4, 900, 320, 0.25, 0.5),
+  /** An arm's volley fired again by itself. */
+  echoSound: sound(0.12, 520, 140, 0.8, 0.1),
+  /** Your back part slowing every enemy bullet: a long fall. */
+  stillSound: sound(0.4, 300, 900, 0.25, 0.1),
+  /** Heat burning a pip of your armour away. */
+  burnSound: sound(0.35, 240, 260, 0.5, 0.85),
   /** You dashing. */
   dashSound: sound(0.16, 200, 160, 0.5, 0.95),
   /** An enemy's plate stopping your bullet: a clank, so you hear that it did nothing. */

@@ -3,6 +3,7 @@ import { loadBuiltInContent } from '../src/data/content';
 import { bayModel } from '../src/bay/bayInfo';
 import { openShare } from '../src/bay/motion';
 import { BayStage } from '../src/bay/bayStage';
+import { Studio } from '../src/bay/studio';
 import { BayView, type Box } from '../src/bay/bayView';
 import { Controls } from '../src/game/controls';
 import { putPart } from '../src/sim/build';
@@ -75,7 +76,7 @@ setup();
 const controls = new Controls(host);
 const picture = new Picture(host, qualityFromQuery(query.get('quality')) ?? 'high');
 picture.renderer.domElement.style.position = 'absolute';
-const stage = new BayStage(picture);
+const stage = new BayStage(new Studio(picture));
 const view = new BayView(
   host,
   (keys) => controls.askRefit(keys),

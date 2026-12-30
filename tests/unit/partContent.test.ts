@@ -13,33 +13,35 @@ import room from '../../src/data/room.json';
 import rooms from '../../src/data/rooms.json';
 import sectors from '../../src/data/sectors.json';
 import type { PartDef } from '../../src/data/schemas';
+import { isVeilTouched } from '../../src/sim/build';
 import { NO_INPUT } from '../../src/sim/player';
 import { openRefit } from '../../src/sim/refit';
 import { dropPart } from '../../src/sim/salvage';
 import { step } from '../../src/sim/world';
 import { fitted, timeToKill, triggerHeld } from './shootingRange';
 
-/** All 28 parts as data: what the checks refuse, what the bay says of each, and that each weapon works. */
+/** All 34 parts as data: what the checks refuse, what the bay says of each, and that each weapon works. */
 
 const content = loadBuiltInContent();
 const all = [...content.parts.values()];
 const idsOf = (slot: PartDef['slot']) => all.filter((p) => p.slot === slot).map(({ id }) => id);
 
-describe('the 28 parts', () => {
-  it('are five cores, five legs, ten arms, four heads and four backs', () => {
+describe('the 34 parts', () => {
+  it('are six cores, six legs, twelve arms, five heads and five backs', () => {
     const counts = (['core', 'legs', 'arm', 'head', 'back'] as const).map((s) => idsOf(s).length);
-    expect(counts).toEqual([5, 5, 10, 4, 4]);
+    expect(counts).toEqual([6, 6, 12, 5, 5]);
   });
 
   it('have every tier in every kind of slot, so a bay always has something to offer', () => {
     for (const slot of ['core', 'legs', 'arm', 'head', 'back'] as const) {
       const tiers = new Set(all.filter((part) => part.slot === slot).map(({ tier }) => tier));
-      expect(tiers.size, slot).toBe(3);
+      expect(tiers.size, slot).toBe(4);
     }
   });
 
-  it('give each arm and each back a shape of its own', () => {
-    const forms = all.flatMap((part) => ('form' in part.model ? [part.model.form] : []));
+  it('give each arm and each back a shape of its own, but for the Veil-touched, which borrow one', () => {
+    const own = all.filter((part) => !isVeilTouched(part));
+    const forms = own.flatMap((part) => ('form' in part.model ? [part.model.form] : []));
     expect(forms).toHaveLength(14);
     expect(new Set(forms).size).toBe(14);
   });
@@ -97,7 +99,7 @@ describe('the checks on load refuse', () => {
     [
       'odds that add up to nothing',
       null,
-      { enemy: pay({ tiers: { civil: 0, military: 0, prototype: 0 } }) },
+      { enemy: pay({ tiers: { civil: 0, military: 0, prototype: 0, veil: 0 } }) },
       /at least one tier/,
     ],
     ['odds that leave a tier out', null, { enemy: pay({ tiers: { civil: 1 } }) }, /military/],
@@ -153,18 +155,22 @@ describe("the bay's words", () => {
       const model = bayModel(world, world.content)!;
       expect(JSON.stringify(model), id).not.toMatch(/undefined|NaN/);
       expect(model.shown?.partId, id).toBe(id);
-      expect(model.totals).toHaveLength(6);
+      const exposed = model.totals.some(({ id }) => id === 'exposure');
+      expect(model.totals).toHaveLength(exposed ? 7 : 6);
+      expect(exposed, id).toBe(isVeilTouched(content.parts.get(id)!));
       expect(slot).toBeTruthy();
     }
   });
 
   it('name what each part is for', () => {
     expect(labels('skirmish-core')).toContain('Cool wait, ms');
+    expect(labels('null-core')).toContain('Heat a pip');
     expect(labels('sprint-legs')).toContain('Dashes');
     expect(labels('biped-legs')).not.toContain('Dashes');
     expect(labels('siege-legs')).toContain('Recharge, s');
     expect(labels('rotary-cannon')).toContain('Spin-up, s');
     expect(labels('charge-lance')).toContain('Charge, s');
+    expect(labels('echo-carbine')).toContain('Echo, s');
     expect(labels('missile-pod')).toContain('Homing, °/s');
     expect(labels('siege-mortar')).toContain('Blast, px');
     expect(labels('arc-blade')).toContain('Reach, px');
@@ -177,9 +183,27 @@ describe("the bay's words", () => {
     expect(labels('tracker')).toContain('Homing, °/s');
     expect(labels('prospector').slice(0, 2)).toEqual(['Finds, ×', 'Tier odds, ×']);
     expect(labels('coolant-head')).toContain('Heat a kill');
+    expect(labels('second-sight')).toContain('Path, s');
     expect(labels('vector-jets')).toContain('Extra dashes');
     expect(labels('razor-fins').slice(0, 2)).toEqual(['Reach, px', 'Damage']);
     expect(labels('aegis-projector').slice(0, 2)).toEqual(['Lasts, s', 'Recharge, s']);
+    expect(labels('stillness').slice(0, 3)).toEqual(['Slows to, %', 'Lasts, s', 'Recharge, s']);
+  });
+
+  it('always tell the exposure of a part that has any, beside its weight where that is shown', () => {
+    for (const part of all) {
+      const rows = partRows(part, null, content);
+      const at = rows.findIndex(({ label }) => label === 'Exposure');
+      if (!isVeilTouched(part)) {
+        expect(at, part.id).toBe(-1);
+        continue;
+      }
+      expect(rows[at]?.text, part.id).toBe(String(part.exposure));
+      const weight = rows.findIndex(({ label }) => label === 'Weight');
+      if (weight >= 0) expect(at, part.id).toBe(weight + 1);
+    }
+    expect(labels('hollow-lance')).toContain('Weight');
+    expect(labels('second-sight')).toContain('Weight');
   });
 
   it('compare only the numbers both parts have', () => {
@@ -203,6 +227,8 @@ describe("the bay's words", () => {
     expect(dps('siege-mortar')).toBeCloseTo(0.6 * (4 + 8));
     expect(dps('arc-blade')).toBeCloseTo(1.6 * 6);
     expect(dps('spotter-drone')).toBe(3);
+    // Each volley comes twice.
+    expect(dps('echo-carbine')).toBe(2 * 5);
     expect(dps('bulwark-shield')).toBe(0);
   });
 

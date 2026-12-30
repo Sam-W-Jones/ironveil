@@ -1,4 +1,6 @@
+import { codexSpec } from './codexTuning';
 import { enemySpec } from './enemyTuning';
+import { lightSpec } from './lightTuning';
 import { offlinePartSpec, partSpec } from './partTuning';
 import { refitSpec } from './refitTuning';
 import { runHudSpec } from './runHudTuning';
@@ -7,16 +9,15 @@ import { soundSpec } from './soundTuning';
 import { color, fixed, num, valuesOf, type SpecGroups, type Values } from './spec';
 import { stageSpec } from './stageTuning';
 import { telegraphSpec } from './telegraphTuning';
+import { veilSpec } from './veilTuning';
 
 /**
  * Every tunable number in the game lives here (handover working rule 7),
  * except content numbers (patterns, enemies, the room), which live in
- * src/data. The 3D picture's numbers are in stageTuning.ts and telegraphTuning.ts,
- * the sound's in soundTuning.ts, the refit bay's in refitTuning.ts, the run's
- * in runTuning.ts, its part of the HUD's in runHudTuning.ts, the enemies' in
- * enemyTuning.ts and the parts' in partTuning.ts, all taken in below. Each
- * entry gives its starting value and the range of its slider in the debug
- * panel: num(value, min, max, step, unit).
+ * src/data. Most groups have a file of their own beside this one, named after
+ * what it tunes, and are taken in below. Each entry gives its starting value
+ * and the range of its slider in the debug panel: num(value, min, max, step,
+ * unit).
  *
  * The simulation never imports this file: the game passes the live values
  * into createWorld, so tests can build worlds from their own copies.
@@ -279,10 +280,13 @@ export const tuningSpec = {
   },
   ...stageSpec,
   ...telegraphSpec,
+  ...lightSpec,
   ...refitSpec,
+  ...codexSpec,
   ...runSpec,
   ...runHudSpec,
   ...partSpec,
+  ...veilSpec,
   ...soundSpec,
   debug: {
     /** How many recent frames the panel's frame times average over. */
