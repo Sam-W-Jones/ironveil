@@ -66,6 +66,16 @@ export const MAX_ENEMIES = 32;
 export const MAX_PIERCE = MAX_ENEMIES - 1;
 export const HIT_MEMORY = MAX_PIERCE + 1;
 
+/** The most times a bullet may bounce, so that none goes on for ever. */
+export const MAX_BOUNCES = 12;
+
+/** The most times one dash may spring off things. */
+export const MAX_SPRINGS = 5;
+
+/** The most patches of burning floor, and of decoys, at once. The oldest makes way for a new one. */
+export const MAX_FIRES = 96;
+export const MAX_DECOYS = 4;
+
 /** The most dashes a pair of legs, or a back part, may hold ready. */
 export const MAX_DASH_CHARGES = 5;
 

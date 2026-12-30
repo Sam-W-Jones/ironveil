@@ -1,6 +1,9 @@
 import { aegisCharge, stepAegis } from './aegis';
 import type { Back } from './backs';
 import type { MechStats } from './build';
+import { landDash } from './dashLand';
+import { ramThrough } from './dashRam';
+import { burn } from './fires';
 import type { Player } from './player';
 import type { BackStats } from './partStats';
 import { clearBullets, pulseCharge, stepPulse } from './pulse';
@@ -8,6 +11,7 @@ import { stepShields } from './shield';
 import { GEAR_SLOTS, type GearSlot } from './slots';
 import { isStill } from './stillness';
 import { cutBullets, isSweeping, strikeArc } from './sweep';
+import { turnBack, turnOutward } from './turned';
 import { stepVent } from './vent';
 import type { World } from './world';
 
@@ -19,7 +23,8 @@ import type { World } from './world';
  */
 
 /**
- * What hurts enemies up close: blades and the vent. It runs before your
+ * What hurts enemies up close: blades, the vent, what a dash does to them, and
+ * the floor it has left burning. It runs before your
  * bullets hit, so whatever dies of either is counted and pays out together.
  */
 export function strike(world: World, ability: boolean, up: boolean, stats: MechStats): void {
@@ -30,13 +35,16 @@ export function strike(world: World, ability: boolean, up: boolean, stats: MechS
     if (!up || !settings || !isSweeping(sweep, settings)) continue;
     const { x, y } = player;
     const arc = { x, y, reach: settings.radius, heading: sweep.angle, half: settings.half };
-    const { damage, cuts } = settings;
+    const { damage, cuts, turns } = settings;
     tally.enemyHits += strikeArc(enemies, arc, damage, sweep.struck, arena, tuning.enemies);
-    if (cuts) tally.cuts += cutBullets(world.enemyBullets, arc);
+    const turn = turns ? (i: number): void => turnBack(world, i) : undefined;
+    if (cuts) tally.cuts += cutBullets(world.enemyBullets, arc, turn);
   }
   for (const slot of GEAR_SLOTS) {
     tally.enemyHits += stepVent(world, slot, ability && up, stats);
   }
+  if (up) tally.enemyHits += ramThrough(world, stats) + landDash(world, stats);
+  tally.enemyHits += burn(world);
 }
 
 /**
@@ -50,7 +58,8 @@ export function guard(world: World, ability: boolean, up: boolean, stats: MechSt
     const back = player.backs[slot];
     const { pulse, stillness, aegis } = stats.backs[slot];
     if (stepPulse(back.pulse, pressed, pulse) && pulse) {
-      clearBullets(world.enemyBullets, player.x, player.y, pulse.radius);
+      const turn = pulse.turns ? (i: number): void => turnOutward(world, i) : undefined;
+      clearBullets(world.enemyBullets, player.x, player.y, pulse.radius, turn);
       tally.pulses += 1;
     }
     // The bullets have flown for this step, so it slows them from the next.

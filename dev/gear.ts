@@ -1,6 +1,13 @@
 import { tuning } from '../src/config/tuning';
 import { loadBuiltInContent } from '../src/data/content';
+import {
+  PartDefSchema,
+  PatternDefSchema,
+  type PartDef,
+  type PatternDef,
+} from '../src/data/schemas';
 import { SLOT_NAMES, type SlotName } from '../src/sim/build';
+import { createEnemy } from '../src/sim/enemies';
 import { NO_INPUT } from '../src/sim/player';
 import { createWorld, step } from '../src/sim/world';
 import { FightStage } from '../src/stage/fightStage';
@@ -12,6 +19,10 @@ import { qualityFromQuery } from '../src/stage/quality';
  * the trigger held from step 20 for ?steps=. ?q=1 presses Q at step 25,
  * ?heat=0.8 starts that hot, ?aim= is in degrees, ?zoom= the view.
  * ?takes=head:arm,back:arm makes the core give those slots to those kinds.
+ * ?with.legs={"dash":{"springs":2}} changes fields of the part in a slot, as
+ * upgrades.json does, and ?pattern.autocannon={"bounces":2} those of a pattern:
+ * the way to look at an ability no part has yet. ?dash=1 dashes at step 25, the
+ * way of ?go= in degrees, and ?foes=3 puts that many Husks ahead of you.
  */
 const query = new URLSearchParams(location.search);
 const number = (name: string, usual: number): number => Number(query.get(name) ?? usual);
@@ -24,11 +35,36 @@ const content = loadBuiltInContent();
 const world = createWorld({ seed: 3, tuning: own, content, invulnerable: true });
 world.arena = { ...world.arena, cover: [] };
 const { player } = world;
+/** Fields as JSON put over others, one level into any that are both objects. */
+const over = (was: object, json: string): object => {
+  const now = Object.entries(JSON.parse(json) as Record<string, unknown>);
+  const from = was as Record<string, unknown>;
+  const both = (a: unknown, b: unknown): boolean => [a, b].every((v) => v && typeof v === 'object');
+  return {
+    ...from,
+    ...Object.fromEntries(
+      now.map(([key, value]) => [
+        key,
+        both(from[key], value) ? { ...(from[key] as object), ...(value as object) } : value,
+      ]),
+    ),
+  };
+};
 const isSlot = (name: string): name is SlotName => (SLOT_NAMES as readonly string[]).includes(name);
 for (const [name, id] of query) {
   if (!isSlot(name)) continue;
   if (id !== '' && !content.parts.has(id)) throw new Error(`no part ${id}`);
   Object.assign(player.build, { [name]: id === '' ? null : id });
+}
+for (const [name, json] of query) {
+  const [kind, id] = name.split('.');
+  if (kind === 'pattern') {
+    const pattern = PatternDefSchema.parse(over(content.patterns.get(id)!, json));
+    (content.patterns as Map<string, PatternDef>).set(id, pattern);
+  } else if (kind === 'with' && isSlot(id)) {
+    const part = PartDefSchema.parse(over(content.parts.get(player.build[id]!)!, json));
+    (content.parts as Map<string, PartDef>).set(part.id, part);
+  }
 }
 const takes = query.get('takes');
 if (takes) {
@@ -40,13 +76,23 @@ player.y = player.prevY = world.arena.height / 2;
 const heat = number('heat', 0);
 const angle = (number('aim', 60) * Math.PI) / 180;
 stage.build(world);
+const husk = content.enemies.get('husk')!;
+for (let i = 0; i < number('foes', 0); i++) {
+  const at = { x: player.x + 110 + 40 * i, y: player.y - 40 + 50 * (i % 3) };
+  const foe = createEnemy(900 + i, husk, at, Math.PI, world.rng);
+  foe.age = 10_000;
+  world.enemies.push(foe);
+}
+const go = (number('go', 0) * Math.PI) / 180;
 
 const zoom = number('zoom', 3);
 const view = { x: player.x, y: player.y, width: innerWidth, height: innerHeight, zoom };
 for (let i = 0; i < number('steps', 40); i++) {
   if (i === 24) player.weapon.heat.value = heat * 100;
+  const dash = query.get('dash') === '1' && i === 25;
   step(world, {
     ...NO_INPUT,
+    ...(dash && { dash, moveX: Math.cos(go), moveY: Math.sin(go) }),
     aimAt: { x: player.x + Math.cos(angle) * 200, y: player.y + Math.sin(angle) * 200 },
     fire: i >= 20,
     ability: query.get('q') === '1' && i === 25,

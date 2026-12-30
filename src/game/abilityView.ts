@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { Tuning } from '../config/tuning';
-import { bulletPace } from '../sim/backs';
+import { airPace } from '../sim/sidePace';
 import type { MechStats } from '../sim/build';
 import { bulletAfter, isPhantom } from '../sim/bullets';
 import { forecast } from '../sim/scanner';
@@ -71,7 +71,7 @@ export class AbilityView {
     const g = this.warnings;
     const { enemyBullets, player } = world;
     const { count, x, y, prevX, prevY } = enemyBullets;
-    const steps = stepsIn(sight.pathMs) * bulletPace(player.backs, stats.backs);
+    const steps = stepsIn(sight.pathMs) * airPace(player, stats);
     g.lineStyle(tuning.sight.width, toColor(tuning.scanner.color), tuning.sight.alpha);
     for (let i = 0; i < count; i++) {
       if (isPhantom(enemyBullets, i)) continue;

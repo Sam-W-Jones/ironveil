@@ -3,6 +3,7 @@ import { takeOnBacks } from './backs';
 import { shellOnPlayer } from './ballistics';
 import type { MechStats } from './build';
 import { endBullet, makerOf } from './bullets';
+import { wasRammed } from './dashRam';
 import { contactOf, isActive } from './enemy';
 import { buildBulletGrid } from './grid';
 import { findHit, moversMeet } from './hits';
@@ -42,6 +43,7 @@ export function takeHits(world: World, stats: MechStats): boolean {
     (enemy) =>
       contactOf(enemy) > 0 &&
       isActive(enemy, tuning.enemies) &&
+      !wasRammed(player.dash, stats.dash, enemy) &&
       moversMeet(player, enemy, radius + enemy.def.radius),
   );
   if (body) hurt(world, contactOf(body), stats, { kind: 'body', enemyId: body.def.id });

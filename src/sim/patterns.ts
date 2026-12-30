@@ -1,5 +1,6 @@
 import type { PatternDef, Point } from '../data/schemas';
 import type { Arena } from './arena';
+import { startOf } from './begins';
 import { carryBullet, spawnBullet, type BulletStore, type BulletTraits } from './bullets';
 import type { Rng } from './rng';
 import { launchShell, type Sky } from './shells';
@@ -123,10 +124,16 @@ export function spreadOffset(
   return -spread / 2 + (spread * i) / (n - 1);
 }
 
+/** How far each bullet flies from the end of the gun: its range, or for one that ends at the aim no farther than there. */
+function rangeOf({ range = Infinity, endsAtAim }: PatternDef, { x, y, reach, target }: Muzzle) {
+  if (!endsAtAim || !target) return range;
+  return Math.min(range, Math.max(1, Math.hypot(target.x - x, target.y - y) - reach));
+}
+
 /** What each of a pattern's bullets does besides fly. */
-const traitsOf = (pattern: PatternDef, damage: number): BulletTraits => ({
+const traitsOf = (pattern: PatternDef, damage: number, range: number): BulletTraits => ({
   damage,
-  range: pattern.range ?? Infinity,
+  range,
   pierce: pattern.pierce,
   homing: radians(pattern.homing) / STEPS_PER_SECOND,
   life: pattern.lifeMs === undefined ? Infinity : stepsIn(pattern.lifeMs),
@@ -134,6 +141,10 @@ const traitsOf = (pattern: PatternDef, damage: number): BulletTraits => ({
   burstOnHit: pattern.burstOnHit,
   piercesShields: pattern.piercesShields,
   hollow: pattern.hollow,
+  bounces: pattern.bounces,
+  returns: pattern.returns,
+  hang: pattern.hangMs === undefined ? 0 : Math.max(1, stepsIn(pattern.hangMs)),
+  eats: pattern.eats,
 });
 
 /** Fires volley `volley` of a pattern: all its bullets or shells, at once. */
@@ -155,14 +166,22 @@ export function fireVolley(
     if (sky) lobVolley(pattern, centre, muzzle, arena, sky);
     return;
   }
-  const traits = traitsOf(pattern, damage);
+  const traits = traitsOf(pattern, damage, rangeOf(pattern, muzzle));
   if (pattern.wall) {
     wallVolley(pattern, centre, muzzle, traits, bullets, arena, rng);
     return;
   }
+  const { begins, speed, bulletRadius } = pattern;
+  const turn = begins?.at === 'ring' ? rng.next() * 2 * Math.PI : 0;
   for (let i = 0; i < pattern.bulletsPerVolley; i++) {
     const angle = centre + spreadOffset(pattern, i);
-    const { speed, bulletRadius } = pattern;
+    if (begins) {
+      const start = startOf({ ...pattern, begins }, i, angle, turn, muzzle, arena);
+      if (!start) continue;
+      const own = { ...traits, range: Math.min(traits.range, start.range) };
+      if (!spawnBullet(bullets, start.x, start.y, start.angle, speed, bulletRadius, own)) return;
+      continue;
+    }
     // A full store fires nothing more until bullets leave it.
     if (!spawnBullet(bullets, muzzle.x, muzzle.y, angle, speed, bulletRadius, traits)) return;
     const reach = muzzle.reach;

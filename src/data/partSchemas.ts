@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { MAX_DASH_CHARGES } from '../sim/limits';
 import { ArmPartSchema } from './armSchemas';
 import { FORM_IDS, FRAME_IDS } from './modelIds';
+import { dashAbilities } from './dashSchemas';
 import { partBase, powerDraw, weight } from './partBase';
 
 /**
@@ -36,6 +37,13 @@ export const CorePartSchema = z.strictObject({
    * armour pip instead, and takes this much heat off. Left out, it locks them.
    */
   heatPerPip: z.number().positive().optional(),
+  /**
+   * Added in Phase 12: the enemies' whole side of the room goes at its full
+   * pace only while you move. While you stand still it keeps this share of it,
+   * and it takes this long to go from the one to the other. Offline, it does
+   * nothing.
+   */
+  held: z.strictObject({ share: z.number().min(0).max(1), easeMs: z.number().min(0) }).optional(),
   /**
    * Added in Phase 12: what a slot takes in place of its usual kind. Left out,
    * each takes that. Only the head ever takes a head, and nothing else may
@@ -81,22 +89,28 @@ export const LegsPartSchema = z.strictObject({
     .optional(),
   /** The legs they are drawn as, and whether they step or float. */
   model: z.strictObject({ frame: z.enum(FRAME_IDS), gait: GaitSchema }),
-  dash: z.strictObject({
-    /** How far a dash goes, in pixels. */
-    distance: z.number().min(0),
-    durationMs: z.number().min(0),
-    /** How long the mech cannot be hit, from the start of the dash. */
-    invulnMs: z.number().min(0),
-    /** From the start of one dash to the earliest start of the next, or how long one charge takes to come back. */
-    cooldownMs: z.number().min(0),
-    /**
-     * How many dashes they hold ready. With one left, the next can start as
-     * soon as the last is over. Charges come back one at a time.
-     */
-    charges: z.int().min(1).max(MAX_DASH_CHARGES).default(1),
-    /** Added in Phase 5: the dash goes through cover, and ends clear of it. Walls stop it like any other. */
-    slips: z.boolean().default(false),
-  }),
+  dash: z
+    .strictObject({
+      /** How far a dash goes, in pixels. */
+      distance: z.number().min(0),
+      durationMs: z.number().min(0),
+      /** How long the mech cannot be hit, from the start of the dash. */
+      invulnMs: z.number().min(0),
+      /** From the start of one dash to the earliest start of the next, or how long one charge takes to come back. */
+      cooldownMs: z.number().min(0),
+      /**
+       * How many dashes they hold ready. With one left, the next can start as
+       * soon as the last is over. Charges come back one at a time.
+       */
+      charges: z.int().min(1).max(MAX_DASH_CHARGES).default(1),
+      /** Added in Phase 5: the dash goes through cover, and ends clear of it. Walls stop it like any other. */
+      slips: z.boolean().default(false),
+      ...dashAbilities,
+    })
+    .refine(({ slips, springs }) => !slips || springs === undefined, {
+      path: ['springs'],
+      message: 'a dash that goes through cover has nothing to spring off',
+    }),
 });
 
 /** What every head has. Each names its behaviour, with that behaviour's numbers. */
@@ -169,6 +183,8 @@ export const BackPartSchema = z.discriminatedUnion('behaviour', [
     radius: z.number().min(0),
     /** From one pulse to the earliest next one. */
     cooldownMs: z.number().min(0),
+    /** Added in Phase 12: the bullets it clears fly outward as yours. */
+    turns: z.boolean().default(false),
   }),
   z.strictObject({
     ...backBase,

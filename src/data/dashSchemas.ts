@@ -1,0 +1,48 @@
+import * as z from 'zod';
+import { MAX_SPRINGS } from '../sim/limits';
+
+/**
+ * What a dash may do besides carry you, added in Phase 12: fields of a pair of
+ * legs' `dash`, in partSchemas.ts. Offline legs do none of it.
+ */
+export const dashAbilities = {
+  /** It ends in a blow, wherever that is: it clears the enemy bullets near you, and hurts and throws back the enemies. */
+  land: z
+    .strictObject({
+      /** How far from the mech's centre it reaches, in pixels. */
+      radius: z.number().positive(),
+      /** 0 hurts nothing. */
+      damage: z.int().min(0),
+      /** How far it throws them. A boss, and what never leaves its place, stays. */
+      shove: z.number().min(0),
+    })
+    .optional(),
+  /** It hurts each enemy the mech goes through, once. */
+  ram: z
+    .strictObject({
+      damage: z.int().min(1),
+      /** How many charges a dash that strikes anything gives back. */
+      charges: z.int().min(0).default(0),
+      /** Crates in the way break rather than stop it. */
+      breaks: z.boolean().default(false),
+    })
+    .optional(),
+  /** It leaves something behind: floor that burns enemies, or a mech of light that they aim at in your place. */
+  leaves: z
+    .discriminatedUnion('what', [
+      z.strictObject({
+        what: z.literal('fire'),
+        /** Half the width of what burns, in pixels. */
+        radius: z.number().positive(),
+        ms: z.number().positive(),
+        /** What each enemy in it loses each time... */
+        damage: z.int().min(1),
+        /** ...and how often. */
+        everyMs: z.number().positive(),
+      }),
+      z.strictObject({ what: z.literal('decoy'), ms: z.number().positive() }),
+    ])
+    .optional(),
+  /** How many times it springs off a wall or cover it runs into, as a new dash that costs nothing. */
+  springs: z.int().min(1).max(MAX_SPRINGS).optional(),
+};

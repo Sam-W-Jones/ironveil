@@ -15,6 +15,20 @@ export const partSpec = {
     /** With a dash charge left, the next dash can start this long after the last one ends. */
     dashGapMs: num(30, 0, 500, 10, 'ms'),
   },
+  /** Enemy bullets that a part has made yours: see turned.ts. */
+  turned: {
+    /** What one does to an enemy, for each pip it would have taken from you. */
+    damage: num(4, 1, 30, 1, ''),
+    /** It flies this many times as fast as it did... */
+    speedScale: num(2, 0.5, 5, 0.25, '×'),
+    /** ...and at least this fast, so that one that lay still flies too. */
+    minSpeed: num(300, 0, 1000, 10, 'px/s'),
+  },
+  /** Pushes, as from an arm's kick or the end of a dash: see shove.ts. */
+  shove: {
+    /** The share of what is left of a push that each step takes. 1 is all in one jump. */
+    share: num(0.25, 0.05, 1, 0.05, ''),
+  },
   /** How a run picks its parts. */
   loot: {
     /** A part you have fitted, or that lies in the room, is this many times as likely as another. */

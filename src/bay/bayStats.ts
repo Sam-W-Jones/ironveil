@@ -34,23 +34,32 @@ export function compare(now: number, after: number, higherIsBetter: boolean): Ch
 /** What gunDps reads of a gun. */
 type Weapon = Pick<
   GunSettings,
-  'patternId' | 'fireRate' | 'charge' | 'single' | 'sweep' | 'echoMs'
+  'patternId' | 'fireRate' | 'charge' | 'single' | 'sweep' | 'echoMs' | 'every' | 'ramp'
 >;
 
 /**
  * The damage an arm does a second held down, if everything hits: bullets a
  * shot, times the shots a second, times each bullet's damage. A charged arm
- * counts its full charge, one that spins up its full speed, and one with an
- * echo both volleys. A blade counts one enemy, and a shield does none. An offline arm (`single`) fires
+ * counts its full charge, one that spins up or climbs its full speed, one with
+ * an echo both volleys, and one that fires something else now and then its share of that. A blade counts one enemy, and a shield does none. An offline arm (`single`) fires
  * one bullet of its pattern.
  */
 export function gunDps(gun: Weapon, content: Content): number {
-  if (gun.sweep) return gun.fireRate * gun.sweep.damage;
-  const pattern = content.patterns.get(gun.patternId ?? '');
+  const rate = gun.fireRate * (gun.ramp?.rate ?? 1);
+  if (gun.sweep) return rate * gun.sweep.damage;
+  const own = shotDamage(gun, gun.patternId, content);
+  if (!gun.every) return rate * own;
+  const { shots, patternId } = gun.every;
+  return rate * (own + (shotDamage(gun, patternId, content) - own) / shots);
+}
+
+/** What one shot does with this pattern, if all of it hits. */
+function shotDamage(gun: Weapon, patternId: string | undefined, content: Content): number {
+  const pattern = content.patterns.get(patternId ?? '');
   if (!pattern) return 0;
   const shot = gun.single ? singleShot(pattern) : pattern;
   const bullets = shot.bulletsPerVolley * shot.volleys * (gun.echoMs === undefined ? 1 : 2);
-  return gun.fireRate * bullets * bulletDamage(shot, gun.charge?.fullDamage, content);
+  return bullets * bulletDamage(shot, gun.charge?.fullDamage, content);
 }
 
 /** What one bullet or shell of a pattern does to what it hits, with the burst that follows if a hit sets it off. */
@@ -64,9 +73,9 @@ function bulletDamage(pattern: PatternDef, charged: number | undefined, content:
 
 /** The damage a second of an arm from parts.json, working. */
 export function armDps(arm: ArmPart, content: Content): number {
-  const { sweep, fireRate, patternId, echoMs, charge = null } = arm;
-  if (sweep) return fireRate * sweep.damage;
-  return gunDps({ patternId, fireRate, charge, echoMs, single: false }, content);
+  const { sweep, fireRate, patternId, echoMs, every, ramp, charge = null } = arm;
+  if (sweep) return fireRate * (ramp?.rate ?? 1) * sweep.damage;
+  return gunDps({ patternId, fireRate, charge, echoMs, every, ramp, single: false }, content);
 }
 
 /**

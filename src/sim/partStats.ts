@@ -25,7 +25,8 @@ export type PartRules = Pick<Tuning, 'parts' | 'offline'>;
  * - a gun fires a single bullet of its pattern each shot, uncharged, without
  *   spinning up and with no echo;
  * - a blade does 1 damage and no longer cuts bullets;
- * - a shield covers a share of its arc.
+ * - a shield covers a share of its arc, and turns nothing;
+ * - none of them kicks, climbs, changes pattern or goes by your dash.
  *
  * None of them is faster or hotter to fire than the `offline` tuning allows.
  */
@@ -35,6 +36,7 @@ export function gunOf(
   { parts, offline: weak }: PartRules,
 ): GunSettings {
   const { patternId, barrelLength, charge, spinUpMs, auto, echoMs, sweep, shield } = arm;
+  const { kick, every, ramp, onDash } = arm;
   return {
     ...(patternId !== undefined && { patternId }),
     fireRate: offline ? Math.min(arm.fireRate, weak.armFireRate) : arm.fireRate,
@@ -55,6 +57,7 @@ export function gunOf(
         damage: offline ? 1 : sweep.damage,
         ms: sweep.ms,
         cuts: !offline,
+        turns: sweep.turns && !offline,
       },
     }),
     ...(shield && {
@@ -63,7 +66,14 @@ export function gunOf(
         half: halfArc(shield.arcDeg) * (offline ? weak.shieldArcShare : 1),
         heatPerBullet: shield.heatPerBullet,
         speedShare: shield.speedShare,
+        turns: shield.turns && !offline,
       },
+    }),
+    ...(!offline && {
+      ...(kick !== undefined && { kick }),
+      ...(every && { every }),
+      ...(ramp && { ramp }),
+      ...(onDash && { onDash }),
     }),
   };
 }
@@ -125,7 +135,10 @@ export function backStats(back: PartDef | null): BackStats {
       // They work on the dash: see dashCharges.
       return NO_BACK;
     case 'pulse':
-      return { ...NO_BACK, pulse: { radius: back.radius, cooldownMs: back.cooldownMs } };
+      return {
+        ...NO_BACK,
+        pulse: { radius: back.radius, cooldownMs: back.cooldownMs, turns: back.turns },
+      };
     case 'vent': {
       const { radius, fullDamage, cooldownMs } = back;
       return { ...NO_BACK, vent: { radius, fullDamage, cooldownMs } };

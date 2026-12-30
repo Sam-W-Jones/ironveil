@@ -13,8 +13,11 @@ import {
   type Dash,
   type DashSettings,
 } from './dash';
+import { springOff } from './dashSpring';
 import { steerVelocity, stopAgainstBlocks, type GlideSettings } from './glide';
 import type { BackStats } from './partStats';
+import { createShove, type Shove } from './shove';
+import { createSidePace, type SidePace } from './sidePace';
 import type { PerSlot } from './slots';
 import { STEPS_PER_SECOND } from './time';
 import { createWeapon, type Weapon } from './weapon';
@@ -33,9 +36,13 @@ export interface Player {
   vx: number;
   vy: number;
   readonly dash: Dash;
+  /** What is left of its arms' kicks: see kick.ts. */
+  readonly kick: Shove;
   readonly weapon: Weapon;
   /** What the back part in each slot that may hold one is doing: see backs.ts. */
   readonly backs: PerSlot<Back>;
+  /** How fast the enemies' side of the room goes, which some cores set: see sidePace.ts. */
+  readonly side: SidePace;
   readonly armour: Armour;
   /** The parts fitted now. The debug panel can change them. */
   readonly build: Build;
@@ -127,8 +134,10 @@ export function createPlayer(start: Point, build: Build): Player {
     vx: 0,
     vy: 0,
     dash: createDash(),
+    kick: createShove(),
     weapon: createWeapon(),
     backs: createBacks(),
+    side: createSidePace(),
     armour: createArmour(),
     build: { ...build },
   };
@@ -183,6 +192,7 @@ export function stepPlayer(
   let dx = player.vx * walk;
   let dy = player.vy * walk;
   const slips = share > 0 && dash.reach !== null;
+  const { springs } = settings.dash;
   if (slips) {
     slipBody(player, dash.dirX * burst, dash.dirY * burst, legs.bodyRadius, arena);
   } else {
@@ -191,6 +201,9 @@ export function stepPlayer(
   }
   // Part way through cover it must not be pushed out: only the end of the dash is clear.
   if (!slips || share < 1) moveBody(player, dx, dy, legs.bodyRadius, arena);
+  if (springs !== undefined && share === 1 && !slips) {
+    springOff(dash, springs, dx, dy, player.x - player.prevX, player.y - player.prevY);
+  }
   if (legs.glide && share === 0) {
     const movedX = player.x - player.prevX;
     const movedY = player.y - player.prevY;

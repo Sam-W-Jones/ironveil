@@ -7,6 +7,9 @@ import {
   type HeatSettings,
 } from './heat';
 import { createEmitter, isFiring, type Emitter } from './patterns';
+import type { EveryNth } from './everyNth';
+import { NO_DASH, type DashNow, type OnDash } from './onDash';
+import { climbed, rampRate, type RampSettings } from './ramp';
 import type { ShieldSettings } from './shield';
 import { createSweep, type Sweep, type SweepSettings } from './sweep';
 import { GEAR_SLOTS, perSlot, type GearSlot, type PerSlot } from './slots';
@@ -56,6 +59,14 @@ export interface GunSettings {
   readonly sweep?: SweepSettings;
   /** For a shield: what it stops. */
   readonly shield?: ShieldSettings;
+  /** How far each shot or sweep throws the mech back, in pixels: see kick.ts. */
+  readonly kick?: number;
+  /** For an arm that fires another pattern every so many shots: see everyNth.ts. */
+  readonly every?: EveryNth;
+  /** For an arm that fires faster as it goes on: see ramp.ts. */
+  readonly ramp?: RampSettings;
+  /** For an arm that does something as you dash: see onDash.ts. */
+  readonly onDash?: OnDash;
 }
 
 /** One arm's trigger: when it may fire next, and the emitter its shots fire through. */
@@ -71,6 +82,10 @@ export interface Gun {
   readonly emitter: Emitter;
   /** How fast an arm that spins up is turning, from 0 at rest to 1 at its full fire rate. */
   spin: number;
+  /** How far up its ramp an arm that has one is, from 0 to 1. */
+  ramp: number;
+  /** Shots since the last of its other pattern, for an arm that has one every so many. */
+  shots: number;
   /** Whether a shield is held up. */
   up: boolean;
   /** A blade's last sweep. */
@@ -93,6 +108,8 @@ const createGun = (): Gun => ({
   charge: 0,
   emitter: createEmitter(),
   spin: 0,
+  ramp: 0,
+  shots: 0,
   up: false,
   sweep: createSweep(),
   sinceShot: null,
@@ -114,7 +131,8 @@ const NO_TARGETS = perSlot(() => false);
  * shot's pattern. An empty arm (null) never fires. A shot adds its charge's
  * share of the arm's heat per shot. An arm that aims itself goes by
  * `targets`, whether it has one, and not by the trigger. A shield is held up
- * rather than fired: it never gives a shot.
+ * rather than fired: it never gives a shot. `dash` is what a dash does to
+ * those that go by it.
  *
  * They all go by the heat as it was at the start of the step, so none comes
  * first. If their shots together reach the capacity, they all fire, and then
@@ -126,13 +144,14 @@ export function pullTriggers(
   guns: PerSlot<GunSettings | null>,
   heat: HeatSettings,
   targets: PerSlot<boolean> = NO_TARGETS,
+  dash: DashNow = NO_DASH,
 ): PerSlot<number> {
   stepHeat(weapon.heat, heat);
   const locked = isOverheated(weapon.heat);
   const shots = perSlot(() => 0);
   for (const slot of GEAR_SLOTS) {
     const wanted = guns[slot]?.auto ? targets[slot] : held;
-    shots[slot] = pullTrigger(weapon.guns[slot], wanted, locked, guns[slot]);
+    shots[slot] = pullTrigger(weapon.guns[slot], wanted, locked, guns[slot], dash);
   }
   for (const slot of GEAR_SLOTS) {
     const settings = guns[slot];
@@ -167,16 +186,30 @@ export function shotDamage(settings: GunSettings, patternDamage: number, share: 
 }
 
 /** One arm's trigger for one step. Returns the shot's charge: 0 if it does not fire. */
-function pullTrigger(gun: Gun, held: boolean, locked: boolean, settings: GunSettings | null) {
+function pullTrigger(
+  gun: Gun,
+  held: boolean,
+  locked: boolean,
+  settings: GunSettings | null,
+  dash: DashNow,
+): number {
   if (gun.sinceShot !== null) gun.sinceShot += 1;
   if (gun.sweep.age !== null) gun.sweep.age += 1;
   gun.up = held && !locked && settings?.shield !== undefined;
-  gun.spin = settings?.spin ? spun(gun.spin, held && !locked, settings.spin) : 0;
+  gun.spin = settings?.spin ? climbed(gun.spin, held && !locked, settings.spin) : 0;
+  gun.ramp = settings?.ramp ? climbed(gun.ramp, held && !locked, settings.ramp) : 0;
   const free = settings !== null && !settings.shield && !locked && !isFiring(gun.emitter);
-  if (settings?.charge) return pullCharged(gun, held, free, settings, settings.charge);
+  if (settings?.charge) {
+    const filled = settings.onDash === 'charge' && dash.lasts;
+    return pullCharged(gun, held, free, settings, settings.charge, filled);
+  }
   gun.charge = 0;
-  const fires = held && free && gun.reload <= 0;
-  if (fires) gun.reload += stepsIn(1000 / fireRateNow(settings, gun.spin));
+  const dashed = settings?.onDash === 'fire' && dash.begins;
+  const fires = free && (dashed || (held && gun.reload <= 0));
+  if (fires) {
+    const rate = fireRateNow(settings, gun.spin) * rampRate(settings.ramp, gun.ramp);
+    gun.reload += stepsIn(1000 / rate);
+  }
   gun.reload -= 1;
   // A shot due part way through a step fires late, and the next one comes
   // that much sooner. Once the arm stops firing it simply waits, ready.
@@ -189,17 +222,10 @@ export function fireRateNow({ fireRate, spin }: GunSettings, share: number): num
   return spin ? fireRate * (spin.startShare + (1 - spin.startShare) * share) : fireRate;
 }
 
-/** The spin one step on: up while the arm fires, down while it does not. */
-function spun(spin: number, firing: boolean, { upMs, downMs }: SpinSettings): number {
-  const steps = stepsIn(firing ? upMs : downMs);
-  const change = steps > 0 ? 1 / steps : 1;
-  return firing ? Math.min(1, spin + change) : Math.max(0, spin - change);
-}
-
 /**
  * A charged arm's trigger for one step. Holding it charges the arm once it
  * is ready to fire; letting go fires, if it was held for at least minMs.
- * An overheat drops the charge.
+ * One that is `filled` has its full charge at once. An overheat drops it.
  */
 function pullCharged(
   gun: Gun,
@@ -207,11 +233,12 @@ function pullCharged(
   free: boolean,
   settings: GunSettings,
   charge: ChargeSettings,
+  filled: boolean,
 ): number {
   const ready = free && gun.reload <= 0;
   let share = 0;
   if (held && ready) {
-    gun.charge += 1;
+    gun.charge = filled ? Math.max(gun.charge, Math.ceil(stepsIn(charge.fullMs))) : gun.charge + 1;
   } else {
     if (!held && ready && gun.charge > 0 && gun.charge >= stepsIn(charge.minMs)) {
       share = chargeShare(gun, settings);

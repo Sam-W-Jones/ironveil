@@ -1,125 +1,48 @@
-import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
-import type { RoomDef, ThreatRules } from '../data/schemas';
-import { buildArena, type Arena } from './arena';
+import { buildArena } from './arena';
 import { guard, strike } from './abilities';
 import { fireArms } from './arms';
 import { isDown, isResetDue, stepArmour } from './armour';
 import { lastBurst, stepBallistics } from './ballistics';
 import { DEFAULT_BUILD_ID, mechStats, type Build, type MechStats } from './build';
-import { createBulletStore, type BulletStore } from './bullets';
+import { createBulletStore } from './bullets';
 import { stepBossPhases } from './bossPhases';
-import { stepEnemies, takePlayerFire, type Enemy, type EnemyContext } from './enemies';
-import { createFlow, type Flow } from './flow';
-import { ageCrates, cratesOf, settleCrates, type Crate } from './crates';
-import { ageImpacts, type Impact } from './impacts';
-import { stepEchoes, type Echo } from './echoes';
-import { stepGrazes, type Graze } from './graze';
+import { stepEnemies, takePlayerFire, type EnemyContext } from './enemies';
+import { createFlow } from './flow';
+import { ageCrates, cratesOf, settleCrates } from './crates';
+import { ageImpacts } from './impacts';
+import { ramCrates } from './dashRam';
+import { ageDecoys, leaveDecoy, quarryOf } from './decoys';
+import { eatBullets } from './eat';
+import { stepEchoes } from './echoes';
+import { lightFire } from './fires';
+import { stepGrazes } from './graze';
 import { shedHeat } from './heat';
-import { buildBulletGrid, createBulletGrid, type BulletGrid } from './grid';
+import { buildBulletGrid, createBulletGrid } from './grid';
 import { MAX_ENEMY_BULLETS, MAX_PLAYER_BULLETS } from './limits';
+import { stepKick } from './kick';
 import { lootKill } from './loot';
-import { createPlayer, isInvulnerable, stepPlayer, type Player, type PlayerInput } from './player';
+import { createPlayer, isInvulnerable, stepPlayer, type PlayerInput } from './player';
 import { phantomsOf } from './phantoms';
 import { takeHeat, takeHits } from './playerHits';
 import { Rng, STREAM, streamRng } from './rng';
 import { emptyRoom, rebuildArena } from './room';
 import { ageFall, beginFall, clearEnemyFire } from './bossFall';
 import { beginRun, endRun, stepExits, stepFight, stepPause } from './run';
-import type { Run } from './runState';
-import type { Shell } from './shells';
+import { rampPace } from './ramp';
 import { shieldPace } from './shield';
-import { createSpawner, stepSpawner, type Spawner } from './spawning';
+import { stepSidePace } from './sidePace';
+import { createSpawner, stepSpawner } from './spawning';
 import { topUpStress } from './stress';
-import { openRefit, stepRefit, type Refit } from './refit';
-import { clearFloor, createFloor, dropPart, randomPartId, rollDrop, type Floor } from './salvage';
-import { createTally, type Tally } from './tally';
+import { openRefit, stepRefit } from './refit';
+import { clearFloor, createFloor, dropPart, randomPartId, rollDrop } from './salvage';
+import { createTally } from './tally';
 import { rulesAt } from './threat';
 import { dropCharges } from './weapon';
+import type { World, WorldOptions } from './worldState';
 
 export { rebuildArena } from './room';
-
-/**
- * The whole state of one run, or of the sandbox. Everything the game draws is
- * read from here, and only step() changes it, apart from the debug panel's
- * toggle. Tuning and content are passed in rather than imported, so tests can
- * use their own values and the debug panel can change the live ones without
- * affecting any other world.
- */
-export interface World {
-  /** Steps taken since the world was made. A room reset does not restart it. */
-  tick: number;
-  readonly rng: Rng;
-  /** Only phantoms draw from this one, so that a fight is otherwise the same with exposure or without. */
-  readonly phantomRng: Rng;
-  readonly tuning: Tuning;
-  readonly content: Content;
-  /** The room the mech is in: the sandbox's own, or the current room's template in a run. */
-  room: RoomDef;
-  arena: Arena;
-  /** The run, or null in the sandbox: see runState.ts. */
-  run: Run | null;
-  /** The rules of the threat level the run is played at: see threat.ts. */
-  readonly threat: ThreatRules;
-  /** Replaced with a fresh mech when the sandbox resets. A run keeps the same one throughout. */
-  player: Player;
-  /** The build the mech starts with, and gets back whenever the sandbox resets. */
-  readonly startBuild: Build;
-  readonly enemyBullets: BulletStore;
-  readonly playerBullets: BulletStore;
-  /** Lobbed shells of both sides in the air, oldest first: see shells.ts. */
-  readonly shells: Shell[];
-  /** Volleys of yours waiting to be fired again, oldest first: see echoes.ts. */
-  readonly echoes: Echo[];
-  /** The latest near misses, oldest first: see graze.ts. */
-  readonly grazes: Graze[];
-  /** The crates of this room, broken ones too: see crates.ts. */
-  crates: Crate[];
-  /** Where shots have just struck something solid, oldest first: see impacts.ts. */
-  readonly impacts: Impact[];
-  /** Alive or warming up, oldest first. */
-  readonly enemies: Enemy[];
-  readonly spawner: Spawner;
-  /** The enemies' way round cover to you: see flow.ts. */
-  readonly flow: Flow;
-  /** The enemy bullets sorted by place, as of the end of the last step. */
-  enemyGrid: BulletGrid;
-  /** How many enemy bullets stress mode keeps flying; 0 when it is off. Enemies only come from the panel's button then. */
-  readonly stress: number;
-  /** The debug panel's toggle: while on, enemy bullets and bodies pass through the player, and heat costs no armour. */
-  invulnerable: boolean;
-  /** Scratch space for searching the grid, as long as the enemy store. */
-  readonly found: Int32Array;
-  /** Counts of shots, hits, kills and the like so far, for the sound and the stage. */
-  readonly tally: Tally;
-  /** Parts on the floor: see salvage.ts. */
-  readonly floor: Floor;
-  /** The refit screen, while it is open: the game waits. See refit.ts. */
-  refit: Refit | null;
-  /** Scratch space for the enemies killed in a step. */
-  readonly dead: Enemy[];
-}
-
-export interface WorldOptions {
-  readonly seed: number;
-  readonly tuning: Tuning;
-  readonly content: Content;
-  /**
-   * A run of sectors and rooms, or the sandbox: one room, room.json, where
-   * enemies keep coming. The sandbox when left out.
-   */
-  readonly mode?: 'run' | 'sandbox';
-  /** See stress.ts. Off when left out. It is for the sandbox. */
-  readonly stress?: number;
-  /** The debug toggle's starting state: on in stress mode, off otherwise. */
-  readonly invulnerable?: boolean;
-  /** The build to start with. The content's default build when left out. */
-  readonly build?: Build;
-  /** Which of builds.json that is, for the record. Left out for one that is none of them. */
-  readonly buildId?: string | null;
-  /** The threat level a run is played at. 0, with no rule added, when left out. */
-  readonly level?: number;
-}
+export type { World, WorldOptions } from './worldState';
 
 export function createWorld({
   seed,
@@ -150,6 +73,8 @@ export function createWorld({
     playerBullets: createBulletStore(MAX_PLAYER_BULLETS, content.patterns),
     shells: [],
     echoes: [],
+    fires: [],
+    decoys: [],
     grazes: [],
     crates: cratesOf(arena, []),
     impacts: [],
@@ -239,9 +164,16 @@ export function step(world: World, input: PlayerInput): void {
     player.prevY = player.y;
     dropCharges(player.weapon);
   } else {
-    stepPlayer(player, input, world.arena, stats, shieldPace(player.weapon, stats.guns));
+    ramCrates(world, stats);
+    const { weapon } = player;
+    const pace = Math.min(shieldPace(weapon, stats.guns), rampPace(weapon, stats.guns));
+    stepPlayer(player, input, world.arena, stats, pace);
+    stepKick(world, stats);
     if (player.dash.age === 0) world.tally.dashes += 1;
+    lightFire(world, stats);
+    leaveDecoy(world, stats);
   }
+  const act = stepSidePace(world, stats);
   stepBallistics(world, stats);
   // After the bullets move, so new ones are drawn first at the barrels' tips.
   stepEchoes(world);
@@ -256,7 +188,7 @@ export function step(world: World, input: PlayerInput): void {
   const { tally } = world;
   // The assist and the threat both change it, but a shell or a stillness does not.
   world.enemyBullets.pace = world.tuning.enemies.bulletSpeed * world.threat.bulletSpeed;
-  tally.enemyVolleys += stepEnemies(world.enemies, world.enemyBullets, context);
+  tally.enemyVolleys += stepEnemies(world.enemies, world.enemyBullets, context, act);
   // What a charge broke is open to everything after it in this step.
   settleCrates(world);
   strike(world, input.ability, !down, stats);
@@ -291,14 +223,17 @@ export function step(world: World, input: PlayerInput): void {
   for (; floor.requests > 0; floor.requests--) {
     dropPart(floor, randomPartId(content, rng), player, false, salvage);
   }
-  stepSpawner(world.spawner, world.enemies, context, world.stress === 0 && !run);
+  // What arrives does so away from you, whatever the others are after.
+  const arrivals = world.decoys.length > 0 ? { ...context, target: player } : context;
+  stepSpawner(world.spawner, world.enemies, arrivals, world.stress === 0 && !run);
   if (run) {
     run.stats.kills += kills;
-    stepFight(world, run, context, stats);
+    stepFight(world, run, arrivals, stats);
   }
   if (world.stress > 0) {
     topUpStress(world.enemyBullets, world.stress, world.arena, world.rng, world.tuning.stress);
   }
+  tally.eaten += eatBullets(world);
   guard(world, input.ability, !down, stats);
   takeHeat(world, stats);
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
@@ -309,6 +244,7 @@ export function step(world: World, input: PlayerInput): void {
   settleCrates(world);
   ageCrates(world);
   ageImpacts(world);
+  ageDecoys(world);
   // Once this step is over, a run's doors, lift and bench work, and E on a
   // part opens the refit bay, unless the mech went down.
   if (run) stepExits(world, run, input);
@@ -324,7 +260,8 @@ export function enemyContext(world: World, stats = statsOf(world)): EnemyContext
     content: world.content,
     rng: world.rng,
     settings: world.tuning.enemies,
-    target: world.player,
+    shove: world.tuning.shove,
+    target: quarryOf(world),
     sky: { shells: world.shells, side: 'enemy' },
     flow: world.flow,
     enemies: world.enemies,

@@ -1,10 +1,26 @@
 import * as z from 'zod';
-import { MAX_PIERCE } from '../sim/limits';
+import { MAX_BOUNCES, MAX_PIERCE } from '../sim/limits';
 
 /**
  * The shape of a bullet pattern (patterns.json), whoever fires it. schemas.ts
  * passes it on, so the rest of the game reads every shape from there.
  */
+
+/** Whether a pattern's bullets do anything that only a bullet on its way can. */
+const usesFlight = (p: {
+  bounces: number;
+  returns: boolean;
+  hangMs?: number;
+  endsAtAim: boolean;
+  eats: number;
+  begins?: object;
+}): boolean =>
+  p.bounces > 0 ||
+  p.returns ||
+  p.hangMs !== undefined ||
+  p.endsAtAim ||
+  p.eats > 0 ||
+  p.begins !== undefined;
 
 /** A bullet pattern: one emitter firing volleys (the handover's PatternDef). */
 export const PatternDefSchema = z
@@ -55,7 +71,7 @@ export const PatternDefSchema = z
      * its life or range, or where a lobbed shell lands.
      */
     burst: z.string().min(1).optional(),
-    /** Added in Phase 4: it bursts on what it hits, too: a wall, cover or a target. */
+    /** Added in Phase 4: it bursts on the first thing it strikes, too: a wall, cover or a target. One that pierces flies on. */
     burstOnHit: z.boolean().default(false),
     /** Added in Phase 4: a Bulwark's plate and a Warden's shield do nothing against it. */
     piercesShields: z.boolean().default(false),
@@ -64,6 +80,28 @@ export const PatternDefSchema = z
      * gone by its range or life, or once it is out of the room.
      */
     hollow: z.boolean().default(false),
+    /** Added in Phase 12: how many times each bullet springs off the walls and cover it meets. */
+    bounces: z.int().min(0).max(MAX_BOUNCES).default(0),
+    /** Added in Phase 12: each turns round once, where its range ends or something solid stops it, and flies the same way back. */
+    returns: z.boolean().default(false),
+    /** Added in Phase 12: each slows to rest in this long, and waits there until its `lifeMs` is over. */
+    hangMs: z.number().min(0).optional(),
+    /** Added in Phase 12: each flies no farther than where the shooter aims, and so ends, bursts or turns back there. */
+    endsAtAim: z.boolean().default(false),
+    /** Added in Phase 12: how many enemy bullets each of yours takes out on its way. Enemy bullets ignore it. */
+    eats: z.int().min(0).default(0),
+    /**
+     * Added in Phase 12: where each bullet starts in place of the barrel. At
+     * the `wall` it would have reached, and it flies back to where it was
+     * fired from. Or on a `ring` this far round the shooter, a volley spread
+     * evenly along it, and each heads for the aim.
+     */
+    begins: z
+      .discriminatedUnion('at', [
+        z.strictObject({ at: z.literal('wall') }),
+        z.strictObject({ at: z.literal('ring'), radius: z.number().positive() }),
+      ])
+      .optional(),
     /**
      * Added in Phase 4: each bullet is a shell that flies over everything and
      * lands where the shooter aimed, no farther off than `range`. It hurts
@@ -105,5 +143,19 @@ export const PatternDefSchema = z
   })
   .refine((p) => !p.lob || (p.homing === 0 && p.lifeMs === undefined && p.pierce === 0), {
     message: 'a lobbed shell hits nothing on its way, so it has no homing, lifeMs or pierce',
+  })
+  .refine((p) => p.hangMs === undefined || p.lifeMs !== undefined, {
+    message: 'a bullet with a hangMs needs a lifeMs, or it would lie there for ever',
+  })
+  .refine((p) => p.bounces === 0 || !p.hollow, {
+    message: 'a hollow bullet goes through what others bounce off',
+  })
+  .refine((p) => p.wall === undefined || p.begins === undefined, {
+    message: 'the bullets of a wall start side by side, so it has no begins',
+  })
+  .refine((p) => !p.lob || !usesFlight(p), {
+    message:
+      'a lobbed shell flies over everything to where it lands, so it has no bounces, returns, hangMs, endsAtAim, eats or begins',
   });
+
 export type PatternDef = z.infer<typeof PatternDefSchema>;

@@ -14,7 +14,8 @@ import { createWorld, type World, type WorldOptions } from './world';
  * (plan, Phase 5). It is only ever taken while the world is calm: on
  * entering a room, or once a fight is won. So it needs no bullets, shells or
  * enemies, and a run left mid-fight starts that fight again. Shots of your
- * own in the air at the time are gone.
+ * own in the air at the time are gone, and so is what your dashes have left
+ * behind them.
  */
 export interface RunSnapshot {
   readonly tick: number;

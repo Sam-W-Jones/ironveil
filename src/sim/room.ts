@@ -26,10 +26,12 @@ export function rebuildArena(world: World): void {
   }
 }
 
-/** Takes every enemy and every bullet of both sides out of the room. What lies on the floor stays. */
+/** Takes every enemy, every bullet of both sides, and what a dash has left behind out of the room. What lies on the floor stays. */
 export function emptyRoom(world: World): void {
   world.enemies.length = 0;
   clearSpawner(world.spawner);
+  world.fires.length = 0;
+  world.decoys.length = 0;
   clearAllBullets(world);
 }
 

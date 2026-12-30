@@ -3,6 +3,7 @@ import type { MechStats } from './build';
 import { isPhantom, removeBullet } from './bullets';
 import { addShotHeat, isOverheated } from './heat';
 import { ARM_SLOTS, type GunSettings, type PerArm, type Weapon } from './weapon';
+import { turnBack } from './turned';
 import type { World } from './world';
 
 /**
@@ -20,6 +21,8 @@ export interface ShieldSettings {
   readonly heatPerBullet: number;
   /** The share of its speed the mech walks at while it is up. */
   readonly speedShare: number;
+  /** Whether the bullets it stops go back as yours: see turned.ts. */
+  readonly turns?: boolean;
 }
 
 /** The share of its speed the mech walks at, with whatever shields are up. Two slow it no more than one. */
@@ -53,7 +56,8 @@ export function stepShields(world: World, stats: MechStats): void {
       if (!crossesRim(fromX, fromY, toX, toY, bullets.radius[i], arc)) continue;
       gun.shotAngle = Math.atan2(toY, toX);
       gun.sinceShot = 0;
-      removeBullet(bullets, i);
+      if (shield.turns) turnBack(world, i);
+      else removeBullet(bullets, i);
       addShotHeat(heat, shield.heatPerBullet, stats.heat);
       tally.blocks += 1;
       tally.armShots[slot] += 1;

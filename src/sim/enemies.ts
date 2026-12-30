@@ -4,6 +4,7 @@ import { isLocked, isRooted, stepAttacks } from './attacks';
 import type { BulletStore } from './bullets';
 import { stepCharge } from './charges';
 import { isActive, isTarget, plateOf, type Enemy, type EnemyContext } from './enemy';
+import { stepShove } from './enemyShove';
 import { moveEnemy, push } from './enemyMoves';
 import { isSigning, stepPairs } from './pair';
 import { STEPS_PER_SECOND } from './time';
@@ -23,16 +24,25 @@ export { hurtNear, takePlayerFire } from './enemyHits';
 
 /**
  * Ages, moves, turns and fires every enemy for one step. Their bullets go in
- * `bullets`. Returns how many volleys they fired.
+ * `bullets`. Returns how many volleys they fired. In a step they do not `act`
+ * in, as while a core holds the room (see sidePace.ts), only what you do to
+ * them goes on.
  */
-export function stepEnemies(enemies: Enemy[], bullets: BulletStore, context: EnemyContext): number {
+export function stepEnemies(
+  enemies: Enemy[],
+  bullets: BulletStore,
+  context: EnemyContext,
+  act = true,
+): number {
   for (const enemy of enemies) {
     enemy.prevX = enemy.x;
     enemy.prevY = enemy.y;
-    enemy.age += 1;
     if (enemy.sinceHit !== null) enemy.sinceHit += 1;
     if (enemy.sincePlateHit !== null) enemy.sincePlateHit += 1;
+    stepShove(enemy, context.arena, context.shove);
   }
+  if (!act) return 0;
+  for (const enemy of enemies) enemy.age += 1;
   stepPairs(context);
   let volleys = 0;
   // Any called in during the step join the end, and wait until the next.

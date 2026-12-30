@@ -10,6 +10,8 @@ export interface PulseSettings {
   readonly radius: number;
   /** From one pulse to the earliest next one. */
   readonly cooldownMs: number;
+  /** Whether those it clears fly outward as yours: see turned.ts. */
+  readonly turns?: boolean;
 }
 
 /** The pulse's timing, counted in whole steps like the dash's. */
@@ -51,9 +53,16 @@ export function pulseCharge(pulse: Pulse, settings: Pick<PulseSettings, 'cooldow
 
 /**
  * Removes every bullet that reaches inside the circle of `radius` around
- * (x, y): any part of it, not only its centre. Returns how many it removed.
+ * (x, y): any part of it, not only its centre. `take` is what is done with
+ * each, which takes it out of the store. Returns how many it removed.
  */
-export function clearBullets(bullets: BulletStore, x: number, y: number, radius: number): number {
+export function clearBullets(
+  bullets: BulletStore,
+  x: number,
+  y: number,
+  radius: number,
+  take: (i: number) => void = (i) => removeBullet(bullets, i),
+): number {
   let cleared = 0;
   // From the end, so the bullet a removal moves into slot i has been checked.
   for (let i = bullets.count - 1; i >= 0; i--) {
@@ -61,7 +70,7 @@ export function clearBullets(bullets: BulletStore, x: number, y: number, radius:
     const dx = bullets.x[i] - x;
     const dy = bullets.y[i] - y;
     if (dx * dx + dy * dy >= reach * reach) continue;
-    removeBullet(bullets, i);
+    take(i);
     cleared += 1;
   }
   return cleared;

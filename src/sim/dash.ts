@@ -1,3 +1,6 @@
+import type { LandSettings } from './dashLand';
+import type { RamSettings } from './dashRam';
+import type { FireSettings } from './fires';
 import { stepsIn } from './time';
 
 /**
@@ -21,6 +24,14 @@ export interface DashSettings {
   readonly bufferMs: number;
   /** Whether it goes through cover and ends clear of it. It does not when left out. */
   readonly slips?: boolean;
+  /** What it does where it ends, and to what it goes through: see dashLand.ts and dashRam.ts. */
+  readonly land?: LandSettings;
+  readonly ram?: RamSettings;
+  /** What it leaves behind: see fires.ts and decoys.ts. */
+  readonly leaves?:
+    (FireSettings & { readonly what: 'fire' }) | { readonly what: 'decoy'; readonly ms: number };
+  /** How many times it springs off what it meets: see dashSpring.ts. None when left out. */
+  readonly springs?: number;
 }
 
 /**
@@ -44,10 +55,17 @@ export interface Dash {
   spent: number;
   /** Steps since the charge now coming back began to: 0 in the step it does, and while none is. */
   recharge: number;
+  /** How many times it has sprung off something since the last press. */
+  sprung: number;
+  /** The ids of the enemies the last dash has rammed, so it hurts each once. */
+  readonly struck: number[];
 }
 
 export function createDash(): Dash {
-  return { age: null, dirX: 0, dirY: 0, reach: null, waiting: null, spent: 0, recharge: 0 };
+  return {
+    ...{ age: null, dirX: 0, dirY: 0, reach: null, waiting: null },
+    ...{ spent: 0, recharge: 0, sprung: 0, struck: [] },
+  };
 }
 
 /**
@@ -73,7 +91,14 @@ export function startDashStep(dash: Dash, pressed: boolean, settings: DashSettin
   dash.waiting = null;
   dash.age = 0;
   dash.spent += 1;
+  dash.sprung = 0;
   return true;
+}
+
+/** Gives back so many charges, as when a dash has cost nothing. */
+export function giveCharge(dash: Dash, charges: number): void {
+  dash.spent = Math.max(0, dash.spent - charges);
+  if (dash.spent === 0) dash.recharge = 0;
 }
 
 /** Brings charges back, one at a time. */
@@ -98,6 +123,12 @@ export function dashesLeft(dash: Dash, settings: DashSettings): number {
 export function dashShare(dash: Dash, settings: DashSettings): number {
   if (dash.age === null) return 0;
   return Math.min(1, Math.max(0, stepsIn(settings.durationMs) - dash.age));
+}
+
+/** Whether the dash under way ends in the current step. */
+export function isDashEnding({ age }: Dash, { durationMs }: DashSettings): boolean {
+  const steps = stepsIn(durationMs);
+  return age !== null && age < steps && age + 1 >= steps;
 }
 
 /** How far the dash moves in one whole step. Call only while dashShare is above 0. */

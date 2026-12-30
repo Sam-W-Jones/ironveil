@@ -58,8 +58,13 @@ export interface Tally {
   cuts: number;
   /** Enemy bullets your shields have stopped. */
   blocks: number;
-  /** Dashes you have begun. */
+  /** Enemy bullets that have become yours, and those that bullets of yours have eaten. */
+  turned: number;
+  eaten: number;
+  /** Dashes you have begun, those that sprang off something included... */
   dashes: number;
+  /** ...and those that ended in a blow. */
+  dashLandings: number;
   /** Armour pips and parts that heat past the limit has cost you, with a core that lets it. Not hits. */
   burns: number;
   /** Hits and burns that took one of your parts offline. */
@@ -111,7 +116,10 @@ export function createTally(): Tally {
     sweeps: 0,
     cuts: 0,
     blocks: 0,
+    turned: 0,
+    eaten: 0,
     dashes: 0,
+    dashLandings: 0,
     burns: 0,
     partsLost: 0,
     partsFitted: 0,

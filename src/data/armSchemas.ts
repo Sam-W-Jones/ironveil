@@ -28,7 +28,8 @@ export type SoundDef = z.infer<typeof SoundDefSchema>;
  * An arm. Most are guns, which fire the pattern `patternId` names. One with a
  * `sweep` or a `shield` has no pattern: it cuts, or it blocks, instead. A gun
  * may have one twist: a `charge`, a `spinUpMs`, an `auto` that aims it, or an
- * `echoMs`.
+ * `echoMs`. The abilities of Phase 12, at the end, may go with any of them that
+ * they mean something for.
  */
 export const ArmPartSchema = z
   .strictObject({
@@ -88,6 +89,8 @@ export const ArmPartSchema = z
         damage: z.int().min(1),
         /** How long the arc goes on cutting. */
         ms: z.number().positive(),
+        /** Added in Phase 12: the bullets it cuts go back the way they came, as yours. */
+        turns: z.boolean().default(false),
       })
       .optional(),
     /** Held up while the trigger is held, it stops the enemy bullets that meet its arc from outside. */
@@ -100,8 +103,35 @@ export const ArmPartSchema = z
         heatPerBullet: z.number().min(0),
         /** The share of its speed the mech walks at while the shield is up. */
         speedShare: z.number().min(0).max(1),
+        /** Added in Phase 12: the bullets it stops go back the way they came, as yours. */
+        turns: z.boolean().default(false),
       })
       .optional(),
+    /**
+     * Added in Phase 12: how far each shot or sweep throws the mech back, in
+     * pixels. Below 0 it throws it forward. A charged shot does its share.
+     */
+    kick: z.number().optional(),
+    /** Added in Phase 12: one shot in every `shots` fires this other pattern. */
+    every: z.strictObject({ shots: z.int().min(2), patternId: z.string().min(1) }).optional(),
+    /** Added in Phase 12: it fires faster the longer the trigger is held. */
+    ramp: z
+      .strictObject({
+        /** How long until it is at its fastest. */
+        upMs: z.number().positive(),
+        /** How long until it is back at its own rate once you let go. */
+        downMs: z.number().min(0),
+        /** How many times its fire rate it then has. */
+        rate: z.number().min(1),
+        /** The share of its speed the mech then walks at. */
+        walkShare: z.number().min(0).max(1),
+      })
+      .optional(),
+    /**
+     * Added in Phase 12: as you dash it fires at once, trigger or none, or a
+     * charged arm has its full charge for as long as the dash lasts.
+     */
+    onDash: z.enum(['fire', 'charge']).optional(),
   })
   .superRefine((arm, ctx) => {
     const refuse = (path: string, message: string): void =>
@@ -118,5 +148,14 @@ export const ArmPartSchema = z
     }
     if (arm.shield === undefined && arm.fireRate === 0) {
       refuse('fireRate', 'must be above 0, or the arm would never fire');
+    }
+    const { shield, kick, every, ramp, onDash } = arm;
+    if (shield && (kick !== undefined || ramp || onDash)) {
+      refuse('shield', 'a shield never fires, so it has no kick, ramp or onDash');
+    }
+    if (every && arm.patternId === undefined) refuse('every', 'only a gun has another pattern');
+    if (ramp && charge) refuse('ramp', 'a charged arm fires when you let go, so it has no ramp');
+    if (onDash && (onDash === 'charge') !== (charge !== undefined)) {
+      refuse('onDash', "is 'charge' for an arm with a charge, and 'fire' for any other");
     }
   });

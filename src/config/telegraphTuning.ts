@@ -56,6 +56,11 @@ export const telegraphSpec = {
     breakMs: num(260, 0, 1000, 10, 'ms'),
     /** How long a vent's ring takes to reach its edge. */
     ventMs: num(320, 50, 1000, 10, 'ms'),
+    /** How long the ring of a dash that ends in a blow takes to fade. Its size is what the dash reaches. */
+    landMs: num(300, 50, 1000, 10, 'ms'),
+    /** The tallest the flames of floor a dash has left burning are, and how long it or a decoy takes to fade at its end. */
+    fireHeight: num(48, 0, 120, 1, 'px'),
+    fireFadeMs: num(350, 0, 2000, 10, 'ms'),
     /** The HUD's bar for the vent, once it is ready. The pulse's is pulse.color, and the aegis's your bullets' colour. */
     ventColor: color('#ff8a3c'),
   },

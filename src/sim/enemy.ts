@@ -11,6 +11,7 @@ import type { Rng } from './rng';
 import type { Sky } from './shells';
 import type { Spawner } from './spawning';
 import type { Tally } from './tally';
+import { createShove, type Shove } from './shove';
 import { NO_THREAT } from './threat';
 import { STEPS_PER_SECOND, stepsIn } from './time';
 
@@ -104,6 +105,8 @@ export interface Enemy {
   chain: number;
   /** How far its charge has to go to get where it is going, for one that crosses to its partner's place. */
   goal: number | null;
+  /** What is left of having been thrown: see enemyShove.ts. */
+  readonly shove: Shove;
   /** Steps it still has to stand there after a charge. */
   stun: number;
   /** Which of a boss's phases it is in, from 0. */
@@ -130,7 +133,9 @@ export interface EnemyContext {
   readonly content: Content;
   readonly rng: Rng;
   readonly settings: Tuning['enemies'];
-  /** Where you are: what enemies chase and aim at. */
+  /** How a throw is taken: see enemyShove.ts. */
+  readonly shove: Tuning['shove'];
+  /** Where you are, or a decoy in your place: what enemies chase and aim at. */
   readonly target: Point;
   /** Where the shells they lob go. */
   readonly sky: Sky;
@@ -199,6 +204,7 @@ export function createEnemy(
     charge: null,
     chain: 0,
     goal: null,
+    shove: createShove(),
     stun: 0,
     phase: 0,
     phaseDue: false,

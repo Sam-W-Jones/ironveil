@@ -18,8 +18,8 @@ import { STEPS_PER_SECOND } from './time';
  * A phantom (see phantoms.ts) is kept among the real bullets, but hits
  * nothing and is stopped by nothing but the outer walls.
  *
- * A bullet may burst where it ends: endBullet notes the place, and
- * fireBursts, in bursts.ts, fires its burst there.
+ * A bullet may burst where it ends: endBullet, in bulletEnds.ts, notes the
+ * place, and fireBursts, in bursts.ts, fires its burst there.
  */
 const COLUMNS = [
   'x',
@@ -42,6 +42,10 @@ const COLUMNS = [
   'phantom',
   'origin',
   'graze',
+  'bounces',
+  'returns',
+  'hang',
+  'eats',
 ] as const;
 type Column = (typeof COLUMNS)[number];
 
@@ -82,7 +86,11 @@ export type BulletStore = {
    * slowly it flies. origin: the place in makerIds of the type that fired
    * it, or -1: it stays when the bullet is gone, for what last hit you.
    * graze: for a near miss (see graze.ts), 0 for none yet, the step after
-   * the one it last came near, or -1 once it has counted.
+   * the one it last came near, or -1 once it has counted. bounces: how many
+   * more times it springs off what stops it. returns: the range it turns
+   * round with, or 0 for one that does not, or has. hang: how many more steps
+   * it takes to slow to rest, or 0 for one that does not, or has. eats: how
+   * many more enemy bullets it takes out.
    */
   readonly [C in Column]: Float64Array;
 };
@@ -138,12 +146,20 @@ export interface BulletTraits {
   readonly life?: number;
   /** The id of the pattern it fires where its life or range ends. */
   readonly burst?: string;
-  /** Whether it bursts on whatever stops it too. */
+  /** Whether it bursts on the first thing it strikes too. */
   readonly burstOnHit?: boolean;
   /** Whether plates and wardens' shields do nothing against it. */
   readonly piercesShields?: boolean;
   /** Whether it passes through walls and cover. */
   readonly hollow?: boolean;
+  /** How many times it springs off what would stop it. */
+  readonly bounces?: number;
+  /** Whether it turns round once, where its range ends or something stops it. */
+  readonly returns?: boolean;
+  /** How many steps it takes to slow to rest, and then wait. It never slows when left out. */
+  readonly hang?: number;
+  /** How many enemy bullets it takes out on its way. */
+  readonly eats?: number;
 }
 
 /** A plain bullet: 1 damage, no range, no piercing. */
@@ -188,6 +204,10 @@ export function spawnBullet(
   store.phantom[i] = 0;
   store.origin[i] = store.maker;
   store.graze[i] = 0;
+  store.bounces[i] = traits.bounces ?? 0;
+  store.returns[i] = traits.returns ? traits.range : 0;
+  store.hang[i] = traits.hang ?? 0;
+  store.eats[i] = traits.eats ?? 0;
   return true;
 }
 
@@ -228,6 +248,7 @@ export function addPhantom(
   store.burst[at] = -1;
   store.phantom[at] = 1;
   store.graze[at] = 0;
+  store.eats[at] = 0;
 }
 
 /** Whether bullet i is a phantom. */
@@ -249,27 +270,6 @@ function burstPlace({ burstIds }: BulletStore, id: string): number {
   return place >= 0 ? place : burstIds.push(id) - 1;
 }
 
-/** Whether bullet i has already hit the enemy with this id. */
-export function hasHit(store: BulletStore, i: number, id: number): boolean {
-  const start = i * HIT_MEMORY;
-  const end = start + store.hits[i];
-  for (let k = start; k < end; k++) if (store.hitIds[k] === id) return true;
-  return false;
-}
-
-/**
- * Records that bullet i hit the enemy with this id. Returns whether it
- * passes through and flies on, using up one of its pierces; if not, the
- * caller removes it.
- */
-export function passThrough(store: BulletStore, i: number, id: number): boolean {
-  if (store.pierce[i] <= 0) return false;
-  store.pierce[i] -= 1;
-  store.hitIds[i * HIT_MEMORY + store.hits[i]] = id;
-  store.hits[i] += 1;
-  return true;
-}
-
 /** Removes bullet i by moving the last bullet into its place. */
 export function removeBullet(store: BulletStore, i: number): void {
   store.count -= 1;
@@ -281,26 +281,6 @@ export function removeBullet(store: BulletStore, i: number): void {
   }
   const { hitIds } = store;
   hitIds.copyWithin(i * HIT_MEMORY, last * HIT_MEMORY, last * HIT_MEMORY + store.hits[i]);
-}
-
-/**
- * Takes away bullet i, which has come to its own end: spent, or `struck`,
- * stopped by something. If it bursts then, the place is noted for
- * fireBursts. A bullet cleared away, as by a pulse, goes by removeBullet
- * instead and never bursts.
- */
-export function endBullet(store: BulletStore, i: number, struck: boolean): void {
-  const { ends } = store;
-  if (store.burst[i] >= 0 && (!struck || store.burstOnHit[i]) && ends.count < store.capacity) {
-    const k = ends.count;
-    ends.count += 1;
-    ends.x[k] = store.x[i];
-    ends.y[k] = store.y[i];
-    ends.heading[k] = Math.atan2(store.vy[i], store.vx[i]);
-    ends.burst[k] = store.burst[i];
-    ends.origin[k] = store.origin[i];
-  }
-  removeBullet(store, i);
 }
 
 /** Every bullet vanishes, and so do the bursts still to come. */

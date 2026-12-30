@@ -1,13 +1,19 @@
 import type { Point } from '../data/schemas';
 import type { Arena } from './arena';
-import { endBullet, hasHit, type BulletStore } from './bulletStore';
-import { circleTouchesRect } from './collision';
+import { endBullet, hasHit } from './bulletEnds';
+import type { BulletStore } from './bulletStore';
+import { bounceOff } from './bounce';
+import { slowDown } from './hang';
 import { MAX_MOVE_PER_PASS } from './limits';
+import { isStopped } from './solid';
+import { comeBack } from './comeBack';
 
 /** How bullets move. What they are, and how they are kept, is in bulletStore.ts. */
 
+export * from './bulletEnds';
 export * from './bulletStore';
 export * from './makers';
+export { offFloor, touchesSolid } from './solid';
 
 /**
  * Carries bullet i (dx, dy) further at once, checking for walls and cover on
@@ -68,11 +74,12 @@ export function takeMuzzleStops(store: BulletStore): readonly MuzzleStop[] {
 
 /**
  * Moves every bullet one step, ending those that reach a wall or cover, or
- * are out of range or life. `targets` is what homing bullets follow. `pace`
+ * are out of range or life, unless they bounce or come back. `targets` is
+ * what homing bullets follow. `pace`
  * is the share of a step they get, as under a stillness: their turning, range
  * and life slow with them, so they still go everywhere they would have gone.
- * `struck` is told of each one that a wall or cover stops, just before it ends,
- * and of the place it was stopped at, which is where it would have gone next.
+ * `struck` is told of each one that a wall or cover stops, just before it ends
+ * or bounces, and of the place it was stopped at, which is where it would have gone next.
  */
 export function stepBullets(
   store: BulletStore,
@@ -84,18 +91,21 @@ export function stepBullets(
   let i = 0;
   while (i < store.count) {
     // Spent before it moves, so it was there to hit something for its last step.
-    if (store.range[i] <= 0 || store.life[i] <= 0) {
+    if (store.life[i] <= 0 || (store.range[i] <= 0 && !comeBack(store, i))) {
       endBullet(store, i, false);
       continue;
     }
     if (store.phantom[i] > 0) store.phantom[i] += 1;
     if (store.homing[i] > 0) steer(store, i, targets, pace);
-    if (moveBullet(store, i, arena, pace)) i += 1;
-    else {
-      struck?.(store, i, stop);
-      // The last bullet, not yet moved this step, now sits at i and moves next.
-      endBullet(store, i, true);
+    if (store.hang[i] > 0) slowDown(store, i, pace);
+    if (moveBullet(store, i, arena, pace)) {
+      i += 1;
+      continue;
     }
+    struck?.(store, i, stop);
+    if (bounceOff(store, i, stop, arena) || comeBack(store, i)) i += 1;
+    // The last bullet, not yet moved this step, now sits at i and moves next.
+    else endBullet(store, i, true);
   }
 }
 
@@ -131,29 +141,6 @@ export function nearestTarget(
 }
 
 /**
- * Whether a circle reaches past the floor's edge or into a cover block: the
- * places a bullet cannot be.
- */
-export function touchesSolid(x: number, y: number, radius: number, arena: Arena): boolean {
-  if (offFloor(x, y, radius, arena)) return true;
-  const { cover } = arena;
-  for (let i = 0; i < cover.length; i++) {
-    if (circleTouchesRect(x, y, radius, cover[i])) return true;
-  }
-  return false;
-}
-
-/** Whether a circle reaches past the floor's edge, into the outer walls. */
-export function offFloor(x: number, y: number, radius: number, { floor }: Arena): boolean {
-  return (
-    x - radius < floor.x ||
-    x + radius > floor.x + floor.w ||
-    y - radius < floor.y ||
-    y + radius > floor.y + floor.h
-  );
-}
-
-/**
  * Where bullet i will be in `steps` steps if nothing stops it, written into
  * `out`. It takes it to fly straight on, whatever its homing, and stops it at
  * the end of its range or life. For drawing its path: under a stillness, give
@@ -173,16 +160,6 @@ export function bulletAfter(
   const left = Math.max(0, Math.min(steps, store.life[i], speed > 0 ? range / speed : Infinity));
   out.x = store.x[i] + vx * left;
   out.y = store.y[i] + vy * left;
-}
-
-/** Whether something stops bullet i at (x, y): a hollow one only the far side of the walls, a phantom only the walls. */
-function isStopped(store: BulletStore, i: number, x: number, y: number, arena: Arena): boolean {
-  const radius = store.radius[i];
-  if (store.hollow[i] === 1) {
-    const { width, height } = arena;
-    return x + radius < 0 || x - radius > width || y + radius < 0 || y - radius > height;
-  }
-  return store.phantom[i] > 0 ? offFloor(x, y, radius, arena) : touchesSolid(x, y, radius, arena);
 }
 
 /**

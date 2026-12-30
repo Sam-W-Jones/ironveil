@@ -29,19 +29,21 @@ function checkBurst({ id, burst }: PatternDef, patterns: ReadonlyMap<string, Pat
   }
 }
 
-/** Checks that the pattern an arm of `file` fires is there and holds, and that a shell is not charged. */
+/** Checks that the patterns an arm of `file` fires are there and hold, and that a shell is not charged. */
 export function checkGun(
   file: string,
-  { id, patternId, charge }: ArmPart,
+  { id, patternId, every, charge }: ArmPart,
   patterns: ReadonlyMap<string, PatternDef>,
 ): void {
-  if (patternId === undefined) return;
-  const pattern = patterns.get(patternId);
-  if (!pattern) throw new ContentError(`${file}: ${id} uses unknown pattern "${patternId}"`);
-  checkBurst(pattern, patterns);
-  // A shell does the harm its pattern says, so a charge would change only its heat.
-  if (charge && pattern.lob) {
-    throw new ContentError(`${file}: ${id} charges "${pattern.id}", which lobs shells`);
+  for (const used of [patternId, every?.patternId]) {
+    if (used === undefined) continue;
+    const pattern = patterns.get(used);
+    if (!pattern) throw new ContentError(`${file}: ${id} uses unknown pattern "${used}"`);
+    checkBurst(pattern, patterns);
+    // A shell does the harm its pattern says, so a charge would change only its heat.
+    if (charge && pattern.lob) {
+      throw new ContentError(`${file}: ${id} charges "${pattern.id}", which lobs shells`);
+    }
   }
 }
 

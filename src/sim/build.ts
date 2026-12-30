@@ -14,6 +14,7 @@ import {
   type HeadStats,
 } from './partStats';
 import type { PlayerSettings } from './player';
+import type { HeldSettings } from './sidePace';
 import {
   GEAR_SLOTS,
   isRequired,
@@ -92,6 +93,8 @@ export interface MechStats extends PlayerSettings, HeadStats {
   readonly guns: PerSlot<GunSettings | null>;
   /** What the part in each slot that holds a working back part gives, and nothing for the rest. */
   readonly backs: PerSlot<BackStats>;
+  /** How the enemies' side of the room goes by you, or null with a core that leaves it alone: see sidePace.ts. */
+  readonly held: HeldSettings | null;
   /** Power, weight and heat load: see budget.ts. */
   readonly budget: Budget;
   /** The share of the legs' speed and dash distance the weight leaves: 1 within their limit, or on steady legs. */
@@ -140,6 +143,7 @@ export function mechStats(
     bufferMs: tuning.dash.bufferMs,
     // Offline, it is stopped by cover like any other.
     slips: legs.dash.slips && !offline.legs,
+    ...(offline.legs && { land: undefined, ram: undefined, leaves: undefined, springs: undefined }),
   };
   const armour: ArmourSettings = {
     pips: core.pips,
@@ -171,6 +175,7 @@ export function mechStats(
       return part?.slot === 'arm' ? gunOf(part, offline[slot], tuning) : null;
     }),
     backs: perSlot((slot) => backStats(working(slot))),
+    held: (!offline.core && core.held) || null,
     budget,
     speedShare: share,
     exposure: fitted.reduce((sum, part) => sum + part.exposure, 0),

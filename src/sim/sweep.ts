@@ -20,6 +20,8 @@ export interface SweepSettings {
   readonly ms: number;
   /** Whether it destroys the enemy bullets in it: an offline blade does not. */
   readonly cuts: boolean;
+  /** Whether those it destroys go back as yours: see turned.ts. */
+  readonly turns?: boolean;
 }
 
 /** A blade's last sweep. */
@@ -74,14 +76,22 @@ export function strikeArc(
   return hits;
 }
 
-/** Destroys every bullet with any part in the arc, but for phantoms, which a blade goes through. Returns how many. */
-export function cutBullets(bullets: BulletStore, arc: Arc): number {
+/**
+ * Destroys every bullet with any part in the arc, but for phantoms, which a
+ * blade goes through. `take` is what is done with each, which takes it out of
+ * the store. Returns how many.
+ */
+export function cutBullets(
+  bullets: BulletStore,
+  arc: Arc,
+  take: (i: number) => void = (i) => removeBullet(bullets, i),
+): number {
   let cut = 0;
   // From the end, so the bullet a removal moves into slot i has been checked.
   for (let i = bullets.count - 1; i >= 0; i--) {
     if (isPhantom(bullets, i)) continue;
     if (!circleMeetsArc(bullets.x[i], bullets.y[i], bullets.radius[i], arc)) continue;
-    removeBullet(bullets, i);
+    take(i);
     cut += 1;
   }
   return cut;

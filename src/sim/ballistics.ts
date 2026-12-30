@@ -1,6 +1,6 @@
-import { bulletPace } from './backs';
 import type { MechStats } from './build';
 import type { Point } from '../data/schemas';
+import { quarryOf } from './decoys';
 import { setMaker, stepBullets, type BulletStore } from './bullets';
 import { fireBurst, fireBursts } from './bursts';
 import { hurtCrate, settleCrates, smashNear } from './crates';
@@ -8,6 +8,7 @@ import { isTarget, type Enemy } from './enemy';
 import { hurtNear } from './enemyHits';
 import { noteImpact } from './impacts';
 import { phantomsOf } from './phantoms';
+import { airPace } from './sidePace';
 import { isLanding, stepShells, type Shell } from './shells';
 import type { World } from './world';
 
@@ -16,13 +17,14 @@ import type { World } from './world';
  * home, those that ended since the last step burst, and the shells come
  * down. A landing shell hurts enemies here. One that lands on you is dealt
  * with among the step's other hits, in world.ts. A stillness slows what the
- * enemies have in the air, and your exposure doubles some of its bursts.
+ * enemies have in the air, as does a core that holds the room, and your exposure doubles some of its bursts.
  */
 export function stepBallistics(world: World, stats: MechStats): void {
   const { playerBullets, enemyBullets, shells, enemies, player, tuning, tally, rng } = world;
   const foes = enemies.filter((enemy) => isTarget(enemy, tuning.enemies));
-  const you = [player];
-  const pace = bulletPace(player.backs, stats.backs);
+  // A bullet that turns goes for what its maker aims at.
+  const you = [quarryOf(world)];
+  const pace = airPace(player, stats);
   const phantoms = phantomsOf(world, stats.exposure);
   stepBullets(playerBullets, world.arena, foes, 1, (store, i, at) => {
     noteImpact(world, 'player', store, i);
