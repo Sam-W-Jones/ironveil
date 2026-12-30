@@ -65,8 +65,9 @@ export async function walkTo(page: Page, to: { x: number; y: number }, near = 12
   );
 }
 
-/** Goes straight to a room of a kind, by the debug panel's picker. */
-export async function goTo(page: Page, sector: number, kind: string): Promise<RunState> {
-  await page.getByLabel('Go to room').selectOption(`${sector} ${kind}`);
-  return untilRun(page, `in the ${kind} room`, (run) => run.sector === sector && run.kind === kind);
+/** Goes straight to a room of a kind, by the debug panel's picker: 'fight 2' and on for the harder fights. */
+export async function goTo(page: Page, sector: number, room: string): Promise<RunState> {
+  const [kind] = room.split(' ');
+  await page.getByLabel('Go to room').selectOption(`${sector} ${room}`);
+  return untilRun(page, `in the ${room} room`, (run) => run.sector === sector && run.kind === kind);
 }
