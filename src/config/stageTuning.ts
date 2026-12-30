@@ -77,10 +77,61 @@ export const stageSpec = {
     /** The light in an open doorway, as if from a lamp in the next room. */
     openColor: color('#cdb88a'),
     openLight: num(1.1, 0, 4, 0.1, ''),
+    /** A locked door in a fight is a thin strip of light. Far from it, the strip is this bright... */
+    lockedLight: num(0.2, 0, 1, 0.02, ''),
+    /** ...and this bright once you are within lockedNearPx of it. It eases between the two. */
+    lockedNearLight: num(0.76, 0, 1, 0.02, ''),
+    lockedNearPx: num(60, 0, 400, 5, 'px'),
+    lockedFarPx: num(320, 20, 1200, 10, 'px'),
+    /** The soft glow it throws on the floor in front: its radius, and how strong it is far away and near. */
+    lockedGlowPx: num(80, 0, 300, 5, 'px'),
+    lockedGlow: num(0.12, 0, 1, 0.02, ''),
+    lockedNearGlow: num(0.56, 0, 2, 0.02, ''),
     /** How quickly doors rise and sink: the time to cover about two thirds of the way. */
     doorMs: num(90, 0, 600, 10, 'ms'),
     /** How much of a sector's own colour its floor takes. */
     sectorTint: num(0.6, 0, 1, 0.05, ''),
+  },
+  /** Your mech's small warm lights, which read from above. The look's one accent, so none is white: white is the hitbox's. */
+  mechLights: {
+    /** The glow at each thruster: its radius at rest, walking at full speed, and in a dash. */
+    thrusterRestPx: num(3.5, 0, 20, 0.5, 'px'),
+    thrusterWalkPx: num(7.5, 0, 30, 0.5, 'px'),
+    thrusterDashPx: num(15, 0, 50, 0.5, 'px'),
+    /** How bright the thrusters are, and how quickly they grow or fade. */
+    thrusterGlow: num(0.9, 0, 2, 0.05, ''),
+    thrusterMs: num(90, 10, 600, 10, 'ms'),
+    /** The glow at a muzzle: its radius at full heat, how bright, and its brightness at a first shot's worth of heat. */
+    muzzlePx: num(8, 0, 30, 0.5, 'px'),
+    muzzleGlow: num(1, 0, 2, 0.05, ''),
+    muzzleLeast: num(0.12, 0, 1, 0.02, ''),
+    /** Its colour while an overheat locks the arms, and how bright it is then. A dull red, and steady. */
+    overheatColor: color('#a8261a'),
+    overheatGlow: num(0.55, 0, 2, 0.05, ''),
+    /** The light the thrusters throw on the floor under them, in a dash. */
+    thrusterPoolPx: num(34, 0, 120, 2, 'px'),
+  },
+  /**
+   * How your mech comes apart when it goes down. Everything counts the
+   * simulation's steps from the moment it goes down, so it holds still with
+   * the game. It burns away over mech.fallMs, ending as the run does.
+   */
+  breakup: {
+    /** How hard its parts are thrown: along the floor, and up. */
+    flingSpeed: num(120, 0, 500, 10, 'px/s'),
+    flingLift: num(230, 0, 800, 10, 'px/s'),
+    /** How fast they spin, at most, in turns a second. */
+    spin: num(1.6, 0, 6, 0.1, '/s'),
+    /** The share of a part's speed a bounce keeps. */
+    bounce: num(0.3, 0, 0.8, 0.05, ''),
+    /** How many bursts go off in it, and the share of the time they are spread over. */
+    bursts: num(6, 0, 20, 1, ''),
+    burstSpread: num(0.65, 0.1, 1, 0.05, ''),
+    /** Sparks in each burst, and the size of the flash that opens it. */
+    burstSparks: num(16, 0, 80, 1, ''),
+    burstFlashPx: num(22, 0, 80, 1, 'px'),
+    /** The share of the time by which its lights are out. */
+    lightsOut: num(0.55, 0.05, 1, 0.05, ''),
   },
   /** The floor and walls. All darker than any mech, so the bullets and mechs stand out. */
   floor: {

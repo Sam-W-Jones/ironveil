@@ -134,8 +134,30 @@ export const tuningSpec = {
     reach: num(28, 4, 120, 2, 'px'),
     /** The most parts on the floor at once. A new one past this removes the oldest. */
     maxOnFloor: num(24, 1, 100, 1, ''),
-    /** Each part lies in the shape it has on the mech, at this scale. A long one is drawn smaller, to fit its ring. */
-    scale: num(1, 0.2, 2, 0.05, '×'),
+    /** Each part lies in the shape it has on the mech, at this scale. A long one is drawn smaller, to fit `fit` times its ring's radius. */
+    scale: num(1.5, 0.2, 3, 0.05, '×'),
+    fit: num(2.6, 1, 6, 0.1, '×'),
+    /** A loose part's ring is this many times ringRadius, which the part's size asks for. A stand's is not. */
+    looseRing: num(1.3, 1, 2, 0.05, '×'),
+    /** A part on one of the bay's stands is drawn at this scale and fit instead, so that it sits on its plinth. */
+    standScale: num(1, 0.2, 3, 0.05, '×'),
+    standFit: num(1.9, 1, 6, 0.1, '×'),
+    /** How fast a part on the floor turns, and how much faster the one within reach does. */
+    turn: num(0.5, 0, 4, 0.1, 'rad/s'),
+    reachTurn: num(1.4, 0, 6, 0.1, 'rad/s'),
+    /** A new part flies this long from the wreck to its place, up as high as `throwHeight`, from `throwPx` away. */
+    throwMs: num(400, 0, 2000, 20, 'ms'),
+    throwHeight: num(34, 0, 120, 2, 'px'),
+    throwPx: num(26, 0, 120, 2, 'px'),
+    /** The faint column over a prototype or Veil-touched part: its height and how strong it is. */
+    columnPx: num(46, 0, 160, 2, 'px'),
+    columnAlpha: num(0.2, 0, 1, 0.02, ''),
+    /** A prototype's ring is broken, with gaps of this many radians. A military part's second ring sits this far in, as a share of the first. */
+    gap: num(0.5, 0.05, 1.5, 0.05, 'rad'),
+    innerRing: num(0.72, 0.3, 0.95, 0.01, ''),
+    /** How far a Veil-touched part's ring wavers, as a share of its radius, and how fast. */
+    waver: num(0.14, 0, 0.5, 0.01, ''),
+    waverRate: num(2.4, 0, 10, 0.1, '/s'),
     /** The ring round it, which is stronger while the part is within reach. */
     color: color('#9db8e8'),
     ringRadius: num(20, 4, 60, 1, 'px'),

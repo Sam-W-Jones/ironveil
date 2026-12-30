@@ -90,6 +90,22 @@ export class FightMarks {
     this.floor.add(at, across, along, look, share);
   }
 
+  /** A part of an `onFloor` ring: `half` radians either side of `angle`, turned on the floor. */
+  onFloorArc(
+    x: number,
+    y: number,
+    angle: number,
+    half: number,
+    radius: number,
+    look: MarkLook,
+    share?: number,
+  ): void {
+    place(at, this.space, x, y, FLOOR_MARK);
+    along.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+    across.set(-Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
+    this.floor.add(at, across, along, look, share, half);
+  }
+
   /**
    * A mark at the bullets' height round room point (x, y), seen as a true
    * circle: for anything whose size matters to the fight.

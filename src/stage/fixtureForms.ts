@@ -49,24 +49,17 @@ export function addDoorFrame(kit: Kit, { length, height: h, thick, long }: DoorS
   }
 }
 
-/** The door: a slab as high as the wall, which sinks into its sill to open. */
+/** The door: a slab as high as the wall, which sinks into its sill to open. Shut, it shows a thin strip of light. */
 export function addDoorLeaf(kit: Kit, { length, height: h, thick, long }: DoorSize): void {
   const box = boxesAlong(long);
   const half = length / 2 - POST;
   const deep = thick * 0.78;
   kit.hull('base', box(-half, half, deep, 0, h - 0.05), 0.04, { a: 0.3, v: SHADE.body });
-  // Teeth along the top, lit while it is shut.
-  const teeth = Math.max(3, Math.round((half * 2) / 0.36));
-  const step = (half * 2) / teeth;
-  for (let i = 0; i < teeth; i++) {
-    const from = -half + i * step;
-    kit.hull(
-      i % 2 === 0 ? 'accent' : 'dark',
-      box(from + 0.02, from + step - 0.02, deep * 0.8, h - 0.09, 0.07),
-      0.012,
-      { a: 0, v: i % 2 === 0 ? 1 : SHADE.trim },
-    );
-  }
+  // A thin strip along the top, lit while it is shut. Its brightness is the skin's to set.
+  kit.hull('accent', box(-half + 0.04, half - 0.04, deep * 0.26, h - 0.07, 0.05), 0.01, {
+    a: 0,
+    v: 1,
+  });
   if (!long) return;
   // Only a door in the north wall shows its face.
   for (const side of [-1, 1]) {
