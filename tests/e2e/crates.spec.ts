@@ -6,19 +6,21 @@ import { goTo, runState, walkTo } from './run';
 /** Cover that breaks (plan, Phase 9), in the real game. */
 
 /**
- * Gives every room template of the build one crate, a short way right of where
- * you stand, in place of what the layouts will give them: the game reads its
- * rooms from the page's own script, so this changes the script on its way in.
+ * Gives the first start room, which the seed picks, one crate in place of its
+ * own, a short way right of where you stand: the game reads its rooms from the
+ * page's own script, so this changes the script on its way in. The rooms are
+ * text that the page parses, once they pass a size.
  */
 async function withCrateBesideStart(page: Page): Promise<void> {
   await page.route('**/assets/index-*.js', async (route) => {
     const response = await route.fetch();
     const body = await response.text();
     const patched = body.replace(
-      /playerStart:\{x:(\d+),y:(\d+)\}\}/g,
-      (_all, x: string, y: string) =>
-        `playerStart:{x:${x},y:${y}},crates:[{x:${Number(x) + 120},y:${Number(y) - 24},w:48,h:48}]}`,
+      /("id":"four-blocks","kinds":\["start"\],[^[]*"cover":\[[^\]]*\],)"crates":\[[^\]]*\],"playerStart":\{"x":(\d+),"y":(\d+)\}/,
+      (_all, head: string, x: string, y: string) =>
+        `${head}"crates":[{"x":${Number(x) + 120},"y":${Number(y) - 24},"w":48,"h":48}],"playerStart":{"x":${x},"y":${y}}`,
     );
+    if (patched === body) throw new Error('the start room is not where the test looks for it');
     await route.fulfill({ response, body: patched });
   });
 }
