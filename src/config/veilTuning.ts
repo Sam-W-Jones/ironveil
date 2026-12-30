@@ -38,5 +38,8 @@ export const veilSpec = {
     stillDrain: num(0.7, 0, 1, 0.05, ''),
     /** How long the flare lasts when heat burns a pip of your armour away. */
     burnMs: num(300, 50, 1500, 10, 'ms'),
+    /** The edge light of a part the Veil has touched, which is near black and would be lost on a dark floor: how bright it is, and the sector light below which it shows. Where the light is as dim as 0 it is at its full. */
+    rimLight: num(0.4, 0, 2, 0.05, ''),
+    rimBelow: num(0.5, 0.05, 1.5, 0.05, ''),
   },
 };

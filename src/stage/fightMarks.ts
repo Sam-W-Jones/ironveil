@@ -1,5 +1,6 @@
 import { Group, Vector3 } from 'three';
 import { markColour, Marks, type MarkLook } from './marks';
+import { Scars } from './scars';
 import { depthOf, place, viewDirection, type Space } from './space';
 import { Sparks, type SparkBurst, type SparkFlight } from './sparks';
 
@@ -21,6 +22,8 @@ const along = new Vector3();
 export class FightMarks {
   readonly root = new Group();
   readonly sparks = new Sparks(MOST_SPARKS);
+  /** What stays on the floor, from one frame to the next. */
+  readonly scars = new Scars();
   private readonly lights = new Marks(MOST_LIGHTS, true);
   private readonly floor = new Marks(MOST_FLOOR);
   private readonly air = new Marks(MOST_AIR);
@@ -37,7 +40,7 @@ export class FightMarks {
     this.lights.mesh.renderOrder = 0.5;
     this.floor.mesh.renderOrder = 1;
     this.air.mesh.renderOrder = 10;
-    this.root.add(this.lights.mesh, this.floor.mesh, this.air.mesh);
+    this.root.add(this.scars.mesh, this.lights.mesh, this.floor.mesh, this.air.mesh);
   }
 
   /** Follows a change of the camera's tilt. */
@@ -63,6 +66,7 @@ export class FightMarks {
     this.lights.upload();
     this.floor.upload();
     this.air.upload();
+    this.scars.end();
   }
 
   /** How many lights fall on the floor now, for the tests. */
@@ -211,6 +215,7 @@ export class FightMarks {
 
   dispose(): void {
     this.root.removeFromParent();
+    this.scars.dispose();
     this.lights.dispose();
     this.floor.dispose();
     this.air.dispose();

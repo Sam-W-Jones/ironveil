@@ -80,3 +80,52 @@ export class DeathWatch {
     this.seen.push(...enemies);
   }
 }
+
+/**
+ * A number from 0 up to but not 1 that comes from where something is and
+ * what for, and from nothing else: the same place always gives the same
+ * number, so that a picture of a fight is the same each time. Places less
+ * than a quarter of a pixel apart give the same one.
+ */
+export function hashOf(x: number, y: number, salt = 0): number {
+  let h =
+    Math.imul(Math.round(x * 4) | 0, 0x27d4eb2d) ^ Math.imul(Math.round(y * 4) | 0, 0x165667b1);
+  h ^= Math.imul(salt | 0, 0x9e3779b1);
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Where a shot struck something solid: the part of a simulation impact that is drawn. */
+interface Struck {
+  readonly x: number;
+  readonly y: number;
+  readonly angle: number;
+  readonly side: 'player' | 'enemy';
+  /** Steps since it struck. */
+  readonly age: number;
+}
+
+/**
+ * Hands out each impact once. The simulation keeps one for a few steps, so
+ * that a slow frame sees it, which means that a fast one sees it again. It
+ * is told apart by being the very same object: counting steps would take
+ * one again whenever the clock ran on while the simulation did not.
+ */
+export class ImpactWatch<T extends Struck> {
+  private seen = new WeakSet<T>();
+
+  /** Calls `each` for the impacts that have not been seen yet. */
+  look(impacts: readonly T[], each: (impact: T) => void): void {
+    for (const impact of impacts) {
+      if (this.seen.has(impact)) continue;
+      this.seen.add(impact);
+      each(impact);
+    }
+  }
+
+  /** Forgets all it has seen, for a new world. */
+  reset(): void {
+    this.seen = new WeakSet<T>();
+  }
+}

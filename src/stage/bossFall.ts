@@ -9,6 +9,7 @@ import { SHADOW } from './fightMarks';
 import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
+import { scarMachine } from './scarWatch';
 import { roomYOf, viewDirection } from './space';
 import type { HotLooks } from './tone';
 import { Wreck, type WreckSite } from './wreck';
@@ -63,8 +64,9 @@ interface Falling {
   readonly site: WreckSite;
   readonly wreck: Wreck;
   readonly radius: number;
-  /** How polished its armour was. */
+  /** How polished its armour was, and its paint. */
   readonly gloss: number;
+  readonly paint: string;
   /** The simulation's step, and how old the fall was, when last drawn. */
   tick: number;
   age: number;
@@ -187,6 +189,7 @@ export class BossFalls {
       wreck,
       radius: def.radius,
       gloss: def.model.gloss,
+      paint: def.model.tint,
       tick: was?.tick ?? world.tick,
       age: was?.age ?? fall.age,
       thrown: was?.thrown ?? 0,
@@ -226,6 +229,7 @@ export class BossFalls {
       const spot = wreck.bursts[i];
       if (i >= now.thrown) {
         now.thrown = i + 1;
+        if (last) scarMachine(moment, site.x, site.y, radius, now.paint, true);
         // One long past, as when a tab comes back, throws nothing.
         if (dt > 0 && since < BURN) {
           const count = sparks.death * (last ? 2.5 : 1);
