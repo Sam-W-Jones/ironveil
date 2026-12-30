@@ -13,6 +13,7 @@
     "balance:fights": "vitest run --config tests/balance/fightsConfig.ts --root .",
     "balance:pairs": "vitest run --config tests/balance/pairsConfig.ts --root .",
     "balance:threat": "vitest run --config tests/balance/threatConfig.ts --root .",
+    "balance:pilot": "vitest run --config tests/balance/pilotConfig.ts --root .",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write ."
   },

@@ -1,17 +1,13 @@
 import type { Point } from '../../src/data/schemas';
-import type { Arena } from '../../src/sim/arena';
 import { bodyFits } from '../../src/sim/body';
-import { circleTouchesRect } from '../../src/sim/collision';
-import { zoneRect } from '../../src/sim/doors';
 import { isShielded, isTarget, type Enemy } from '../../src/sim/enemies';
 import { isOverheated } from '../../src/sim/heat';
-import { actionFor } from '../../src/sim/interact';
-import { SIDES, type RoomId, type Side } from '../../src/sim/map';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
-import type { Refit } from '../../src/sim/refit';
-import { currentRoom, type Run } from '../../src/sim/runState';
+import { currentRoom } from '../../src/sim/runState';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
 import { step, type World } from '../../src/sim/world';
+import { isPlated, isScreened, offFront } from '../balance/plates';
+import { BODY, RunWalker, inSight } from '../balance/runWalk';
 
 /**
  * A simple player for whole runs. It keeps its distance, steps out of the
@@ -33,10 +29,6 @@ export interface FightRecord {
 /** Seconds with no hit landed, in a fight, after which the bot tries other ways to move. */
 const UNSTICK = 15;
 
-/** The bot's grid of the room, in pixels a side, for finding its way round cover. */
-const CELL = 20;
-/** Room for the mech's body, and a little to spare. */
-const BODY = 16;
 /** How often it thinks about where to go in a fight, in steps. */
 const THINK = 6;
 /** How far it likes to be from the enemy it is shooting at. The shortest arm reaches 220. */
@@ -97,46 +89,24 @@ export class RunBot {
   /** How many hits it has landed, and the steps since the last. */
   private hits = 0;
   private hitless = 0;
-  /** Steps from each cell of the room to the goal, and what it was worked out for. */
-  private field = new Map<number, number>();
-  private fieldFor = '';
-  /** The parts it has seen in the bay. A part it swapped out is new on the floor, so without this it would swap for ever. */
-  private readonly tried = new Set<number>();
+  /** Its way through the run between fights: shared with the pilot. */
+  private readonly walker: RunWalker;
 
   constructor(
     private readonly world: World,
-    private readonly straight = false,
-  ) {}
+    straight = false,
+  ) {
+    this.walker = new RunWalker(world, straight);
+  }
 
   /** What it does in the next step. */
   input(): PlayerInput {
-    const { world } = this;
-    const run = world.run!;
-    if (world.refit) {
-      for (const item of world.floor.items) this.tried.add(item.id);
-      // Take the part it opened on, then leave.
-      const take = world.refit.age === 0 && this.canFightWith(world.refit);
-      return { ...NO_INPUT, confirm: take, leave: world.refit.age > 0 };
-    }
-    if (run.transition) return NO_INPUT;
-    if (world.enemies.length > 0) return this.fight();
-    if (run.phase === 'arriving' || run.phase === 'fighting') return NO_INPUT;
-    return this.explore(run);
+    return this.walker.input(() => this.fight());
   }
 
-  /**
-   * Whether it would still have a gun to aim with the part shown fitted. It
-   * keeps its distance, so a blade, a shield or a drone alone wins it nothing.
-   */
-  private canFightWith({ selected, salvageId }: Refit): boolean {
-    const { player, content, floor } = this.world;
-    const shown = floor.items.find((item) => item.id === salvageId);
-    if (!shown) return true;
-    const after = { ...player.build, [selected]: shown.partId };
-    return [after.leftArm, after.rightArm].some((id) => {
-      const arm = content.parts.get(id ?? '');
-      return arm?.slot === 'arm' && arm.patternId !== undefined && !arm.auto;
-    });
+  /** Where to go to reach `goal` round the cover. */
+  private toward(goal: Point): Point {
+    return this.walker.toward(goal);
   }
 
   private fight(): PlayerInput {
@@ -231,142 +201,10 @@ export class RunBot {
     }
     return best;
   }
-
-  /** With nothing left to fight: repairs, tries parts on, and goes on to the next room or the lift. */
-  private explore(run: Run): PlayerInput {
-    const { world } = this;
-    const { player, floor, arena } = world;
-    const action = actionFor(world);
-    if (action === 'repair' || action === 'ride') return { ...NO_INPUT, interact: true };
-    // Where the bench mends no pips (threat level 6), lost pips are no reason to go to it.
-    const pips = world.threat.benchMendsPips && player.armour.lost > 0;
-    const damaged = pips || Object.values(player.armour.offline).includes(true);
-    if (arena.bench && damaged && !run.rooms[run.roomId].benchUsed) {
-      const { x, y, h } = arena.bench;
-      return this.walk({ x: x - BODY - CELL, y: y + h / 2 });
-    }
-    if (action === 'refit' && floor.items.some((item) => !this.tried.has(item.id))) {
-      return { ...NO_INPUT, interact: true };
-    }
-    const side = this.nextDoor(run);
-    if (side === null) return run.lift ? this.walk(run.lift) : NO_INPUT;
-    const { x, y, w, h } = zoneRect(arena, side, world.tuning.run);
-    return this.walk({ x: x + w / 2, y: y + h / 2 }, side);
-  }
-
-  /** The door toward the nearest room it has not cleared or seen, the boss last. Null once there is none. */
-  private nextDoor(run: Run): Side | null {
-    const { rooms } = run.map;
-    const done = ({ id, encounterId }: { id: RoomId; encounterId: string | null }): boolean =>
-      encounterId === null ? run.rooms[id].visited : run.rooms[id].cleared;
-    const bossNext = this.straight || rooms.every((room) => room.kind === 'boss' || done(room));
-    // Going straight, nothing but the boss is worth the way: the first room found is the nearest.
-    const wanted = (room: (typeof rooms)[number]): boolean =>
-      this.straight ? room.kind === 'boss' && !done(room) : !done(room);
-    const first = new Map<RoomId, Side | null>([[run.roomId, null]]);
-    for (const [id, side] of first) {
-      const room = rooms[id];
-      if (wanted(room) && (room.kind !== 'boss' || bossNext)) return side;
-      for (const way of SIDES) {
-        const next = room.doors[way];
-        if (next !== undefined && !first.has(next)) first.set(next, side ?? way);
-      }
-    }
-    return null;
-  }
-
-  private walk(goal: Point, side: Side | null = null): PlayerInput {
-    const { player, arena } = this.world;
-    const at = Math.hypot(goal.x - player.x, goal.y - player.y);
-    // The last cell of the way is not enough to be on a door: it walks into the wall.
-    const push = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] } as const;
-    if (side && at < CELL * 1.5) return { ...NO_INPUT, moveX: push[side][0], moveY: push[side][1] };
-    const go = inSight(arena, player, goal, BODY)
-      ? { x: (goal.x - player.x) / Math.max(at, 4), y: (goal.y - player.y) / Math.max(at, 4) }
-      : this.toward(goal);
-    return { ...NO_INPUT, moveX: go.x, moveY: go.y };
-  }
-
-  /** The way to go to get to `goal` round the cover. */
-  private toward(goal: Point): Point {
-    const { player, arena, run } = this.world;
-    const cols = Math.ceil(arena.width / CELL);
-    const cellOf = ({ x, y }: Point): number => Math.floor(y / CELL) * cols + Math.floor(x / CELL);
-    const middle = (cell: number): Point => ({
-      x: ((cell % cols) + 0.5) * CELL,
-      y: (Math.floor(cell / cols) + 0.5) * CELL,
-    });
-    const free = (cell: number): boolean => bodyFits(middle(cell), BODY, arena);
-    const end = cellOf(goal);
-    const key = `${run?.sector} ${run?.roomId} ${end}`;
-    if (key !== this.fieldFor) {
-      this.fieldFor = key;
-      this.field = new Map([[end, 0]]);
-      for (const [cell, steps] of this.field) {
-        for (const next of [cell - cols, cell + 1, cell + cols, cell - 1]) {
-          // An enemy may stand in a gap narrower than these cells can tell of.
-          if (!this.field.has(next) && (free(next) || steps < 2)) this.field.set(next, steps + 1);
-        }
-      }
-    }
-    // The farthest cell along the way that it can walk straight to, so legs
-    // that glide do not swing from side to side.
-    let at = cellOf(player);
-    let to = goal;
-    for (let ahead = 0; ahead < 8; ahead++) {
-      const steps = (cell: number): number => this.field.get(cell) ?? Infinity;
-      const next = [at - cols, at + 1, at + cols, at - 1].reduce((a, b) =>
-        steps(b) < steps(a) ? b : a,
-      );
-      if (steps(next) >= steps(at)) break;
-      if (ahead > 0 && !inSight(arena, player, middle(next), BODY)) break;
-      at = next;
-      to = middle(at);
-    }
-    const length = Math.max(1e-6, Math.hypot(to.x - player.x, to.y - player.y));
-    return { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
-  }
 }
 
 /** A way to walk for a spell, then the next of eight round the compass: for a bot that is stuck. */
 function wander(tick: number): Point {
   const angle = (Math.floor(tick / 45) * Math.PI) / 4;
   return { x: Math.cos(angle), y: Math.sin(angle) };
-}
-
-/** How far round from an enemy's front a point is: 0 dead ahead, 1 behind it. */
-function offFront({ x, y, facing }: Enemy, at: Point): number {
-  const off = Math.atan2(at.y - y, at.x - x) - facing;
-  return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) / Math.PI;
-}
-
-/** Whether a shot from here would meet an enemy's plate. */
-const isPlated = (enemy: Enemy, from: Point): boolean =>
-  enemy.def.plate !== undefined && offFront(enemy, from) < enemy.def.plate.arcDeg / 360;
-
-/** Whether another enemy's plate is between it and the one it would shoot. */
-const isScreened = (target: Enemy, from: Point, enemies: readonly Enemy[]): boolean =>
-  enemies.some((other) => {
-    if (other === target || !isPlated(other, from)) return false;
-    const x = target.x - from.x;
-    const y = target.y - from.y;
-    const length = Math.max(1, Math.hypot(x, y));
-    const along = ((other.x - from.x) * x + (other.y - from.y) * y) / length;
-    const aside = Math.abs((other.x - from.x) * y - (other.y - from.y) * x) / length;
-    return along > 0 && along < length && aside < other.def.radius;
-  });
-
-/**
- * Whether a circle of `radius` could go straight from one point to the other
- * without meeting cover. It leaves out the ends, since a mech leaning on
- * cover is closer to it than the radius already.
- */
-function inSight(arena: Arena, from: Point, to: Point, radius: number): boolean {
-  const length = Math.hypot(to.x - from.x, to.y - from.y);
-  for (let at = 20; at < length - 20; at += 8) {
-    const x = from.x + ((to.x - from.x) * at) / length;
-    const y = from.y + ((to.y - from.y) * at) / length;
-    if (arena.cover.some((block) => circleTouchesRect(x, y, radius, block))) return false;
-  }
-  return true;
 }
