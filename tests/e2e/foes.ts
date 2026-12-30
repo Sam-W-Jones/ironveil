@@ -1,6 +1,6 @@
 import { expect, type Page } from 'playwright/test';
 import type { EnemyState, TestState } from '../../src/game/testHook';
-import { openContent, quietRoom, state, toPage } from './game';
+import { openContent, quietRoom, state, toPage, tuning } from './game';
 
 /**
  * Shared by the browser tests of arms, backs, enemies and bosses: putting one
@@ -67,6 +67,58 @@ export async function aimAtEnemy(page: Page): Promise<EnemyState> {
   const { enemy } = await theEnemy(page);
   await aimAt(page, enemy);
   return enemy;
+}
+
+/** How far a shot flies in a step, near enough to aim ahead by. */
+const SHOT = 10;
+
+/**
+ * Keeps the mouse on the first live enemy of a type, a little ahead of it
+ * when it moves, until the function it returns is called. The page does it
+ * each frame: asking from outside takes so long on a slow machine that a
+ * quick enemy has always gone.
+ */
+export async function keepAimAt(page: Page, id: string): Promise<() => Promise<void>> {
+  const aiming = await page.evaluateHandle(
+    ({ id, view, shot }) => {
+      const loop = { done: false };
+      const canvas = document.querySelector('#game canvas')!;
+      let last: { x: number; y: number; tick: number } | null = null;
+      const aim = (): void => {
+        const now = window.ironveil?.state();
+        const enemy = now?.enemies.find((each) => each.id === id && each.active);
+        if (now && enemy) {
+          const { x, y } = enemy;
+          const steps = last ? now.tick - last.tick : 0;
+          const ahead = steps > 0 ? Math.hypot(x - now.player.x, y - now.player.y) / shot : 0;
+          const lead = (at: number, was: number) => at + ((at - was) / Math.max(1, steps)) * ahead;
+          const to = { x: lead(x, last?.x ?? x), y: lead(y, last?.y ?? y) };
+          last = { x, y, tick: now.tick };
+          const box = canvas.getBoundingClientRect();
+          // Never off the game's edge, where the browser would not send it either.
+          const place = (at: number, size: number) => Math.min(size - 4, Math.max(4, at));
+          window.dispatchEvent(
+            new PointerEvent('pointermove', {
+              clientX:
+                box.x + (place(to.x - now.camera.scrollX, view.width) * box.width) / view.width,
+              clientY:
+                box.y + (place(to.y - now.camera.scrollY, view.height) * box.height) / view.height,
+              // The left button is as it was: a move without it would let go of the trigger.
+              buttons: 1,
+            }),
+          );
+        }
+        if (!loop.done) requestAnimationFrame(aim);
+      };
+      aim();
+      return loop;
+    },
+    { id, view: tuning.view, shot: SHOT },
+  );
+  return () =>
+    aiming.evaluate((loop) => {
+      loop.done = true;
+    });
 }
 
 /** What `husk` needs for a test that wants it to stay put and last. */
