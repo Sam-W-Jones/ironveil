@@ -212,10 +212,18 @@ describe('the hints', () => {
     const { world, run, kept, next } = atFirstDoors();
     next();
     expect(next(look.tellMs / 2)).toBe(SIGNS);
-    goTo(world, roomOf(run, 'fight')!);
+    // One with another fight beyond it, so that its doors have a prize to show.
+    const { rooms } = run.map;
+    const on = rooms.find(
+      ({ kind, doors }) =>
+        kind === 'fight' && Object.values(doors).some((id) => rooms[id].kind === 'fight'),
+    );
+    goTo(world, on!.id);
     // No signs show before a fight, so it goes at once.
     expect(next()).not.toBe(SIGNS);
     win(world);
+    // A part within reach would have its own hint first.
+    world.floor.items.length = 0;
     next();
     expect(kept.flat()).not.toContain('signs');
     expect(next()).toBe(SIGNS);
