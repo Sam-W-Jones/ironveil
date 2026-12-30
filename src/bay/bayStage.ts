@@ -1,23 +1,18 @@
-import { Group, Vector3 } from 'three';
+import { Group } from 'three';
 import type { Tuning } from '../config/tuning';
-import { LoosePart } from '../models/loosePart';
 import { Mech, sameMech, type MechSlot } from '../models/mech';
 import { animateParts } from '../models/motion';
-import { DISPLAY_SWAY, PART_FORMS } from '../models/partForms';
 import type { SlotName } from '../sim/build';
 import type { World } from '../sim/world';
 import { closed } from '../stage/footwork';
-import { looseOf } from '../stage/salvageActors';
 import { MODEL_SLOT, wearOf } from '../stage/wear';
 import { coast } from './bayDrag';
 import type { Box, Turn } from './bayView';
-import { FOV, LOOK_AT, type Studio } from './studio';
+import { CloseUp, type CloseUpReport } from './closeUp';
+import type { Studio } from './studio';
 
 /** How far the camera looks down, in radians, before you drag it. */
 const TILT = 0.055;
-/** How near the close-up hangs, as a share of the way to the mech. */
-const NEARER = 0.72;
-
 /** The way the mech turns to show each slot best, in radians. */
 const FACING: Readonly<Record<SlotName, number>> = {
   core: 0.5,
@@ -30,9 +25,6 @@ const FACING: Readonly<Record<SlotName, number>> = {
 
 /** Where the print of a part ends, in model units: over the tallest mech. */
 const MECH_TOP = 12.5;
-
-const ray = new Vector3();
-const ahead = new Vector3();
 
 /** What the refit bay shows now. */
 export interface BayShot {
@@ -54,11 +46,13 @@ export class BayStage {
   /** Everything the bay puts in the studio. */
   private readonly root = new Group();
   private readonly table = new Group();
-  private readonly display = new Group();
+  private readonly closeUp = new CloseUp();
+  /** The size of the page the last frame was drawn for. */
+  private page = { width: 0, height: 0 };
+  private measured: { at: number; box: CloseUpReport | null } = { at: -Infinity, box: null };
   private mech: Mech | null = null;
   /** Whether it was built to cast and catch shadows. */
   private shadow = false;
-  private part: { id: string; loose: LoosePart } | null = null;
   /** How lit each slot is, from 0 to 1. */
   private readonly lit: Record<MechSlot, number> = {
     core: 0,
@@ -79,7 +73,7 @@ export class BayStage {
   private time = 0;
 
   constructor(private readonly studio: Studio) {
-    this.root.add(this.table, this.display);
+    this.root.add(this.table, this.closeUp.root);
   }
 
   /** Starts a visit: the mech turns in from the side. */
@@ -93,11 +87,13 @@ export class BayStage {
     this.time += dt;
     this.studio.stand(this.root);
     this.wear(shot);
-    this.show(shot);
+    this.closeUp.show(shot.world, shot.partId);
     this.turnTable(shot, dt);
     this.studio.aim(shot.mechBox, shot.width, shot.height, this.tilt);
     this.light(shot, tuning.refit.printMs / 1000, dt);
-    this.hang(shot, dt);
+    this.page = { width: shot.width, height: shot.height };
+    const { partBox, width, height, offline } = shot;
+    this.closeUp.hang(this.studio, partBox, width, height, offline, this.time, dt);
     this.studio.draw(tuning, dt);
   }
 
@@ -113,15 +109,6 @@ export class BayStage {
     this.mech = new Mech(choice, { shadow, decals: true });
     this.table.add(this.mech.rig.root);
     this.print = refitted ? { slot: MODEL_SLOT[slot], age: 0 } : null;
-  }
-
-  /** Puts the part the panel shows in the close-up. */
-  private show({ world, partId }: BayShot): void {
-    if (this.part?.id === partId) return;
-    this.part?.loose.dispose();
-    const part = partId === null ? undefined : world.content.parts.get(partId);
-    this.part = part ? { id: part.id, loose: new LoosePart(looseOf(part)) } : null;
-    if (this.part) this.display.add(this.part.loose.root);
   }
 
   /** Follows your drag, and faces the slot you pick. */
@@ -168,41 +155,19 @@ export class BayStage {
     }
   }
 
-  /** Hangs the close-up in front of the camera, over its box on the page. */
-  private hang({ partBox, width, height, offline }: BayShot, dt: number): void {
-    this.display.visible = this.part !== null && partBox.width > 0 && partBox.height > 0;
-    if (!this.part || !this.display.visible) return;
-    const { display } = this;
-    const { camera } = this.studio;
-    const { loose } = this.part;
-    const { root, skin, choice } = loose;
-    const distance = camera.position.distanceTo(ahead.set(0, LOOK_AT, 0)) * NEARER;
-    const x = ((partBox.x + partBox.width / 2) / width) * 2 - 1;
-    const y = 1 - ((partBox.y + partBox.height / 2) / height) * 2;
-    ray.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize();
-    camera.getWorldDirection(ahead);
-    display.position.copy(camera.position).addScaledVector(ray, distance / ray.dot(ahead));
-    const pixel = (2 * distance * Math.tan((FOV * Math.PI) / 360)) / height;
-    const fit = Math.min(partBox.width * 0.94, partBox.height * 1.7) * pixel;
-    display.scale.setScalar(fit / loose.size);
-    const sway = Math.sin(this.time * 0.55) * DISPLAY_SWAY;
-    if ('form' in choice) {
-      const { tilt, yaw, roll, turn } = PART_FORMS[choice.form].display;
-      display.rotation.set(tilt, 0, roll);
-      root.rotation.set(turn, yaw + sway, 0, 'YXZ');
-    } else {
-      display.rotation.set(0.12, 0, 0);
-      root.rotation.set(0, 0.55 + sway, 0);
-      // A torso or a pair of legs is as tall as it is wide.
-      display.scale.multiplyScalar(0.6);
+  /** Where the part in the close-up is on the page, for the browser tests. */
+  partBounds(): CloseUpReport | null {
+    const now = performance.now();
+    // It walks every vertex, and a test may ask often.
+    if (now - this.measured.at > 250 || this.measured.box?.partId !== this.closeUp.shownId) {
+      const { width, height } = this.page;
+      this.measured = { at: now, box: this.closeUp.bounds(this.studio, width, height) };
     }
-    skin.selected = offline ? 0 : 1;
-    skin.offline = offline ? 1 : 0;
-    if (loose.part) animateParts(loose.part, this.time, dt, 0.5);
+    return this.measured.box;
   }
 
   dispose(): void {
     this.mech?.dispose();
-    this.part?.loose.dispose();
+    this.closeUp.dispose();
   }
 }

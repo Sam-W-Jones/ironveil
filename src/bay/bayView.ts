@@ -3,8 +3,9 @@ import type { RefitKeys } from '../input/refitKeys';
 import type { SlotName } from '../sim/build';
 import '../ui/fonts.css';
 import { bar, button, chevron, el, Writer, type Bar } from './bayDom';
+import { TotalsView } from './totalsView';
 import { bindDrag, type Turn } from './bayDrag';
-import type { BayModel, BayRow, BayTotal } from './bayInfo';
+import type { BayModel, BayRow } from './bayInfo';
 import { MAX_ROWS } from './bayStats';
 import './bay.css';
 
@@ -32,15 +33,6 @@ interface RowEls {
   readonly delta: HTMLElement;
 }
 
-interface TotalEls {
-  readonly root: HTMLElement;
-  readonly label: HTMLElement;
-  readonly value: HTMLElement;
-  readonly unit: HTMLElement;
-  readonly delta: HTMLElement;
-  readonly bar: Bar;
-}
-
 interface SlotEls {
   readonly root: HTMLButtonElement;
   readonly key: HTMLElement;
@@ -48,6 +40,7 @@ interface SlotEls {
   readonly part: HTMLElement;
   readonly floor: HTMLElement;
   readonly offline: HTMLElement;
+  readonly offered: HTMLElement;
 }
 
 export type { Turn } from './bayDrag';
@@ -65,8 +58,7 @@ export class BayView {
   private readonly part: HTMLElement;
   private readonly slots: SlotEls[] = [];
   private readonly rows: RowEls[] = [];
-  private readonly totals: TotalEls[] = [];
-  private readonly totalsRow: HTMLElement;
+  private readonly totals: TotalsView;
   private readonly tiers = new Map<string, HTMLElement>();
   private readonly tierRow: HTMLElement;
   private readonly leaveKey: HTMLElement;
@@ -75,8 +67,12 @@ export class BayView {
   private readonly name: HTMLElement;
   private readonly prev: HTMLElement;
   private readonly next: HTMLElement;
+  private readonly tierLine: HTMLElement;
+  private readonly offers: HTMLElement;
+  private readonly cost: HTMLElement;
   private readonly blurb: HTMLElement;
   private readonly equip: HTMLButtonElement;
+  private readonly refusal: HTMLElement;
   private readonly note: HTMLElement;
   private readonly remove: HTMLButtonElement;
   private readonly w = new Writer();
@@ -120,7 +116,11 @@ export class BayView {
     const nav = el('nav', 'bay-slots', { 'aria-label': 'Part slots' }, f);
     for (let i = 0; i < 6; i++) this.slots.push(this.buildSlot(nav));
 
-    const hint = el('p', 'bay-hint', {}, f);
+    // Over the keys' hint: what the bay offers, and what being over a limit costs.
+    const aside = el('div', 'bay-aside', {}, f);
+    this.offers = el('p', 'bay-offers', {}, aside);
+    this.cost = el('p', 'bay-cost', { 'aria-live': 'polite' }, aside);
+    const hint = el('p', 'bay-hint', {}, aside);
     hint.append('Drag to turn the mech.', document.createElement('br'));
     this.hint = el('span', '', {}, hint);
 
@@ -136,6 +136,7 @@ export class BayView {
     this.click(this.prev, () => this.ask({ browse: -1 }));
     this.click(this.next, () => this.ask({ browse: 1 }));
     this.tierRow = el('div', 'bay-tiers', { role: 'group', 'aria-label': 'Tier' }, this.part);
+    this.tierLine = el('p', 'bay-tierline', {}, this.part);
     this.blurb = el('p', 'bay-blurb', {}, this.part);
     const stats = el('div', 'bay-stats', {}, this.part);
     for (let i = 0; i < MAX_ROWS; i++) this.rows.push(this.buildRow(stats));
@@ -148,11 +149,10 @@ export class BayView {
     this.remove = button('bay-remove', 'Remove the fitted part', side);
     this.remove.textContent = 'Remove';
     this.click(this.remove, () => this.ask({ remove: true }));
+    this.refusal = el('p', 'bay-refusal', { 'aria-live': 'polite' }, act);
     this.note = el('p', 'bay-note', { 'aria-live': 'polite' }, act);
 
-    const totals = el('section', 'bay-totals', { 'aria-label': 'Mech totals' }, f);
-    this.totalsRow = totals;
-    for (let i = 0; i < MOST_TOTALS; i++) this.totals.push(this.buildTotal(totals));
+    this.totals = new TotalsView(f, this.w);
 
     this.observer = new ResizeObserver(() => this.measure());
     this.observer.observe(this.root);
@@ -187,9 +187,17 @@ export class BayView {
     const names = this.names();
     this.w.text(this.leaveKey, names.back);
     this.w.text(this.hint, bayHint(names, model.canRemove));
+    this.w.text(this.offers, model.offers);
     this.showSlots(model);
     this.showPart(model);
-    this.showTotals(model.totals);
+    this.totals.show(model.totals);
+    this.w.text(
+      this.cost,
+      model.totals
+        .map((total) => total.cost)
+        .filter(Boolean)
+        .join('  ·  '),
+    );
   }
 
   hide(): void {
@@ -218,6 +226,7 @@ export class BayView {
     const part = el('span', '', {}, small);
     const floor = el('em', '', {}, small);
     const offline = el('em', 'off', {}, small);
+    const offered = el('em', 'offered', {}, small);
     const slots = this.slots;
     this.click(root, () => {
       // The picked slot is picked again by its key to browse; a click does not.
@@ -225,7 +234,7 @@ export class BayView {
       const slot = SLOT_BY_INDEX[at];
       if (slot && slot !== this.selected) this.ask({ pickSlot: slot });
     });
-    return { root, key, label, part, floor, offline };
+    return { root, key, label, part, floor, offline, offered };
   }
 
   private buildRow(parent: Element): RowEls {
@@ -235,16 +244,6 @@ export class BayView {
     const value = el('b', '', {}, root);
     const delta = el('em', '', {}, root);
     return { root, label, bar: b, value, delta };
-  }
-
-  private buildTotal(parent: Element): TotalEls {
-    const root = el('div', 'bay-t', {}, parent);
-    const label = el('span', '', {}, root);
-    const value = el('b', '', {}, root);
-    const text = el('i', '', {}, value);
-    const unit = el('small', '', {}, value);
-    const delta = el('em', '', {}, root);
-    return { root, label, value: text, unit, delta, bar: bar(root) };
   }
 
   /** Reads the two boxes from the page's layout. Runs when the page resizes, never per frame. */
@@ -278,14 +277,19 @@ export class BayView {
       this.w.text(els.part, slot.part);
       this.w.text(els.floor, slot.onFloor > 0 ? `  ·  ${slot.onFloor} on the floor` : '');
       this.w.text(els.offline, slot.offline ? '  ·  offline' : '');
+      this.w.text(els.offered, slot.offered > 0 ? `  ·  ${slot.offered} offered` : '');
       this.w.attr(els.root, 'aria-current', String(slot.selected));
     });
   }
 
   private showPart(model: BayModel): void {
     const { shown, action } = model;
-    this.w.text(this.count, shown ? shown.position + (shown.offline ? '  ·  OFFLINE' : '') : '');
+    const marks = [shown?.offer ? 'OFFER' : '', shown?.offline ? 'OFFLINE' : ''];
+    this.w.text(this.count, shown ? [shown.position, ...marks].filter(Boolean).join('  ·  ') : '');
     this.w.text(this.name, shown ? shown.name : 'Empty');
+    // A long name is set smaller, so that it is not cut short between the arrows.
+    this.w.flag(this.name, 'long', (shown?.name.length ?? 0) > LONG_NAME);
+    this.w.text(this.tierLine, shown ? shown.tierLine : '');
     this.w.text(this.blurb, shown ? shown.description : '');
     const off = !shown || shown.total <= 1;
     this.w.flag(this.prev, 'off', off);
@@ -296,8 +300,8 @@ export class BayView {
     this.w.flag(this.equip, 'done', action.label === 'EQUIPPED');
     this.w.flag(this.equip, 'no', !action.enabled && action.label !== 'EQUIPPED');
     this.w.attr(this.equip, 'aria-disabled', String(!action.enabled));
+    this.w.text(this.refusal, action.refusal);
     this.w.text(this.note, action.note);
-    this.w.flag(this.note, 'warn', action.refused);
     this.remove.hidden = !model.canRemove;
   }
 
@@ -327,27 +331,12 @@ export class BayView {
     this.w.tone(els.delta, row.change);
     this.w.setBar(els.bar, row.fittedShare ?? row.share, row.share);
   }
-
-  private showTotals(totals: readonly BayTotal[]): void {
-    this.w.flag(this.totalsRow, 'exposed', totals.length === MOST_TOTALS);
-    this.totals.forEach((els, i) => {
-      const total = totals[i];
-      els.root.hidden = !total;
-      if (!total) return;
-      this.w.text(els.label, total.over ? `${total.label}, over the limit` : total.label);
-      this.w.text(els.value, total.text);
-      this.w.text(els.unit, total.unit);
-      this.w.text(els.delta, total.delta);
-      this.w.tone(els.delta, total.change);
-      this.w.flag(els.root, 'over', total.over);
-      this.w.setBar(els.bar, total.share, total.afterShare ?? total.share);
-    });
-  }
 }
 
-/** The mech's totals, and its exposure when it has any. */
-const MOST_TOTALS = 7;
 const VEIL = 'veil';
+
+/** Names longer than this are set in a smaller size. */
+const LONG_NAME = 13;
 
 const ZERO: Box = { x: 0, y: 0, width: 0, height: 0 };
 

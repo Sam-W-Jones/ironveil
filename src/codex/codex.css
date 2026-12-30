@@ -157,6 +157,9 @@
 /* The page. */
 .codex-page {
   position: absolute;
+  max-height: calc(100% - max(calc(var(--u) * 150), 80px) - 12px);
+  overflow-y: auto;
+  scrollbar-width: thin;
   right: max(calc(var(--u) * 88), 24px);
   top: max(calc(var(--u) * 150), 80px);
   width: max(calc(var(--u) * 384), 266px);
@@ -177,6 +180,48 @@
 
 .codex-tier {
   color: var(--dim);
+}
+
+.codex-tierline {
+  margin: 0.2em 0 0;
+  color: #77767b;
+  font-size: max(12px, calc(var(--u) * 14));
+}
+
+.codex-page.unknown .codex-tierline {
+  display: none;
+}
+
+/* The signs of the elite traits an enemy may carry. */
+.codex-traits {
+  margin-top: max(calc(var(--u) * 20), 11px);
+  padding-top: max(calc(var(--u) * 14), 8px);
+  border-top: 1px solid var(--line);
+  font-size: max(12px, calc(var(--u) * 14));
+  line-height: 1.35;
+}
+
+.codex-traits h3 {
+  margin: 0 0 0.4em;
+  color: var(--dim);
+  font-size: 1em;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.codex-traits dl {
+  display: grid;
+  gap: 0.5em;
+  margin: 0;
+}
+
+.codex-traits dt {
+  color: var(--ink);
+}
+
+.codex-traits dd {
+  margin: 0;
+  color: #a9a8ad;
 }
 
 .codex-page .codex-blurb {

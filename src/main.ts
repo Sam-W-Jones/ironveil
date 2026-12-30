@@ -112,6 +112,7 @@ const menus: Menus = new Menus(byId('menus'), {
   content,
   saves,
   settings,
+  tuning: () => tuning,
   world: () => scene.currentWorld(),
   hold: (on) => scene.hold(menus, on),
   present: (screen) => void scene.currentPictures()?.show(screen),

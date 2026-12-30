@@ -1,9 +1,10 @@
-import { tierLabel } from '../bay/bayInfo';
+import { tierLabel, tierLine } from '../bay/bayInfo';
 import { partRows } from '../bay/bayStats';
 import type { Content } from '../data/content';
 import type { EnemyDef, PartDef, SectorDef } from '../data/schemas';
 import type { Counts } from '../save/runKeeper';
 import { enemyRows, type CodexRow } from './enemyStats';
+import { traitNotes, type TraitNote } from './traits';
 
 /**
  * Everything the codex says (plan, Phase 5), worked out from the content and
@@ -52,6 +53,10 @@ export interface CodexPage extends CodexEntry {
   readonly tier: string;
   readonly description: string;
   readonly rows: readonly CodexRow[];
+  /** What its tier means, for a part. */
+  readonly tierLine: string;
+  /** The elite traits that suit an enemy, and the signs they show. */
+  readonly traits: readonly TraitNote[];
   /** How often you have met it, in words. */
   readonly count: string;
 }
@@ -160,17 +165,33 @@ export function codexPage(
     position: `${two(at + 1)} / ${two(total)}`,
     count: timesText(kind, counts[kind][id] ?? 0),
   };
-  if (!place.known) return { ...place, tier: UNKNOWN, description: UNKNOWN, rows: [] };
+  const bare = { tierLine: '', traits: [] };
+  if (!place.known) return { ...place, ...bare, tier: UNKNOWN, description: UNKNOWN, rows: [] };
   const part = kind === 'parts' ? content.parts.get(id) : undefined;
   if (part) {
     const { tier, description } = part;
     const rows = partRows(part, null, content, Infinity);
-    return { ...place, tier: tierLabel(tier), description, rows };
+    return {
+      ...place,
+      ...bare,
+      tier: tierLabel(tier),
+      description,
+      rows,
+      tierLine: tierLine(tier),
+    };
   }
   const enemy = content.enemies.get(id);
-  if (!enemy) return { ...place, tier: UNKNOWN, description: UNKNOWN, rows: [] };
+  if (!enemy) return { ...place, ...bare, tier: UNKNOWN, description: UNKNOWN, rows: [] };
   const { rank, description } = enemy;
-  return { ...place, tier: RANK_LABEL[rank], description, rows: enemyRows(enemy, content) };
+  const traits = traitNotes(enemy, content);
+  return {
+    ...place,
+    ...bare,
+    tier: RANK_LABEL[rank],
+    description,
+    rows: enemyRows(enemy, content),
+    traits,
+  };
 }
 
 /** How often you have met something, in words. */

@@ -25,6 +25,8 @@ export interface BayTotal {
   readonly delta: string;
   /** Whether the value with the part fitted is past its limit. */
   readonly over: boolean;
+  /** What being over costs, in numbers: empty when it is not, or costs nothing. */
+  readonly cost: string;
 }
 
 /** A total's value and limit for one mech. `top` is the limit that fills a bar when there is none. */
@@ -49,6 +51,8 @@ interface Measure {
   readonly onlyAboveZero?: boolean;
   /** Whether the value is past its limit, and it matters. */
   readonly over: (reading: Reading, stats: MechStats) => boolean;
+  /** What being over costs, for a mech that is. */
+  readonly cost?: (stats: MechStats) => string;
 }
 
 const maxOf = (content: Content, pick: (part: PartDef) => number): number =>
@@ -99,6 +103,7 @@ const MEASURES: readonly Measure[] = [
     unit: '',
     // At the limit the arms can never fire: heat never cools below the load.
     over: (r) => r.limit !== null && r.value >= r.limit,
+    cost: () => 'Heat load at the limit: the arms cannot fire',
   },
   {
     id: 'load',
@@ -107,6 +112,7 @@ const MEASURES: readonly Measure[] = [
     unit: '',
     // Weight past the limit does nothing to steady legs.
     over: (r, stats) => pastLimit(r) && stats.speedShare < 1,
+    cost: ({ speedShare }) => `Load over the limit: ${Math.round((1 - speedShare) * 100)}% slower`,
   },
   {
     id: 'power',
@@ -165,6 +171,7 @@ export function bayTotals(now: MechStats, after: MechStats | null, content: Cont
       ? Math.round(next.value) - Math.round(before.value)
       : next.value - before.value;
     const limitMoved = (next.limit ?? 0) - (before.limit ?? 0);
+    const over = measure.over(next, after ?? now);
     const delta = same ? '' : moved !== 0 ? deltaText(moved) : `${deltaText(limitMoved)} limit`;
     return {
       id: measure.id,
@@ -175,7 +182,8 @@ export function bayTotals(now: MechStats, after: MechStats | null, content: Cont
       afterShare: same ? null : shareOf(next, top),
       change,
       delta,
-      over: measure.over(next, after ?? now),
+      over,
+      cost: over ? (measure.cost?.(after ?? now) ?? '') : '',
     };
   });
 }

@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { bayModel, canRemove, SLOT_LABEL, TIERS, type BayModel } from '../../src/bay/bayInfo';
+import {
+  bayModel,
+  canRemove,
+  SLOT_LABEL,
+  TIER_LINES,
+  TIERS,
+  type BayModel,
+} from '../../src/bay/bayInfo';
 import { gunDps } from '../../src/bay/bayStats';
 import { mechStats, putPart, SLOT_NAMES, type SlotName } from '../../src/sim/build';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { openRefit } from '../../src/sim/refit';
-import { dropPart } from '../../src/sim/salvage';
+import { dropPart, placeOffer } from '../../src/sim/salvage';
 import { step, type World } from '../../src/sim/world';
 import { makeWorld } from './worlds';
 
@@ -257,6 +264,7 @@ describe('the equip button', () => {
       enabled: false,
       note: '',
       refused: false,
+      refusal: '',
     });
   });
 
@@ -269,6 +277,7 @@ describe('the equip button', () => {
       enabled: true,
       note: 'Replaces Autocannon',
       refused: false,
+      refusal: '',
     });
     pick(world, 'rightArm');
     expect(model(world).action).toMatchObject({ enabled: true, note: '' });
@@ -327,8 +336,10 @@ describe('the equip button', () => {
     expect(made.action).toEqual({
       label: 'EQUIP',
       enabled: false,
-      note: 'Needs 1 more power',
+      // The refusal has a row of its own, apart from the notes.
+      note: '',
       refused: true,
+      refusal: 'Needs 1 more power',
     });
     // The part is still previewed, so the totals show the power over its limit.
     expect(total(made, 'power')).toMatchObject({ text: '11', unit: '/ 10', over: true });
@@ -484,3 +495,66 @@ describe('the totals', () => {
     expect(after.slots[3]?.part).toBe('Beam cutter');
   });
 });
+
+describe('what the bay explains', () => {
+  it('gives each tier a line, for the part shown', () => {
+    const world = bay('scattergun', 'charge-lance');
+    pick(world, 'leftArm');
+    press(world, { browse: 1 });
+    const lines = new Set<string>();
+    for (const tier of TIERS) {
+      expect(TIER_LINES[tier], tier).toBeTruthy();
+      lines.add(TIER_LINES[tier] ?? '');
+    }
+    expect(lines.size).toBe(TIERS.length);
+    expect(model(world).shown?.tierLine).toBe(TIER_LINES[model(world).shown!.tier]);
+  });
+
+  it('says what being over the weight limit costs, in numbers', () => {
+    const world = bay('siege-mortar');
+    const { build } = world.player;
+    putPart(build, 'rightArm', 'rotary-cannon');
+    putPart(build, 'back', 'vector-jets');
+    pick(world, 'leftArm');
+    press(world, { browse: 1 });
+    const load = total(model(world), 'load');
+    expect(load.over).toBe(true);
+    const slower = mechStats(
+      { ...build, leftArm: 'siege-mortar' },
+      world.content,
+      world.tuning,
+    ).speedShare;
+    expect(load.cost).toBe(`Load over the limit: ${Math.round((1 - slower) * 100)}% slower`);
+    // Nothing is said while the mech is within its limit.
+    expect(total(model(bay('scattergun')), 'load').cost).toBe('');
+  });
+
+  it("counts a salvage bay's offers, and marks which parts they are", () => {
+    const world = makeWorld(1, 0);
+    expect(model(bay('scattergun')).offers).toBe('');
+    const stands = [
+      { x: 100, y: 100 },
+      { x: 200, y: 100 },
+      { x: 300, y: 100 },
+    ];
+    for (const [i, id] of ['beam-cutter', 'scanner', 'pulse'].entries()) {
+      placeOffer(world.floor, id, stands[i]!);
+    }
+    dropPart(world.floor, 'scattergun', world.player, false, world.tuning.salvage);
+    const made = model(bayOn(world));
+    expect(made.offers).toBe('Take one of three');
+    // The slots that take each offer say so: both arms take the cutter, and the loose gun is no offer.
+    expect(made.slots.map((slot) => slot.offered)).toEqual([0, 0, 1, 1, 1, 1]);
+    expect(made.slots.map((slot) => slot.onFloor)).toEqual([0, 0, 2, 2, 1, 1]);
+    // Fitting one takes the other offers away, so the line goes with them.
+    pick(world, 'head');
+    press(world, { confirm: true });
+    expect(model(world).offers).toBe('');
+  });
+});
+
+/** Opens the bay on the first part on the floor. */
+function bayOn(world: World): World {
+  expect(openRefit(world)).toBe(true);
+  return world;
+}

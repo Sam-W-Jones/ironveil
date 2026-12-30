@@ -189,3 +189,35 @@ describe('the enemies', () => {
     }
   });
 });
+
+describe('the elite traits on an enemy page', () => {
+  const traitsOf = (id: string) => pageOf('enemies', id, everything).traits;
+
+  it('tell each sign, and what it does from elites.json', () => {
+    const told = Object.fromEntries(traitsOf('husk').map(({ label, text }) => [label, text]));
+    expect(told.Plated).toBe('A thick double ring. 2 times the health, 75% of the speed.');
+    expect(told.Overcharged).toBe('A crackling ring. Fires 1.8 times as often.');
+    expect(told.Swift).toBe('Streaks behind it. 60% faster.');
+    expect(told.Volatile).toBe(
+      'A broken ring that beats faster as its health falls. Bursts into 14 bullets when it dies.',
+    );
+  });
+
+  it('are left out where a trait would change nothing, and for a boss', () => {
+    // A trait that suits no enemy that never moves is no elite: see suits().
+    for (const { id, moveSpeed, move, rank } of content.enemies.values()) {
+      const labels = traitsOf(id).map(({ label }) => label);
+      if (rank === 'boss') expect(labels, id).toEqual([]);
+      else if (moveSpeed === 0 || move.kind === 'stand') expect(labels, id).not.toContain('Swift');
+      else expect(labels, id).toContain('Swift');
+    }
+    expect(pageOf('enemies', 'husk', nothing).traits).toEqual([]);
+  });
+
+  it('say what each tier of a part means, for a part you have fitted', () => {
+    const page = pageOf('parts', 'fission-core', everything);
+    expect(page.tier).toBe('Civil');
+    expect(page.tierLine).toMatch(/commonest/);
+    expect(pageOf('parts', 'fission-core', nothing).tierLine).toBe('');
+  });
+});

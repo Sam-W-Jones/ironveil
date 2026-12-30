@@ -133,3 +133,11 @@ export function keyRow(label: string, read: () => string, ask: () => void): Row 
   refresh();
   return { root, refresh };
 }
+
+/** What cannot be changed, shown among what can: a line with no entry in it. */
+export function fixedRow(label: string, text: string): Row {
+  const { root, value } = rowOf(label, 'div');
+  root.classList.add('fixed');
+  value.textContent = `${text}  ·  fixed`;
+  return { root, refresh: () => undefined };
+}

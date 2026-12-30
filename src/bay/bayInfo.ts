@@ -42,6 +42,17 @@ export const TIERS: readonly string[] = TierSchema.options;
 /** The word for a tier on the screen. */
 export const tierLabel = (tier: string): string => tier.charAt(0).toUpperCase() + tier.slice(1);
 
+/** What each tier means, in a line: said where a part's tier is named, in the bay and the codex. */
+export const TIER_LINES: Readonly<Record<string, string>> = {
+  civil: 'Plain parts, the commonest early on.',
+  military: 'Stronger parts, commoner in later sectors.',
+  prototype: 'Rare parts with unusual powers, often costly.',
+  veil: 'Strong, and adds exposure: phantom bullets.',
+};
+
+/** A tier's line, or nothing for a tier the content has added and not yet explained. */
+export const tierLine = (tier: string): string => TIER_LINES[tier] ?? '';
+
 /** One slot in the list on the left. */
 export interface BaySlot {
   readonly slot: SlotName;
@@ -55,6 +66,8 @@ export interface BaySlot {
   readonly selected: boolean;
   /** How many parts on the floor could go in it. */
   readonly onFloor: number;
+  /** How many of those are a salvage bay's offers. */
+  readonly offered: number;
 }
 
 /** The part the panel shows. */
@@ -73,16 +86,22 @@ export interface BayShown {
   readonly total: number;
   /** Whether it is the part fitted in the slot. */
   readonly fitted: boolean;
+  /** Whether it is one of a salvage bay's offers. */
+  readonly offer: boolean;
+  /** What its tier means, in a line. */
+  readonly tierLine: string;
 }
 
 /** The equip button. */
 export interface BayAction {
   readonly label: 'EQUIP' | 'EQUIPPED';
   readonly enabled: boolean;
-  /** A short line under the button: why it cannot be done, or what doing it will do. */
+  /** A short line under the button: what doing it will do. */
   readonly note: string;
-  /** Whether the note is a refusal, shown louder than an aside. */
+  /** Whether it is refused. */
   readonly refused: boolean;
+  /** Why it is refused, in a row of its own: empty when it is not. */
+  readonly refusal: string;
 }
 
 export interface BayModel {
@@ -96,6 +115,8 @@ export interface BayModel {
   readonly rows: readonly BayRow[];
   readonly action: BayAction;
   readonly canRemove: boolean;
+  /** "Take one of three" in a salvage bay that still has its offers, else empty. */
+  readonly offers: string;
   /** Exactly six. */
   readonly totals: readonly BayTotal[];
 }
@@ -116,6 +137,12 @@ function isUnarmed(stats: MechStats, content: Content): boolean {
   const vents = stats.vent !== null && Boolean(leftArm?.shield ?? rightArm?.shield);
   return damageOf(stats, content) === 0 && !vents;
 }
+
+const COUNT_WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six'];
+
+/** What a salvage bay says of its offers, by how many are left. They are all taken away when one is fitted. */
+const offersLine = (count: number): string =>
+  count === 0 ? '' : `Take one of ${COUNT_WORDS[count] ?? count}`;
 
 const two = (n: number): string => String(n).padStart(2, '0');
 
@@ -149,6 +176,7 @@ export function bayModel(world: World, content: Content): BayModel | null {
       offline: id !== null && armour.offline[slot],
       selected: slot === selected,
       onFloor: partsFor(world, slot).length,
+      offered: partsFor(world, slot).filter((it) => it.offer).length,
     };
   });
 
@@ -162,6 +190,8 @@ export function bayModel(world: World, content: Content): BayModel | null {
     index,
     total,
     fitted: isFitted,
+    offer: item?.offer === true,
+    tierLine: tierLine(shownPart.tier),
   };
 
   // The mech with the part shown fitted, even if the power will not allow it, so the bay can show why.
@@ -182,12 +212,22 @@ export function bayModel(world: World, content: Content): BayModel | null {
     shown,
     rows: shownPart ? partRows(shownPart, fitted, content) : [],
     action: noteUnarmed(
-      actionFor(world, content, selected, shownPart, isFitted, offline, fitted),
+      actionFor(
+        world,
+        content,
+        selected,
+        shownPart,
+        isFitted,
+        offline,
+        fitted,
+        item?.offer === true,
+      ),
       isUnarmed(now, content),
       preview && isUnarmed(preview, content),
     ),
     // The simulation takes it off only while it is the part shown.
     canRemove: isFitted && canRemove(build, selected),
+    offers: offersLine(world.floor.items.filter((it) => it.offer).length),
     totals: bayTotals(now, preview, content),
   };
 }
@@ -212,6 +252,7 @@ function actionFor(
   isFitted: boolean,
   offline: boolean,
   fitted: PartDef | null,
+  offer: boolean,
 ): BayAction {
   if (!shown) {
     return {
@@ -219,11 +260,12 @@ function actionFor(
       enabled: false,
       note: 'Nothing on the floor fits here.',
       refused: false,
+      refusal: '',
     };
   }
   if (isFitted) {
     const note = offline ? 'Offline until repaired.' : '';
-    return { label: 'EQUIPPED', enabled: false, note, refused: false };
+    return { label: 'EQUIPPED', enabled: false, note, refused: false, refusal: '' };
   }
   const { build, armour } = world.player;
   const refusal = fitRefusal(build, selected, shown.id, content);
@@ -238,16 +280,20 @@ function actionFor(
     return {
       label: 'EQUIP',
       enabled: false,
-      note: `Needs ${fmt(short)} more power`,
+      note: '',
       refused: true,
+      refusal: `Needs ${fmt(short)} more power`,
     };
   }
   if (refusal !== null) {
-    return { label: 'EQUIP', enabled: false, note: 'It does not go in this slot.', refused: true };
+    const refusal = 'It does not go in this slot.';
+    return { label: 'EQUIP', enabled: false, note: '', refused: true, refusal };
   }
   const notes = [
     ...(fitted ? [`Replaces ${fitted.name}`] : []),
     ...(offline ? ['Fits offline'] : []),
+    ...(offer ? ['The other offers go'] : []),
   ];
-  return { label: 'EQUIP', enabled: true, note: notes.join('  ·  '), refused: false };
+  const note = notes.join('  ·  ');
+  return { label: 'EQUIP', enabled: true, note, refused: false, refusal: '' };
 }
