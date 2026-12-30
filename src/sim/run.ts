@@ -274,14 +274,17 @@ function payForClear(world: World, run: Run, stats: MechStats): void {
 const liftOf = ({ room }: World): { x: number; y: number } | null => room.lift ?? null;
 
 /**
- * Puts the mech straight into a room, for the debug panel and the tests: the
- * first of its kind in a sector, as if by the lift. Returns whether there is one.
+ * Puts the mech straight into a room, for the debug panel and the tests, as if
+ * by the lift: the `nth` of its kind in a sector, from 0, the easier fights
+ * first. Returns whether there is one.
  */
-export function visit(world: World, sector: number, kind: RoomKind): boolean {
+export function visit(world: World, sector: number, kind: RoomKind, nth = 0): boolean {
   const { run } = world;
   if (!run || run.ended || !world.content.sectors[sector]) return false;
   if (sector !== run.sector) enterSector(world, run, sector);
-  const room = run.map.rooms.find((each) => each.kind === kind);
+  const room = run.map.rooms
+    .filter((each) => each.kind === kind)
+    .sort((a, b) => (a.grade ?? 0) - (b.grade ?? 0))[nth];
   if (!room) return false;
   if (room.id !== run.roomId) enterRoom(world, run, room.id, null);
   run.transition = null;

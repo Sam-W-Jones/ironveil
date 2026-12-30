@@ -174,6 +174,19 @@ describe('what a sign at a door says', () => {
     expect(line('boss', [part])).toBe('The lift, and 1 part on the floor');
   });
 
+  it('says only what a salvage bay you have been in still holds', () => {
+    const stand = { id: 1, partId: 'a', x: 0, y: 0, offline: false, offer: true as const };
+    const line = (floor: RoomState['floor'], benchUsed: boolean): string => {
+      const state = { visited: true, floor, benchUsed };
+      const { world } = crossroads({ west: { kind: 'bay', state } });
+      return signsOf(world).west!.line;
+    };
+    expect(line([stand], false)).toBe('Parts on offer, and repairs');
+    // A part taken from it takes the rest of the offers, so the bench is all that is left.
+    expect(line([], false)).toBe('Repairs everything');
+    expect(line([stand], true)).toBe('Parts on offer');
+  });
+
   it('gives no sign to a fight whose prize is not known', () => {
     const { world, run } = crossroads();
     run.map = {

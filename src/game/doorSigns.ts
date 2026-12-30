@@ -66,12 +66,23 @@ export function doorSigns(world: World, view: StageView, tuning: Tuning): DoorSi
       side: door.side,
       sign,
       word: words.word.toUpperCase(),
-      line: sign === 'been' ? (leftIn(run, door.to) ?? words.line) : words.line,
+      line: lineOf(run, door.to, sign, words.line),
       ...standAt(door, view, size, tuning),
       ...size,
       near: nearness(distance(player, door), look.signReach),
     };
   });
+}
+
+/** What a sign says of its room: for one you have been in, what is still there. */
+function lineOf(run: Run, id: number, sign: SignId, line: string): string {
+  if (sign === 'been') return leftIn(run, id) ?? line;
+  const state = run.rooms[id];
+  if (sign !== 'bay' || !state?.visited) return line;
+  // A bay you have taken a part from, or repaired in, is only half what it was.
+  const offers = state.floor.some(({ offer }) => offer);
+  if (offers && !state.benchUsed) return line;
+  return offers ? 'Parts on offer' : 'Repairs everything';
 }
 
 /** What is still in a room you have been in, or null for nothing. */

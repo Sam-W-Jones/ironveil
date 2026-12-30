@@ -234,9 +234,9 @@ createDebugPanel(
       const world = scene.currentWorld();
       if (world) repairAll(world.player.armour);
     },
-    visit: (sector, kind) => {
+    visit: (sector, kind, nth) => {
       const world = scene.currentWorld();
-      if (world) visit(world, sector, kind);
+      if (world) visit(world, sector, kind, nth);
     },
     spawnEnemy: () => {
       const world = scene.currentWorld();

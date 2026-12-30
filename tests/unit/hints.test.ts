@@ -167,7 +167,9 @@ describe('the hints', () => {
     // Away from the lift, a part at your feet is the thing to fit.
     stand(world, lift!.x + look.liftNear * 3, lift!.y);
     dropPart(world.floor, 'sprint-legs', world.player, false, world.tuning.salvage);
-    expect(hints.next(world, names, look, MS)).toBe('You can fit this part to your mech');
+    expect(hints.next(world, names, look, MS)).toBe(
+      'A part on the floor can be fitted to your mech',
+    );
     // At the lift, with a part lying nearer than it, the line goes at once.
     world.floor.items.length = 0;
     stand(world, lift!.x + 10, lift!.y);
