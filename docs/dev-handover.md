@@ -4,7 +4,7 @@ How to pick this project up on another computer, and where it stands. This
 file is public and holds no story: see "The private docs" below. It is
 updated with every task, alongside [log.md](log.md).
 
-_Last updated: 30 Dec 2026, after Phase 7._
+_Last updated: 30 Dec 2026, after Phase 8._
 
 ## What it is
 
@@ -46,15 +46,15 @@ build, test and play, but not judge story or design questions.
 
 ## Commands
 
-| Command            | What it does                                                                             |
-| ------------------ | ---------------------------------------------------------------------------------------- |
-| `npm run dev`      | Dev server at http://localhost:5173                                                      |
-| `npm test`         | Unit tests (Vitest). Add `-- --maxWorkers 2` to keep the load down                       |
-| `npm run test:e2e` | Browser tests (Playwright). Builds first, then serves on port 4173                       |
-| `npm run lint`     | ESLint and the Prettier check                                                            |
-| `npm run format`   | Prettier, writing the fixes                                                              |
-| `npm run build`    | Production build into `dist/`                                                            |
-| `npm run balance`  | A bot plays 30 seeds with each build and prints how long all took. `RUNS=100` plays more |
+| Command            | What it does                                                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`      | Dev server at http://localhost:5173                                                                                                     |
+| `npm test`         | Unit tests (Vitest). Add `-- --maxWorkers 2` to keep the load down                                                                      |
+| `npm run test:e2e` | Browser tests (Playwright). Builds first, then serves on port 4173                                                                      |
+| `npm run lint`     | ESLint and the Prettier check                                                                                                           |
+| `npm run format`   | Prettier, writing the fixes                                                                                                             |
+| `npm run build`    | Production build into `dist/`                                                                                                           |
+| `npm run balance`  | A bot plays 30 seeds with each build and prints how long all took. `RUNS=100` plays more, and `STRAIGHT=1` goes straight for the bosses |
 
 The browser tests run one at a time (`workers: 1`) against the production
 build. All of them take about 20 minutes on a machine that draws in software.
@@ -79,7 +79,9 @@ Settings are kept: sound, picture, bullet colours, an assist, and the keys.
 | Pause, or leave a screen | Esc                   | Menu, or B           |
 
 A run is three sectors of rooms, each with a boss at its far end. A fight
-locks the doors until it is won. E then opens the refit bay on the parts
+locks the doors until it is won, and a sign at each door shows what the next
+one pays: an arm, a core or legs, a head or back part, a repair, or two parts.
+An elite room pays a choice of two. E then opens the refit bay on the parts
 lying in the room, repairs you at a salvage bay's bench, or rides the lift
 once a boss is dead. Going down ends the run.
 
@@ -121,10 +123,10 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   no `Date`. It steps at a fixed 60 Hz with the seeded generator in
   `rng.ts`. `world.ts` holds the step order. A run is in `run.ts` (what
   changes it) and `runState.ts` (what others ask about it), its maps in
-  `map.ts`, its fights in `waves.ts` and what they pay in `loot.ts`. An enemy's
+  `map.ts`, its fights in `waves.ts`, and what they pay in `prizes.ts` and `loot.ts`. An enemy's
   way of moving is in `enemyMoves.ts` and its attacks in `attacks.ts`; which it
   has is data. Bullets are in `bulletStore.ts` and `bullets.ts`, and lobbed
-  shells in `shells.ts`. The Veil-touched parts have a file each: `phantoms.ts`,
+  shells in `shells.ts`; near misses are in `graze.ts`. The Veil-touched parts have a file each: `phantoms.ts`,
   `echoes.ts`, `stillness.ts`, `sight.ts` and `heat.ts` (the core that burns),
   with the slip legs in `dash.ts`. A boss's way in is `bossSpot.ts` and its end
   `bossFall.ts`; `makers.ts` remembers who fired what, so that the summary can
@@ -134,7 +136,8 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   `pictures.ts` draws the 3D picture under them, and fades between the fight
   and the bay. Sound is in `gameAudio.ts`, `soundCues.ts` and `synth.ts`,
   and music in the four files that begin with `music`. The HUD's sizes and
-  places are in `hudLayout.ts`, and its short notes in `hudNotes.ts`.
+  places are in `hudLayout.ts`, and its short notes in `hudNotes.ts`. The map's
+  signs are in `signs.ts`, and the same signs at the doors in `doorSigns.ts`.
 - `src/stage`: the fight in 3D, in three.js: the room, the mechs, the enemies,
   the parts on the floor and the effects. It reads the world and never
   changes it. `space.ts` is the only place that maps the room to 3D. The light
@@ -225,6 +228,7 @@ as a run artifact for 14 days.
 - **Phase 5 (the veil, the codex and saves):** built. The plan is `docs/plans/phase-5.md`.
 - **Phase 6 (menus, settings, a controller, music):** built. The plan is `docs/plans/phase-6.md`.
 - **Phase 7 (fights you can read):** built. The plan is `docs/plans/phase-7.md`.
+- **Phase 8 (choices):** built. The plan is `docs/plans/phase-8.md`.
 
 Phases 2b to 6 were built in one long unattended run: see
 `docs/plans/roadmap.md`. Phase 7 began a second one, after five reviews of the

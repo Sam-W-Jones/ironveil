@@ -1,6 +1,6 @@
 # Playtest list
 
-Everything built from Phase 2b to Phase 7, in the order you meet it. Tests
+Everything built from Phase 2b to Phase 8, in the order you meet it. Tests
 show that it works; only you can say whether it feels right. Values in
 `this type` are in the debug panel: add `?debug=1` to the address, and use
 "Copy changes" to send back what you settled on.
@@ -63,10 +63,30 @@ Run it with `npm run dev`, or play the live build once `main` has moved.
 - [ ] **Whether each death makes sense.** Did you see what hit you coming?
       `telegraph.alpha`, `enemies.warmupMs`, `enemies.bulletSpeed`.
 - [ ] **The time between fights:** the doors, the repair after a room, and
-      how often you have a reason to refit. `run.doorPushMs`,
-      `run.clearPips`, `salvage.dropChance`, `run.pityClears`.
+      how often you have a reason to refit. `run.doorPushMs`, `run.clearPips`.
 - [ ] **A damaged mech against the Loom.** Its Gnats may take too long to
       clear with an arm offline. `offline.armFireRate`.
+
+## Choices
+
+- [ ] **The signs at the doors.** Can you tell the five prizes apart at a
+      glance from the middle of a room, without How to play?
+      `runHud.signScale`, `runHud.signReach`.
+- [ ] **Which door you take.** Do you ever stop to think, or go against your
+      first wish? Is any prize one you always or never want? `prizes.arms`,
+      `prizes.frame`, `prizes.systems`, `prizes.repair`, `prizes.cache`.
+- [ ] **How much salvage there is.** Every fight now pays, so a run gives
+      about half as many parts again. Is it too many to care about?
+- [ ] **Elite rooms.** Harder than a plain fight, for a choice of two better
+      parts. Do you ever turn one down?
+- [ ] **How far you go.** About three fights lead to each boss, and the rest
+      are yours to take or leave. Is there a reason to do either?
+- [ ] **Near misses.** A bullet that passes close by sheds heat. Do you notice
+      the spark and the tick, and do you begin to look for them?
+      `graze.reachPx`, `graze.heat`, `grazeSpark.alpha`, `sound.grazeGapMs`.
+- [ ] **Heat.** Let go of the trigger for half a second and the bar falls
+      fast. Does easing off beat holding on, and can you feel why?
+      `heat.restMs`, `heat.restCool`.
 
 ## Parts
 
