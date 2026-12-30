@@ -159,7 +159,7 @@ function show(id: Shown, aim: number, course: number, seconds: number): void {
   if (lit) skin.setOwnLight(`#${lit}`, number('strength', 1));
   if (!query.get('grey')) skin.setTint(tint);
   if (query.get('lit')) skin.selected = 1;
-  if (query.get('glow')) skin.glow = 1;
+  if (query.get('glow')) for (const each of [skin, ...machine.armSkins]) each.glow = 1;
   if (query.has('turn')) drive.turn = number('turn', 0);
   motion.yaw = yawOf(space, aim * RADIANS);
   machine.land();
