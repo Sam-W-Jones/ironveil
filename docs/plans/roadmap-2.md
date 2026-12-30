@@ -30,6 +30,10 @@ The human asked for phases 11 to 13 and 15 on 30 Dec 2026, while Phase 10 was be
 
 Each phase ends on `main`, so the live site always holds a complete game.
 
+## Beside the phases
+
+- [rooms.md](rooms.md): what gives rooms their texture and flavour. The plant's are made in Phase 13, the rest in Phase 14.
+
 ## For later, asked for by the human
 
 - **Other paths that unlock:** a different drop-site, and more of the planet to look into. Not now. But from Phase 14 on, the way a run goes is data (a drop-site, its acts, their sectors and their scenes), so that another way is a new entry and not a rebuild.
