@@ -36,21 +36,11 @@ export interface RunSnapshot {
 
 /**
  * Whether the run is between fights, with nothing alive, no screen open and
- * nothing in the air that could hurt you: the time to save it, or to look
- * something up. Your own shots do not count, or it would never be calm for
- * one who keeps firing. With nothing to hit, they make no difference, but
- * where a crate still stands they might hit it, so they do count then.
+ * nothing in the air that could hurt you: the time to look something up.
+ * Your own shots do not count, or it would never be safe for one who keeps
+ * firing.
  */
-export function isCalm({
-  run,
-  refit,
-  enemies,
-  enemyBullets,
-  playerBullets,
-  shells,
-  echoes,
-  crates,
-}: World): boolean {
+export function isSafe({ run, refit, enemies, enemyBullets, shells }: World): boolean {
   return (
     run !== null &&
     run.ended === null &&
@@ -60,10 +50,22 @@ export function isCalm({
     refit === null &&
     enemies.length === 0 &&
     enemyBullets.count === 0 &&
-    shells.every(({ side }) => side === 'player') &&
-    // Where a crate stands, your own shots make a difference: they may yet break it.
-    (crates.every(isBroken) ||
-      (playerBullets.count === 0 && shells.length === 0 && echoes.length === 0))
+    shells.every(({ side }) => side === 'player')
+  );
+}
+
+/**
+ * Whether the run can be saved now: it is safe, and nothing of yours is in
+ * the air that would still change it. With nothing to hit, your shots make no
+ * difference, but where a crate stands they may yet break it, and a save
+ * keeps no shots.
+ */
+export function isCalm(world: World): boolean {
+  const { crates, playerBullets, shells, echoes } = world;
+  if (!isSafe(world)) return false;
+  return (
+    crates.every(isBroken) ||
+    (playerBullets.count === 0 && shells.length === 0 && echoes.length === 0)
   );
 }
 

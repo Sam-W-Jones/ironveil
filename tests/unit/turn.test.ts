@@ -6,6 +6,7 @@ import { arrivalAt } from '../../src/sim/doors';
 import { growSectorMap, NO_TURN, SIDES, type SectorMap } from '../../src/sim/map';
 import { STREAM, streamRng } from '../../src/sim/rng';
 import { visit } from '../../src/sim/run';
+import { currentRoom } from '../../src/sim/runState';
 import { resumeRun, takeSnapshot } from '../../src/sim/snapshot';
 import { roomOf, turnOf, turnRoom } from '../../src/sim/turn';
 import { content, rooms, TURNS, turnName } from './layoutKit';
@@ -162,8 +163,10 @@ describe('a turned room in a run', () => {
     for (let seed = 0; seed < 300; seed++) {
       const { world, run } = makeRun(seed);
       for (let sector = 0; sector < content.sectors.length; sector++) {
+        // The one that visit goes to: the first of the easiest.
+        visit(world, sector, 'fight');
+        const room = currentRoom(run);
         visit(world, sector, 'start');
-        const room = run.map.rooms.find(({ kind }) => kind === 'fight')!;
         const crates = content.rooms.get(room.templateId)!.crates?.length ?? 0;
         if (crates > 1 && (room.turn.flipX || room.turn.flipY)) return { world, run, room, sector };
       }
@@ -187,7 +190,7 @@ describe('a turned room in a run', () => {
   it('keeps a broken crate broken, by its place in the list, in the turned room too', () => {
     const { world, run, room, sector } = crated();
     const turned = roomOf(content, room);
-    run.rooms[room.id]!.broken = [1];
+    run.rooms[room.id]!.crates = [{ index: 1, damage: 60, broken: true }];
     visit(world, sector, 'fight');
     expect(world.arena.crates).toEqual(turned.crates!.filter((_, i) => i !== 1));
     expect(world.crates.map(({ index }) => index)).toEqual(

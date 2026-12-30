@@ -12,7 +12,7 @@ import {
 import { SaveStore } from '../../src/save/saveStore';
 import { NO_INPUT } from '../../src/sim/player';
 import { visit } from '../../src/sim/run';
-import { resumeRun, takeSnapshot, type RunSnapshot } from '../../src/sim/snapshot';
+import { isSafe, resumeRun, takeSnapshot, type RunSnapshot } from '../../src/sim/snapshot';
 import { step, type World } from '../../src/sim/world';
 import { playRun } from './runBot';
 import { makeRun, setLoot, wait } from './runWorlds';
@@ -76,6 +76,8 @@ describe('a saved run', () => {
   it('is only taken while the world is calm, whatever you are firing at the walls', () => {
     const { world, run } = makeRun(4);
     expect(takeSnapshot(world)).not.toBeNull();
+    // A salvage bay has no crates.
+    visit(world, 0, 'bay');
     step(world, { ...NO_INPUT, fire: true, aimAt: { x: 0, y: 0 } });
     expect(world.playerBullets.count).toBeGreaterThan(0);
     expect(takeSnapshot(world)).not.toBeNull();
@@ -87,6 +89,17 @@ describe('a saved run', () => {
     expect(takeSnapshot(world)).toBeNull();
     run.ended = 'lost';
     expect(takeSnapshot(world)).toBeNull();
+  });
+
+  it('waits for your shots to land where a crate stands, but you may look something up', () => {
+    const { world } = makeRun(4);
+    expect(world.crates.length).toBeGreaterThan(0);
+    step(world, { ...NO_INPUT, fire: true, aimAt: { x: 0, y: 0 } });
+    expect(world.playerBullets.count).toBeGreaterThan(0);
+    expect(takeSnapshot(world)).toBeNull();
+    expect(isSafe(world)).toBe(true);
+    wait(world, 180);
+    expect(takeSnapshot(world)).not.toBeNull();
   });
 
   it('is a copy, on both sides', () => {

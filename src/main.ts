@@ -25,7 +25,7 @@ import { offlineSlots, repairAll } from './sim/armour';
 import { fitPart, type Build, type MechStats, type SlotName } from './sim/build';
 import { statsOf } from './sim/world';
 import { visit } from './sim/run';
-import { isCalm } from './sim/snapshot';
+import { isSafe } from './sim/snapshot';
 import { parseStress } from './sim/stress';
 import { qualityFromQuery, type QualityLevel } from './stage/quality';
 import { createDebugPanel } from './ui/debugPanel';
@@ -88,7 +88,7 @@ const scene: GameScene = new GameScene(
     stepped: () => saves.step(),
     codex: () => {
       const world = scene.currentWorld();
-      if (world && isCalm(world)) codex.open();
+      if (world && isSafe(world)) codex.open();
     },
     pause: () => menus.pause(),
     ready: () => {
