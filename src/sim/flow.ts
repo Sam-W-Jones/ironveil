@@ -1,4 +1,4 @@
-import type { Point } from '../data/schemas';
+import type { Point, Rect } from '../data/schemas';
 import type { Arena } from './arena';
 import { touchesSolid } from './bullets';
 import { FLOW_CELL_SIZE } from './limits';
@@ -68,10 +68,12 @@ export function wayTo(flow: Flow, from: Point, goal: Point, radius: number, aren
 /** The field for bodies of this size, filled from the goal's cell. */
 function fieldFor(flow: Flow, goal: Point, radius: number, arena: Arena): Field {
   if (flow.arena !== arena) {
+    if (!openUp(flow, arena)) {
+      flow.cols = Math.max(1, Math.ceil(arena.floor.w / FLOW_CELL_SIZE));
+      flow.rows = Math.max(1, Math.ceil(arena.floor.h / FLOW_CELL_SIZE));
+      flow.fields.clear();
+    }
     flow.arena = arena;
-    flow.cols = Math.max(1, Math.ceil(arena.floor.w / FLOW_CELL_SIZE));
-    flow.rows = Math.max(1, Math.ceil(arena.floor.h / FLOW_CELL_SIZE));
-    flow.fields.clear();
   }
   let field = flow.fields.get(radius);
   if (!field) {
@@ -84,6 +86,50 @@ function fieldFor(flow: Flow, goal: Point, radius: number, arena: Arena): Field 
     fill(flow, field, goal, arena);
   }
   return field;
+}
+
+/**
+ * Takes in a room that is the last one with some crates gone, as a crate
+ * breaking makes: only the cells near them change, so each field is mended
+ * where they stood and filled again from its goal, not made from nothing.
+ * Returns false for any other room.
+ */
+function openUp(flow: Flow, arena: Arena): boolean {
+  const before = flow.arena;
+  if (!before || before.walls !== arena.walls || before.floor !== arena.floor) return false;
+  if (arena.cover.some((block) => !before.cover.includes(block))) return false;
+  const gone = before.cover.filter((block) => !arena.cover.includes(block));
+  for (const field of flow.fields.values()) {
+    for (const rect of gone) mend(flow, field, rect, arena);
+    // Its steps are for the way it was.
+    field.goal = -1;
+  }
+  return true;
+}
+
+/** Works out again which cells a body of this field's size fits in, where `rect` was. */
+function mend(flow: Flow, field: Field, rect: Rect, arena: Arena): void {
+  const { floor } = arena;
+  const reach = field.radius + FLOW_CELL_SIZE;
+  const last = (edge: number, from: number, count: number): number =>
+    Math.min(count - 1, Math.floor((edge - from) / FLOW_CELL_SIZE));
+  const first = (edge: number, from: number): number =>
+    Math.max(0, Math.floor((edge - from) / FLOW_CELL_SIZE));
+  for (
+    let row = first(rect.y - reach, floor.y);
+    row <= last(rect.y + rect.h + reach, floor.y, flow.rows);
+    row++
+  ) {
+    for (
+      let col = first(rect.x - reach, floor.x);
+      col <= last(rect.x + rect.w + reach, floor.x, flow.cols);
+      col++
+    ) {
+      const cell = row * flow.cols + col;
+      const { x, y } = middle(flow, cell, arena);
+      field.blocked[cell] = touchesSolid(x, y, field.radius, arena) ? 1 : 0;
+    }
+  }
 }
 
 function createField(flow: Flow, radius: number, arena: Arena): Field {

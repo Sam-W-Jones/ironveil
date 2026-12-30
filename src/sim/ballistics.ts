@@ -1,6 +1,8 @@
 import type { MechStats } from './build';
-import { setMaker, stepBullets } from './bullets';
+import type { Point } from '../data/schemas';
+import { setMaker, stepBullets, type BulletStore } from './bullets';
 import { fireBurst, fireBursts } from './bursts';
+import { hurtCrate, settleCrates, smashNear } from './crates';
 import { isTarget, type Enemy } from './enemy';
 import { hurtNear } from './enemyHits';
 import { noteImpact } from './impacts';
@@ -17,21 +19,33 @@ import type { World } from './world';
  * enemies have in the air, and your exposure doubles some of its bursts.
  */
 export function stepBallistics(world: World, stats: MechStats): void {
-  const { playerBullets, enemyBullets, shells, enemies, player, arena, tuning, tally, rng } = world;
+  const { playerBullets, enemyBullets, shells, enemies, player, tuning, tally, rng } = world;
   const foes = enemies.filter((enemy) => isTarget(enemy, tuning.enemies));
   const you = [player];
   const pace = enemyPace(player.still, stats.stillness);
   const phantoms = phantomsOf(world, stats.exposure);
-  stepBullets(playerBullets, arena, foes, 1, (store, i) => noteImpact(world, 'player', store, i));
-  stepBullets(enemyBullets, arena, you, pace, (store, i) => noteImpact(world, 'enemy', store, i));
-  fireBursts(playerBullets, foes, arena, rng);
-  fireBursts(enemyBullets, you, arena, rng, phantoms);
+  stepBullets(playerBullets, world.arena, foes, 1, (store, i, at) => {
+    noteImpact(world, 'player', store, i);
+    hurtWith(world, store, i, at, store.damage[i]);
+  });
+  stepBullets(enemyBullets, world.arena, you, pace, (store, i, at) => {
+    noteImpact(world, 'enemy', store, i);
+    hurtWith(world, store, i, at, store.damage[i] * tuning.crates.pipDamage);
+  });
+  // Before the bursts, so they fly through what has just broken.
+  settleCrates(world);
+  fireBursts(playerBullets, foes, world.arena, rng);
+  fireBursts(enemyBullets, you, world.arena, rng, phantoms);
   stepShells(shells, pace);
   for (const shell of shells) {
     if (!isLanding(shell)) continue;
     const { side, x1, y1, damage, burst, maker } = shell;
     const yours = side === 'player';
     tally.shellLandings += 1;
+    // Whichever side fired it, a shell breaks every crate in its circle.
+    smashNear(world.crates, x1, y1, shell.radius);
+    settleCrates(world);
+    const { arena } = world;
     if (yours) tally.enemyHits += hurtNear(foes, x1, y1, shell.radius, damage, shell.pierces);
     if (burst === null) continue;
     const heading = Math.atan2(y1 - shell.y0, x1 - shell.x0);
@@ -42,6 +56,15 @@ export function stepBallistics(world: World, stats: MechStats): void {
       setMaker(enemyBullets, null);
     }
   }
+}
+
+/**
+ * What bullet i, stopped at `at`, does to a crate. A phantom and a hollow
+ * bullet are never stopped by one, so they never get here.
+ */
+function hurtWith(world: World, store: BulletStore, i: number, at: Point, amount: number): void {
+  if (store.hollow[i] === 1 || store.phantom[i] > 0) return;
+  hurtCrate(world, at.x, at.y, store.radius[i], amount);
 }
 
 /** Fires what a volatile elite leaves where it dies. */

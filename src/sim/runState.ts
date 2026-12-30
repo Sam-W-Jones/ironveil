@@ -1,4 +1,5 @@
 import type { Tuning } from '../config/tuning';
+import type { CrateMemory } from './crates';
 import type { Point, SectorDef } from '../data/schemas';
 import type { Enemy } from './enemies';
 import type { MapRoom, RoomId, SectorMap, Side } from './map';
@@ -34,8 +35,8 @@ export interface RoomState {
   benchUsed: boolean;
   /** The parts a salvage bay offered, in the order of its stands. Empty until you first enter it. */
   offers: readonly string[];
-  /** The crates in it that are broken, by their place in the room's data: see crates.ts. */
-  broken: readonly number[];
+  /** The crates in it that have been hurt, and which of those are broken: see crates.ts. */
+  crates: CrateMemory[];
 }
 
 /**
