@@ -900,7 +900,7 @@ What you see:
 
 Grazing and heat:
 
-- **A gun that has not fired for 0.52 s cools 12 times as fast** (`heat.restMs`, `heat.restCool`). Cooling alone could not make easing off pay: the lock drains a full bar in 1.5 s, which no core comes near. A held trigger is as it was, since no gun waits that long between shots. 520 ms and not 500, because the scattergun fires every 500.
+- **A gun that has not fired for 0.52 s cools 12 times as fast** (`heat.restMs`, `heat.restCool`). Cooling alone could not make easing off pay: the lock drains a full bar in 1.5 s, which no core comes near. A held trigger is as it was for every gun that fires twice a second or more: 520 ms and not 500, because the scattergun fires every 500. The arc blade and the hollow lance wait longer between shots, so held they gain up to 4% and lock less. That is small, and following the trigger itself would add a field to every save, so it stays.
 - **What easing off is worth was measured with a perfect hand over 30 s:** 10 to 20% more damage with the cores that lock, 13 to 35% with the starting builds. The Skirmish core gains only 5 to 12%, as it cools while it fires, and the Cold core nothing with the guns that never fill it.
 - **A bullet counts as a near miss once,** in the step it begins to move away. In a step in which something hits you, none count.
 - **The bot has 12 to 20 near misses a minute of fighting,** which is 49 to 79 heat, and it is not trying.
