@@ -5,3 +5,6 @@ export function enemyName({ name, rank }: Pick<EnemyDef, 'name' | 'rank'>): stri
   if (rank === 'boss') return `the ${name}`;
   return `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
 }
+
+/** The game's name as the title heads its first screen, and as the page's own cover (index.html) spells it. */
+export const GAME_NAME = 'IRONVEIL';

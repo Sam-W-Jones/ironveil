@@ -3,7 +3,6 @@ import { bar, button, el, Writer, type Bar } from '../bay/bayDom';
 import { bindDrag, type Turn } from '../bay/bayDrag';
 import type { Box } from '../bay/bayView';
 import '../bay/bay.css';
-import '../ui/fonts.css';
 import { entriesOf, type CodexKind, type CodexList, type CodexPage } from './codexModel';
 import './codex.css';
 

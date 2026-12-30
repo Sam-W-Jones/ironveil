@@ -3,6 +3,7 @@ import { Codex } from './codex/codex';
 import { defaultTuning, tuning } from './config/tuning';
 import { loadBuiltInContent, type Content } from './data/content';
 import { loadBuiltInMusic } from './data/musicContent';
+import { leaveBoot } from './game/boot';
 import { FrameStats } from './game/frameStats';
 import { GameAudio } from './game/gameAudio';
 import { GameScene } from './game/GameScene';
@@ -29,6 +30,13 @@ import { isSafe } from './sim/snapshot';
 import { parseStress } from './sim/stress';
 import { qualityFromQuery, type QualityLevel } from './stage/quality';
 import { createDebugPanel } from './ui/debugPanel';
+
+// Both fonts were asked for by the page and are on their way. The game draws text on canvases,
+// which never asks for a font, so wait for them rather than draw in one font and then another.
+// If one cannot be had the game starts anyway, and every word is then in the same fallback.
+await Promise.allSettled(
+  ['300 16px Montserrat', '600 16px "Barlow Condensed"'].map((font) => document.fonts.load(font)),
+);
 
 const query = new URLSearchParams(location.search);
 // Throws if a content file is invalid: the game should not start on bad data.
@@ -74,6 +82,7 @@ const scene: GameScene = new GameScene(
       const ask = controls.askRefit.bind(controls);
       return new Pictures(layers, tuning, quality ?? levelOf(settings.read().quality), ask, names);
     } catch (error) {
+      leaveBoot(true);
       layers.screen.append(noPicture());
       throw error;
     }
@@ -177,6 +186,8 @@ game.events.on(Phaser.Core.Events.PRE_STEP, (time: number) =>
   frames.begin(time, performance.now()),
 );
 game.events.on(Phaser.Core.Events.POST_RENDER, () => frames.end(performance.now()));
+// The page's own cover goes once the first frame, the title's or the room's, has been drawn.
+game.events.once(Phaser.Core.Events.POST_RENDER, () => requestAnimationFrame(() => leaveBoot()));
 game.events.on(Phaser.Core.Events.VISIBLE, () => frames.forgetLastFrame());
 
 // Sound for what each frame's steps did, silent while the game waits in the background.
@@ -189,80 +200,87 @@ game.events.on(Phaser.Core.Events.POST_STEP, () => {
 game.events.on(Phaser.Core.Events.BLUR, () => audio.pause());
 game.events.on(Phaser.Core.Events.FOCUS, () => audio.resume());
 
-createDebugPanel(
-  {
-    seed: () => scene.currentWorld()?.run?.seed ?? seed,
-    tuning,
-    content,
-    status: () => ({
-      fps: game.loop.actualFps,
-      renderer: rendererName(game),
-      picture: scene.currentPictures()?.report() ?? null,
-      frames: frames.summary(tuning.debug.frameSamples),
-      bullets: {
-        enemy: scene.currentWorld()?.enemyBullets.count ?? 0,
-        player: scene.currentWorld()?.playerBullets.count ?? 0,
+// Shut, the panel is not needed to draw the title, and building its hundreds of fields takes
+// over 100 ms here, so it waits until the first frame is drawn. Open, it changes the page's
+// layout, so it comes at once.
+const panelOpen = query.get('debug') === '1';
+const startPanel = (): void =>
+  createDebugPanel(
+    {
+      seed: () => scene.currentWorld()?.run?.seed ?? seed,
+      tuning,
+      content,
+      status: () => ({
+        fps: game.loop.actualFps,
+        renderer: rendererName(game),
+        picture: scene.currentPictures()?.report() ?? null,
+        frames: frames.summary(tuning.debug.frameSamples),
+        bullets: {
+          enemy: scene.currentWorld()?.enemyBullets.count ?? 0,
+          player: scene.currentWorld()?.playerBullets.count ?? 0,
+        },
+        stress,
+        enemies: scene.currentWorld()?.enemies.length ?? 0,
+        sound: audio.describe(),
+        mech: mechNow(),
+        offline: offlineNow(),
+      }),
+      // Stress mode starts with it on, until the world exists to say.
+      invulnerable: () => scene.currentWorld()?.invulnerable ?? stress > 0,
+      setInvulnerable: (on) => {
+        const world = scene.currentWorld();
+        if (world) world.invulnerable = on;
       },
-      stress,
-      enemies: scene.currentWorld()?.enemies.length ?? 0,
-      sound: audio.describe(),
-      mech: mechNow(),
-      offline: offlineNow(),
-    }),
-    // Stress mode starts with it on, until the world exists to say.
-    invulnerable: () => scene.currentWorld()?.invulnerable ?? stress > 0,
-    setInvulnerable: (on) => {
-      const world = scene.currentWorld();
-      if (world) world.invulnerable = on;
+      muted: () => audio.isMuted(),
+      setMuted: (on) => audio.setMuted(on),
+      build: () => scene.currentWorld()?.player.build,
+      // The room resets to the build you pick too, so a loss does not undo it.
+      // The panel may fit past the power limit, so any build can be tried; its
+      // status says when a build is over.
+      // A part fitted in place of an offline one works.
+      setPart: (slot, id) => {
+        const world = scene.currentWorld();
+        if (!world) return;
+        fitPart(world.startBuild, slot, id, content, { power: false });
+        if (fitPart(world.player.build, slot, id, content, { power: false })) {
+          world.player.armour.offline[slot] = false;
+        }
+      },
+      repair: () => {
+        const world = scene.currentWorld();
+        if (world) repairAll(world.player.armour);
+      },
+      visit: (sector, kind, nth) => {
+        const world = scene.currentWorld();
+        if (world) visit(world, sector, kind, nth);
+      },
+      spawnEnemy: () => {
+        const world = scene.currentWorld();
+        if (world) world.spawner.requests += 1;
+      },
+      dropPart: () => {
+        const world = scene.currentWorld();
+        if (world) world.floor.requests += 1;
+      },
+      onReset: () => settings.restore(),
+      settled: () => {
+        const own = defaultTuning();
+        applySettings(settings.read(), own);
+        return own;
+      },
+      onChange: () => scene.applyTuning(),
+      onLayout: () => {
+        if (!game.isBooted) return;
+        // refresh() sizes the canvas from the parent size it measured last time,
+        // so measure the parent first, or the canvas keeps the old width.
+        game.scale.getParentBounds();
+        game.scale.refresh();
+      },
     },
-    muted: () => audio.isMuted(),
-    setMuted: (on) => audio.setMuted(on),
-    build: () => scene.currentWorld()?.player.build,
-    // The room resets to the build you pick too, so a loss does not undo it.
-    // The panel may fit past the power limit, so any build can be tried; its
-    // status says when a build is over.
-    // A part fitted in place of an offline one works.
-    setPart: (slot, id) => {
-      const world = scene.currentWorld();
-      if (!world) return;
-      fitPart(world.startBuild, slot, id, content, { power: false });
-      if (fitPart(world.player.build, slot, id, content, { power: false })) {
-        world.player.armour.offline[slot] = false;
-      }
-    },
-    repair: () => {
-      const world = scene.currentWorld();
-      if (world) repairAll(world.player.armour);
-    },
-    visit: (sector, kind, nth) => {
-      const world = scene.currentWorld();
-      if (world) visit(world, sector, kind, nth);
-    },
-    spawnEnemy: () => {
-      const world = scene.currentWorld();
-      if (world) world.spawner.requests += 1;
-    },
-    dropPart: () => {
-      const world = scene.currentWorld();
-      if (world) world.floor.requests += 1;
-    },
-    onReset: () => settings.restore(),
-    settled: () => {
-      const own = defaultTuning();
-      applySettings(settings.read(), own);
-      return own;
-    },
-    onChange: () => scene.applyTuning(),
-    onLayout: () => {
-      if (!game.isBooted) return;
-      // refresh() sizes the canvas from the parent size it measured last time,
-      // so measure the parent first, or the canvas keeps the old width.
-      game.scale.getParentBounds();
-      game.scale.refresh();
-    },
-  },
-  query.get('debug') === '1',
-);
+    panelOpen,
+  );
+if (panelOpen) startPanel();
+else game.events.once(Phaser.Core.Events.POST_RENDER, () => window.setTimeout(startPanel, 0));
 
 exposeTestHook({
   state: () => {

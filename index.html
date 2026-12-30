@@ -6,6 +6,23 @@
     <!-- An empty icon stops the browser requesting /favicon.ico, whose 404 would log a console error. -->
     <link rel="icon" href="data:," />
     <title>Ironveil</title>
+    <!-- Both fonts are asked for here, before any script, so they come with the scripts and not after. -->
+    <link
+      rel="preload"
+      href="/src/assets/fonts/montserrat-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/barlow-condensed-600-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/src/ui/fonts.css" />
+    <link rel="stylesheet" href="/src/menu/menu.css" />
     <style>
       html,
       body {
@@ -55,6 +72,28 @@
       [data-device='pad'] #game canvas {
         cursor: none;
       }
+      /*
+       * The title's name, until the game takes over: it uses the title's own rules (menu.css),
+       * so it stands where the title will draw it. It covers the layers beneath, on the studio's dark.
+       */
+      #boot {
+        z-index: 1;
+        background: linear-gradient(#050507 68%, #101012);
+        animation: none;
+        transition: opacity 0.26s ease-out;
+      }
+      #boot.gone {
+        opacity: 0;
+      }
+      #boot p {
+        margin: 0;
+        color: #96959a;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot {
+          transition: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -63,7 +102,32 @@
       <div id="game"></div>
       <div id="bay"></div>
       <div id="menus"></div>
+      <section id="boot" class="menu menu-title">
+        <div class="menu-f">
+          <h1 class="menu-heading">IRONVEIL</h1>
+          <p id="boot-note" role="alert" hidden>
+            The game could not be loaded. Reload the page to try again.
+          </p>
+          <noscript><p>Ironveil needs JavaScript, which this browser has turned off.</p></noscript>
+        </div>
+      </section>
     </div>
+    <script>
+      // A script or a preloaded script that does not load fires no event the page can otherwise
+      // hear, so it says so in plain words. The capture phase is the only one such errors reach.
+      addEventListener(
+        'error',
+        function (event) {
+          var from = event.target;
+          if (
+            from.tagName === 'SCRIPT' ||
+            (from.tagName === 'LINK' && from.rel === 'modulepreload')
+          )
+            document.getElementById('boot-note').hidden = false;
+        },
+        true,
+      );
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

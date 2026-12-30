@@ -1,7 +1,6 @@
 import { bayHint, type InputNames } from '../input/names';
 import type { RefitKeys } from '../input/refitKeys';
 import type { SlotName } from '../sim/build';
-import '../ui/fonts.css';
 import { bar, button, chevron, el, Writer, type Bar } from './bayDom';
 import { TotalsView } from './totalsView';
 import { bindDrag, type Turn } from './bayDrag';

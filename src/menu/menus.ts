@@ -8,7 +8,6 @@ import type { Saves } from '../save/saves';
 import type { Build } from '../sim/build';
 import { endRun } from '../sim/run';
 import type { World } from '../sim/world';
-import './menu.css';
 import { howToPlay } from './howToPlayModel';
 import { howToPlayScreen } from './howToPlayScreen';
 import { MenuHost } from './menuHost';
