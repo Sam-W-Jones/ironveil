@@ -8,11 +8,13 @@ import { createWorld, step } from '../src/sim/world';
 import { FightStage } from '../src/stage/fightStage';
 import { Picture } from '../src/stage/picture';
 import { qualityFromQuery } from '../src/stage/quality';
+import { putCrates } from './crates';
 
 /**
  * One room of a run: ?sector= from 0, ?kind=start, fight, elite, bay or
  * boss, ?seed=, ?steps= to play, ?fight=0 to clear it first, ?x=, ?y= and
- * ?zoom= for the view, ?at=x,y to stand the mech somewhere.
+ * ?zoom= for the view, ?at=x,y to stand the mech somewhere, ?crates= for
+ * made-up crates: see crates.ts.
  */
 const query = new URLSearchParams(location.search);
 const number = (name: string, usual: number): number => Number(query.get(name) ?? usual);
@@ -35,6 +37,7 @@ if (query.get('fight') === '0' && world.run && currentRoom(world.run).encounterI
 }
 const place = query.get('at')?.split(',').map(Number);
 if (place) [world.player.x, world.player.y] = [place[0] ?? 0, place[1] ?? 0];
+putCrates(world, query.get('crates'));
 const start = performance.now();
 stage.build(world);
 console.log(`room in ${Math.round(performance.now() - start)} ms`);

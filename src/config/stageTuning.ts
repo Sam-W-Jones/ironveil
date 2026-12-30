@@ -183,4 +183,70 @@ export const stageSpec = {
     /** How worn the floor looks. */
     grain: num(0.3, 0, 1, 0.05, ''),
   },
+  /**
+   * What cover is made of in each sector: see coverSkin.ts. The colours are
+   * the paint's and the metal's own, and the two shares of light below bring
+   * them to what the room needs: under a mech, and far under a bullet.
+   */
+  cover: {
+    /** How much of the light on them the tops return, which lie flat under it, and the fronts, which it only grazes. */
+    lidLight: num(0.36, 0.05, 1.5, 0.01, ''),
+    sideLight: num(1.5, 0.1, 6, 0.1, ''),
+    /** How many times as much in the two darker sectors, whose light would otherwise leave cover darker than the floor. */
+    hallsLight: num(1.7, 0.2, 5, 0.05, '×'),
+    deepLight: num(2.3, 0.2, 5, 0.05, '×'),
+    /** The brightest that any of it gets, as light: an edge of bare steel under a lamp stays under this. A mech's reach 1. */
+    glint: num(0.2, 0.02, 2, 0.02),
+    /** How much paint has come off: 0 leaves only its edges bare. */
+    wear: num(0.5, 0, 1, 0.05, ''),
+    /** The dull metal under the paint. */
+    bareColor: color('#55534f'),
+    /** Recesses, bare steel, straps and stencils, everywhere. */
+    darkColor: color('#19191b'),
+    steelColor: color('#5a5b5f'),
+    strapColor: color('#26241f'),
+    stencilColor: color('#8a897f'),
+    /** Upper Yards: freight. */
+    yardsMetal: color('#54575d'),
+    yardsSlate: color('#435869'),
+    yardsOxide: color('#6b4d3b'),
+    yardsSand: color('#6e6850'),
+    /** Middle Halls: machines. */
+    hallsMetal: color('#47474a'),
+    hallsGreen: color('#445648'),
+    hallsBrown: color('#5c4a3b'),
+    hallsGrey: color('#66656a'),
+    /** Deep Floor: rock, rock newly cut, and dead consoles. */
+    deepStone: color('#4d4c52'),
+    deepCut: color('#66646a'),
+    deepShell: color('#55564f'),
+    deepGlass: color('#0b0d10'),
+  },
+  /** How the crates that shots break look: see crateActors.ts. How much one takes is crates.health. */
+  crateLook: {
+    /** Their thin boards, paler than any cover so that you can tell what gives way, the frame under them and their straps. */
+    boardColor: color('#8b877b'),
+    frameColor: color('#4c4b49'),
+    strapColor: color('#2a2825'),
+    /** How many times as much light their tops and their fronts return as cover's do. */
+    light: num(1.05, 0.1, 5, 0.05, '×'),
+    sideLight: num(0.55, 0.1, 5, 0.05, '×'),
+    /** How far one shakes when a shot hits it, and for how long. 0 for no shake. */
+    shakePx: num(2.5, 0, 12, 0.5, 'px'),
+    shakeMs: num(160, 0, 1000, 10, 'ms'),
+    /** How far its pieces fly at most when it breaks, how far they are thrown up, and how fast they fall. */
+    throwPx: num(44, 0, 200, 2, 'px'),
+    liftPx: num(16, 0, 100, 1, 'px'),
+    gravity: num(900, 100, 4000, 50, 'px/s²'),
+    /** How much darker they get as they come to rest, so that they are not taken for salvage. */
+    litterDark: num(0.55, 0, 1, 0.05),
+    /** The shade on the floor round its foot: how dark, and how far it reaches. */
+    shade: num(0.58, 0, 1, 0.02),
+    shadePx: num(30, 1, 100, 1, 'px'),
+    /** The dust as it breaks, plain grey, as any warmth in it would look like a light: how long it hangs, the size of a puff, and how much of it shows. */
+    dustColor: color('#6a6a6c'),
+    dustMs: num(500, 0, 3000, 20, 'ms'),
+    dustPx: num(26, 0, 60, 1, 'px'),
+    dustAlpha: num(0.4, 0, 1, 0.02),
+  },
 };
