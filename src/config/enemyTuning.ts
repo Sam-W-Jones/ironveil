@@ -39,5 +39,7 @@ export const enemySpec = {
     edgeClear: num(200, 0, 400, 10, 'px'),
     /** Enemies called in appear round whoever called them, this far from its edge. */
     summonGap: num(24, 0, 120, 2, 'px'),
+    /** The second of a pair appears this far from the first, and to one side of it. */
+    pairGap: num(190, 60, 400, 10, 'px'),
   },
 };

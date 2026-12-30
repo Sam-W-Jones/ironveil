@@ -2,7 +2,7 @@ import { tierLabel, tierLine } from '../bay/bayInfo';
 import { partRows } from '../bay/bayStats';
 import type { Content } from '../data/content';
 import { isPlain } from '../data/mods';
-import { kindsOf, type EnemyDef, type PartDef, type SectorDef } from '../data/schemas';
+import { everyAttack, kindsOf, type EnemyDef, type PartDef, type SectorDef } from '../data/schemas';
 import type { Counts } from '../save/runKeeper';
 import { enemyRows, type CodexRow } from './enemyStats';
 import { lateEliteNote, traitNotes, type TraitNote } from './traits';
@@ -134,8 +134,8 @@ function enemiesOf({ encounters, bosses }: SectorDef, content: Content): Set<str
   // A set takes in what is added while it is walked through.
   for (const id of found) {
     const enemy = content.enemies.get(id);
-    for (const { attacks } of enemy ? [enemy, ...enemy.phases] : []) {
-      for (const attack of attacks) if (attack.kind === 'summon') found.add(attack.enemyId);
+    for (const attack of enemy ? everyAttack(enemy) : []) {
+      if (attack.kind === 'summon') found.add(attack.enemyId);
     }
   }
   return found;

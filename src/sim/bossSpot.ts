@@ -1,4 +1,4 @@
-import type { Point } from '../data/schemas';
+import type { EnemyDef, Point } from '../data/schemas';
 import { bodyFits } from './body';
 import type { EnemyContext } from './enemy';
 import type { Enemy } from './enemy';
@@ -33,13 +33,18 @@ function overhang(p: Point, radius: number, you: Point, width: number, height: n
 }
 
 /**
- * A seeded spot for a boss of `radius` between bossNear and bossFar from
+ * A seeded spot for a boss between bossNear and bossFar from
  * you, whole in the view and clear of cover and of others. If none of its
  * tries is all that, it takes the one that falls least short: of the view
- * first, then of the distances. Null if none fits the floor at all.
+ * first, then of the distances. Null if none fits the floor at all. One that
+ * never moves has the middle of the room, which is made for it.
  */
-export function findBossSpot(radius: number, context: EnemyContext): Point | null {
+export function findBossSpot({ radius, move }: EnemyDef, context: EnemyContext): Point | null {
   const { arena, rng, target, settings, enemies } = context;
+  if (move.kind === 'stand') {
+    const middle = { x: arena.width / 2, y: arena.height / 2 };
+    if (bodyFits(middle, radius, arena)) return middle;
+  }
   const near = Math.min(settings.bossNear, settings.bossFar);
   const far = Math.max(settings.bossNear, settings.bossFar);
   let best: Point | null = null;

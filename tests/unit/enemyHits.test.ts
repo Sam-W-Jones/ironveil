@@ -79,7 +79,7 @@ describe("a Bulwark's plate", () => {
   it('turns to face you no faster than its data says', () => {
     const { world, foe } = bulwark();
     Object.assign(world.player, { x: 400, y: 800 });
-    const perStep = (foe.def.plate!.turnDegPerSec * Math.PI) / 180 / 60;
+    const perStep = (foe.def.plate!.turnDegPerSec! * Math.PI) / 180 / 60;
     play(world, 1);
     expect(foe.facing).toBeCloseTo(perStep, 9);
     play(world, 59);

@@ -4,11 +4,12 @@ import { tuning } from '../../src/config/tuning';
 import { loadBuiltInContent, type Content } from '../../src/data/content';
 import type { EnemyDef } from '../../src/data/schemas';
 import { createEnemy, type Enemy } from '../../src/sim/enemies';
+import { createPair, isSecond } from '../../src/sim/pair';
 import { visit } from '../../src/sim/run';
 import { stepsIn } from '../../src/sim/time';
 import { createWorld, type World } from '../../src/sim/world';
 import { makeBody, type EnemyBody, type Standing } from '../../src/stage/enemyBody';
-import { isPair, isSecond, STANCES, stanceOf } from '../../src/stage/stances';
+import { isPair, STANCES, stanceOf } from '../../src/stage/stances';
 import { show } from './stages';
 
 /**
@@ -116,9 +117,10 @@ describe('the two of the Twain', () => {
     visit(world, 2, 'boss');
     world.enemies.length = 0;
     const { width, height } = world.arena;
+    const shared = createPair(900);
     const pair = [-1, 1].map((side, i) => {
       const at = { x: width / 2 + side * 120, y: height * 0.35 };
-      const enemy = createEnemy(900 + i, def, at, 1, world.rng);
+      const enemy = createEnemy(900 + i, def, at, 1, world.rng, { pair: shared });
       enemy.age = 10_000;
       return enemy;
     });
@@ -134,7 +136,7 @@ describe('the two of the Twain', () => {
 
   it('wears a body for each, the second for the one that came later', () => {
     const { stage, pair, world } = pairUp();
-    expect(pair.map((enemy) => isSecond(enemy, world.enemies))).toEqual([false, true]);
+    expect(pair.map((enemy) => isSecond(enemy))).toEqual([false, true]);
     const [first, second] = bodiesOf(stage);
     expect(geometryOf(first!)).not.toBe(geometryOf(second!));
     // Whichever way round they are listed, and it stays so.
@@ -174,23 +176,23 @@ describe('the two of the Twain', () => {
     }
   });
 
-  it('gets out what it is about to use, and keeps it out', () => {
+  it('has out the blade or the gun by which one comes close, and what it is about to use', () => {
     const { pair } = pairUp();
-    const enemy = pair[0]!;
+    const [enemy, other] = pair as [Enemy, Enemy];
     const { blade, gun, lunge } = STANCES;
     const fire = enemy.def.attacks.find(({ kind }) => kind === 'fire')!;
-    expect(stanceOf(enemy, blade)).toBe(blade);
-    enemy.attack = fire;
-    expect(stanceOf(enemy, blade)).toBe(gun);
-    enemy.attack = null;
-    expect(stanceOf(enemy, gun)).toBe(gun);
+    expect(pair.map(stanceOf)).toEqual([blade, gun]);
+    enemy.pair!.firstNear = false;
+    expect(pair.map(stanceOf)).toEqual([gun, blade]);
+    other.attack = fire;
+    expect(stanceOf(other)).toBe(gun);
     enemy.warning = { kind: 'lane', share: 0.2 } as Enemy['warning'];
-    expect(stanceOf(enemy, gun)).toBe(blade);
+    expect(stanceOf(enemy)).toBe(blade);
     enemy.warning = null;
     enemy.charge = {} as Enemy['charge'];
-    expect(stanceOf(enemy, blade)).toBe(lunge);
+    expect(stanceOf(enemy)).toBe(lunge);
     enemy.charge = null;
-    expect(stanceOf(enemy, lunge)).toBe(blade);
+    expect(stanceOf(enemy)).toBe(gun);
   });
 });
 
@@ -201,10 +203,10 @@ describe('the arms of a boss that is one machine', () => {
     const enemy = createEnemy(1, wearing(content, 'turnstile'), { x: 1, y: 1 }, 1, world.rng);
     for (const phase of [0, 1, 2]) {
       enemy.phase = phase;
-      expect(stanceOf(enemy, 0)).toBe(phase);
+      expect(stanceOf(enemy)).toBe(phase);
     }
     const other = createEnemy(2, content.enemies.get('gatekeeper')!, { x: 1, y: 1 }, 1, world.rng);
     other.phase = 2;
-    expect(stanceOf(other, 0)).toBe(0);
+    expect(stanceOf(other)).toBe(0);
   });
 });

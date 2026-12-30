@@ -969,8 +969,21 @@ Modifiers:
 - **The bay sets a modified part against the plain one in words,** when that is not the part you wear, and in numbers against what you do wear.
 - **The codex keeps a page for each plain part** and lists there the modifiers you have met it with.
 
+Second bosses, their fights:
+
+- **The seed picks one of two bosses for each sector,** each with a room of its own.
+- **All six bosses have new health,** so that a build of found parts takes about 35, 45 and 55 seconds by sector. With what you start in, the bots take one to two minutes.
+- **The Drover hurts itself on a pier only, never on a wall:** 15 health and two seconds stuck, and its chain of charges ends there. A ring at the end of its lane says when it will hit something.
+- **It leaves a trail of slow bullets 72 px apart,** just where dots in its lane showed them, so there is room to walk between.
+- **The Turnstile stamps when you are within 150 px of it.** The plan had no such thing, but standing against its open back was too easy.
+- **The gaps that slide in its last phase come from its streams pausing** while it lobs shells, so it needed no pattern of a new kind.
+- **The Twain are two enemies that share one health.** They count as one: one bar, one kill, one fall, one lot of salvage. A shot that has hit either cannot hurt the pair again.
+- **Before they change places, lights run between the two and their lamps swell.** From the second phase they run across, and their lanes are the sign.
+- **Walking alone gets clear of what the next second brings nearly everywhere:** of 40,600 places and moments tried, in all but 6, and a dash got clear of those.
+- **Only the Drover's room has crates among the boss rooms.** It breaks them as it charges.
+
 Second bosses, their shapes:
 
 - **The Drover runs on eight wheels.** Legs would flicker at its speed. Its pale ram shows which way it faces from above.
 - **The Turnstile's arms stand where its streams will leave,** and fold away when not in use, so the streams can be counted before they start. The angles are in one table (`ARMS` in `turnstile.ts`) and must change if its patterns do.
-- **The Twain are told apart by a hoop and a bar on their backs,** not by their weapons, as they change those.
+- **The Twain are told apart by a hoop and a bar on their backs,** not by their weapons, as they change those: the one that comes close has its blade out, the other its gun.

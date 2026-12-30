@@ -279,7 +279,7 @@
     "name": "Gatekeeper",
     "description": "Slow and heavy. Fires sweeps, and walls with one gap. Once damaged, it comes close and stamps.",
     "rank": "boss",
-    "health": 230,
+    "health": 370,
     "radius": 46,
     "moveSpeed": 48,
     "contactDamage": 1,
@@ -392,7 +392,7 @@
     "name": "Loom",
     "description": "Flies round you, weaving crossed spirals. Later it calls in help and fires from the walls.",
     "rank": "boss",
-    "health": 260,
+    "health": 500,
     "radius": 44,
     "moveSpeed": 75,
     "flies": true,
@@ -494,7 +494,7 @@
     "name": "Paragon",
     "description": "Seldom still. Dashes aside, cuts up close, and shows a line before it fires its lance.",
     "rank": "boss",
-    "health": 300,
+    "health": 480,
     "radius": 24,
     "moveSpeed": 130,
     "contactDamage": 1,
@@ -645,6 +645,454 @@
         { "color": "#5500ff", "strength": 1.2, "beatHz": 0.6 },
         { "color": "#8000ff", "strength": 1.6, "beatHz": 1.4 }
       ]
+    }
+  },
+  {
+    "id": "drover",
+    "name": "Drover",
+    "description": "Charges three times from wall to wall, then sticks. Stand behind a pier, and it runs into that.",
+    "rank": "boss",
+    "health": 350,
+    "radius": 40,
+    "moveSpeed": 60,
+    "contactDamage": 1,
+    "move": {
+      "kind": "charge",
+      "near": 240,
+      "far": 600
+    },
+    "attacks": [
+      {
+        "kind": "charge",
+        "speed": 700,
+        "distance": 2400,
+        "contactDamage": 1,
+        "stunMs": 2000,
+        "cooldownMs": 700,
+        "windupMs": 900,
+        "lockMs": 360,
+        "needsSight": true,
+        "again": [
+          {
+            "windupMs": 720,
+            "lockMs": 330
+          },
+          {
+            "windupMs": 560,
+            "lockMs": 300
+          }
+        ],
+        "crash": {
+          "damage": 15,
+          "stunMs": 2000
+        }
+      },
+      {
+        "kind": "fire",
+        "patternId": "drover-fan",
+        "cooldownMs": 900,
+        "windupMs": 500
+      }
+    ],
+    "phases": [
+      {
+        "belowHealth": 0.66,
+        "move": {
+          "kind": "charge",
+          "near": 240,
+          "far": 600
+        },
+        "attacks": [
+          {
+            "kind": "charge",
+            "speed": 700,
+            "distance": 2400,
+            "contactDamage": 1,
+            "stunMs": 2000,
+            "cooldownMs": 700,
+            "windupMs": 850,
+            "lockMs": 350,
+            "needsSight": true,
+            "again": [
+              {
+                "windupMs": 680,
+                "lockMs": 330
+              },
+              {
+                "windupMs": 540,
+                "lockMs": 300
+              }
+            ],
+            "crash": {
+              "damage": 15,
+              "stunMs": 2000
+            },
+            "burst": "drover-spray"
+          },
+          {
+            "kind": "fire",
+            "patternId": "drover-fan",
+            "cooldownMs": 800,
+            "windupMs": 500
+          }
+        ]
+      },
+      {
+        "belowHealth": 0.33,
+        "move": {
+          "kind": "charge",
+          "near": 240,
+          "far": 600
+        },
+        "attacks": [
+          {
+            "kind": "charge",
+            "speed": 700,
+            "distance": 2400,
+            "contactDamage": 1,
+            "stunMs": 2000,
+            "cooldownMs": 700,
+            "windupMs": 800,
+            "lockMs": 350,
+            "needsSight": true,
+            "again": [
+              {
+                "windupMs": 660,
+                "lockMs": 330
+              },
+              {
+                "windupMs": 520,
+                "lockMs": 300
+              }
+            ],
+            "crash": {
+              "damage": 15,
+              "stunMs": 2000
+            },
+            "burst": "drover-spray",
+            "trail": {
+              "patternId": "drover-trail",
+              "everyPx": 72
+            }
+          },
+          {
+            "kind": "fire",
+            "patternId": "drover-fan",
+            "cooldownMs": 700,
+            "windupMs": 500
+          }
+        ]
+      }
+    ],
+    "model": {
+      "machine": "drover",
+      "scale": 1,
+      "tint": "#bfa67f"
+    }
+  },
+  {
+    "id": "turnstile",
+    "name": "Turnstile",
+    "description": "Stands in the middle and turns, with a stream from each side. Keep up with its open back.",
+    "rank": "boss",
+    "health": 590,
+    "radius": 48,
+    "moveSpeed": 0,
+    "contactDamage": 1,
+    "move": {
+      "kind": "stand",
+      "turn": {
+        "degPerSec": 34
+      }
+    },
+    "attacks": [
+      {
+        "kind": "fire",
+        "patternId": "turnstile-two",
+        "cooldownMs": 1600,
+        "windupMs": 1000,
+        "warning": "line"
+      },
+      {
+        "kind": "fire",
+        "patternId": "turnstile-ring",
+        "cooldownMs": 1300,
+        "windupMs": 900,
+        "maxRange": 150,
+        "stamp": {
+          "radius": 140,
+          "damage": 1
+        }
+      }
+    ],
+    "plate": {
+      "arcDeg": 180
+    },
+    "phases": [
+      {
+        "belowHealth": 0.66,
+        "move": {
+          "kind": "stand",
+          "turn": {
+            "degPerSec": 32,
+            "back": {
+              "everyMs": 4000,
+              "signMs": 900
+            }
+          }
+        },
+        "attacks": [
+          {
+            "kind": "fire",
+            "patternId": "turnstile-three",
+            "cooldownMs": 1600,
+            "windupMs": 900,
+            "warning": "line"
+          },
+          {
+            "kind": "fire",
+            "patternId": "turnstile-ring",
+            "cooldownMs": 1300,
+            "windupMs": 900,
+            "maxRange": 150,
+            "stamp": {
+              "radius": 140,
+              "damage": 1
+            }
+          }
+        ]
+      },
+      {
+        "belowHealth": 0.33,
+        "move": {
+          "kind": "stand",
+          "turn": {
+            "degPerSec": 26
+          }
+        },
+        "shedsPlate": true,
+        "attacks": [
+          {
+            "kind": "fire",
+            "patternId": "turnstile-four",
+            "cooldownMs": 100,
+            "windupMs": 900,
+            "warning": "line"
+          },
+          {
+            "kind": "fire",
+            "patternId": "turnstile-shells",
+            "cooldownMs": 250
+          },
+          {
+            "kind": "fire",
+            "patternId": "turnstile-four",
+            "cooldownMs": 100
+          },
+          {
+            "kind": "fire",
+            "patternId": "turnstile-shells",
+            "cooldownMs": 250
+          },
+          {
+            "kind": "fire",
+            "patternId": "turnstile-four",
+            "cooldownMs": 100
+          },
+          {
+            "kind": "fire",
+            "patternId": "turnstile-shells",
+            "cooldownMs": 250
+          },
+          {
+            "kind": "fire",
+            "patternId": "turnstile-four",
+            "cooldownMs": 2000
+          },
+          {
+            "kind": "fire",
+            "patternId": "turnstile-ring",
+            "cooldownMs": 1300,
+            "windupMs": 900,
+            "maxRange": 150,
+            "stamp": {
+              "radius": 140,
+              "damage": 1
+            }
+          }
+        ]
+      }
+    ],
+    "model": {
+      "machine": "turnstile",
+      "scale": 1,
+      "tint": "#a5a78c"
+    }
+  },
+  {
+    "id": "twain",
+    "name": "Twain",
+    "description": "Two machines with one health. One shoots from afar, one lunges, and they change places.",
+    "rank": "boss",
+    "health": 600,
+    "radius": 22,
+    "moveSpeed": 150,
+    "contactDamage": 1,
+    "move": {
+      "kind": "charge",
+      "near": 110,
+      "far": 230
+    },
+    "attacks": [
+      {
+        "kind": "charge",
+        "speed": 680,
+        "distance": 360,
+        "contactDamage": 1,
+        "stunMs": 650,
+        "cooldownMs": 700,
+        "windupMs": 650,
+        "lockMs": 250,
+        "maxRange": 330,
+        "needsSight": true
+      }
+    ],
+    "pair": {
+      "move": {
+        "kind": "keepAway",
+        "near": 290,
+        "far": 440,
+        "strafe": 0.5
+      },
+      "attacks": [
+        {
+          "kind": "fire",
+          "patternId": "twain-fan",
+          "cooldownMs": 1400,
+          "windupMs": 450
+        }
+      ],
+      "offsetMs": 600,
+      "swapMs": 7000,
+      "signMs": 800
+    },
+    "phases": [
+      {
+        "belowHealth": 0.66,
+        "move": {
+          "kind": "charge",
+          "near": 110,
+          "far": 230
+        },
+        "attacks": [
+          {
+            "kind": "charge",
+            "speed": 680,
+            "distance": 360,
+            "contactDamage": 1,
+            "stunMs": 650,
+            "cooldownMs": 600,
+            "windupMs": 600,
+            "lockMs": 250,
+            "maxRange": 330,
+            "needsSight": true
+          }
+        ],
+        "pair": {
+          "move": {
+            "kind": "keepAway",
+            "near": 290,
+            "far": 440,
+            "strafe": 0.5
+          },
+          "attacks": [
+            {
+              "kind": "fire",
+              "patternId": "twain-fan",
+              "cooldownMs": 1200,
+              "windupMs": 450
+            }
+          ],
+          "offsetMs": 600,
+          "swapMs": 6000,
+          "signMs": 900,
+          "cross": {
+            "speed": 620,
+            "contactDamage": 1,
+            "stunMs": 800,
+            "trail": {
+              "patternId": "twain-line",
+              "everyPx": 44
+            }
+          }
+        }
+      },
+      {
+        "belowHealth": 0.33,
+        "move": {
+          "kind": "charge",
+          "near": 110,
+          "far": 230
+        },
+        "attacks": [
+          {
+            "kind": "charge",
+            "speed": 680,
+            "distance": 360,
+            "contactDamage": 1,
+            "stunMs": 650,
+            "cooldownMs": 900,
+            "windupMs": 600,
+            "lockMs": 250,
+            "maxRange": 330,
+            "needsSight": true
+          }
+        ],
+        "pair": {
+          "move": {
+            "kind": "charge",
+            "near": 150,
+            "far": 280
+          },
+          "attacks": [
+            {
+              "kind": "charge",
+              "speed": 680,
+              "distance": 360,
+              "contactDamage": 1,
+              "stunMs": 650,
+              "cooldownMs": 700,
+              "windupMs": 600,
+              "lockMs": 250,
+              "maxRange": 330,
+              "needsSight": true
+            },
+            {
+              "kind": "fire",
+              "patternId": "twain-ring",
+              "cooldownMs": 900,
+              "windupMs": 450
+            }
+          ],
+          "offsetMs": 800,
+          "swapMs": 6500,
+          "signMs": 900,
+          "cross": {
+            "speed": 620,
+            "contactDamage": 1,
+            "stunMs": 800,
+            "trail": {
+              "patternId": "twain-line",
+              "everyPx": 44
+            }
+          }
+        }
+      }
+    ],
+    "model": {
+      "machine": "twain",
+      "scale": 1,
+      "tint": "#b4aea6"
     }
   }
 ]

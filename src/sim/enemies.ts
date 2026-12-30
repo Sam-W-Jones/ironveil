@@ -1,10 +1,13 @@
 import type { Tuning } from '../config/tuning';
 import type { Arena } from './arena';
-import { isLocked, isRooted, stepAttacks, stepCharge } from './attacks';
+import { isLocked, isRooted, stepAttacks } from './attacks';
 import type { BulletStore } from './bullets';
-import { isActive, isTarget, type Enemy, type EnemyContext } from './enemy';
+import { stepCharge } from './charges';
+import { isActive, isTarget, plateOf, type Enemy, type EnemyContext } from './enemy';
 import { moveEnemy, push } from './enemyMoves';
+import { isSigning, stepPairs } from './pair';
 import { STEPS_PER_SECOND } from './time';
+import { turnBody, turnsItself } from './turning';
 
 /**
  * Enemies, one step at a time. Each moves in its own way (enemyMoves.ts),
@@ -30,6 +33,7 @@ export function stepEnemies(enemies: Enemy[], bullets: BulletStore, context: Ene
     if (enemy.sinceHit !== null) enemy.sinceHit += 1;
     if (enemy.sincePlateHit !== null) enemy.sincePlateHit += 1;
   }
+  stepPairs(context);
   let volleys = 0;
   // Any called in during the step join the end, and wait until the next.
   const count = enemies.length;
@@ -47,39 +51,41 @@ function stepEnemy(enemy: Enemy, bullets: BulletStore, context: EnemyContext): n
   // One a shell has just killed is gone by the end of the step.
   if (!isTarget(enemy, context.settings)) return 0;
   if (enemy.charge || enemy.stun > 0) {
-    stepCharge(enemy, context);
-    return 0;
+    return stepCharge(enemy, bullets, context);
   }
-  if (!isRooted(enemy)) moveEnemy(enemy, context);
+  if (!isRooted(enemy) && !isSigning(enemy)) moveEnemy(enemy, context);
   look(enemy, context);
   return stepAttacks(enemy, bullets, context);
 }
 
-/** Aims at you and faces you, unless its aim is locked. One with a plate turns only so fast. */
+/** Aims at you and faces you, unless its aim is locked. One with a plate turns only so fast, and some turn by themselves. */
 function look(enemy: Enemy, { target }: EnemyContext): void {
   if (isLocked(enemy)) return;
   enemy.aimX = target.x;
   enemy.aimY = target.y;
+  if (turnsItself(enemy)) {
+    turnBody(enemy);
+    return;
+  }
   const dx = target.x - enemy.x;
   const dy = target.y - enemy.y;
   if (dx === 0 && dy === 0) return;
-  const { plate } = enemy.def;
-  if (!plate) {
+  const most = ((plateOf(enemy)?.turnDegPerSec ?? Infinity) * Math.PI) / 180 / STEPS_PER_SECOND;
+  if (most === Infinity) {
     enemy.facing = Math.atan2(dy, dx);
     return;
   }
   const cos = Math.cos(enemy.facing);
   const sin = Math.sin(enemy.facing);
   const off = Math.atan2(cos * dy - sin * dx, cos * dx + sin * dy);
-  const most = (plate.turnDegPerSec * Math.PI) / 180 / STEPS_PER_SECOND;
   enemy.facing += Math.min(most, Math.max(-most, off));
 }
 
-/** Works out which enemies a Warden shields now. A Warden never shields another. */
+/** Works out which enemies a Warden shields now. A Warden never shields another, nor half of a pair. */
 function shield(enemies: readonly Enemy[], settings: Tuning['enemies']): void {
   for (const enemy of enemies) {
     enemy.damageShare = 1;
-    if (enemy.def.aura) continue;
+    if (enemy.def.aura || enemy.pair) continue;
     for (const warden of enemies) {
       const { aura } = warden.def;
       if (!aura || !isTarget(warden, settings)) continue;

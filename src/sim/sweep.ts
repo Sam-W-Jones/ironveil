@@ -3,6 +3,7 @@ import { circleMeetsArc, type Arc } from './arc';
 import { isPhantom, removeBullet, type BulletStore } from './bullets';
 import { isTarget, type Enemy } from './enemies';
 import { harm, stopsFrom } from './enemyHits';
+import { hurtId } from './pair';
 import { isClear } from './sight';
 import type { Tuning } from '../config/tuning';
 import { stepsIn } from './time';
@@ -59,15 +60,15 @@ export function strikeArc(
 ): number {
   let hits = 0;
   for (const enemy of enemies) {
-    if (!isTarget(enemy, settings) || struck.includes(enemy.id)) continue;
+    if (!isTarget(enemy, settings) || struck.includes(hurtId(enemy))) continue;
     if (!circleMeetsArc(enemy.x, enemy.y, enemy.def.radius, arc)) continue;
     if (!isClear(arc, enemy, 0, arena)) continue;
-    struck.push(enemy.id);
+    struck.push(hurtId(enemy));
     if (stopsFrom(enemy, arc)) {
       enemy.sincePlateHit = 0;
       continue;
     }
-    harm(enemy, damage, false);
+    harm(enemy, damage, false, enemies);
     hits += 1;
   }
   return hits;

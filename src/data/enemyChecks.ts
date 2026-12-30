@@ -1,5 +1,5 @@
 import { ContentError } from './checks';
-import type { EnemyDef, PatternDef, TraitDef } from './schemas';
+import { everyAttack, everyRun, type EnemyDef, type PatternDef, type TraitDef } from './schemas';
 
 /** What the ids in one enemy may point at. */
 interface Known {
@@ -17,16 +17,28 @@ export function checkEnemies({ patterns, enemies, builds }: Known): void {
     if ('mech' in enemy.model && !builds.has(enemy.model.mech)) {
       refuse(`is drawn as unknown build "${enemy.model.mech}"`);
     }
-    for (const attack of [enemy, ...enemy.phases].flatMap(({ attacks }) => attacks)) {
-      if (attack.kind === 'fire' && !patterns.has(attack.patternId)) {
-        refuse(`uses unknown pattern "${attack.patternId}"`);
+    const patternOf = (id: string): PatternDef =>
+      patterns.get(id) ?? refuse(`uses unknown pattern "${id}"`);
+    for (const { trail } of everyRun(enemy)) {
+      if (!trail) continue;
+      const { speed, bulletsPerVolley, volleys, lob } = patternOf(trail.patternId);
+      if (speed > 0 || bulletsPerVolley * volleys > 1 || lob) {
+        refuse(`leaves a trail of "${trail.patternId}", which must be one bullet that lies still`);
+      }
+    }
+    for (const attack of everyAttack(enemy)) {
+      if (attack.kind === 'fire') patternOf(attack.patternId);
+      if (attack.kind === 'charge' && attack.burst !== undefined) {
+        const { volleys, lob } = patternOf(attack.burst);
+        if (volleys !== 1 || lob) {
+          refuse(`ends a charge in "${attack.burst}", which must be a single volley of bullets`);
+        }
       }
       if (attack.kind !== 'summon') continue;
       const called = enemies.get(attack.enemyId);
       if (!called) return refuse(`calls in unknown enemy "${attack.enemyId}"`);
       // Its own summons would outlive the one who called them all.
-      const calls = [called, ...called.phases].flatMap(({ attacks }) => attacks);
-      if (called.rank === 'boss' || calls.some(({ kind }) => kind === 'summon')) {
+      if (called.rank === 'boss' || everyAttack(called).some(({ kind }) => kind === 'summon')) {
         refuse(`calls in "${called.id}", which must be a common enemy that calls in none itself`);
       }
     }

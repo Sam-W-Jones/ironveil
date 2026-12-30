@@ -16,12 +16,16 @@ import {
 } from './game';
 import { goTo, runState, untilRun } from './run';
 
-/** The three bosses (plan, Phase 4): each in its own room, with a bar, phases and a lift. */
+/** The six bosses (plan, Phases 4 and 10): each in its own room, with a bar, phases and a lift. */
 
+/** Each boss's sector, and a seed that has that one of its sector's two at the end. */
 const BOSSES = [
-  [0, 'gatekeeper'],
-  [1, 'loom'],
-  [2, 'paragon'],
+  [0, 'gatekeeper', 7],
+  [0, 'drover', 8],
+  [1, 'loom', 7],
+  [1, 'turnstile', 6],
+  [2, 'paragon', 9],
+  [2, 'twain', 7],
 ] as const;
 
 const defOf = (id: string) => {
@@ -34,12 +38,12 @@ const defOf = (id: string) => {
 /** A boss's health, as small as the game allows a few hits to matter. */
 const FEEBLE = 20;
 
-for (const [sector, id] of BOSSES) {
+for (const [sector, id, seed] of BOSSES) {
   test(`the ${id} is in its room with a notched bar, clears its bullets at a phase, and drops parts when it dies`, async ({
     page,
   }) => {
     test.slow();
-    const errors = await open(page, 'seed=7&debug=1&quality=low');
+    const errors = await open(page, `seed=${seed}&debug=1&quality=low`);
     await page.getByRole('checkbox', { name: 'invulnerable' }).check();
     // The bar tall, so that a pixel in the middle of it is never a blend.
     await page.getByLabel('runHud.bossHeight', { exact: true }).fill('8');
@@ -84,6 +88,10 @@ for (const [sector, id] of BOSSES) {
     // Weaken it, and shoot it until the first phase is past.
     await openContent(page, 'enemies.json');
     await page.getByLabel(`${id}.health`, { exact: true }).fill(String(FEEBLE));
+    // Not before it has fired, so that there is something to clear: the Drover charges first.
+    await expect
+      .poll(async () => (await state(page)).bullets.enemy, { timeout: 60_000 })
+      .toBeGreaterThan(0);
     await page.locator('#game').click();
     await page.mouse.down();
     const watch = await page.evaluateHandle(() => {

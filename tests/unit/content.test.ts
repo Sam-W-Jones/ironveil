@@ -55,6 +55,7 @@ describe('built-in content', () => {
       'gatekeeper',
       'loom',
       'paragon',
+      ...['drover', 'turnstile', 'twain'],
     ]);
     expect([...content.elites.keys()]).toEqual(['plated', 'overcharged', 'swift', 'volatile']);
     // The parts made from modifiers follow, in the order of mods.json.

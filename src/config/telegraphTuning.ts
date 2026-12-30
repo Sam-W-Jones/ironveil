@@ -13,6 +13,14 @@ export const telegraphSpec = {
     /** How strongly the inside of a lane or a circle is filled, next to its edge. */
     fill: num(0.14, 0, 1, 0.01, ''),
     edgeWidth: num(2, 0.5, 6, 0.5, 'px'),
+    /** The arrows that say streams are about to turn back reach this far out... */
+    turnSignReach: num(250, 80, 600, 10, 'px'),
+    /** ...and as far round as the streams get this long after they have turned. */
+    turnSignMs: num(900, 100, 3000, 50, 'ms'),
+    /** The size of the lights that run between a pair about to change places. */
+    swapDot: num(9, 2, 30, 1, 'px'),
+    /** The size of the dots in a lane where bullets will be left lying. */
+    trailDot: num(4, 1, 12, 0.5, 'px'),
     /** The light round what a Warden shields, the reach of its shield, and the line between the two. */
     shieldColor: color('#46d39a'),
     /** An elite's sign, at its feet: its shape and how it moves tell the trait (elites.json names it), never its colour. */

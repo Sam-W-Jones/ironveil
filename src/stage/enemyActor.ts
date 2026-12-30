@@ -1,6 +1,7 @@
 import { Group, Vector3 } from 'three';
 import type { EnemyDef } from '../data/schemas';
 import { isActive, isElite, warmupMsOf, type Enemy } from '../sim/enemies';
+import { isSecond } from '../sim/pair';
 import type { BossFall } from '../sim/runState';
 import { stepsIn } from '../sim/time';
 import { BossFalls, type Fallen, type FallReport } from './bossFall';
@@ -17,7 +18,7 @@ import { Pyres } from './pyres';
 import { chargeEnded, scarMachine } from './scarWatch';
 import { swellOf } from './signs';
 import { place, yawOf } from './space';
-import { isPair, isSecond, stanceOf, standingAt, standingOf } from './stances';
+import { isPair, stanceOf, standingAt, standingOf } from './stances';
 import { Telegraphs } from './telegraphs';
 import { hotLooks } from './tone';
 
@@ -45,8 +46,6 @@ interface Shown {
   readonly unit: number;
   readonly guns: EnemyGuns;
   readonly hits: EnemyHits;
-  /** How it holds its arms, for one that can hold them differently. */
-  stance: number;
   /** The simulation's step when it was last seen. */
   tick: number;
   /** The radius of its spawn warning, or null once it is whole. */
@@ -181,7 +180,7 @@ export class EnemyActors {
   private appear(enemy: Enemy, moment: Moment): Shown {
     const { world, tuning } = moment;
     const { def } = enemy;
-    const second = isSecond(enemy, world.enemies);
+    const second = isSecond(enemy);
     const key = bodyKey(def, second);
     const body = this.bodyFor(def, second, moment);
     const unit = tuning.stage.modelScale * def.model.scale;
@@ -191,7 +190,7 @@ export class EnemyActors {
       skin.selected = isElite(enemy) ? tuning.telegraph.eliteLight : 0;
     }
     body.kick(0);
-    const stance = stanceOf(enemy, 0);
+    const stance = stanceOf(enemy);
     body.land(standingOf(enemy, enemy.x, enemy.y, unit, stance, moment));
     this.root.add(body.root);
     const [guns, hits] = [new EnemyGuns(enemy), new EnemyHits()];
@@ -201,7 +200,6 @@ export class EnemyActors {
       unit,
       guns,
       hits,
-      stance,
       tick: world.tick,
       ring: null,
       charging: false,
@@ -220,7 +218,7 @@ export class EnemyActors {
   private move(enemy: Enemy, shown: Shown, x: number, y: number, moment: Moment): void {
     const { tuning, dt, time, marks } = moment;
     const { body, unit } = shown;
-    const stance = (shown.stance = stanceOf(enemy, shown.stance));
+    const stance = stanceOf(enemy);
     // Each keeps a time of its own, so that a group does not sway as one.
     const own = time + enemy.id * 1.7;
     body.pose(standingOf(enemy, x, y, unit, stance, moment), own, dt, tuning.walk);

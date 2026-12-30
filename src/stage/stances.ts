@@ -20,24 +20,20 @@ export function isPair({ model }: EnemyDef): boolean {
   return machine !== null && MACHINES[machine].second !== undefined;
 }
 
-/** Whether an enemy is the second of a pair, which has a body of its own: the one of its type that came later. */
-export const isSecond = (enemy: Enemy, enemies: readonly Enemy[]): boolean =>
-  isPair(enemy.def) && enemies.some(({ id, def }) => def.id === enemy.def.id && id < enemy.id);
-
 /**
- * The stance an enemy takes, after `last`. A boss's arms go by its phase. One
- * of a pair gets out what it is about to use, and keeps it out until it uses
- * the other: the blade before a lunge, and the gun before it fires.
+ * The stance an enemy takes. A boss's arms go by its phase. Of a pair, the
+ * one that comes close has its blade out and the other its gun, unless it is
+ * about to use what the other has.
  */
-export function stanceOf(enemy: Enemy, last: number): number {
+export function stanceOf(enemy: Enemy): number {
   const machine = machineOf(enemy.def.model);
   if (!machine || !MACHINES[machine].arms) return 0;
-  if (!isPair(enemy.def)) return enemy.phase;
-  const { charge, warning, attack } = enemy;
+  const { id, pair, charge, warning, attack } = enemy;
+  if (!pair) return enemy.phase;
   if (charge) return STANCES.lunge;
   if (warning?.kind === 'lane') return STANCES.blade;
   if (attack?.kind === 'fire') return STANCES.gun;
-  return last === STANCES.lunge ? STANCES.blade : last;
+  return (id === pair.id) === pair.firstNear ? STANCES.blade : STANCES.gun;
 }
 
 /** Where an enemy shown at (x, y) stands and faces, in its model's units. */

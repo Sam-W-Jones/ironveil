@@ -13,7 +13,9 @@ import { goTo, makeRun, press, roomOf, startFight, wait } from './runWorlds';
 
 /** A boss that arrives in view, and falls (plan, Phase 7). */
 
-const BOSSES = ['gatekeeper', 'loom', 'paragon'] as const;
+const BOSSES = ['gatekeeper', 'loom', 'paragon', 'drover', 'twain', 'turnstile'] as const;
+/** All but the one that stands in the middle of its room, wherever you are. */
+const MOVING = BOSSES.filter((id) => id !== 'turnstile');
 
 /** The view's edges, as the camera holds them inside the room. */
 function viewOf(world: World): { left: number; right: number; top: number; bottom: number } {
@@ -24,7 +26,7 @@ function viewOf(world: World): { left: number; right: number; top: number; botto
 }
 
 describe('a boss arriving', () => {
-  it.each(BOSSES)('is set down whole in view, in the band, off cover: the %s', (id) => {
+  it.each(MOVING)('is set down whole in view, in the band, off cover: the %s', (id) => {
     const spots = [
       { x: 600, y: 450 },
       { x: 60, y: 60 },

@@ -119,12 +119,12 @@ describe('bosses change phase sooner (level 7)', () => {
 
   it('are hurt into the next phase at the new share, and no later', () => {
     const boss = sooner('gatekeeper', 7);
-    harm(boss, healthOf(boss) * 0.24, false);
+    harm(boss, healthOf(boss) * 0.24, false, [boss]);
     expect(boss.phaseDue).toBe(false);
-    harm(boss, healthOf(boss) * 0.02, false);
+    harm(boss, healthOf(boss) * 0.02, false, [boss]);
     expect(boss.phaseDue).toBe(true);
     const plain = sooner('gatekeeper', 0);
-    harm(plain, healthOf(plain) * 0.26, false);
+    harm(plain, healthOf(plain) * 0.26, false, [plain]);
     expect(plain.phaseDue).toBe(false);
   });
 });

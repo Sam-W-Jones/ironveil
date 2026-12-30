@@ -4,6 +4,7 @@ import type { AttackDef, EnemyDef, MoveDef, Point, ThreatRules, TraitDef } from 
 import type { Arena } from './arena';
 import type { Crate } from './crates';
 import type { Flow } from './flow';
+import type { Pair } from './pair';
 import { createEmitter, type Emitter } from './patterns';
 import type { PhantomSource } from './phantoms';
 import type { Rng } from './rng';
@@ -35,6 +36,12 @@ export interface EnemyWarning {
   width: number;
   /** How far through the warning it is, from 0 to just under 1. */
   share: number;
+  /** The other lines, when several shots go off at once. */
+  more?: readonly { readonly angle: number; readonly length: number }[];
+  /** Whether bullets come back from the end of the lane: see ChargeDef's burst. */
+  bursts?: boolean;
+  /** Where along a lane bullets will be left lying: this far apart, for this much of it. */
+  trail?: { readonly everyPx: number; readonly length: number };
 }
 
 /** A charge under way. */
@@ -43,6 +50,9 @@ export interface Charge {
   readonly dirY: number;
   /** How much farther it goes, in pixels. */
   left: number;
+  /** How much farther it leaves bullets behind it, and how far it is to the next. */
+  trailLeft: number;
+  toNext: number;
 }
 
 export interface Enemy {
@@ -90,6 +100,10 @@ export interface Enemy {
   skew: number;
   readonly emitter: Emitter;
   charge: Charge | null;
+  /** How many charges of its chain are behind it: 0 in the first, and outside one. */
+  chain: number;
+  /** How far its charge has to go to get where it is going, for one that crosses to its partner's place. */
+  goal: number | null;
   /** Steps it still has to stand there after a charge. */
   stun: number;
   /** Which of a boss's phases it is in, from 0. */
@@ -98,9 +112,11 @@ export interface Enemy {
   phaseDue: boolean;
   /** Steps left of the pause a new phase begins with. */
   pause: number;
-  /** Which way round you it goes: 1 or -1. */
+  /** Which way round you it goes, or turns: 1 or -1. */
   turn: 1 | -1;
-  /** A wanderer's leg: steps left of it, the way it goes, and whether that is toward you. */
+  /** What it shares with its partner, or null for one that has none: see pair.ts. */
+  readonly pair: Pair | null;
+  /** A wanderer's leg: steps left of it, the way it goes, and whether that is toward you. Or the steps until one turns back. */
   legLeft: number;
   legAngle: number;
   legToYou: boolean;
@@ -138,6 +154,7 @@ export interface EnemyExtras {
   readonly owner?: number | null;
   /** The threat rules it is made under. None when left out. */
   readonly threat?: ThreatRules;
+  readonly pair?: Pair | null;
 }
 
 /** Makes enemy `id` at `at`, facing `facing`, at the start of its warmup. */
@@ -147,7 +164,7 @@ export function createEnemy(
   at: Point,
   facing: number,
   rng: Rng,
-  { traits = [], owner = null, threat = NO_THREAT }: EnemyExtras = {},
+  { traits = [], owner = null, threat = NO_THREAT, pair = null }: EnemyExtras = {},
 ): Enemy {
   const last = def.attacks.length - 1;
   const rest = def.attacks[last].cooldownMs * scaleOf(traits, 'cooldownScale') * threat.restScale;
@@ -180,11 +197,14 @@ export function createEnemy(
     skew: 0,
     emitter: createEmitter(),
     charge: null,
+    chain: 0,
+    goal: null,
     stun: 0,
     phase: 0,
     phaseDue: false,
     pause: 0,
     turn: 1,
+    pair,
     legLeft: 0,
     legAngle: 0,
     legToYou: false,
@@ -240,13 +260,22 @@ export const phaseOf = ({ phase, def }: Enemy): { phase: number; of: number } =>
   of: def.phases.length + 1,
 });
 
+/** What it does in the phase it is in, and the other of a pair in its place. */
+function actsOf({ id, phase, def, pair }: Enemy): Pick<EnemyDef, 'move' | 'attacks'> {
+  const acts = phase === 0 ? def : def.phases[phase - 1];
+  const isNear = !pair || (id === pair.id) === pair.firstNear;
+  return isNear ? acts : (acts.pair ?? acts);
+}
+
 /** How it moves in the phase it is in. */
-export const moveOf = ({ phase, def }: Enemy): MoveDef =>
-  phase === 0 ? def.move : def.phases[phase - 1].move;
+export const moveOf = (enemy: Enemy): MoveDef => actsOf(enemy).move;
 
 /** Its attacks in the phase it is in. */
-export const attacksOf = ({ phase, def }: Enemy): readonly AttackDef[] =>
-  phase === 0 ? def.attacks : def.phases[phase - 1].attacks;
+export const attacksOf = (enemy: Enemy): readonly AttackDef[] => actsOf(enemy).attacks;
+
+/** The plate on its front, unless it has none or has shed it. */
+export const plateOf = ({ def, phase }: Enemy): EnemyDef['plate'] =>
+  def.phases.some(({ shedsPlate }, i) => shedsPlate && phase > i) ? undefined : def.plate;
 
 /** How far it walks in a step. */
 export const strideOf = ({ def, traits }: Enemy): number =>

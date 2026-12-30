@@ -4,6 +4,7 @@ import { bodyFits } from '../../src/sim/body';
 import { circleTouchesRect } from '../../src/sim/collision';
 import { zoneRect } from '../../src/sim/doors';
 import { isShielded, isTarget, type Enemy } from '../../src/sim/enemies';
+import { plateOf } from '../../src/sim/enemy';
 import { isOverheated } from '../../src/sim/heat';
 import { actionFor } from '../../src/sim/interact';
 import { SIDES, type RoomId, type Side } from '../../src/sim/map';
@@ -209,7 +210,7 @@ export class RunBot {
   private bestMove(target: Enemy): Point {
     const { player, arena, enemies, enemyBullets: shots } = this.world;
     const gap = Math.hypot(target.x - player.x, target.y - player.y);
-    const plated = target.def.plate !== undefined;
+    const plated = plateOf(target) !== undefined;
     // Closing in on a plate gets it nowhere: it goes round instead, near
     // enough to be quicker than the plate turns.
     if ((this.isStale() && gap > 60 && !plated) || !inSight(arena, player, target, AIM))
@@ -358,8 +359,10 @@ function offFront({ x, y, facing }: Enemy, at: Point): number {
 }
 
 /** Whether a shot from here would meet an enemy's plate. */
-const isPlated = (enemy: Enemy, from: Point): boolean =>
-  enemy.def.plate !== undefined && offFront(enemy, from) < enemy.def.plate.arcDeg / 360;
+const isPlated = (enemy: Enemy, from: Point): boolean => {
+  const plate = plateOf(enemy);
+  return plate !== undefined && offFront(enemy, from) < plate.arcDeg / 360;
+};
 
 /** Whether another enemy's plate is between it and the one it would shoot. */
 const isScreened = (target: Enemy, from: Point, enemies: readonly Enemy[]): boolean =>
