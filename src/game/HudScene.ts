@@ -7,7 +7,6 @@ import { dashesLeft, nextCharge } from '../sim/dash';
 import { floorShare, heatShare, isOverheated } from '../sim/heat';
 import { statsOf, type World } from '../sim/world';
 import { flashStrength } from '../stage/effects';
-import '../ui/fonts.css';
 import type { StageView } from '../stage/space';
 import { toColor } from './color';
 import { DoorSignView } from './doorSignView';
@@ -53,8 +52,6 @@ export class HudScene extends Phaser.Scene {
     for (const row of HUD_ROWS) {
       this.labels.set(row, this.add.text(0, 0, row, { fontFamily: FONT }).setOrigin(0, 0.5));
     }
-    // Text drawn before its font has loaded is in another one, and stays so until drawn again.
-    void document.fonts.load(`12px ${FONT}`).then(() => (this.sharpness = 0));
     this.run = new RunHud(this, FONT);
     this.notes = new NoteView(this, FONT);
     this.signs = new DoorSignView(this, FONT);

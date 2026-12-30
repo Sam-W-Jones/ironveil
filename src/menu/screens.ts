@@ -5,6 +5,7 @@ import { frame } from './dom';
 import type { MenuScreen } from './menuHost';
 import { entry } from './rows';
 import { clockText } from './summaryModel';
+import { GAME_NAME } from './wording';
 
 /** The title and the pause menu: short lists over the picture. */
 
@@ -33,7 +34,7 @@ export interface TitleFacts {
 
 /** `facts` is asked each time the title comes to the top, since a run may have ended since. */
 export function titleScreen(asks: TitleAsks, facts: () => TitleFacts): MenuScreen {
-  const { root, body } = frame('title', 'IRONVEIL');
+  const { root, body } = frame('title', GAME_NAME);
   const enter = (): void => {
     const { waiting, runs, wins, best, keeps, levels } = facts();
     const list = el('nav', 'menu-list', { 'aria-label': 'Menu' });

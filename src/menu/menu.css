@@ -63,6 +63,20 @@
   background: linear-gradient(90deg, rgb(5 5 6 / 82%), rgb(5 5 6 / 0%) 62%);
 }
 
+/*
+ * The name stands at a place of its own, whatever the list under it holds, so that the page's
+ * cover (#boot in index.html), which has no list, shows it where the title will.
+ */
+.menu-title .menu-f {
+  justify-content: flex-start;
+  padding-top: max(20px, calc(50cqh - var(--u) * 243.5));
+}
+
+/* The title the cover gives way to does not fade in under it. */
+body:has(#boot:not(.gone)) #menus .menu {
+  animation: none;
+}
+
 .menu-title .menu-heading {
   font-size: max(38px, calc(var(--u) * 84));
   font-weight: 300;
