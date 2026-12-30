@@ -37,9 +37,14 @@ export interface Foot {
 
 /** Slower than this, in model units a second, a body is standing. */
 const STANDING = 0.5;
+/** How far behind its place a dragged foot trails, as a multiple of the slack, and how fast one that gives out in the air comes down. */
+const DRAGGED = 1.1;
+const DROP = 9;
 
 export class Footfalls {
   readonly feet: Foot[];
+  /** The foot that has given out, or null: it never lifts, and is pulled along by a body that leaves it behind. */
+  dragged: number | null = null;
   /** Whether it stood still the last time every foot was down. */
   private stood = true;
 
@@ -65,7 +70,7 @@ export class Footfalls {
     // While one set is in the air the body leaves the others behind, so a step
     // may take no longer than the body needs to cover the slack.
     const time = Math.min(this.stepping.time, slack / Math.max(pace, 1e-6));
-    const flying = this.feet.findIndex((foot) => foot.step !== null);
+    const flying = this.feet.findIndex((foot, i) => foot.step !== null && i !== this.dragged);
     // Only one set is ever off the ground.
     let set = flying < 0 ? null : this.stands[flying].set;
     let enough = slack;
@@ -74,13 +79,17 @@ export class Footfalls {
       // From a stand every foot falls behind at once. The first set goes at
       // once, so that the rest are not left waiting with their legs stretched.
       else if (this.stood) enough = slack * 0.15;
-      set = this.lagging(x, z, yaw, enough);
+      set = this.lagging(x, z, yaw, vx, vz, enough);
       if (set !== null) this.stood = false;
     }
     this.feet.forEach((foot, i) => {
       const { hx, hz } = home(this.stands[i], x, z, yaw);
+      if (i === this.dragged) {
+        drag(foot, hx, hz, slack * DRAGGED, dt);
+        return;
+      }
       if (foot.step === null) {
-        const lag = Math.hypot(hx - foot.x, hz - foot.z);
+        const lag = lagOf(foot, hx, hz, vx, vz);
         // The rest of a set goes along with the first to lift, unless it has barely been left behind.
         if (this.stands[i].set !== set || lag < Math.min(enough, slack * 0.4)) return;
         foot.step = 0;
@@ -106,12 +115,20 @@ export class Footfalls {
   }
 
   /** The set with the foot furthest behind, if any is past the slack. */
-  private lagging(x: number, z: number, yaw: number, slack: number): number | null {
+  private lagging(
+    x: number,
+    z: number,
+    yaw: number,
+    vx: number,
+    vz: number,
+    slack: number,
+  ): number | null {
     let worst = slack;
     let set: number | null = null;
     this.feet.forEach((foot, i) => {
+      if (i === this.dragged) return;
       const { hx, hz } = home(this.stands[i], x, z, yaw);
-      const lag = Math.hypot(hx - foot.x, hz - foot.z);
+      const lag = lagOf(foot, hx, hz, vx, vz);
       if (lag > worst) {
         worst = lag;
         set = this.stands[i].set;
@@ -119,6 +136,31 @@ export class Footfalls {
     });
     return set;
   }
+}
+
+/**
+ * How far a foot is out of its place, for a body going (vx, vz) a second. One
+ * that has just landed is as far ahead of its place as it may later fall
+ * behind, and only waits for the body to come up: else the same set would
+ * step again at once, and the rest be left behind for good.
+ */
+function lagOf(foot: Foot, hx: number, hz: number, vx: number, vz: number): number {
+  const [offX, offZ] = [hx - foot.x, hz - foot.z];
+  const pace = Math.hypot(vx, vz);
+  if (pace < STANDING) return Math.hypot(offX, offZ);
+  const behind = (offX * vx + offZ * vz) / pace;
+  const across = (offX * vz - offZ * vx) / pace;
+  return Math.hypot(Math.max(0, behind), across);
+}
+
+/** Lets a foot down, and pulls it over the floor to within `reach` of its place. */
+function drag(foot: Foot, hx: number, hz: number, reach: number, dt: number): void {
+  foot.step = null;
+  foot.lift = Math.max(0, foot.lift - DROP * dt);
+  const lag = Math.hypot(foot.x - hx, foot.z - hz);
+  if (lag <= reach) return;
+  foot.x = hx + ((foot.x - hx) * reach) / lag;
+  foot.z = hz + ((foot.z - hz) * reach) / lag;
 }
 
 /** Where a foot would stand under the body now. */

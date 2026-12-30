@@ -4,10 +4,11 @@ import { buildingBody } from '../models/body';
 import { buildingMachine } from '../models/machine';
 import { machineOf, MACHINES } from '../models/machines';
 import { buildingPart } from '../models/part';
-import { FOUR_LEGS } from '../models/quadLegs';
 import { breaking } from '../models/shards';
 import type { InSteps } from '../models/steps';
+import { UNDERS } from '../models/under';
 import { makeBody } from './enemyBody';
+import { JETS_OF, UNDER_OF } from './wear';
 
 /**
  * Everything the content can put on the stage, built a little at a time. A
@@ -23,7 +24,9 @@ export function* shapesToBuild(content: Content, pieces: number): InSteps<void> 
     // One that is a mech wears parts, which are all built below.
   }
   for (const { model } of content.parts.values()) {
-    if ('gait' in model && model.gait === 'quad') yield* buildingMachine(FOUR_LEGS);
+    const under = 'gait' in model ? UNDER_OF[model.gait] : undefined;
+    if (under) yield* buildingMachine(UNDERS[under]);
+    else if ('gait' in model) yield* buildingBody(model.frame, JETS_OF[model.gait]);
     else if ('frame' in model) yield* buildingBody(model.frame);
     else yield* buildingPart(PART_FORMS[model.form].model);
   }

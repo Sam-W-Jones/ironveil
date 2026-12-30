@@ -351,7 +351,8 @@ describe('your mech’s lights', () => {
     heat.lockAge = 3;
     drawn.length = 0;
     stage.draw(1);
-    const red = drawn.map((it) => it.look.colour).find((c) => c.r > 0.5 && c.g < c.r * 0.45);
+    // Redder than the light of any thruster.
+    const red = drawn.map((it) => it.look.colour).find((c) => c.r > 0.3 && c.g < c.r * 0.2);
     expect(red).toBeDefined();
   });
 
@@ -380,8 +381,9 @@ describe('your mech’s lights', () => {
     }
   });
 
-  it('grows at the thrusters as you walk and flares in a dash', () => {
+  it('grows at the thrusters on your back as you move and flares in a dash', () => {
     const world = makeWorld(1, 0);
+    world.player.build.back = 'vector-jets';
     const stage = show(world);
     const drawn = glows(stage);
     const biggest = (steps: number, input: Parameters<typeof stage.play>[1]): number => {

@@ -9,7 +9,6 @@ import { isInvulnerable, type Player } from '../sim/player';
 import { stepsIn } from '../sim/time';
 import { chargeShares, type ArmSlot } from '../sim/weapon';
 import { flashStrength } from './effects';
-import { SHADOW } from './fightMarks';
 import { closed, Footwork } from './footwork';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
@@ -17,7 +16,9 @@ import { depthOf, place, yawOf } from './space';
 import { hotLooks } from './tone';
 import { MODEL_SLOT, wearOf } from './wear';
 import { MechBreakup } from './mechBreakup';
+import { MechLegs } from './mechLegs';
 import { MechLights } from './mechLights';
+import type { MechNoise } from './mechNoise';
 import { hurtSparks, swingOf } from './mechShow';
 
 const ARM_OF: Readonly<Record<Side, ArmSlot>> = { left: 'leftArm', right: 'rightArm' };
@@ -58,6 +59,7 @@ export class MechActor {
   readonly root = new Group();
   private mech: Mech | null = null;
   private readonly feet = new Footwork(Math.PI);
+  private readonly legs = new MechLegs();
   private readonly arms: Record<Side, ArmShow> = {
     left: { shots: 0, kick: 0, flash: 0 },
     right: { shots: 0, kick: 0, flash: 0 },
@@ -97,7 +99,8 @@ export class MechActor {
   }
 
   /** Builds the mech again when a part has changed since it was built. */
-  private dress({ world, mesh }: Moment): Mech {
+  private dress(moment: Moment): Mech {
+    const { world, mesh } = moment;
     const choice = wearOf(world.player.build, world.content);
     // Shadows come and go with the quality, and each mesh is told of them once.
     const shadow = mesh.shadow !== false;
@@ -108,6 +111,8 @@ export class MechActor {
     this.shadow = shadow;
     this.mech = new Mech(choice, mesh);
     this.root.add(this.mech.rig.root);
+    // One built behind the refit bay stands there, and lifts off when that closes.
+    this.legs.settle(this.mech, !world.refit, moment);
     return this.mech;
   }
 
@@ -116,6 +121,9 @@ export class MechActor {
     const { world, tuning, space, dt, time, stats } = moment;
     const { player } = world;
     const { walk } = tuning;
+    // Anything but a pair of legs is on the floor.
+    const flies = mech.under === null;
+    const turnMs = this.legs.turnMs(mech, tuning);
     const scale = tuning.stage.modelScale;
     let dx = this.x - this.lastX;
     let dy = this.y - this.lastY;
@@ -129,8 +137,6 @@ export class MechActor {
     }
     const { rig } = mech;
     const { motion } = rig;
-    const legs = world.content.parts.get(player.build.legs);
-    const hovers = legs?.slot === 'legs' && legs.model.gait === 'hover';
     const dashing = this.dashing(player, stats.dash.durationMs);
     const lean = (dashing ? walk.dashLeanDeg : walk.leanDeg) * RADIANS;
     // A dash is several times faster than a walk, and its lean is given outright.
@@ -146,13 +152,23 @@ export class MechActor {
       (direction) => rig.longestStride(direction),
       {
         cadence: walk.cadence,
-        turnTime: walk.turnMs / 1000,
+        turnTime: turnMs / 1000,
         lean: lean * usual,
         leanTime: walk.leanMs / 1000,
-        hover: hovers ? walk.hover / scale : 0,
+        flies,
       },
     );
-    motion.squat += ((dashing ? 0.35 : 0) - motion.squat) * closed(dt, 0.06);
+    const pace = dt > 0 ? 1 / scale / dt : 0;
+    const going = {
+      vx: dx * pace,
+      vz: depthOf(space, dy) * pace,
+      yaw: this.feet.yaw,
+      dashing,
+      up: !world.refit && !isDown(player.armour),
+      out: player.armour.offline.legs,
+    };
+    this.legs.step(mech, going, moment);
+    motion.squat += ((dashing && !flies ? 0.35 : 0) - motion.squat) * closed(dt, 0.06);
     for (const side of SIDES) {
       const arm = this.arms[side];
       arm.kick *= 1 - closed(dt, walk.kickMs / 1000);
@@ -214,6 +230,7 @@ export class MechActor {
       show.flash = Math.max(0, show.flash - dt);
     }
     if (mech.parts.back) animateParts(mech.parts.back, time, dt, 1);
+    this.legs.draw(mech, moment);
     if (!down) {
       const dashing = this.dashing(player, stats.dash.durationMs);
       const { feet, stepX, stepY } = this;
@@ -265,11 +282,11 @@ export class MechActor {
 
   /** A mech that goes down comes apart, and stays gone until the room starts again. */
   private fall(mech: Mech, moment: Moment): void {
-    const { world, tuning, marks } = moment;
+    const { world } = moment;
     const { downFor } = world.player.armour;
     const { rig } = mech;
     if (downFor === null) {
-      marks.onFloor(this.x, this.y, 5.2 * tuning.stage.modelScale, SHADOW);
+      this.legs.shade(mech, moment, this.x, this.y);
       rig.root.visible = true;
       for (const slot of MECH_SLOTS) mech.skinOf(slot)?.uncut();
       return;
@@ -287,6 +304,11 @@ export class MechActor {
 
   private dashing(player: Player, durationMs: number): boolean {
     return player.dash.age !== null && player.dash.age < stepsIn(durationMs);
+  }
+
+  /** What can be heard of its legs now. */
+  noise(): MechNoise {
+    return this.legs.noise(this.mech);
   }
 
   /** What it last showed, for the tests. */

@@ -10,6 +10,7 @@ import { animateParts, type PartDrive } from './motion';
 import { buildingPart, inTurn, Part, type Outlet, type PartModel } from './part';
 import type { Skin } from './skin';
 import { finish, type InSteps } from './steps';
+import { buildingTracks, Tracks, type MachineTracks } from './tracks';
 import { buildingWheels, Wheels, type MachineWheels } from './wheels';
 
 /** One leg: where its hip is on the body, and where its foot stands. */
@@ -31,6 +32,8 @@ export interface MachineLegs {
   readonly ankle: number;
   readonly stepping: Stepping;
   readonly legs: readonly MachineLeg[];
+  /** Which of them gives out when the machine is `limp`. Left out, none does. */
+  readonly drags?: number;
   /** From the hip at the origin down to the knee, `length` below. Drawn for the left. */
   readonly thigh: (kit: Kit, length: number) => void;
   readonly shin: (kit: Kit, length: number) => void;
@@ -47,9 +50,10 @@ export interface MachineModel {
   readonly body: PartModel;
   /** How high the body's origin rides over the ground. */
   readonly height: number;
-  /** Null for one that floats, unless it has one of the next two. */
+  /** Null for one that floats, unless it has one of the next three. */
   readonly legs: MachineLegs | null;
   readonly wheels?: MachineWheels;
+  readonly tracks?: MachineTracks;
   /** Its body is fixed to the floor, and never moves. Only its `spin` piece turns, and sinks as it crouches. */
   readonly fixed?: boolean;
   /** Arms that stand differently in each of its stances. They ride on its `spin` piece, if it has one. */
@@ -63,8 +67,8 @@ export interface MachineModel {
 }
 
 /** Whether a machine hangs in the air, rather than stand on something. */
-export const floats = ({ legs, wheels, fixed }: MachineModel): boolean =>
-  !legs && !wheels && !fixed;
+export const floats = ({ legs, wheels, tracks, fixed }: MachineModel): boolean =>
+  !legs && !wheels && !tracks && !fixed;
 
 type LegShapes = Readonly<Record<'thigh' | 'shin' | 'foot', Pair>>;
 
@@ -87,10 +91,11 @@ function* buildingLegs(legs: MachineLegs): InSteps<LegShapes> {
 
 /** Builds a machine's shapes a little at a time, if they have not been, so that the first one appears at once. */
 export function* buildingMachine(model: MachineModel): InSteps<void> {
-  const { body, legs, wheels, arms, second } = model;
+  const { body, legs, wheels, tracks, arms, second } = model;
   yield* buildingPart(body);
   if (legs) yield* buildingLegs(legs);
   if (wheels) yield* buildingWheels(wheels);
+  if (tracks) yield* buildingTracks(tracks);
   if (arms) yield* buildingArms(arms);
   if (second) yield* buildingMachine(second);
 }
@@ -119,7 +124,7 @@ export interface MachineMotion {
   stance: number;
 }
 
-/** How little a machine on wheels shivers over its engine. */
+/** How little a machine on wheels or tracks shivers over its engine. */
 const SHIVER = 0.03;
 
 /** One copy of a machine, walking or floating. Its shapes are shared; its skin is its own. */
@@ -141,10 +146,14 @@ export class Machine {
   };
   /** How its moving pieces are driven, beyond idling: change it at any time. */
   readonly drive: PartDrive = {};
+  /** Whether what it stands on has given out: it drags a leg, or the tracks of its right side. */
+  limp = false;
   private casting = true;
   private readonly arms: Arms | null;
   private readonly wheels: Wheels | null;
-  private readonly falls: Footfalls | null;
+  /** Its tracks, and where its feet are, for whoever shows what they do to the floor. Null for one without. */
+  readonly tracks: Tracks | null;
+  readonly falls: Footfalls | null;
   private readonly limbs: readonly { thigh: Object3D; shin: Object3D; foot: Object3D }[];
 
   constructor(
@@ -156,10 +165,11 @@ export class Machine {
     this.root.add(this.body.root);
     // It leans about its own feet, whichever way it faces.
     this.body.root.rotation.order = 'YXZ';
-    const { legs, wheels, arms } = model;
+    const { legs, wheels, tracks, arms } = model;
     const { spin } = this.body.moving;
     this.arms = arms ? new Arms(arms, this.skin, spin?.node ?? this.body.root, options) : null;
     this.wheels = wheels ? new Wheels(wheels, this.skin, this.root, options) : null;
+    this.tracks = tracks ? new Tracks(tracks, this.skin, this.root, options) : null;
     this.falls =
       legs &&
       new Footfalls(
@@ -212,19 +222,23 @@ export class Machine {
     const { x, z, yaw, stance } = this.motion;
     this.falls?.plant(x, z, yaw);
     this.wheels?.land();
+    this.tracks?.land(yaw);
     this.arms?.stand(stance);
     this.pose(0, 0);
   }
 
   /** Moves on by `dt` seconds to where `motion` says, `time` seconds into its idle. */
   pose(time: number, dt: number, armLook?: ArmLook): void {
-    const { motion, model, root, body, falls } = this;
+    const { motion, model, root, body, falls, limp } = this;
+    if (falls) falls.dragged = limp ? (model.legs?.drags ?? null) : null;
+    if (this.tracks) this.tracks.seized = limp ? -1 : 0;
     if (dt > 0) falls?.step(motion.x, motion.z, motion.yaw, motion.vx, motion.vz, dt);
     root.position.set(motion.x, 0, motion.z);
     root.rotation.y = motion.yaw;
     animateParts(body, time, dt, 0.5, this.drive);
     this.arms?.pose(motion.stance, dt, armLook);
     this.wheels?.roll(motion, dt);
+    this.tracks?.roll(motion, dt);
     if (model.fixed) {
       this.settle();
       return;
@@ -236,7 +250,7 @@ export class Machine {
 
   /** The body dips as feet leave the ground, shivers on wheels, and drifts up and down in the air. */
   private drift(time: number): number {
-    if (this.wheels) return Math.sin(time * 31) * SHIVER;
+    if (this.wheels || this.tracks) return Math.sin(time * 31) * SHIVER;
     if (!this.falls) return Math.sin(time * 1.7) * 0.16;
     let up = 0;
     for (const foot of this.falls.feet) up = Math.max(up, foot.lift);

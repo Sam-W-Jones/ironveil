@@ -49,6 +49,8 @@ describe('what an enemy is about to do', () => {
 
   it('keeps a charge’s flames at the body, however far it moves between two frames', () => {
     const { world, enemy } = facing('ram', 260);
+    // Legs without thrusters, so that every flame is the enemy's.
+    world.player.build.legs = 'quad-legs';
     const stage = show(world);
     for (let i = 0; i < 900 && !enemy.charge; i++) stage.play(1);
     // A slow screen: many steps pass before the next frame.
@@ -201,7 +203,9 @@ describe('your own parts at work', () => {
   it('burns a flame behind a missile, and none behind a plain shot', () => {
     const jets = (arm: string): number => {
       const { world } = facing('husk', 300);
-      Object.assign(world.player.build, { leftArm: null, rightArm: arm, back: null });
+      // Legs without thrusters, so that every flame is a shot's.
+      const legs = 'quad-legs';
+      Object.assign(world.player.build, { leftArm: null, rightArm: arm, back: null, legs });
       const stage = show(world);
       let laid = 0;
       const { jet } = stage.marks;

@@ -1,6 +1,7 @@
 import type { Point } from '../hull';
 import type { Kit } from '../kit';
 import { B, P, S } from '../shapes';
+import { calfJets, hipJets, type LegJets } from './legJets';
 
 /** The legs every frame shares, drawn for the mech's left (+x) and sized by the frame. */
 
@@ -13,8 +14,13 @@ const stretch =
   (points: readonly Point[]): Point[] =>
     points.map(([x, y, z]): Point => [x, y * e, z]);
 
-/** The hips, `w` times the usual width, with a socket at `hip` on each side. */
-export const pelvis = (k: Kit, w: number, hip: readonly [x: number, y: number]): void => {
+/** The hips, `w` times the usual width, with a socket at `hip` on each side and thrusters behind. */
+export const pelvis = (
+  k: Kit,
+  w: number,
+  hip: readonly [x: number, y: number],
+  jets: LegJets,
+): void => {
   k.at(
     [0, 0, 0],
     0,
@@ -67,6 +73,7 @@ export const pelvis = (k: Kit, w: number, hip: readonly [x: number, y: number]):
     [w, 1, Math.sqrt(w)],
   );
   k.both(() => k.joint([hip[0], hip[1], -0.3], [hip[0], hip[1], 0.56 * w], 0.34 * w));
+  hipJets(k, w, jets);
 };
 
 /** From the hip, at the origin, down to a knee `L` below it, `g` times as thick, lettered unless `number` is null. */
@@ -132,8 +139,8 @@ export const thigh = (k: Kit, L: number, g: number, number: string | null): void
   );
 };
 
-/** From the knee, at the origin, down to an ankle `L` below it. */
-export const shin = (k: Kit, L: number, g: number, style: ShinStyle): void => {
+/** From the knee, at the origin, down to an ankle `L` below it, with thrusters on the calf. */
+export const shin = (k: Kit, L: number, g: number, style: ShinStyle, jets: LegJets): void => {
   const e = L / 2.4;
   const q = stretch(e);
   k.at(
@@ -250,4 +257,5 @@ export const shin = (k: Kit, L: number, g: number, style: ShinStyle): void => {
     },
     [g, 1, g],
   );
+  calfJets(k, L, g, jets);
 };

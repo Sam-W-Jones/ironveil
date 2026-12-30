@@ -636,7 +636,7 @@
       }
     ],
     "model": {
-      "mech": "heavy",
+      "mech": "paragon",
       "scale": 1.5,
       "tint": "#8d89a6",
       "gloss": 0.35,

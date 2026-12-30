@@ -24,6 +24,8 @@ function signed(
   const world = makeWorld(1, 0);
   world.arena = { ...world.arena, cover: [] };
   world.invulnerable = true;
+  // Legs that raise no dust where they stand, so that every mark is the enemy's.
+  world.player.build.legs = 'quad-legs';
   const { content, player } = world;
   Object.assign(player, { x: 200, y: 400, prevX: 200, prevY: 400 });
   const enemy = createEnemy(900, content.enemies.get('husk')!, { x: 700, y: 400 }, 0, world.rng, {

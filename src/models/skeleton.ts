@@ -10,6 +10,7 @@ import {
   measureGait,
   writeStep,
 } from './gait';
+import { hangLeg, type FootTurn } from './flight';
 import { layLeg } from './limb';
 import { createMotion, REST_CARRY, SIDE_SIGN, SIDES, type Motion, type Side } from './motion';
 
@@ -36,6 +37,9 @@ export const BODY_PIECES = [
 
 export type BodyPiece = (typeof BODY_PIECES)[number];
 
+/** How much of a flying mech's lean is in its hips: the rest is at its waist, which is all of it on the ground. */
+const HIP_LEAN = 0.6;
+
 /** Where parts are hung. Put a part's root in one and it moves with the body. */
 export const MOUNTS = ['back', 'leftShoulder', 'rightShoulder', 'leftGrip', 'rightGrip'] as const;
 
@@ -59,6 +63,8 @@ const UP = new Vector3(0, 1, 0);
 // Reused by every pose: ten mechs are posed each frame, and none may leave garbage behind.
 const hip = new Vector3();
 const ankle = new Vector3();
+const hanging = new Vector3();
+const hung: FootTurn = { pitch: 0, roll: 0 };
 const held = new Quaternion();
 const level = new Quaternion();
 const gait = createGait();
@@ -181,19 +187,30 @@ export class Skeleton {
 
   private poseTrunk(time: number, breath: number, still: boolean): void {
     const { motion, legs, nodes } = this;
-    const { squat, lift, walk } = motion;
+    const { squat, walk, flight } = motion;
     const cycle = cycleOf(walk.phase, 1);
     // The weight goes over the planted foot, and the hips turn with the leg in front.
     const over = Math.cos((cycle - gait.planted / 2) * Math.PI * 2) * 0.1 * gait.gather;
     const turn = -0.1 * this.strideSwing();
-    const height = legs.pelvis + breath * 0.025 - squat * 0.42 + lift;
-    nodes.pelvis.position.set(over, height - gait.sink + bobAt(gait, cycle), 0);
-    nodes.pelvis.rotation.set(squat * 0.05 + lift * 0.12, turn - 0.05, 0);
+    const { air } = flight;
+    const height = legs.pelvis + breath * 0.025 - squat * 0.42 + flight.rise * air;
+    nodes.pelvis.position.set(
+      over + flight.driftX * air,
+      height - gait.sink + bobAt(gait, cycle),
+      flight.driftZ * air,
+    );
+    // In the air the hips tip with the rest, so the legs hang from hips that lean.
+    const hips = HIP_LEAN * air;
+    nodes.pelvis.rotation.set(
+      squat * 0.05 + motion.leanForward * hips,
+      turn - 0.05,
+      -motion.leanSide * hips,
+    );
     const sway = still ? 0 : Math.sin(time * 0.42) * 0.025;
     nodes.torso.rotation.set(
-      0.03 + breath * 0.008 + squat * 0.1 + motion.leanForward,
+      0.03 + breath * 0.008 + squat * 0.1 + motion.leanForward * (1 - hips),
       0.06 + sway + motion.twist - turn,
-      -motion.leanSide,
+      -motion.leanSide * (1 - hips),
     );
     const glance = still ? 0 : Math.sin(time * 0.31) * 0.16 + Math.sin(time * 0.83) * 0.05;
     nodes.head.rotation.set(0.04 - breath * 0.01, glance + motion.look, 0);
@@ -252,7 +269,7 @@ export class Skeleton {
 
   private poseLeg(side: Side): void {
     const { legs, motion } = this;
-    const { walk, lift } = motion;
+    const { walk, flight } = motion;
     const x = SIDE_SIGN[side];
     const { thigh, shin, foot } = this.legJoints[side];
     writeStep(step, gait, cycleOf(walk.phase, x));
@@ -261,11 +278,17 @@ export class Skeleton {
     const pitch = step.pitch * Math.cos(walk.direction);
     ankle.set(
       x * footWidth(legs, gait.gather, walk.direction) + step.along * Math.sin(walk.direction),
-      soleRise(legs, pitch) + step.lift + lift * 0.92,
-      ahead + step.along * Math.cos(walk.direction) - lift * 0.25,
+      soleRise(legs, pitch) + step.lift,
+      ahead + step.along * Math.cos(walk.direction),
     );
     hip.set(x * legs.hip[0], legs.hip[1], 0).applyMatrix4(this.nodes.pelvis.matrix);
-    foot.rotation.set(pitch + lift * 0.5, x * legs.toeOut, 0);
+    foot.rotation.set(pitch, x * legs.toeOut, 0);
+    if (flight.air > 0) {
+      hangLeg(hanging, hung, legs, hip, side, flight);
+      ankle.lerp(hanging, flight.air);
+      foot.rotation.x = mix(foot.rotation.x, hung.pitch, flight.air);
+      foot.rotation.z = hung.roll * flight.air;
+    }
     layLeg(legs, hip, ankle, x * legs.toeOut, thigh, shin);
     foot.position.copy(ankle);
   }

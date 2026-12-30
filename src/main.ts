@@ -193,7 +193,7 @@ game.events.on(Phaser.Core.Events.VISIBLE, () => frames.forgetLastFrame());
 // Sound for what each frame's steps did, silent while the game waits in the background.
 game.events.on(Phaser.Core.Events.POST_STEP, () => {
   const world = scene.currentWorld();
-  audio.update(world, menus.atTitle);
+  audio.update(world, menus.atTitle, scene.currentPictures()?.noise());
   if (world) menus.update(world);
   saves.flush();
 });

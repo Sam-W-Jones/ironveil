@@ -2,19 +2,26 @@ import { Box3, Group, Vector3 } from 'three';
 import type { FormId, FrameId } from '../data/modelIds';
 import { addMeshes, type MeshOptions } from './bake';
 import { bodyShapes } from './body';
+import type { LegJets } from './forms/legJets';
+import type { UnderId } from './frame';
 import { Part } from './part';
 import { Machine } from './machine';
 import { PART_FORMS } from './partForms';
-import { FOUR_LEGS } from './quadLegs';
 import type { BodyPiece } from './skeleton';
 import { Skin } from './skin';
+import { UNDERS } from './under';
 
 /** A part off its mech: a weapon or back part by its form, or a piece of a body. */
 export type LooseChoice = (
   | { readonly form: FormId }
-  /** The four legs a mech can stand on. */
-  | { readonly four: true }
-  | { readonly piece: 'core' | 'legs' | 'head'; readonly frame: FrameId }
+  /** What a mech can stand on in place of two legs. */
+  | { readonly under: UnderId }
+  | {
+      readonly piece: 'core' | 'legs' | 'head';
+      readonly frame: FrameId;
+      /** What a pair of legs flies on. */
+      readonly jets?: LegJets;
+    }
 ) & {
   /** Whether it has the Veil's finish. */
   readonly veiled?: boolean;
@@ -63,14 +70,14 @@ export class LoosePart {
       this.part = new Part(PART_FORMS[choice.form].model, options);
       this.skin = this.part.skin;
       inner.add(this.part.root);
-    } else if ('four' in choice) {
-      this.legs = new Machine(FOUR_LEGS, options);
+    } else if ('under' in choice) {
+      this.legs = new Machine(UNDERS[choice.under], options);
       this.legs.land();
       this.skin = this.legs.skin;
       inner.add(this.legs.root);
     } else {
       this.skin = new Skin();
-      const shapes = bodyShapes(choice.frame);
+      const shapes = bodyShapes(choice.frame, choice.jets);
       for (const [piece, x, y, z] of PIECES[choice.piece]) {
         const node = new Group();
         node.position.set(x, y, z);

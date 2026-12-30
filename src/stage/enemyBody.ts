@@ -10,6 +10,7 @@ import type { Outlet } from '../models/part';
 import type { Skin } from '../models/skin';
 import { closed, turnBetween } from './footwork';
 import { LAST_LEAN, MechBody } from './mechBody';
+import type { Moment } from './moment';
 import { ShedPlate } from './shedPlate';
 import { wearOf } from './wear';
 
@@ -27,6 +28,8 @@ export interface Standing {
   readonly crouch: number;
   /** Which of its stances it is in, for one whose arms move: see stances.ts. The first, 0, unless given. */
   readonly stance?: number;
+  /** The look of its flight, for a mech that is to be in the air. Left out, it stands on its feet, as in the codex. */
+  readonly flight?: Pick<Tuning, 'flight' | 'stage'>;
 }
 
 /** What an enemy is drawn as, whether a machine or a mech: the actor tells it where to be and what to show. */
@@ -49,6 +52,8 @@ export interface EnemyBody {
    * alone, so any moment can be drawn again.
    */
   sag(share: number): void;
+  /** The flames of what holds it up, for one on thrusters, and what they do to the floor. Call it once the body is in its place. `unit` is how large it is drawn. */
+  burn?(moment: Moment, unit: number): void;
   /** The muzzles that flash for a volley, by its number. */
   muzzles(volley: number): readonly Outlet[];
   /** Slides its guns back by this many model units. */

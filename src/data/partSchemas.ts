@@ -38,7 +38,8 @@ export const CorePartSchema = z.strictObject({
 });
 
 /** How legs move. The four legs of `quad` have a shape of their own, whatever their frame. */
-export const GaitSchema = z.enum(['walk', 'hover', 'quad']);
+export const GaitSchema = z.enum(['fly', 'hover', 'dart', 'slip', 'quad', 'six', 'tracks']);
+export type Gait = z.infer<typeof GaitSchema>;
 
 /** Legs: walking speed and the dash. */
 export const LegsPartSchema = z.strictObject({

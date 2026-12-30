@@ -48,6 +48,7 @@ export function standingOf(
   return {
     ...standingAt(x, y, yawOf(moment.space, enemy.facing), unit, moment),
     stance,
+    flight: moment.tuning,
     rooted: enemy.def.move.kind === 'stand',
     crouch: enemy.pause > 0 ? 0.8 : (enemy.warning?.share ?? 0) * 0.7,
   };

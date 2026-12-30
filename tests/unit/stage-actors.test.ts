@@ -18,7 +18,7 @@ describe('what a build looks like', () => {
   it('takes every part from its data, and gives a headless mech its core’s head', () => {
     const start = content.builds.get('start')!.slots;
     expect(wearOf(start, content)).toEqual({
-      body: { core: 'kestrel', legs: 'kestrel', head: 'kestrel' },
+      body: { core: 'kestrel', legs: 'kestrel', head: 'kestrel', jets: 'bell' },
       left: { form: 'needle-carbine', mount: 'hand' },
       right: null,
       back: null,
@@ -26,7 +26,8 @@ describe('what a build looks like', () => {
     });
     const heavy = content.builds.get('heavy')!.slots;
     expect(wearOf(heavy, content)).toMatchObject({
-      body: { core: 'condor', legs: 'kestrel', head: 'swift' },
+      // Six legs are measured from the Kestrel's waist, as all that are not a pair.
+      body: { core: 'condor', legs: 'kestrel', head: 'swift', under: 'six' },
       right: { form: 'flak-battery', mount: 'shoulder' },
       back: 'sensor-mast',
     });
@@ -47,7 +48,7 @@ describe('what a build looks like', () => {
   it('stands on four legs for the quad’s, whose skin is the legs’ own', () => {
     const slots = { ...content.builds.get('start')!.slots, legs: 'quad-legs' };
     const wear = wearOf(slots, content);
-    expect(wear.body).toMatchObject({ legs: 'kestrel', four: true });
+    expect(wear.body).toMatchObject({ legs: 'kestrel', under: 'quad' });
     const mech = new Mech(wear, { decals: false });
     expect(mech.skinOf('legs')).not.toBe(mech.rig.skins.legs);
   });

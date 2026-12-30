@@ -1,16 +1,21 @@
 import type { Kit } from '../kit';
 import { S } from '../shapes';
+import { skirtFoot, slipFoot, soleJets, type LegJets } from './legJets';
 
 /**
  * From the ankle, `h` above the ground at the origin, down to the sole. `bulk`
- * is how wide and how long it is, and a spurred foot has a claw in front.
+ * is how wide and how long it is, and a spurred foot has a claw in front. Two
+ * kinds of jets have something else in place of a boot.
  */
 export const foot = (
   k: Kit,
   h: number,
   bulk: readonly [x: number, z: number],
   spurred: boolean,
+  jets: LegJets,
 ): void => {
+  if (jets === 'skirt') return skirtFoot(k, h);
+  if (jets === 'slip') return slipFoot(k, h);
   const e = h / 0.8;
   k.at(
     [0, 0, 0],
@@ -81,5 +86,5 @@ export const foot = (
       }
     },
     [bulk[0], e, bulk[1]],
-  );
+  );  soleJets(k, h, jets);
 };

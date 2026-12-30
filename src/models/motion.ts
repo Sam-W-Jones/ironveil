@@ -40,6 +40,26 @@ export interface WalkMotion {
   direction: number;
 }
 
+/** How one leg of a mech in the air hangs. */
+export interface HangingLeg {
+  /** How far it swings from where it hangs at rest, in radians: ahead of the mech, and toward its own left. */
+  ahead: number;
+  across: number;
+  /** 1 for a leg whose thrusters are out: it hangs down, nearly straight. */
+  dead: number;
+}
+
+/** A mech held up by its thrusters. With `air` at 0 it stands on its feet and the rest counts for nothing. */
+export interface FlightMotion {
+  /** 0 stands, 1 hangs clear of the floor. */
+  air: number;
+  /** How far its hips are over where they stand, and how far they drift from it, in model units. */
+  rise: number;
+  driftX: number;
+  driftZ: number;
+  readonly legs: Readonly<Record<Side, HangingLeg>>;
+}
+
 /** Everything `pose` reads. Change the numbers, then pose. */
 export interface Motion {
   /** Turns the torso from the way the legs face, in radians, toward its own left above 0. */
@@ -52,9 +72,8 @@ export interface Motion {
   leanSide: number;
   /** Bends the knees, 0 to 1: before a jump, or under a heavy blow. */
   squat: number;
-  /** Raises the whole mech off the ground, in model units, with its feet trailing. */
-  lift: number;
   readonly walk: WalkMotion;
+  readonly flight: FlightMotion;
   readonly arms: Readonly<Record<Side, ArmMotion>>;
 }
 
@@ -71,6 +90,8 @@ const restingArm = (): ArmMotion => ({
   roll: 1,
 });
 
+const hangingLeg = (): HangingLeg => ({ ahead: 0, across: 0, dead: 0 });
+
 /** A mech standing idle with nothing in its hands. */
 export const createMotion = (): Motion => ({
   twist: 0,
@@ -78,8 +99,14 @@ export const createMotion = (): Motion => ({
   leanForward: 0,
   leanSide: 0,
   squat: 0,
-  lift: 0,
   walk: { phase: 0, stride: 0, direction: 0 },
+  flight: {
+    air: 0,
+    rise: 0,
+    driftX: 0,
+    driftZ: 0,
+    legs: { left: hangingLeg(), right: hangingLeg() },
+  },
   arms: { left: restingArm(), right: restingArm() },
 });
 

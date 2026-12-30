@@ -39,8 +39,6 @@ export const stageSpec = {
     dashLeanDeg: num(24, 0, 60, 1, '°'),
     /** How quickly it tips. */
     leanMs: num(80, 0, 500, 5, 'ms'),
-    /** How high hovering legs float. */
-    hover: num(4, 0.5, 20, 0.5, 'px'),
     /** How far a shot throws the arm back, and how quickly it settles. */
     kick: num(0.7, 0, 4, 0.1, ''),
     kickMs: num(90, 10, 500, 5, 'ms'),

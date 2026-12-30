@@ -1,5 +1,6 @@
 import { codexSpec } from './codexTuning';
 import { enemySpec } from './enemyTuning';
+import { flightSpec } from './flightTuning';
 import { inputSpec } from './inputTuning';
 import { lightSpec } from './lightTuning';
 import { musicSpec } from './musicTuning';
@@ -12,6 +13,7 @@ import { soundSpec } from './soundTuning';
 import { color, fixed, num, valuesOf, type SpecGroups, type Values } from './spec';
 import { stageSpec } from './stageTuning';
 import { telegraphSpec } from './telegraphTuning';
+import { treadSpec } from './treadTuning';
 import { veilSpec } from './veilTuning';
 
 /**
@@ -324,6 +326,8 @@ export const tuningSpec = {
     shakeMs: num(260, 0, 1000, 10, 'ms'),
   },
   ...stageSpec,
+  ...flightSpec,
+  ...treadSpec,
   ...scarSpec,
   ...telegraphSpec,
   ...lightSpec,

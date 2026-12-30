@@ -7,7 +7,7 @@ const settings: FootworkSettings = {
   turnTime: 0.07,
   lean: 0.16,
   leanTime: 0.09,
-  hover: 0,
+  flies: false,
 };
 const DT = 1 / 60;
 const longest = (): number => 10;
@@ -90,25 +90,25 @@ describe('a mech’s footwork', () => {
     expect(back.leanForward).toBeCloseTo(-settings.lean, 3);
   });
 
-  it('floats on hovering legs, facing its aim and taking no steps', () => {
+  it('takes no steps on legs that fly, which still follow the way it goes', () => {
     const feet = new Footwork();
-    const motion = walkFor(feet, 40, 0, 0, { ...settings, hover: 0.7 });
-    expect(feet.yaw).toBeCloseTo(0, 6);
-    expect(motion.lift).toBeCloseTo(0.7, 2);
+    const motion = walkFor(feet, 40, 0, 0.5, { ...settings, flies: true });
+    expect(feet.yaw).toBeCloseTo(Math.PI / 2, 3);
+    expect(motion.twist).toBeCloseTo(0.5 - Math.PI / 2, 3);
     expect(motion.walk.stride).toBe(0);
-    expect(motion.leanSide).toBeCloseTo(settings.lean, 3);
+    // What tips it is its flight, which is tested in stage-flight.test.ts.
+    expect([motion.leanForward, motion.leanSide]).toEqual([0, 0]);
   });
 
-  it('faces a new mech’s aim and lifts it at once, also while time stands still', () => {
+  it('faces a new mech’s aim at once, also while time stands still', () => {
     const feet = new Footwork();
-    const hover = { ...settings, hover: 0.7 };
     const stand = (aim: number) => {
       const motion = createMotion();
-      feet.step(motion, 0, 0, aim, 0, longest, hover);
+      feet.step(motion, 0, 0, aim, 0, longest, settings);
       return motion;
     };
     const { yaw } = feet;
-    expect(stand(yaw + 0.5)).toMatchObject({ twist: 0.5, lift: 0.7 });
+    expect(stand(yaw + 0.5)).toMatchObject({ twist: 0.5 });
     // A torso turns only so far on its legs, and those wait until time goes on.
     expect(Math.abs(stand(yaw + 3).twist)).toBeLessThan(2);
     expect(feet.yaw).toBe(yaw);

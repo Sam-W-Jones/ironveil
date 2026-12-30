@@ -225,6 +225,7 @@ export class EnemyActors {
     // The root's place is in model units, so its scale has to reach the place too.
     body.root.scale.setScalar(unit);
     body.root.position.multiplyScalar(unit);
+    if (isActive(enemy, tuning.enemies)) body.burn?.(moment, unit);
     if (body.shed && dt > 0) {
       at.copy(body.shed).multiplyScalar(unit);
       marks.throw(at, { ...hitSparks(tuning.sparks, UP), count: tuning.sparks.death, spread: 1 });

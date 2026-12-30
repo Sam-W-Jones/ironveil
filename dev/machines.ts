@@ -20,7 +20,8 @@ import sectors from '../src/data/sectors.json';
 import { Machine, type MachineModel } from '../src/models/machine';
 import { MACHINES } from '../src/models/machines';
 import { Mech } from '../src/models/mech';
-import { FOUR_LEGS } from '../src/models/quadLegs';
+import { FRAMES, type UnderId } from '../src/models/frame';
+import { UNDERS } from '../src/models/under';
 import { FightLights } from '../src/stage/fightLights';
 import { spaceOf } from '../src/stage/fightStage';
 import { Picture } from '../src/stage/picture';
@@ -33,8 +34,8 @@ import { aimStageCamera } from '../src/stage/stageCamera';
  *
  * ?id=ram shows one: standing at eight turns, then walking right, then down
  * the screen. ?id=ram,mortar shows a column for each beside your own mech, at
- * three turns, and ?id=all every one. ?id=quad is the player's four legs under
- * a Kestrel's core.
+ * three turns, and ?id=all every one. ?id=quad, six and tracks are what your
+ * mech can stand on in place of two legs, under a Kestrel's core.
  *
  * ?zoom= is how large (1 is the game's own size), ?cell= the size of a picture
  * in pixels, ?cols= pictures in a row and ?turns= how many ways one stands.
@@ -51,10 +52,12 @@ import { aimStageCamera } from '../src/stage/stageCamera';
 const query = new URLSearchParams(location.search);
 const number = (name: string, usual: number): number => Number(query.get(name) ?? usual);
 
-type Shown = MachineId | 'quad';
+type Shown = MachineId | UnderId;
+
+const isUnder = (id: Shown): id is UnderId => id in UNDERS;
 
 function modelOf(id: Shown): MachineModel {
-  if (id === 'quad') return FOUR_LEGS;
+  if (isUnder(id)) return UNDERS[id];
   const model = MACHINES[id];
   return (query.get('second') && model.second) || model;
 }
@@ -78,7 +81,7 @@ const LOOKS: Readonly<Partial<Record<Shown, readonly [tint: string, radius: numb
 };
 
 const choice = query.get('id') ?? 'all';
-const everyId: readonly Shown[] = [...MACHINE_IDS, 'quad'];
+const everyId: readonly Shown[] = [...MACHINE_IDS, ...(Object.keys(UNDERS) as UnderId[])];
 const ids =
   choice === 'all' ? [...MACHINE_IDS] : everyId.filter((id) => choice.split(',').includes(id));
 const lineUp = ids.length > 1;
@@ -174,7 +177,12 @@ function show(id: Shown, aim: number, course: number, seconds: number): void {
     machine.pose(t, 1 / 60);
   }
   machine.pose(seconds, 0);
-  if (id === 'quad') root.add(rider());
+  if (isUnder(id)) {
+    const top = rider();
+    // It sits on this one's hips, not the Kestrel's own.
+    top.position.y = machine.body.root.position.y - FRAMES.kestrel.legs.pelvis;
+    root.add(top);
+  }
   // It walked away from its picture, so it is carried back.
   const back = new Group();
   back.scale.setScalar(unit);

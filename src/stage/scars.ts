@@ -10,8 +10,10 @@ import { depthOf, place, type Space } from './space';
 
 /** Marks a ring keeps beyond its limit, so that the oldest can fade out before their places are used again. */
 const SPARE = 24;
-/** Room for every mark there can be: the most the tuning allows, and the spare of both rings. */
-const SLOTS = 700;
+/** The most marks of tracks, which have places of their own, so that they never push a scorch out. */
+const TREADS = 240;
+/** Room for every mark there can be: the most the tuning allows, those of tracks, and the spare of all three rings. */
+const SLOTS = 940;
 /** The height a mark lies at over the floor, under the rings and shadows that are drawn on it. */
 const LEVEL = 0.4;
 /** How far a scorch's dark middle reaches, as a share of its square's half width. */
@@ -75,6 +77,7 @@ export class Scars {
   private arena: Arena | null = null;
   private big = new Ring(0, 1, 1);
   private small = new Ring(1, 1, 1);
+  private treads = new Ring(2, 1, 1);
   private made = '';
   /** What the marks belong to: the room, as the world has it. */
   private room: readonly unknown[] = [];
@@ -128,6 +131,7 @@ export class Scars {
     this.batch.clear();
     this.big = new Ring(this.big.first, this.big.slots, this.big.cap);
     this.small = new Ring(this.small.first, this.small.slots, this.small.cap);
+    this.treads = new Ring(this.treads.first, this.treads.slots, this.treads.cap);
   }
 
   dispose(): void {
@@ -210,6 +214,34 @@ export class Scars {
     });
   }
 
+  /**
+   * What a track leaves on the floor from (x1, y1) to (x2, y2): `bars` across
+   * a strip `wide` wide, or with none, a scrape. It fades by itself after
+   * `seconds`. Those of one trail meet end to end.
+   */
+  tread(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    wide: number,
+    bars: number,
+    dark: number,
+    seconds: number,
+  ): void {
+    const { space } = this;
+    if (!space || dark <= 0) return;
+    const [dx, dy] = [x2 - x1, y2 - y1];
+    this.lay(this.treads, {
+      ...{ x: (x1 + x2) / 2, y: (y1 + y2) / 2, a: wide / 2, b: Math.hypot(dx, dy) / 2 },
+      // A mark's length lies across the way of its turn.
+      turn: Math.atan2(-dx, dy),
+      tint: [1, 1, 1, 0],
+      shape: [KIND.tread, hashOf(x1, y2, 17) * 50, dark, bars],
+      ...{ delay: 0, settle: 0.12, lasts: seconds },
+    });
+  }
+
   private lay(
     ring: Ring,
     mark: {
@@ -222,25 +254,28 @@ export class Scars {
       shape: ScarWrite['shape'];
       delay: number;
       settle: number;
+      /** How many seconds it stays. For good, unless given. */
+      lasts?: number;
     },
   ): void {
     const { space } = this;
     if (!space) return;
-    const { x, y, a, b, turn, tint, shape, delay, settle } = mark;
+    const { x, y, a, b, turn, tint, shape, delay, settle, lasts } = mark;
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
     place(at, space, x, y, LEVEL);
     // Lying on the floor as the room does: a mark one way across is as wide on the screen as the other.
     across.set(cos * a, 0, depthOf(space, sin * a));
     along.set(-sin * b, 0, depthOf(space, cos * b));
     const { slot, pushed } = ring.next();
-    if (pushed >= 0) this.batch.fadeAt(pushed, this.clock);
+    // One that goes by itself has gone by the time its place is used again.
+    if (pushed >= 0 && !lasts) this.batch.fadeAt(pushed, this.clock);
     this.batch.write(slot, {
       at,
       across,
       along,
       tint,
       shape,
-      timing: [this.clock + delay, NEVER, settle],
+      timing: [this.clock + delay, lasts ? this.clock + lasts : NEVER, settle],
     });
   }
 
@@ -254,6 +289,7 @@ export class Scars {
     this.batch.clear();
     this.big = new Ring(0, big + SPARE, big);
     this.small = new Ring(big + SPARE, small + SPARE, small);
+    this.treads = new Ring(big + small + 2 * SPARE, TREADS + SPARE, TREADS);
   }
 }
 
