@@ -717,7 +717,9 @@
     top: 26px;
   }
 
+  /* Up under the heading, clear of the lines below: the offers, a load over the limit and the keys. */
   .bay-slots {
+    top: calc(50% - 62px);
     gap: 2px;
   }
 

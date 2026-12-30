@@ -7,11 +7,11 @@ for (const [width, height] of [
   [960, 540],
   [1366, 768],
 ] as const) {
-  test(`at ${width} by ${height}, a modified part from the floor leaves its button and note clear of the totals`, async ({
+  test(`at ${width} by ${height}, a modified part from the floor leaves the panel clear of the totals, and the slots of the lines below`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    const errors = await start(page, '&debug=1&quality=low');
+    const errors = await start(page, '&build=heavy&debug=1&quality=low');
     await page.getByLabel('build.rightArm').selectOption('rotary-cannon+piercing');
     await expect
       .poll(async () => (await state(page)).build.rightArm)
@@ -32,10 +32,17 @@ for (const [width, height] of [
         note: top('.bay-note').bottom,
         equip: top('.bay-equip').bottom,
         totals: top('.bay-totals').top,
+        heading: top('.bay-head').bottom,
+        slots: top('.bay-slots'),
+        aside: top('.bay-aside').top,
       };
     });
     expect(edge.equip).toBeLessThan(edge.totals);
     expect(edge.note).toBeLessThanOrEqual(edge.totals);
+    // So heavy a build is over the limit, which takes a line more under the slots.
+    await expect(page.locator('.bay-cost')).toContainText('over the limit');
+    expect(edge.slots.top).toBeGreaterThanOrEqual(edge.heading);
+    expect(edge.slots.bottom).toBeLessThanOrEqual(edge.aside);
     expect(errors).toEqual([]);
   });
 }
