@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { MAX_ENEMIES } from '../sim/limits';
+import { PLACE_IDS } from './modelIds';
 
 /**
  * The shapes of a run: the fights its rooms hold (encounters.json) and the
@@ -135,6 +136,8 @@ export const SectorDefSchema = z.strictObject({
   /** Its fights, by the kind of room. */
   encounters: z.strictObject({ fight: ids.min(1), elite: ids }),
   bossEncounterId: id,
+  /** Added in Phase 9: what its floor, walls and cover are built of. */
+  place: z.enum(PLACE_IDS),
   /** The colour of its floor. Dark, as #rrggbb. */
   floorTint: colour,
   light: SectorLightSchema,

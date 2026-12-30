@@ -1,4 +1,5 @@
 import { buildArena } from './arena';
+import { brokenIn, cratesOf } from './crates';
 import { clearStore, type BulletStore } from './bullets';
 import { buildBulletGrid, createBulletGrid } from './grid';
 import { MAX_ENEMY_BULLETS } from './limits';
@@ -13,7 +14,9 @@ import type { World } from './world';
  * largest room so far, so going back and forth makes no new ones.
  */
 export function rebuildArena(world: World): void {
-  world.arena = buildArena(world.room);
+  const broken = brokenIn(world);
+  world.arena = buildArena(world.room, broken);
+  world.crates = cratesOf(world.arena, broken);
   const { width, height } = world.arena;
   const { cols, rows, cellSize } = world.enemyGrid;
   if (cols * cellSize < width || rows * cellSize < height) {
@@ -40,6 +43,7 @@ export function clearAllBullets(world: World): void {
   world.shells.length = 0;
   world.echoes.length = 0;
   world.grazes.length = 0;
+  world.impacts.length = 0;
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
 }
 

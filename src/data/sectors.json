@@ -4,6 +4,7 @@
     "name": "Upper Yards",
     "fights": 5,
     "eliteChance": 0.5,
+    "place": "yards",
     "floorTint": "#0e1519",
     "light": {
       "key": 0.95,
@@ -44,6 +45,7 @@
     "name": "Middle Halls",
     "fights": 6,
     "eliteChance": 0.6,
+    "place": "halls",
     "floorTint": "#19120c",
     "light": {
       "key": 0.8,
@@ -85,6 +87,7 @@
     "name": "Deep Floor",
     "fights": 6,
     "eliteChance": 0.7,
+    "place": "deep",
     "floorTint": "#140f1a",
     "light": {
       "key": 0.16,

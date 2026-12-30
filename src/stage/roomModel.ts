@@ -5,7 +5,7 @@ import { addMeshes, bake } from '../models/bake';
 import { Kit } from '../models/kit';
 import { occlude } from '../models/occlusion';
 import { Skin } from '../models/skin';
-import type { Arena } from '../sim/arena';
+import { fixedCover, type Arena } from '../sim/arena';
 import { addCover, addWall, BLOCK_SCALE, type BlockSize } from './blocks';
 import { cutWall } from './doorways';
 import { Floor } from './floor';
@@ -20,7 +20,8 @@ const SHADE_CELL = 0.16;
 /**
  * The room: its floor, and its walls and cover as one mesh. Every block
  * stands exactly on its rectangle in the simulation and rises to the
- * bullets' plane, so its top is drawn where bullets stop.
+ * bullets' plane, so its top is drawn where bullets stop. The bench and the
+ * crates are solid too, but are drawn with the room's fixtures and on their own.
  */
 export class RoomModel {
   readonly root = new Group();
@@ -40,7 +41,8 @@ export class RoomModel {
     doorways: readonly Rect[] = [],
   ) {
     const walls = arena.walls.flatMap((wall) => cutWall(wall, doorways));
-    this.floor = new Floor(renderer, { ...arena, walls }, space, look, floorScale);
+    const cover = fixedCover(arena);
+    this.floor = new Floor(renderer, { ...arena, walls, cover }, space, look, floorScale);
     this.root.add(this.floor.mesh);
     if (shadow) {
       // The floor is a picture, which takes no light, so a clear sheet over it holds the shadows.
@@ -52,10 +54,7 @@ export class RoomModel {
 
     const kit = new Kit(SEED);
     for (const rect of walls) this.stand(kit, rect, space, addWall);
-    for (const rect of arena.cover) {
-      // The bench is solid like cover, but is drawn with the bay's other fixtures.
-      if (rect !== arena.bench) this.stand(kit, rect, space, addCover);
-    }
+    for (const rect of cover) this.stand(kit, rect, space, addCover);
     const blocks = bake(kit);
     occlude([{ geometry: blocks.geometry, place: new Matrix4() }], SHADE_CELL, 0.7);
     const holder = new Group();

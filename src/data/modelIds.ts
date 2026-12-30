@@ -28,6 +28,10 @@ export const FORM_IDS = [
 ] as const;
 export type FormId = (typeof FORM_IDS)[number];
 
+/** What a sector is built of: its floor, its walls, and what stands about in it as cover. */
+export const PLACE_IDS = ['yards', 'halls', 'deep'] as const;
+export type PlaceId = (typeof PLACE_IDS)[number];
+
 /** Enemies' models. The last two are bosses. */
 export const MACHINE_IDS = [
   'husk',

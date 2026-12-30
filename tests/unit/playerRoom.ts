@@ -45,7 +45,7 @@ export const FLOOR: Rect = { x: 20, y: 20, w: 360, h: 260 };
 
 /** The test room with the given cover. */
 export function arena(cover: Rect[] = []): Arena {
-  return { width: 400, height: 300, floor: { ...FLOOR }, walls: [], cover };
+  return { width: 400, height: 300, floor: { ...FLOOR }, walls: [], cover, crates: [] };
 }
 
 export const move = (moveX: number, moveY: number, dash = false): PlayerInput => ({

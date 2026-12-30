@@ -34,6 +34,8 @@ export interface RoomState {
   benchUsed: boolean;
   /** The parts a salvage bay offered, in the order of its stands. Empty until you first enter it. */
   offers: readonly string[];
+  /** The crates in it that are broken, by their place in the room's data: see crates.ts. */
+  broken: readonly number[];
 }
 
 /**

@@ -11,6 +11,8 @@ import { createBulletStore, type BulletStore } from './bullets';
 import { stepBossPhases } from './bossPhases';
 import { stepEnemies, takePlayerFire, type Enemy, type EnemyContext } from './enemies';
 import { createFlow, type Flow } from './flow';
+import { ageCrates, cratesOf, type Crate } from './crates';
+import { ageImpacts, type Impact } from './impacts';
 import { stepEchoes, type Echo } from './echoes';
 import { stepGrazes, type Graze } from './graze';
 import { shedHeat } from './heat';
@@ -68,6 +70,10 @@ export interface World {
   readonly echoes: Echo[];
   /** The latest near misses, oldest first: see graze.ts. */
   readonly grazes: Graze[];
+  /** The crates of this room, broken ones too: see crates.ts. */
+  crates: Crate[];
+  /** Where shots have just struck something solid, oldest first: see impacts.ts. */
+  readonly impacts: Impact[];
   /** Alive or warming up, oldest first. */
   readonly enemies: Enemy[];
   readonly spawner: Spawner;
@@ -135,6 +141,8 @@ export function createWorld({
     shells: [],
     echoes: [],
     grazes: [],
+    crates: cratesOf(arena, []),
+    impacts: [],
     enemies: [],
     spawner: createSpawner(),
     flow: createFlow(),
@@ -283,6 +291,8 @@ export function step(world: World, input: PlayerInput): void {
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
   if (!run?.fall && !isPlayerInvulnerable(world, stats)) takeHits(world, stats);
   stepGrazes(world);
+  ageCrates(world);
+  ageImpacts(world);
   // Once this step is over, a run's doors, lift and bench work, and E on a
   // part opens the refit bay, unless the mech went down.
   if (run) stepExits(world, run, input);

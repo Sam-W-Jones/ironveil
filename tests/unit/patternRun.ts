@@ -20,6 +20,7 @@ export const room = (cover: Arena['cover'] = []): Arena => ({
   floor: { x: 0, y: 0, w: 1000, h: 1000 },
   walls: [],
   cover,
+  crates: [],
 });
 
 /** A pattern, checked by its schema so it has its defaults, with the given changes. */

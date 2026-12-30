@@ -36,6 +36,8 @@ export const RoomDefSchema = z
     height: z.number().positive(),
     wallThickness: z.number().min(MIN_BLOCK_SIZE),
     cover: z.array(RectSchema),
+    /** Added in Phase 9: blocks that stop shots as cover does, until enough of them have hit. */
+    crates: z.array(RectSchema).optional(),
     /** Added in Phase 1: the centre of the player's mech at the start. In a run, where the lift sets it down. */
     playerStart: PointSchema,
     /** Added in Phase 3: a salvage bay's bench, which is solid, and the stands its three parts lie on. */
@@ -58,7 +60,9 @@ export const RoomDefSchema = z
       }
       if (!inside(block)) refuse(path, `${name} must sit inside the walls`);
     };
+    const crates = room.crates ?? [];
     room.cover.forEach((block, i) => checkBlock(block, ['cover', i], 'cover blocks'));
+    crates.forEach((block, i) => checkBlock(block, ['crates', i], 'crates'));
     if (room.bay) checkBlock(room.bay.bench, ['bay', 'bench'], 'the bench');
     if (room.width <= 2 * inner || room.height <= 2 * inner) {
       ctx.addIssue({ code: 'custom', message: 'the walls leave no floor' });
@@ -69,7 +73,7 @@ export const RoomDefSchema = z
       start.y > inner &&
       start.x < room.width - inner &&
       start.y < room.height - inner;
-    if (!onFloor || room.cover.some((block) => distanceTo(block, start) === 0)) {
+    if (!onFloor || [...room.cover, ...crates].some((block) => distanceTo(block, start) === 0)) {
       refuse(['playerStart'], 'the player must start on the floor, outside the cover');
     }
   });
@@ -101,6 +105,7 @@ export const RoomTemplateSchema = RoomDefSchema.safeExtend({
     refuse(['kinds'], 'a bay or a boss room suits that kind alone');
   }
   const solid: [Rect, (string | number)[]][] = room.cover.map((block, i) => [block, ['cover', i]]);
+  (room.crates ?? []).forEach((block, i) => solid.push([block, ['crates', i]]));
   if (room.bay) solid.push([room.bay.bench, ['bay', 'bench']]);
   const spots = [room.playerStart, ...(room.bay?.stands ?? []), ...(room.lift ? [room.lift] : [])];
   const floor = room.wallThickness + ARRIVAL_CLEARANCE;

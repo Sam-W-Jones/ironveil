@@ -200,6 +200,7 @@ function enterSector(world: World, run: Run, index: number): void {
     floor: [],
     benchUsed: false,
     offers: [],
+    broken: [],
   }));
   enterRoom(world, run, 0, null);
 }

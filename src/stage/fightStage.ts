@@ -3,7 +3,7 @@ import type { Tuning } from '../config/tuning';
 import { statsOf, type World } from '../sim/world';
 import { enemyPace } from '../sim/stillness';
 import { STEPS_PER_SECOND } from '../sim/time';
-import type { Arena } from '../sim/arena';
+import { fixedCover, type Arena } from '../sim/arena';
 import { doorZones } from '../sim/doors';
 import type { FallReport } from './bossFall';
 import { doorwayOf } from './doorways';
@@ -64,7 +64,7 @@ export class FightStage {
   private fixtures: Fixtures | null = null;
   /** What the room was last built from. */
   private made = '';
-  private arena: Arena | null = null;
+  private walls: Arena['walls'] | null = null;
   private space: Space;
   /** True for the first few frames, while shapes are still being built ahead of need. */
   preparing = true;
@@ -108,14 +108,17 @@ export class FightStage {
     const scale = Math.max(1, Math.min(2, pixelRatio * (window.devicePixelRatio || 1)));
     const shadow = shadowMap > 0;
     const look = floorLook(world);
-    const made = JSON.stringify([world.arena, this.space, look, scale, shadow]);
-    if (this.room && made === this.made && this.arena === world.arena) return;
+    const { arena } = world;
+    // A crate that breaks leaves the walls as they are, and nothing here is made of crates.
+    const solid = [arena.walls, fixedCover(arena), arena.bench];
+    const made = JSON.stringify([solid, this.space, look, scale, shadow]);
+    if (this.room && made === this.made && this.walls === arena.walls) return;
     this.made = made;
-    this.arena = world.arena;
+    this.walls = arena.walls;
     this.room?.dispose();
     const { renderer } = this.picture;
-    const holes = doorZones(world).map(({ side, rect }) => doorwayOf(world.arena, side, rect));
-    this.room = new RoomModel(renderer, world.arena, this.space, look, scale, shadow, holes);
+    const holes = doorZones(world).map(({ side, rect }) => doorwayOf(arena, side, rect));
+    this.room = new RoomModel(renderer, arena, this.space, look, scale, shadow, holes);
     this.fixtures?.dispose();
     this.fixtures = new Fixtures(world, this.space, shadow);
     this.scene.add(this.room.root, this.fixtures.root);

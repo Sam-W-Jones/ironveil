@@ -78,8 +78,8 @@ export class Pictures {
   private chosen = false;
   private stale = true;
   private bayOpen = false;
-  /** The room the stage was built for. */
-  private arena: Arena | null = null;
+  /** The walls of the room the stage was built for: a crate that breaks leaves them, a new room does not. */
+  private walls: Arena['walls'] | null = null;
 
   /** `level` fixes the quality. Without it, it is guessed and may step down. */
   constructor(
@@ -201,9 +201,9 @@ export class Pictures {
     fade(this.layers.stage, up * bright * (1 - dark));
     fade(this.layers.game, share < 0.5 ? up * bright : 0);
     // A door led to another room, or the world is a new one.
-    if (this.stale || this.arena !== world.arena) {
+    if (this.stale || this.walls !== world.arena.walls) {
       this.fight.build(world);
-      this.arena = world.arena;
+      this.walls = world.arena.walls;
       this.stale = false;
       // The room takes a moment to build, which says nothing of how fast frames are drawn.
       this.guard.restart();
