@@ -74,11 +74,11 @@ The six Veil-touched parts so far bend one rule each. These change what you are.
 | Held breath     | Core | The room moves when you do. Stand still, and enemies and their bullets all but stop                                                   |
 | Lean core       | Core | Your heat never falls by itself. Enemy bullets that pass close to you take it away                                                    |
 | Open frame      | Core | The head and back take arms instead. Four guns, all on one trigger, and little armour                                                 |
-| Choir frame     | Core | The right arm and the head take back parts instead, and Q uses all three                                                              |
+| Unison frame    | Core | The right arm and the head take back parts instead, and Q uses all three                                                              |
 | Fold legs       | Legs | The first dash marks where you stand. The second puts you back there, through anything                                                |
 | Weightless      | Legs | Nothing slows you but walls. The faster you go, the harder you hit, with your shots and with yourself                                 |
 | Intake          | Head | Hold your fire, and it takes in the bullets in front of you. Fire, and they come back out                                             |
-| Wrong hands     | Head | Your bullets go where you point, all the time they are in the air                                                                     |
+| Afterthought    | Head | Your bullets go where you point, all the time they are in the air                                                                     |
 | Borrowed hand   | Arm  | A hand that is not attached to you strikes where you point, anywhere in the room. It counts as melee                                  |
 | Opposite number | Back | A second mech, on the far side of the room's middle, does what yours does. It can be hit, and its hits come off your armour           |
 | Exchange        | Back | Q puts you where the enemy you point at is, and it where you were                                                                     |

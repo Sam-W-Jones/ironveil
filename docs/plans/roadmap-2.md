@@ -21,7 +21,7 @@ Written 30 Dec 2026. The human asked for the build to go on, with every decision
 | 10    | Reasons to return: threat levels after a win, parts with modifiers, a second boss for each sector                    | written when it starts     |
 | 11    | Arrivals: landings, a launch from the ship, and entrances and ends for the bosses                                    | [phase-11.md](phase-11.md) |
 | 12    | Strange machines: upgrades that change a part, and Veil-touched parts that change the mech                           | [phase-12.md](phase-12.md) |
-| 13    | The turn: machines, bosses and places that are ruined at the top and something else at the bottom                    | written when it starts     |
+| 13    | The turn: machines, bosses and places that are ruined at the top and something else at the bottom                    | [phase-13.md](phase-13.md) |
 | 14    | The ways down: starting builds to earn, places only some machines reach, sealed routes, a hidden boss in each sector | [phase-14.md](phase-14.md) |
 | 15    | Finish: the balance measured again, loading, tidying, and a review of the whole                                      | written when it starts     |
 
