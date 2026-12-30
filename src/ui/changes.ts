@@ -9,7 +9,7 @@ type Groups = Record<string, Record<string, unknown>>;
 /**
  * The content the panel can change, as the files in src/data would hold it.
  * builds.json has no numbers, so it never changes. The parts and patterns made
- * from modifiers and upgrades are not in it: mods.json and upgrades.json make
+ * from modifiers and upgrades are not in it: mods.json and src/data/upgrades make
  * them again.
  */
 export function contentFiles(content: Content): Record<string, unknown> {
@@ -20,7 +20,7 @@ export function contentFiles(content: Content): Record<string, unknown> {
     'room.json': content.room,
     'parts.json': [...content.parts.values()].filter((part) => !isMade(part)),
     'mods.json': [...content.mods.values()],
-    'upgrades.json': [...content.upgrades.values()],
+    upgrades: [...content.upgrades.values()],
     'loot.json': [...content.loot.values()],
   };
 }

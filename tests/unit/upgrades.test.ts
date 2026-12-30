@@ -168,7 +168,7 @@ describe('the content a run was saved with', () => {
   });
 });
 
-describe('upgrades.json', () => {
+describe('the files in src/data/upgrades', () => {
   const refused = (upgrade: Partial<LooseUpgrade>, why: RegExp): void =>
     expect(() => withUpgrades({ ...SLUG, ...upgrade })).toThrow(why);
 

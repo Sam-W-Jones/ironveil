@@ -66,6 +66,32 @@
     "lifeMs": 2600
   },
   {
+    "id": "flak-shell",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 560,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 5,
+    "damage": 2,
+    "range": 460,
+    "endsAtAim": true,
+    "burst": "flak-burst",
+    "burstOnHit": true
+  },
+  {
+    "id": "flak-burst",
+    "bulletsPerVolley": 8,
+    "spreadDeg": 360,
+    "speed": 420,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 3,
+    "range": 110
+  },
+  {
     "id": "siege-mortar",
     "bulletsPerVolley": 1,
     "spreadDeg": 0,

@@ -14,9 +14,9 @@ import {
 } from './schemas';
 
 /**
- * Parts with upgrades (Phase 12). upgrades.json lists what each one sets. An
- * upgraded part is an ordinary PartDef, with `upgrade` and `base` set, made
- * whole from its plain part, so the simulation reads it like any other.
+ * Parts with upgrades (Phase 12). The files in src/data/upgrades list what each
+ * one sets. An upgraded part is an ordinary PartDef, with `upgrade` and `base`
+ * set, made whole from its plain part, so the simulation reads it like any other.
  *
  * There are about six for each plain part, counting those with a modifier as
  * well, and a run meets a few. So they are made when first asked for by id, and
@@ -36,27 +36,27 @@ export interface UpgradeSources {
   readonly patterns: ReadonlyMap<string, PatternDef>;
 }
 
-/** Reads upgrades.json, and checks that each is for a part that may have one. */
+/** Reads the files in src/data/upgrades, joined, and checks that each is for a part that may have one. */
 export function readUpgrades(
   file: unknown,
   parts: ReadonlyMap<string, PartDef>,
 ): Map<string, UpgradeDef> {
   const defs = new Map<string, UpgradeDef>();
-  for (const def of check('upgrades.json', z.array(UpgradeDefSchema), file)) {
+  for (const def of check('upgrades', z.array(UpgradeDefSchema), file)) {
     const { id, part: on } = def;
     const part = parts.get(on);
-    if (defs.has(id)) throw new ContentError(`upgrades.json: the id "${id}" is used twice`);
+    if (defs.has(id)) throw new ContentError(`upgrades: the id "${id}" is used twice`);
     if (!part || !isPlain(part)) {
-      throw new ContentError(`upgrades.json: ${id} is for "${on}", which is no part in parts.json`);
+      throw new ContentError(`upgrades: ${id} is for "${on}", which is no part in parts.json`);
     }
     if (part.tier === 'veil') {
-      throw new ContentError(`upgrades.json: ${id} is for ${on}, and no Veil-touched part has one`);
+      throw new ContentError(`upgrades: ${id} is for ${on}, and no Veil-touched part has one`);
     }
     defs.set(id, def);
   }
   for (const [on, list] of byPart(defs)) {
     if (list.length <= UPGRADES_EACH) continue;
-    throw new ContentError(`upgrades.json: ${on} has more than ${UPGRADES_EACH} upgrades`);
+    throw new ContentError(`upgrades: ${on} has more than ${UPGRADES_EACH} upgrades`);
   }
   return defs;
 }
@@ -101,9 +101,9 @@ export function makeUpgraded(id: string, { defs, mods, parts, patterns }: Upgrad
   const mod = modId === undefined ? undefined : mods.get(modId);
   const from = modId === undefined ? base : `${base}${MOD_MARK}${modId}`;
   if (def?.part !== base || !plain || !parts.has(from) || upgradedId(from, def.id) !== id) {
-    throw new ContentError(`upgrades.json: there is no part "${id}"`);
+    throw new ContentError(`upgrades: there is no part "${id}"`);
   }
-  const where = `upgrades.json: ${def.id} on ${from}`;
+  const where = `upgrades: ${def.id} on ${from}`;
   const target = copyOf(plain, patterns);
   if (!target.pattern && Object.keys(def.pattern).length > 0) {
     throw new ContentError(`${where} sets a pattern, and ${base} fires none`);
@@ -117,7 +117,7 @@ export function makeUpgraded(id: string, { defs, mods, parts, patterns }: Upgrad
   const made = finish(target, { mark, name, mod: mod?.id, upgrade: def.id, base }, where);
   if (made.part.slot === 'arm') {
     const own = made.pattern && new Map([...patterns, [made.pattern.id, made.pattern]]);
-    checkGun('upgrades.json', made.part, own ?? patterns);
+    checkGun('upgrades', made.part, own ?? patterns);
   }
   return made;
 }

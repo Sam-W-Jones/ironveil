@@ -20,7 +20,7 @@ import { qualityFromQuery } from '../src/stage/quality';
  * ?heat=0.8 starts that hot, ?aim= is in degrees, ?zoom= the view.
  * ?takes=head:arm,back:arm makes the core give those slots to those kinds.
  * ?with.legs={"dash":{"springs":2}} changes fields of the part in a slot, as
- * upgrades.json does, and ?pattern.autocannon={"bounces":2} those of a pattern:
+ * src/data/upgrades does, and ?pattern.autocannon={"bounces":2} those of a pattern:
  * the way to look at an ability no part has yet. ?dash=1 dashes at step 25, the
  * way of ?go= in degrees, and ?foes=3 puts that many Husks ahead of you.
  */

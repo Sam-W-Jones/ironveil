@@ -1,6 +1,6 @@
 /**
- * The parts that are still to get both their upgrades in upgrades.json. Take a
- * part off once it has its two. With none left, every part must have them.
+ * The parts that are still to get both their upgrades in src/data/upgrades. Take
+ * a part off once it has its two. With none left, every part must have them.
  */
 export const STILL_LACKING: readonly string[] = [
   // Cores.
@@ -18,7 +18,6 @@ export const STILL_LACKING: readonly string[] = [
   'quad-legs',
 
   // Arms.
-  'autocannon',
   'scattergun',
   'beam-cutter',
   'charge-lance',

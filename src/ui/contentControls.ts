@@ -57,12 +57,7 @@ export function contentControls(
     ['room.json', [content.room], [original.room], RoomDefSchema],
     ['parts.json', own(content.parts.values()), own(original.parts.values()), PartDefSchema],
     ['mods.json', [...content.mods.values()], [...original.mods.values()], ModDefSchema],
-    [
-      'upgrades.json',
-      [...content.upgrades.values()],
-      [...original.upgrades.values()],
-      UpgradeDefSchema,
-    ],
+    ['upgrades', [...content.upgrades.values()], [...original.upgrades.values()], UpgradeDefSchema],
     ['loot.json', [...content.loot.values()], [...original.loot.values()], LootDefSchema],
   ];
   return files.map(([file, defs, originals, schema]) =>

@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 /**
- * The shape of upgrades.json (Phase 12): what each upgrade sets on the part it
+ * The shape of src/data/upgrades (Phase 12): what each upgrade sets on the part it
  * is for. A part with one is made whole from the plain or modified part, and
  * then goes through the same checks as any in parts.json, so what is written
  * here need only have the right names. src/data/upgrades.ts does the making.

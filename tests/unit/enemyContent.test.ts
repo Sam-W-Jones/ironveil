@@ -6,7 +6,7 @@ import encounters from '../../src/data/encounters.json';
 import enemies from '../../src/data/enemies.json';
 import loot from '../../src/data/loot.json';
 import threats from '../../src/data/threats.json';
-import upgrades from '../../src/data/upgrades.json';
+import { upgradeFiles as upgrades } from '../../src/data/upgradeFiles';
 import mods from '../../src/data/mods.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';

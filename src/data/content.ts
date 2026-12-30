@@ -39,7 +39,7 @@ import {
 import sectorsFile from './sectors.json';
 import threatsFile from './threats.json';
 import { byPart, readUpgrades, withUpgraded } from './upgrades';
-import upgradesFile from './upgrades.json';
+import { upgradeFiles } from './upgradeFiles';
 
 export { ContentError } from './checks';
 
@@ -60,7 +60,7 @@ export interface Content extends RunContent {
   readonly mods: ReadonlyMap<string, ModDef>;
   /** The parts made from each plain part, by the plain part's id: a part with no modifier has none. */
   readonly variants: ReadonlyMap<string, readonly PartDef[]>;
-  /** The upgrades in upgrades.json, by id. */
+  /** The upgrades in src/data/upgrades, by id. */
   readonly upgrades: ReadonlyMap<string, UpgradeDef>;
   /** The upgrades each plain part has a choice of, by the plain part's id: one without any is not there. */
   readonly upgradesOf: ReadonlyMap<string, readonly UpgradeDef[]>;
@@ -173,7 +173,7 @@ export function loadBuiltInContent(): Content {
     room: roomFile,
     parts: partsFile,
     mods: modsFile,
-    upgrades: upgradesFile,
+    upgrades: upgradeFiles,
     builds: buildsFile,
     rooms: roomsFile,
     encounters: encountersFile,

@@ -6,7 +6,7 @@ import elites from '../../src/data/elites.json';
 import enemies from '../../src/data/enemies.json';
 import loot from '../../src/data/loot.json';
 import threats from '../../src/data/threats.json';
-import upgrades from '../../src/data/upgrades.json';
+import { upgradeFiles as upgrades } from '../../src/data/upgradeFiles';
 import mods from '../../src/data/mods.json';
 import parts from '../../src/data/parts.json';
 import patterns from '../../src/data/patterns.json';
@@ -144,7 +144,8 @@ describe('parseContent rejects', () => {
       Object.assign(byId(bad.parts, id), changes);
       expect(() => parseContent(bad), id).toThrow(/adds exposure if it is of the veil tier/);
     }
-    const fine = files();
+    // Without the upgrades, as no part of the Veil's may have any.
+    const fine = { ...files(), upgrades: [] };
     Object.assign(byId(fine.parts, 'autocannon'), { tier: 'veil', exposure: 1 });
     expect(() => parseContent(fine)).not.toThrow();
   });

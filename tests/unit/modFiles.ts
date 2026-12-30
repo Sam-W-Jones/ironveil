@@ -10,7 +10,7 @@ import room from '../../src/data/room.json';
 import rooms from '../../src/data/rooms.json';
 import sectors from '../../src/data/sectors.json';
 import threats from '../../src/data/threats.json';
-import upgrades from '../../src/data/upgrades.json';
+import { upgradeFiles as upgrades } from '../../src/data/upgradeFiles';
 import type { ContentFiles } from '../../src/data/content';
 
 /** A modifier as the file has it, for a test to edit. */

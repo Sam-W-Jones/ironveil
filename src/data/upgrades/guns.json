@@ -1,0 +1,23 @@
+[
+  {
+    "id": "flakbelt",
+    "part": "autocannon",
+    "name": "Flak belt",
+    "line": "It fires slower, but every sixth shot is a shell that bursts into eight where you point, or on what it meets first.",
+    "set": {
+      "fireRate": 6,
+      "heatPerShot": 5,
+      "every": { "shots": 6, "patternId": "flak-shell" }
+    }
+  },
+  {
+    "id": "walkingfire",
+    "part": "autocannon",
+    "name": "Walking fire",
+    "line": "It fires faster the longer you hold the trigger, up to twice as fast, and you walk slower as it does.",
+    "set": {
+      "heatPerShot": 3.6,
+      "ramp": { "upMs": 2200, "downMs": 700, "rate": 2, "walkShare": 0.55 }
+    }
+  }
+]

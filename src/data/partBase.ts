@@ -33,7 +33,7 @@ export const partBase = {
   /**
    * Added in Phase 10: the modifier a part was made with, from mods.json, and
    * the plain part it was made from. In Phase 12: the upgrade, from
-   * upgrades.json. Only the making sets them, and no part in parts.json has any.
+   * src/data/upgrades. Only the making sets them: no part in parts.json has any.
    */
   mod: z.string().min(1).optional(),
   upgrade: z.string().min(1).optional(),

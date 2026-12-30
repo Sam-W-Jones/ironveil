@@ -41,8 +41,9 @@ type Weapon = Pick<
  * The damage an arm does a second held down, if everything hits: bullets a
  * shot, times the shots a second, times each bullet's damage. A charged arm
  * counts its full charge, one that spins up or climbs its full speed, one with
- * an echo both volleys, and one that fires something else now and then its share of that. A blade counts one enemy, and a shield does none. An offline arm (`single`) fires
- * one bullet of its pattern.
+ * an echo both volleys, and one that fires something else now and then its
+ * share of that. A blade counts one enemy, and a shield does none. An offline
+ * arm (`single`) fires one bullet of its pattern.
  */
 export function gunDps(gun: Weapon, content: Content): number {
   const rate = gun.fireRate * (gun.ramp?.rate ?? 1);
