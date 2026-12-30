@@ -8,15 +8,12 @@ export interface TraitNote {
   readonly text: string;
 }
 
-/**
- * How each trait looks on the field: a shape and a motion, never a colour of
- * its own. A trait without a sign here still has its effects told.
- */
-const SIGNS: Readonly<Record<string, string>> = {
-  plated: 'A thick double ring.',
-  overcharged: 'A crackling ring.',
-  swift: 'Streaks behind it.',
-  volatile: 'A broken ring that beats faster as its health falls.',
+/** Each sign in words: a shape and a motion on the floor, never a colour of its own. */
+const SIGNS: Readonly<Record<TraitDef['sign'], string>> = {
+  doubleRing: 'A thick double ring.',
+  crackle: 'A crackling ring.',
+  streaks: 'Streaks behind it.',
+  heartbeat: 'A broken ring that beats faster as its health falls.',
 };
 
 const percent = (share: number): string => `${Math.round(share * 100)}%`;
@@ -47,7 +44,7 @@ export function traitNotes(enemy: EnemyDef, content: Content): TraitNote[] {
       const said = [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(', ');
       return {
         label: trait.name,
-        text: [SIGNS[trait.id], said && `${said}.`].filter(Boolean).join(' '),
+        text: `${SIGNS[trait.sign]} ${said}.`,
       };
     });
 }

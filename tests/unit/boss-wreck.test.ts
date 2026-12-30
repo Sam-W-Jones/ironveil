@@ -221,8 +221,11 @@ describe('the light of a fall', () => {
     let [strongest, sharpest, before, thrown] = [0, 0, 0, 0];
     const { inAir, throw: pass } = stage.marks;
     let now = 0;
+    // Your own mech's lights are in the air too, and are all smaller than a boss's bursts.
+    const { thrusterDashPx, muzzlePx } = world.tuning.mechLights;
+    const own = Math.max(thrusterDashPx, muzzlePx);
     stage.marks.inAir = (point, radius, look, share = 1) => {
-      now = Math.max(now, share);
+      if (radius > own) now = Math.max(now, share);
       inAir.call(stage.marks, point, radius, look, share);
     };
     stage.marks.throw = (point, burst) => {
