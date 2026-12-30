@@ -64,7 +64,15 @@ function crossroads(behind: Partial<Record<Side, Behind>> = {}, width = 1500, he
   });
   run.map = { sectorId: '', rooms, cols: 5, rows: 5 };
   run.rooms = [{}, ...SIDES.map((side) => behind[side]?.state ?? {})].map((state) => ({
-    ...{ visited: false, cleared: false, floor: [], benchUsed: false, offers: [], ...state },
+    ...{
+      visited: false,
+      cleared: false,
+      floor: [],
+      benchUsed: false,
+      offers: [],
+      broken: [],
+      ...state,
+    },
   }));
   run.roomId = 0;
   run.rooms[0]!.visited = true;

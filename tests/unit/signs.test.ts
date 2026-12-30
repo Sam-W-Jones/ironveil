@@ -58,6 +58,7 @@ const state = (over: Partial<RoomState> = {}): RoomState => ({
   floor: [],
   benchUsed: false,
   offers: [],
+  broken: [],
   ...over,
 });
 
