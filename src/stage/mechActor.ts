@@ -14,9 +14,11 @@ import { closed, Footwork } from './footwork';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
 import { depthOf, place, yawOf } from './space';
-import type { SparkBurst } from './sparks';
 import { hotLooks } from './tone';
 import { MODEL_SLOT, wearOf } from './wear';
+import { MechBreakup } from './mechBreakup';
+import { MechLights } from './mechLights';
+import { hurtSparks, swingOf } from './mechShow';
 
 const ARM_OF: Readonly<Record<Side, ArmSlot>> = { left: 'leftArm', right: 'rightArm' };
 const RADIANS = Math.PI / 180;
@@ -61,6 +63,8 @@ export class MechActor {
     right: { shots: 0, kick: 0, flash: 0 },
   };
   private readonly looks = hotLooks();
+  private readonly lights = new MechLights();
+  private readonly breakup = new MechBreakup();
   /** The glow of a charging arm, in the colour it was made for. */
   private charge: { colour: string; look: MarkLook } | null = null;
   private shadow = false;
@@ -79,11 +83,17 @@ export class MechActor {
     const { player } = world;
     this.x = player.prevX + (player.x - player.prevX) * alpha;
     this.y = player.prevY + (player.y - player.prevY) * alpha;
+    // A mech that is up again is built afresh: its thrown parts are not on it.
+    if (player.armour.downFor === null && this.breakup.broken) {
+      this.breakup.reset();
+      this.mech?.dispose();
+      this.mech = null;
+    }
     const mech = this.dress(moment);
     this.move(mech, moment);
     this.fight(mech, moment);
     this.paint(mech, moment);
-    this.burn(mech, moment);
+    this.fall(mech, moment);
   }
 
   /** Builds the mech again when a part has changed since it was built. */
@@ -202,40 +212,19 @@ export class MechActor {
       show.flash = Math.max(0, show.flash - dt);
     }
     if (mech.parts.back) animateParts(mech.parts.back, time, dt, 1);
-    if (!down) this.burnFuel(mech, moment);
+    if (!down) {
+      const dashing = this.dashing(player, stats.dash.durationMs);
+      const { feet, stepX, stepY } = this;
+      this.lights.draw(mech, moment, {
+        x: this.x,
+        y: this.y,
+        speed: feet.speed,
+        stepX,
+        stepY,
+        dashing,
+      });
+    }
     this.takeHit(player, moment);
-  }
-
-  /** Flames from the back part's nozzles: long in a dash, small while it moves. */
-  private burnFuel(mech: Mech, moment: Moment): void {
-    const { tuning, marks, stats, time, dt, world } = moment;
-    const { flamePx } = tuning.sparks;
-    const looks = this.looks(tuning);
-    const dashing = this.dashing(world.player, stats.dash.durationMs);
-    const power = dashing ? 1 : Math.min(0.3, this.feet.speed / 160);
-    const { back } = mech.parts;
-    if (back) back.skin.glow = Math.max(power, back.skin.glow - dt * 5);
-    if (power < 0.04) return;
-    const flicker = 0.85 + 0.15 * Math.sin(time * 90);
-    for (const nozzle of back?.nozzles ?? []) {
-      placeOutlet(nozzle, from, way);
-      const width = nozzle.size * tuning.stage.modelScale * 2.2;
-      marks.jet(from, way, flamePx * power * flicker, width, looks.flame, 0.9);
-    }
-    if (dashing && !back) this.heelFlames(mech, moment, flamePx * flicker);
-    if (dashing) marks.light(this.x, this.y, 60, looks.pool, 0.8);
-  }
-
-  /** A mech with no back part dashes on the vents in its calves. */
-  private heelFlames(mech: Mech, { marks, tuning, space }: Moment, length: number): void {
-    const speed = Math.hypot(this.stepX, this.stepY);
-    if (speed < 0.1) return;
-    way.set(-this.stepX / speed, 0.15, -depthOf(space, this.stepY) / speed).normalize();
-    for (const shin of ['leftShin', 'rightShin'] as const) {
-      mech.rig.nodes[shin].getWorldPosition(from);
-      const width = tuning.stage.modelScale * 1.5;
-      marks.jet(from, way, length * 0.8, width, this.looks(tuning).flame, 0.9);
-    }
   }
 
   private takeHit(player: Player, { tuning, marks, dt, space }: Moment): void {
@@ -272,9 +261,9 @@ export class MechActor {
     }
   }
 
-  /** A mech that goes down burns away from the top, and stays gone until the room starts again. */
-  private burn(mech: Mech, moment: Moment): void {
-    const { world, tuning, space, marks, alpha, dt } = moment;
+  /** A mech that goes down comes apart, and stays gone until the room starts again. */
+  private fall(mech: Mech, moment: Moment): void {
+    const { world, tuning, marks } = moment;
     const { downFor } = world.player.armour;
     const { rig } = mech;
     if (downFor === null) {
@@ -283,16 +272,7 @@ export class MechActor {
       for (const slot of MECH_SLOTS) mech.skinOf(slot)?.uncut();
       return;
     }
-    const share = (downFor + alpha) / Math.max(1, stepsIn(tuning.mech.fallMs));
-    rig.root.visible = share < 1;
-    if (share >= 1) return;
-    const height = 12 * tuning.stage.modelScale * (1 - share);
-    for (const slot of MECH_SLOTS) mech.skinOf(slot)?.cut(height, 'below');
-    marks.onFloor(this.x, this.y, 5.2 * tuning.stage.modelScale * (1 - share), SHADOW);
-    if (dt > 0) {
-      place(from, space, this.x, this.y, height);
-      marks.throw(from, { ...hurtSparks(tuning.sparks), count: 5 });
-    }
+    this.breakup.draw(mech, this.root, moment, this.x, this.y, downFor);
   }
 
   private chargeLook(colour: string): MarkLook {
@@ -327,27 +307,3 @@ export class MechActor {
     this.root.removeFromParent();
   }
 }
-
-const UP = new Vector3(0, 1, 0);
-/** How long an arm takes to come back from a blow, in steps. */
-const SWING_BACK = 12;
-
-/** How far through a blow an arm is, as its motion wants it: wound back, carried through, then back to rest. */
-function swingOf(age: number | null, ms: number | undefined): number {
-  if (age === null || ms === undefined) return 0;
-  const cut = Math.max(1, stepsIn(ms));
-  if (age < cut) return 0.8 - 1.8 * (age / cut);
-  return -Math.max(0, 1 - (age - cut) / SWING_BACK);
-}
-
-/** The sparks a hit on you throws. */
-const hurtSparks = (look: Moment['tuning']['sparks']): SparkBurst => ({
-  count: look.hurt,
-  along: UP,
-  spread: 0.9,
-  speed: look.speed,
-  life: look.lifeMs / 1000,
-  width: look.size,
-  colour: look.hotColor,
-  strength: 3,
-});
