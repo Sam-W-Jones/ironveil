@@ -93,14 +93,14 @@ export async function openContent(page: Page, file: string): Promise<void> {
 export const start = (page: Page, query = ''): Promise<string[]> =>
   open(page, `seed=1&mode=sandbox${query}`);
 
-/** Opens a page of the game, waits for it to run, and collects any errors. */
+/** Opens a page of the game with no cutscenes, unless `query` says, waits for it to run, and collects any errors. */
 export async function open(page: Page, query: string): Promise<string[]> {
   const errors: string[] = [];
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(`console: ${message.text()}`);
   });
   page.on('pageerror', (error) => errors.push(`uncaught: ${error.message}`));
-  await page.goto(`./?${query}`);
+  await page.goto(`./?${query.includes('scenes=') ? query : `${query}&scenes=0`}`);
   await expect
     .poll(() => page.evaluate(() => window.ironveil?.state()?.tick ?? 0))
     .toBeGreaterThan(0);

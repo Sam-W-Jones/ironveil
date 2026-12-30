@@ -61,7 +61,7 @@ export function settingsScreen(settings: SettingsAccess, close: () => void): Men
       settings.write({ [name]: value });
   const share = (label: string, name: 'volume' | 'effects' | 'music' | 'edge' | 'aimPull'): Row =>
     slider(label, read(name), write(name));
-  const flag = (label: string, name: 'shake' | 'flashes' | 'plainPhantoms'): Row =>
+  const flag = (label: string, name: 'shake' | 'flashes' | 'plainPhantoms' | 'cutscenes'): Row =>
     toggle(label, read(name), write(name));
 
   const left = column();
@@ -89,6 +89,7 @@ export function settingsScreen(settings: SettingsAccess, close: () => void): Men
     ),
     flag('Screen shake', 'shake'),
     flag('Flashes', 'flashes'),
+    flag('Cutscenes', 'cutscenes'),
     share('Fading at the edge', 'edge'),
   );
   const right = column();

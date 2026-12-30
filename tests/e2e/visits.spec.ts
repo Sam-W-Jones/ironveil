@@ -45,7 +45,7 @@ test('an address kept from a run of your own opens on the title', async ({ page,
   const own = await leaveARun(page);
   // A new tab has the address, as from a bookmark, but not what the page noted in its history.
   const later = await context.newPage();
-  await later.goto(`./?seed=${own}`);
+  await later.goto(`./?seed=${own}&scenes=0`);
   await untilMenu(later, 'title');
   await expect(button(later, /^Continue/)).toBeVisible();
 });
@@ -54,12 +54,12 @@ test('an address with a build does not take the place of your run', async ({ pag
   const own = await leaveARun(page);
   const later = await context.newPage();
   // Your own run's address opens on the title, whatever build is in it.
-  await later.goto(`./?build=light&seed=${own}`);
+  await later.goto(`./?build=light&seed=${own}&scenes=0`);
   await untilMenu(later, 'title');
   // Any other plays at once, and is not kept.
   await open(later, 'build=light');
   await waitSteps(later, 20);
-  await later.goto('./');
+  await later.goto('./?scenes=0');
   await untilMenu(later, 'title');
   await choose(later, 'Continue');
   await untilMenu(later, null);

@@ -13,18 +13,22 @@ Written 30 Dec 2026. The human asked for the build to go on, with every decision
 
 ## The phases
 
-| Phase | What it adds                                                                                                  | Plan                     |
-| ----- | ------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| 7     | Fights you can read: hits, bosses that arrive and fall, elites told apart, a larger HUD, the rules in words   | [phase-7.md](phase-7.md) |
-| 8     | Choices: a prize on every door, elites worth the risk, fights that differ and build up, a reward for grazing  | written when it starts   |
-| 9     | Places: a floor, cover and walls for each sector, new layouts, cover that breaks, and marks that fights leave | written when it starts   |
-| 10    | Reasons to return: threat levels after a win, parts with modifiers, a second boss for each sector             | written when it starts   |
-| 11    | Finish: the balance measured again, loading, tidying, and a review of the whole                               | written when it starts   |
+| Phase | What it adds                                                                                                  | Plan                       |
+| ----- | ------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| 7     | Fights you can read: hits, bosses that arrive and fall, elites told apart, a larger HUD, the rules in words   | [phase-7.md](phase-7.md)   |
+| 8     | Choices: a prize on every door, elites worth the risk, fights that differ and build up, a reward for grazing  | written when it starts     |
+| 9     | Places: a floor, cover and walls for each sector, new layouts, cover that breaks, and marks that fights leave | written when it starts     |
+| 10    | Reasons to return: threat levels after a win, parts with modifiers, a second boss for each sector             | written when it starts     |
+| 11    | Arrivals: landings, a launch from the ship, and entrances and ends for the bosses                             | [phase-11.md](phase-11.md) |
+| 12    | Strange machines: upgrades that change a part, and Veil-touched parts that change the mech                    | [phase-12.md](phase-12.md) |
+| 13    | Finish: the balance measured again, loading, tidying, and a review of the whole                               | written when it starts     |
+
+The human asked for phases 11 and 12 on 30 Dec 2026, while Phase 10 was being reviewed. The finishing phase moved from 11 to 13 to make room.
 
 Each phase ends on `main`, so the live site always holds a complete game.
 
 ## Left out, and why
 
 - **Lasting upgrades between runs.** They make later runs easier, where threat levels make them different. What lasts is what you have opened and what you know.
-- **Money and shops.** A prize on a door asks the same question with less to learn.
+- **Money and shops.** A prize on a door asks the same question with less to learn. (Phase 12 adds scrap, which only parts give and only upgrades take.)
 - **Story.** The private notes are not available to this build.

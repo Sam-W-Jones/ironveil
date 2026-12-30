@@ -1,0 +1,278 @@
+[
+  {
+    "id": "first-frame",
+    "when": "first",
+    "lines": [
+      { "who": "control", "text": "Launch bay, this is Control. One frame, one pilot." },
+      { "who": "control", "text": "Three sectors down. What you find on the way is yours to fit." },
+      { "who": "control", "text": "Hatch in five. Mind the drop." }
+    ]
+  },
+  {
+    "id": "first-quiet",
+    "when": "first",
+    "lines": [
+      { "who": "control", "text": "Checks are green. It's a long way down and it looks quiet." },
+      { "who": "control", "text": "It always looks quiet from here." },
+      { "who": "control", "text": "Releasing." }
+    ]
+  },
+  {
+    "id": "seat",
+    "when": "lost",
+    "lines": [
+      { "who": "control", "text": "Cradle's patched. Seat's been cleaned." },
+      { "who": "control", "text": "Adjust it if it needs adjusting." },
+      { "who": "control", "text": "Releasing." }
+    ]
+  },
+  {
+    "id": "last-contact",
+    "when": "lost",
+    "lines": [
+      { "who": "control", "text": "Last contact was in the {place}." },
+      { "who": "control", "text": "You'll know what's down there by now." },
+      { "who": "control", "text": "Hatch in five." }
+    ]
+  },
+  {
+    "id": "still-there",
+    "when": "lost",
+    "lines": [
+      { "who": "control", "text": "The report puts it down to {enemy}." },
+      { "who": "control", "text": "Whatever it was, it's still there." },
+      { "who": "control", "text": "Good hunting, Pilot." }
+    ]
+  },
+  {
+    "id": "drill",
+    "when": "lost",
+    "lines": [
+      { "who": "control", "text": "Harness on. You know the drill." },
+      { "who": "pilot", "text": "Everyone does by now." },
+      { "who": "control", "text": "Releasing." }
+    ]
+  },
+  {
+    "id": "wall",
+    "when": "lost",
+    "lines": [
+      { "who": "control", "text": "Somebody's been keeping a tally on the cradle wall." },
+      { "who": "control", "text": "Don't count it. Just launch." }
+    ]
+  },
+  {
+    "id": "chassis",
+    "when": "lost",
+    "lines": [
+      { "who": "control", "text": "New frame. The number on the plate is the old one." },
+      { "who": "control", "text": "Stores say it's easier that way." },
+      { "who": "control", "text": "Hatch in five." }
+    ]
+  },
+  {
+    "id": "briefing",
+    "when": "lost",
+    "lines": [
+      { "who": "control", "text": "We're skipping the briefing. There's nothing new in it." },
+      { "who": "control", "text": "Go down. Come back." }
+    ]
+  },
+  {
+    "id": "callsign",
+    "when": "lost",
+    "lines": [
+      {
+        "who": "control",
+        "text": "Same callsign as the last drop. Nobody's had time to paint over it."
+      },
+      { "who": "pilot", "text": "It'll do." },
+      { "who": "control", "text": "Releasing." }
+    ]
+  },
+  {
+    "id": "gloves",
+    "when": "lost",
+    "lines": [
+      {
+        "who": "control",
+        "text": "There's a pair of gloves on the console. If they fit, they're yours."
+      },
+      { "who": "control", "text": "Hatch in five." }
+    ]
+  },
+  {
+    "id": "further",
+    "when": "lost",
+    "lines": [
+      { "who": "control", "text": "The {place}. That's as far as the last drop got." },
+      { "who": "control", "text": "See if you can improve on it." }
+    ]
+  },
+  {
+    "id": "next",
+    "when": "lost",
+    "lines": [
+      { "who": "control", "text": "Recovery found nothing worth bringing up." },
+      { "who": "control", "text": "So we go again. Checks are green." }
+    ]
+  },
+  {
+    "id": "recalled",
+    "when": "ended",
+    "lines": [
+      { "who": "control", "text": "Last drop was called off. Nobody's asking why." },
+      { "who": "control", "text": "Whenever you're ready, Pilot." }
+    ]
+  },
+  {
+    "id": "turnaround",
+    "when": "ended",
+    "lines": [
+      {
+        "who": "control",
+        "text": "Refuelled and turned round. The floor's still warm down there."
+      },
+      { "who": "control", "text": "Hatch in five." }
+    ]
+  },
+  {
+    "id": "went-well",
+    "when": "won",
+    "lines": [
+      { "who": "control", "text": "The {place} went dark for eleven minutes." },
+      { "who": "control", "text": "Then the lights came back on. We need another drop." },
+      { "who": "control", "text": "Releasing." }
+    ]
+  },
+  {
+    "id": "same-again",
+    "when": "won",
+    "lines": [
+      { "who": "control", "text": "It worked. They want to see it work twice." },
+      { "who": "control", "text": "Checks are green." }
+    ]
+  },
+  {
+    "id": "medal",
+    "when": "won",
+    "lines": [
+      { "who": "control", "text": "There was going to be a ceremony." },
+      { "who": "control", "text": "There's going to be another drop instead." }
+    ]
+  },
+  {
+    "id": "odd-back",
+    "when": "lost",
+    "odd": true,
+    "lines": [
+      { "who": "control", "text": "Good to have you back." },
+      { "who": "control", "text": "Good to have you, I mean." },
+      { "who": "control", "text": "Releasing." }
+    ]
+  },
+  {
+    "id": "odd-beacon",
+    "when": "any",
+    "odd": true,
+    "lines": [
+      { "who": "control", "text": "Your beacon has you on the ground already." },
+      { "who": "control", "text": "It's gone now. Must be a fault." },
+      { "who": "control", "text": "Hatch in five." }
+    ]
+  },
+  {
+    "id": "odd-order",
+    "when": "any",
+    "odd": true,
+    "lines": [
+      { "who": "control", "text": "Launch is running. Who gave the order?" },
+      { "who": "control", "text": "It was running when I came on." }
+    ]
+  },
+  {
+    "id": "odd-warm",
+    "when": "lost",
+    "odd": true,
+    "lines": [
+      { "who": "control", "text": "The seat's warm." },
+      { "who": "control", "text": "Nobody's been in here since yesterday." },
+      { "who": "control", "text": "Hatch in five." }
+    ]
+  },
+  {
+    "id": "odd-signed",
+    "when": "any",
+    "odd": true,
+    "lines": [
+      { "who": "control", "text": "I don't have you on the list, Pilot." },
+      { "who": "control", "text": "The door opened for you, though. So." },
+      { "who": "control", "text": "Releasing." }
+    ]
+  },
+  {
+    "id": "odd-voice",
+    "when": "lost",
+    "odd": true,
+    "lines": [
+      {
+        "who": "control",
+        "text": "We've just had the last transmission from the {place}. It came in late."
+      },
+      { "who": "control", "text": "It's you. You're asking us to open the hatch." }
+    ]
+  },
+  {
+    "id": "odd-not-us",
+    "when": "any",
+    "odd": true,
+    "lines": [
+      { "who": "pilot", "text": "Say again, Control?" },
+      { "who": "control", "text": "We haven't said anything yet." },
+      { "who": "control", "text": "Hatch in five." }
+    ]
+  },
+  {
+    "id": "odd-quiet",
+    "when": "lost",
+    "odd": true,
+    "lines": [
+      { "who": "control", "text": "It goes quiet down there between drops. Every time." },
+      { "who": "control", "text": "It's just started up again." }
+    ]
+  },
+  {
+    "id": "odd-count",
+    "when": "any",
+    "odd": true,
+    "lines": [
+      { "who": "control", "text": "One frame, two aboard." },
+      { "who": "control", "text": "One aboard. One frame, one aboard." },
+      { "who": "control", "text": "Releasing." }
+    ]
+  },
+  {
+    "id": "odd-hand",
+    "when": "lost",
+    "odd": true,
+    "lines": [
+      { "who": "control", "text": "The tally on the cradle wall's in your handwriting." },
+      { "who": "control", "text": "Never mind. Checks are green." }
+    ]
+  },
+  {
+    "id": "odd-there",
+    "when": "any",
+    "odd": true,
+    "lines": [{ "who": null, "text": "There you are." }]
+  },
+  {
+    "id": "odd-stopped",
+    "when": "won",
+    "odd": true,
+    "lines": [
+      { "who": "control", "text": "We stood the drops down. I signed it myself." },
+      { "who": "control", "text": "Hatch in five." }
+    ]
+  }
+]

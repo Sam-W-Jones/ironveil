@@ -363,7 +363,7 @@ test('new run: a level is chosen by the arrow keys, remembered, and begins the r
   await choose(page, 'Leave to the title');
   await untilMenu(page, 'title');
   // A new page, with no seed in its address: the record is what remembers.
-  await page.goto('./');
+  await page.goto('./?scenes=0');
   await untilMenu(page, 'title');
   await expect(page.getByRole('button', { name: /^Continue/ })).toContainText('threat 2');
   await choose(page, 'New run');

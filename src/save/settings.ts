@@ -37,6 +37,8 @@ export const SettingsSchema = z.object({
   flashes: onUnlessCalm,
   /** How much of what exposure does to the picture's edge is shown. */
   edge: share(1),
+  /** Landings, launches, and the bosses' entrances and ends. */
+  cutscenes: z.boolean().catch(true).default(true),
   /** Phantom bullets are drawn faintly, so that none is taken for a real one. */
   plainPhantoms: z.boolean().catch(false).default(false),
   bullets: z.enum(PALETTE_IDS).catch('standard').default('standard'),

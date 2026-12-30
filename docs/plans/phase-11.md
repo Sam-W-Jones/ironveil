@@ -1,0 +1,68 @@
+# Phase 11 plan: arrivals
+
+Asked for by the human on 30 Dec 2026, and approved under the standing approval in [roadmap-2.md](roadmap-2.md). It takes the place of the finishing phase, which is now Phase 13.
+
+**Done when** you see your mech land in each new sector, never the same way twice running; when a run begins aboard the ship, with a few words that depend on how the last one went; and when all six bosses have an entrance and an end of their own. All of it can be skipped with one press, and turned off.
+
+## 1. What a cutscene is
+
+- **The simulation waits.** A scene is only a picture: no step runs while it plays, so a seed and its inputs still replay the same run, and no save changes shape. What it shows is where the simulation already is when it ends.
+- **A scene is data** in `src/data/scenes.json`, checked with Zod: how long it is, its shots, and its cues. A shot is where the camera is, what it looks at, and how it moves from one to the other. A cue is a time and a thing to happen: a pose, dust, sparks, a light, a shake, a sound, a caption. A new scene made of the same things needs no code.
+- **It has a camera of its own,** with perspective, near the floor. The last shot ends on the view the fight is played from, by a cut or a move, so you never lose where you are.
+- **Any key, button or click skips it.** A press that skips does nothing else: it does not fire or dash.
+- **Settings:** `Cutscenes`, on or off. With reduced motion asked for, the camera stands still and nothing shakes.
+- Lengths live in tuning, and every one is short: a landing about 2.5 s, a boss's entrance about 4.5 s the first time you meet it and about 2 s after that, an end about 3 s, a launch about 6 s.
+
+## 2. Landings
+
+On entering each sector, the first one included. Each is a different way for a heavy machine to stop falling:
+
+| Landing   | What happens                                                                     |
+| --------- | -------------------------------------------------------------------------------- |
+| Hard drop | Straight down, one knee and one fist on the floor. A ring of dust, then it rises |
+| Burn      | Down on its jets, slower and slower, which cut out a metre up                    |
+| Skid      | In low from one side, sliding across the floor in sparks, to a stop at the mark  |
+| Pod       | A drop pod strikes first. Its sides blow off, and the mech steps out             |
+| Break-in  | Pieces of roof fall first, then the mech among them                              |
+| Kick-off  | It strikes a wall with both feet and springs off it to land facing the room      |
+| Anchor    | It drives an arm into the floor to stop itself, and pulls it out                 |
+| Roll      | Down on one shoulder, over once, and up with its guns raised                     |
+
+- **They suit the mech.** Hover legs never touch the floor, four legs land flat on all of them, and each arm is the one you have fitted.
+- **They vary.** One that has just been seen is not drawn again until most of the others have been. Which way it faces, its side and its speed differ too.
+- What is on the floor when it ends, cracks and scorch, goes through the marks of Phase 9.
+
+## 3. The launch
+
+- **A run begins aboard the ship:** a dark launch bay, your mech hanging in its cradle, lamps, a hatch that opens beneath it, and the drop, which becomes the landing.
+- **Control speaks,** in two to four short lines, set as words on the screen. They differ after a first launch, a lost run, one you ended yourself, and a won one. After a lost run they can name where it ended, or what ended it.
+- **The words never say who is flying.**
+- **Now and then a launch is a little wrong.** It is rare, small, and passes without comment. The chance is in tuning.
+- The lines are data, in `src/data/launches.json`. None is repeated until the others that fit have been heard.
+
+## 4. Bosses
+
+Each of the six gets an entrance and an end that only it could have.
+
+| Boss       | Entrance                                                                                 | End                                                         |
+| ---------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Gatekeeper | Folded shut across the far door like part of the gate. Lamps light in turn, and it rises | Its legs go one at a time, and it settles as a gate again   |
+| Drover     | Heard before it is seen. It comes out of its own dust and scrapes one foot               | It makes one more charge, and does not reach you            |
+| Loom       | Lines of light are strung across the dark. Then you see what holds them                  | The lines go slack, one after another                       |
+| Turnstile  | A round plate in the floor. It turns, and goes on rising                                 | It winds down, turning slower and slower, until it stops    |
+| Paragon    | It kneels with its back to you. It stands, turns, and takes the stance you are in        | It kneels again, and its lamps go out from the feet upwards |
+| Twain      | One of it walks out. Then the other steps out from behind it                             | One falls. The other stops, turns to it, and falls as well  |
+
+- The name card of Phase 7 becomes part of the entrance. With cutscenes off, a boss arrives as it does now.
+- The end is played over the fall that is already there, `src/stage/bossFall.ts`, from a camera close to it.
+
+## 5. Sound
+
+New sounds, made with the synth as all of them are: the hatch, the fall, five kinds of impact, a pod's bolts, and one sound for each boss. The music ducks under a launch, and stops before a boss's entrance.
+
+## 6. How it is tested
+
+- Unit tests: every scene's data, its times and what it names; which landing is drawn, and that it varies; which launch is drawn, for each way the last run went, and how often an odd one is.
+- Browser tests: a scene plays and hands the game back where it was; a press skips it and does nothing else; off means off; no step runs meanwhile.
+- `scenes=0` in the address turns them off, for every other browser test.
+- Pictures of every scene at four moments, looked at by someone who did not make them.

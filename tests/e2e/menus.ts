@@ -3,14 +3,15 @@ import { state } from './game';
 
 /** Shared by the browser tests of the menus: opening the title, and a controller that is not there. */
 
-/** Opens the page as someone new to it would, waits for the title, and collects any errors. */
+/** Opens the page as someone new to it would, but with no cutscenes unless `query` says, waits for the title, and collects any errors. */
 export async function openTitle(page: Page, query = ''): Promise<string[]> {
   const errors: string[] = [];
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(`console: ${message.text()}`);
   });
   page.on('pageerror', (error) => errors.push(`uncaught: ${error.message}`));
-  await page.goto(`./${query}`);
+  const asked = query.includes('scenes=') ? query : query ? `${query}&scenes=0` : '?scenes=0';
+  await page.goto(`./${asked}`);
   await untilMenu(page, 'title');
   return errors;
 }
