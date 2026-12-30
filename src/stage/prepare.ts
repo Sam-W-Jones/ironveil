@@ -29,11 +29,25 @@ export function* shapesToBuild(content: Content, pieces: number): InSteps<void> 
   }
   for (const def of content.enemies.values()) {
     if (def.rank !== 'boss') continue;
-    // One that is never drawn: the pieces are kept with the shapes, which every copy shares.
-    const body = makeBody(def, content, { shadow: false, decals: false });
-    yield;
-    yield* breaking(body.root, pieces);
-    body.dispose();
+    const machine = machineOf(def.model);
+    const pair = machine && MACHINES[machine].second ? [false, true] : [false];
+    for (const second of pair) {
+      // One that is never drawn: the pieces are kept with the shapes, which every copy shares.
+      const body = makeBody(def, content, { shadow: false, decals: false }, second);
+      // As it stands in its last phase, when it may have lost its plate.
+      body.land({
+        x: 0,
+        z: 0,
+        yaw: 0,
+        aim: 0,
+        rooted: false,
+        crouch: 0,
+        stance: def.phases.length,
+      });
+      yield;
+      yield* breaking(body.root, Math.round(pieces / pair.length));
+      body.dispose();
+    }
   }
 }
 

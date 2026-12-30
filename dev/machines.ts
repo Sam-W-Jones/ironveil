@@ -8,12 +8,15 @@ import {
   Object3D,
   OrthographicCamera,
   PlaneGeometry,
+  PointLight,
   RingGeometry,
   Scene,
   Vector3,
 } from 'three';
 import { tuning } from '../src/config/tuning';
 import { MACHINE_IDS, type MachineId } from '../src/data/modelIds';
+import type { SectorLight } from '../src/data/schemas';
+import sectors from '../src/data/sectors.json';
 import { Machine, type MachineModel } from '../src/models/machine';
 import { MACHINES } from '../src/models/machines';
 import { Mech } from '../src/models/mech';
@@ -39,13 +42,22 @@ import { aimStageCamera } from '../src/stage/stageCamera';
  * of it shown, and ?walk=0 leaves it out. ?ring=1 draws each hit circle, ?lit=1
  * lights the orange panels as an elite's are, ?glow=1 the glow alone, ?grey=1
  * leaves the tint off and ?turn= holds the turning pieces, in radians.
+ *
+ * ?tilt= leans the camera, in degrees: 42 is the game's, 80 looks from the
+ * side and 5 from above. ?light= is a sector's id, for its light, with the
+ * lamp you carry beside each. ?stance= is how a boss holds its arms, ?second=1
+ * the second of a pair, ?crouch= sinks it, and ?words=1 paints its lettering.
  */
 const query = new URLSearchParams(location.search);
 const number = (name: string, usual: number): number => Number(query.get(name) ?? usual);
 
 type Shown = MachineId | 'quad';
 
-const modelOf = (id: Shown): MachineModel => (id === 'quad' ? FOUR_LEGS : MACHINES[id]);
+function modelOf(id: Shown): MachineModel {
+  if (id === 'quad') return FOUR_LEGS;
+  const model = MACHINES[id];
+  return (query.get('second') && model.second) || model;
+}
 
 /** What each is painted, and its hit circle's radius in pixels: suggestions until the content has them. */
 const LOOKS: Readonly<Partial<Record<Shown, readonly [tint: string, radius: number]>>> = {
@@ -60,9 +72,9 @@ const LOOKS: Readonly<Partial<Record<Shown, readonly [tint: string, radius: numb
   warden: ['#aab4c6', 16],
   gatekeeper: ['#bfa88c', 46],
   loom: ['#a8a6c0', 44],
-  drover: ['#b08a5c', 40],
-  turnstile: ['#8ba391', 48],
-  twain: ['#8d89a6', 22],
+  drover: ['#bfa67f', 40],
+  turnstile: ['#a5a78c', 48],
+  twain: ['#b4aea6', 22],
 };
 
 const choice = query.get('id') ?? 'all';
@@ -75,17 +87,19 @@ const cell = number('cell', 200);
 const speed = number('speed', 90);
 const cols = number('cols', lineUp ? ids.length + 1 : 8);
 const unit = tuning.stage.modelScale;
-const space = spaceOf(tuning.stage);
+const space = spaceOf({ ...tuning.stage, tiltDeg: number('tilt', tuning.stage.tiltDeg) });
+const sector = sectors.find(({ id }) => id === query.get('light'));
+const light: SectorLight = sector?.light ?? PLAIN_LIGHT;
 const RADIANS = Math.PI / 180;
 
 const picture = new Picture(document.body, 'high');
 picture.fit({ left: 0, top: 0, width: innerWidth, height: innerHeight });
 const scene = new Scene();
 scene.environment = picture.environment;
-scene.environmentIntensity = tuning.stage.reflections;
+scene.environmentIntensity = tuning.stage.reflections * light.reflections;
 scene.background = new Color('#000000');
 const lights = new FightLights();
-lights.set(tuning.stage, PLAIN_LIGHT, 4096);
+lights.set(tuning.stage, light, 4096);
 const floor = new Mesh(
   new PlaneGeometry(8000, 8000),
   // About as dark as the room's floor comes out.
@@ -107,6 +121,13 @@ function add(what: Object3D, name: string, radius: number): void {
   place(spot.position, space, x, y, 0);
   spot.add(what);
   scene.add(spot);
+  if (light.lamp > 0) {
+    // Where it hangs when you stand two mechs' lengths below what you aim at.
+    const { lampColor, lampLight, lampRadius } = tuning.light;
+    const lamp = new PointLight(lampColor, lampLight * light.lamp, lampRadius, 0);
+    lamp.position.set(0, space.plane + 30, 90);
+    spot.add(lamp);
+  }
   if (query.get('ring') && radius > 0) {
     const ring = new Mesh(
       new RingGeometry(radius - 0.5, radius + 0.5, 48),
@@ -129,15 +150,21 @@ const moment = (i: number): number => number('from', 1) + i * number('every', 0.
 
 /** One machine `seconds` into a walk along `course`, facing `aim`. Both are the screen's degrees, clockwise from right. */
 function show(id: Shown, aim: number, course: number, seconds: number): void {
-  const machine = new Machine(modelOf(id), { decals: false });
+  const machine = new Machine(modelOf(id), { decals: query.has('words') });
   const [tint, radius] = LOOKS[id] ?? ['#ffffff', 14];
   const { motion, skin, root, drive } = machine;
+  motion.stance = number('stance', 0);
+  motion.crouch = number('crouch', 0);
+  const lit = query.get('own');
+  if (lit) skin.setOwnLight(`#${lit}`, number('strength', 1));
   if (!query.get('grey')) skin.setTint(tint);
   if (query.get('lit')) skin.selected = 1;
   if (query.get('glow')) skin.glow = 1;
   if (query.has('turn')) drive.turn = number('turn', 0);
   motion.yaw = yawOf(space, aim * RADIANS);
   machine.land();
+  const { shedsAt = Infinity } = machine.model;
+  if (motion.stance >= shedsAt) machine.body.moving.shield?.node.removeFromParent();
   const pace = seconds > 0 ? speed / unit : 0;
   motion.vx = Math.cos(course * RADIANS) * pace;
   motion.vz = (Math.sin(course * RADIANS) * pace) / Math.cos(space.tilt);
@@ -193,19 +220,22 @@ function measure(id: Shown): void {
   const machine = new Machine(modelOf(id), { decals: false });
   machine.land();
   let triangles = 0;
+  let meshes = 0;
   machine.root.traverse((node) => {
-    if (node instanceof Mesh) triangles += node.geometry.getAttribute('position').count / 3;
+    if (!(node instanceof Mesh)) return;
+    triangles += node.geometry.getAttribute('position').count / 3;
+    meshes += 1;
   });
   const box = new Box3().setFromObject(machine.root);
   const [w, h, d] = box
     .getSize(new Vector3())
     .toArray()
     .map((n) => n.toFixed(1));
-  const { moving, muzzles, nozzles } = machine.body;
+  const { moving, nozzles } = machine.body;
   console.log(
-    `${id}: ${triangles} triangles, ${w} wide ${h} high ${d} deep, y ${box.min.y.toFixed(2)} to ` +
+    `${id}: ${triangles} triangles in ${meshes} meshes, ${w} wide ${h} high ${d} deep, y ${box.min.y.toFixed(2)} to ` +
       `${box.max.y.toFixed(2)}, moves ${Object.keys(moving).join(' ') || 'nothing'}, ` +
-      `${muzzles.length} muzzles, ${nozzles.length} nozzles`,
+      `${machine.muzzles.length} muzzles, ${nozzles.length} nozzles`,
   );
 }
 

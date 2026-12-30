@@ -176,6 +176,11 @@ export class Kit extends Surface {
     this.muzzles.push(this.opening(at, direction, size));
   }
 
+  /** Marks where a flame comes out, and which way. Draws nothing: `nozzle` draws a whole thruster. */
+  flame(at: Point, direction: Point, size: number): void {
+    this.nozzles.push(this.opening(at, direction, size));
+  }
+
   private opening(at: Point, direction: Point, size: number): Opening {
     return {
       at: new Vector3(...at).applyMatrix4(this.place),
