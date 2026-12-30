@@ -12,7 +12,7 @@ import { COVER_FORMS } from './coverForms';
 import { cutWall } from './doorways';
 import { Floor } from './floor';
 import { depthOf, type Space } from './space';
-import { WALL_FORMS } from './wallForms';
+import { lightWalls, WALL_FORMS } from './wallForms';
 
 /** The room's blocks all come from this seed, so a room looks the same each time you enter it. */
 const SEED = 1207;
@@ -51,7 +51,8 @@ export class RoomModel {
   ) {
     const walls = arena.walls.flatMap((wall) => cutWall(wall, doorways));
     const cover = fixedCover(arena);
-    this.floor = new Floor(renderer, { ...arena, walls, cover }, place, space, look, floorScale);
+    const floor = { arena: { ...arena, walls, cover }, place, doorways };
+    this.floor = new Floor(renderer, floor, space, look, floorScale);
     this.root.add(this.floor.mesh);
     if (shadow) {
       // The floor is a picture, which takes no light, so a clear sheet over it holds the shadows.
@@ -61,6 +62,7 @@ export class RoomModel {
       this.root.add(sheet);
     }
 
+    lightWalls(this.skin, place, look);
     const kit = new Kit(SEED);
     for (const rect of walls) this.stand(kit, rect, space, WALL_FORMS[place]);
     const addCover = COVER_FORMS[place];

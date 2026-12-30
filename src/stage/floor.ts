@@ -9,6 +9,7 @@ import {
   Scene,
   ShaderMaterial,
   Vector2,
+  Vector3,
   Vector4,
   WebGLRenderTarget,
   type WebGLRenderer,
@@ -16,12 +17,9 @@ import {
 import type { Tuning } from '../config/tuning';
 import type { PlaceId } from '../data/modelIds';
 import type { Rect } from '../data/schemas';
-import { NOISE_GLSL } from '../models/noise';
 import type { Arena } from '../sim/arena';
-import { depthOf, type Space } from './space';
-
-/** The most blocks that can darken the floor round them: GLSL needs a fixed size. */
-const MOST_BLOCKS = 48;
+import { FLOOR_KINDS, MOST_BLOCKS } from './floorKinds';
+import { depthOf, viewDirection, type Space } from './space';
 
 const VERTEX = `
 uniform vec2 uSize;
@@ -31,71 +29,32 @@ void main() {
   gl_Position = vec4(position.xy, 0., 1.);
 }`;
 
-/**
- * Plates of two sizes in staggered rows, each a little lighter or darker
- * than the next, with worn seams, bolts and scuffs, under one pool of light.
- * It is worked out in room pixels, so it lines up with what stands on it.
- */
-const FRAGMENT = `
-varying vec2 vP;
-uniform vec2 uSize;
-uniform vec3 uBase, uLit, uSeam;
-uniform float uRadius, uPlate, uSeams, uGrain;
-uniform vec4 uBlocks[${MOST_BLOCKS}];
-uniform int uCount;
-${NOISE_GLSL}
-// The tone mapping crushes dark colours toward black and blue. This undoes it
-// ahead of time, so the floor shows in the very colours it was given.
-vec3 untoned(vec3 c) {
-  float least = min(c.r, min(c.g, c.b));
-  return c + (least < .04 ? .4 * sqrt(max(least, 0.)) : least + .04) - least;
+/** What a floor is painted from. */
+export interface FloorPlan {
+  readonly arena: Pick<Arena, 'width' | 'height' | 'walls' | 'cover'>;
+  readonly place: PlaceId;
+  /** Holes in the walls, where the doors are. */
+  readonly doorways: readonly Rect[];
 }
-float h2(vec2 p) { return h3(vec3(p, 3.7)); }
-float outside(vec2 p, vec4 r) {
-  vec2 d = max(abs(p - r.xy) - r.zw, 0.);
-  return length(d);
-}
-void main() {
-  vec2 p = vP;
-  float row = floor(p.y / uPlate);
-  float shift = h2(vec2(row, 1.)) * uPlate;
-  float across = p.x + shift;
-  float width = uPlate * (h2(vec2(row, 2.)) > .5 ? 1.5 : 1.);
-  vec2 cell = vec2(floor(across / width), row);
-  vec2 inside = vec2(mod(across, width), mod(p.y, uPlate));
-  vec2 size = vec2(width, uPlate);
-  vec2 edge = min(inside, size - inside);
-  float seam = min(edge.x, edge.y);
-  // Some plates are cut in two again.
-  if (h2(cell + 9.) > .55) seam = min(seam, abs(inside.x - size.x * .5));
-  float line = 1. - smoothstep(.6, 1.7, seam);
-  float lip = smoothstep(1.4, 2.2, seam) * (1. - smoothstep(2.2, 3.6, seam));
-  float tone = .84 + .32 * h2(cell);
-  float stain = ns(vec3(p * .011, 1.)) * .6 + ns(vec3(p * .05, 4.)) * .4;
-  float scuff = ns(vec3(p.x * .02, p.y * .4, 2.)) * ns(vec3(p * .7, 5.));
-  float wear = mix(1., .55 + .75 * stain + .5 * scuff * scuff, uGrain);
-  // Bolts sit in the plates' corners.
-  float bolt = 1. - smoothstep(1., 2., length(edge - 7.));
-  float reach = length((p - uSize * .5) / vec2(1.25, 1.)) / uRadius;
-  float light = exp(-reach * reach * 1.6);
-  vec3 colour = mix(uBase, uLit, light) * tone * wear;
-  colour *= 1. + uSeams * (.35 * lip + .3 * bolt);
-  colour = mix(colour, uSeam, line * uSeams);
-  // The corners where blocks meet the floor are darker.
-  float shade = 1.;
-  for (int i = 0; i < uCount; i++) {
-    float d = outside(p, uBlocks[i]);
-    shade *= mix(.42, 1., smoothstep(0., 30., d));
-  }
-  gl_FragColor = vec4(untoned(colour * shade), 1.);
-}`;
 
-/** How each kind of place's floor is painted. */
-const FLOOR_KINDS: Readonly<Record<PlaceId, string>> = {
-  yards: FRAGMENT,
-  halls: FRAGMENT,
-  deep: FRAGMENT,
-};
+/**
+ * Which ways lanes run from the middle of the room, as 1 or 0 for left,
+ * right, up and down: to each door. A room without one has a lane straight
+ * across.
+ */
+export function lanesTo(
+  { width, height }: Pick<Arena, 'width' | 'height'>,
+  doorways: readonly Rect[],
+): [number, number, number, number] {
+  const some = (at: (hole: Rect) => boolean): number => Number(doorways.some(at));
+  if (doorways.length === 0) return [1, 1, 0, 0];
+  return [
+    some(({ x, h, w }) => h > w && x < width / 2),
+    some(({ x, h, w }) => h > w && x > width / 2),
+    some(({ y, h, w }) => w > h && y < height / 2),
+    some(({ y, h, w }) => w > h && y > height / 2),
+  ];
+}
 
 const vectorOf = (r: Rect): Vector4 => new Vector4(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2);
 
@@ -110,20 +69,18 @@ export class Floor {
   /** `scale` is the picture's pixels for each pixel of the room. */
   constructor(
     renderer: WebGLRenderer,
-    arena: Arena,
-    /** What sort of floor it is. */
-    place: PlaceId,
+    plan: FloorPlan,
     space: Space,
     look: Tuning['floor'],
     scale: number,
   ) {
-    const { width, height } = arena;
+    const { width, height } = plan.arena;
     // Dark colours would show steps in 8 bits, so the picture is kept in 16.
     this.target = new WebGLRenderTarget(Math.round(width * scale), Math.round(height * scale), {
       type: HalfFloatType,
       depthBuffer: false,
     });
-    this.paint(renderer, arena, place, look);
+    this.paint(renderer, plan, space, look, scale);
     const geometry = new PlaneGeometry(width, depthOf(space, height)).rotateX(-Math.PI / 2);
     this.mesh = new Mesh(geometry, new MeshBasicMaterial({ map: this.target.texture }));
     this.mesh.position.set(width / 2, 0, depthOf(space, height) / 2);
@@ -131,13 +88,15 @@ export class Floor {
 
   private paint(
     renderer: WebGLRenderer,
-    arena: Arena,
-    place: PlaceId,
+    { arena, place, doorways }: FloorPlan,
+    space: Space,
     look: Tuning['floor'],
+    scale: number,
   ): void {
     const blocks = [...arena.walls, ...arena.cover].slice(0, MOST_BLOCKS).map(vectorOf);
     const count = blocks.length;
     while (blocks.length < MOST_BLOCKS) blocks.push(new Vector4());
+    const eye = viewDirection(space);
     const material = new ShaderMaterial({
       vertexShader: VERTEX,
       fragmentShader: FLOOR_KINDS[place],
@@ -150,6 +109,13 @@ export class Floor {
         uPlate: { value: look.plateSize },
         uSeams: { value: look.seamStrength },
         uGrain: { value: look.grain },
+        uSheen: { value: look.sheen },
+        uEdge: { value: look.edgeLight },
+        uMarks: { value: look.marks },
+        uPixel: { value: 1 / scale },
+        // Toward the eye, as right, down the room and up.
+        uEye: { value: new Vector3(-eye.x, -eye.z, -eye.y) },
+        uArms: { value: new Vector4(...lanesTo(arena, doorways)) },
         uBlocks: { value: blocks },
         uCount: { value: count },
       },
