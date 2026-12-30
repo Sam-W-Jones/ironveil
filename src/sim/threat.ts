@@ -18,9 +18,14 @@ export const NO_THREAT: ThreatRules = {
   bulletSpeed: 1,
 };
 
-/** The rules at a level, from 0. Past the last one, they are the last one's. */
+/**
+ * The rules at a level, from 0. Past the last one, they are the last one's.
+ * A level below 0, as a damaged save may hold, is 0 and not the last but one.
+ */
 export const rulesAt = (threats: readonly ThreatDef[], level: number): ThreatRules =>
-  threats.slice(0, level).reduce((rules, { adds }) => ({ ...rules, ...adds }), NO_THREAT);
+  threats
+    .slice(0, Math.max(0, level))
+    .reduce((rules, { adds }) => ({ ...rules, ...adds }), NO_THREAT);
 
 /**
  * The highest level a build may be played at: one past the highest won with

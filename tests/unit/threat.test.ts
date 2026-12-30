@@ -20,4 +20,9 @@ describe('the threat levels', () => {
     expect(rulesAt(threats, 0)).toEqual(NO_THREAT);
     expect(rulesAt(threats, 99)).toEqual(rulesAt(threats, 8));
   });
+
+  it('are none for a level below 0 or no number, as a damaged save may hold', () => {
+    expect(rulesAt(threats, -1)).toEqual(NO_THREAT);
+    expect(rulesAt(threats, Number.NaN)).toEqual(NO_THREAT);
+  });
 });
