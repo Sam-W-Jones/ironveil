@@ -1,3 +1,4 @@
+import type { Family } from '../data/families';
 import {
   addShotHeat,
   createHeat,
@@ -67,6 +68,40 @@ export interface GunSettings {
   readonly ramp?: RampSettings;
   /** For an arm that does something as you dash: see onDash.ts. */
   readonly onDash?: OnDash;
+  /** The kind of arm it is, for what works with a kind. */
+  readonly family?: Family;
+  /** What a coupling has set on it: see pairSchemas.ts. */
+  readonly edge?: { readonly patternId: string; readonly reach: number };
+  readonly calledIn?: boolean;
+  readonly crosses?: { readonly times: number; readonly radius: number };
+  readonly spinsOnVent?: boolean;
+  readonly echoesFromMs?: number;
+  /** What your head and back make of it in this step: see armed.ts. */
+  readonly now?: GunNow;
+}
+
+/** What only holds for a step, by what the rest of the mech is doing. */
+export interface GunNow {
+  /** It aims itself at an enemy it can see within `range`, and fires by the trigger as ever. */
+  readonly seeks?: { readonly range: number };
+  /** An arm that aims itself goes for this enemy first, by its id as marks keep it. */
+  readonly onto?: number;
+  /** It fires, trigger or none. */
+  readonly fires?: boolean;
+  /** It does not fire, whatever the trigger says. */
+  readonly rests?: boolean;
+  /** An overheat does not lock it. */
+  readonly runsOn?: boolean;
+  /** Its bullets' damage, in place of its pattern's own. */
+  readonly damage?: number;
+  /** Its shots go into the bank in this slot. */
+  readonly banks?: GearSlot;
+  /** Its missiles come from the rack in this slot. */
+  readonly fed?: GearSlot;
+  /** With each shot it fires a round of the gun in this slot too, or all of that gun's shot. */
+  readonly feeds?: { readonly slot: GearSlot; readonly whole: boolean };
+  /** With each shot it fires a round behind. */
+  readonly behind?: boolean;
 }
 
 /** One arm's trigger: when it may fire next, and the emitter its shots fire through. */
@@ -86,6 +121,8 @@ export interface Gun {
   ramp: number;
   /** Shots since the last of its other pattern, for an arm that has one every so many. */
   shots: number;
+  /** Shots of its pattern so far, for a rack that throws some of them. */
+  volleys: number;
   /** Whether a shield is held up. */
   up: boolean;
   /** A blade's last sweep. */
@@ -110,6 +147,7 @@ const createGun = (): Gun => ({
   spin: 0,
   ramp: 0,
   shots: 0,
+  volleys: 0,
   up: false,
   sweep: createSweep(),
   sinceShot: null,
@@ -150,7 +188,7 @@ export function pullTriggers(
   const locked = isOverheated(weapon.heat);
   const shots = perSlot(() => 0);
   for (const slot of GEAR_SLOTS) {
-    const wanted = guns[slot]?.auto ? targets[slot] : held;
+    const wanted = wantsToFire(weapon.guns[slot], guns[slot], held, targets[slot]);
     shots[slot] = pullTrigger(weapon.guns[slot], wanted, locked, guns[slot], dash);
   }
   for (const slot of GEAR_SLOTS) {
@@ -159,6 +197,19 @@ export function pullTriggers(
     addShotHeat(weapon.heat, settings.heatPerShot * shots[slot], heat, !settings.auto);
   }
   return shots;
+}
+
+/** Whether an arm's trigger is held, by you or by itself. */
+function wantsToFire(
+  gun: Gun,
+  settings: GunSettings | null,
+  held: boolean,
+  sees: boolean,
+): boolean {
+  if (!settings || settings.now?.rests) return false;
+  // One that charges has to be let go to fire, so it is held until it is full.
+  if (settings.now?.fires) return !settings.charge || chargeShare(gun, settings) < 1;
+  return settings.auto ? sees : held;
 }
 
 /** Drops every arm's charge without firing it, as when the mech goes down. */
@@ -181,8 +232,9 @@ export function chargeShare(gun: Gun, settings: GunSettings | null): number {
  * share of its full damage, at least 1, or the pattern's own otherwise.
  */
 export function shotDamage(settings: GunSettings, patternDamage: number, share: number): number {
-  const { charge } = settings;
-  return charge ? Math.max(1, Math.round(charge.fullDamage * share)) : patternDamage;
+  const { charge, now } = settings;
+  const plain = now?.damage ?? patternDamage;
+  return charge ? Math.max(1, Math.round(charge.fullDamage * share)) : plain;
 }
 
 /** One arm's trigger for one step. Returns the shot's charge: 0 if it does not fire. */
@@ -193,6 +245,7 @@ function pullTrigger(
   settings: GunSettings | null,
   dash: DashNow,
 ): number {
+  if (settings?.now?.runsOn) locked = false;
   if (gun.sinceShot !== null) gun.sinceShot += 1;
   if (gun.sweep.age !== null) gun.sweep.age += 1;
   gun.up = held && !locked && settings?.shield !== undefined;

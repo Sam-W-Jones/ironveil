@@ -3,6 +3,7 @@ import type { Content } from '../data/content';
 import type { BuildDef, PartDef } from '../data/schemas';
 import type { ArmourSettings } from './armour';
 import { budgetOf, powerLeft, speedShare, type Budget } from './budget';
+import { coupled, couplingsAmong, type Coupled } from './couplings';
 import type { DashSettings } from './dash';
 import type { HeatSettings } from './heat';
 import {
@@ -105,6 +106,8 @@ export interface MechStats extends PlayerSettings, HeadStats {
    * much as a working one, as it weighs as much.
    */
   readonly exposure: number;
+  /** The pairs of parts that do something together: see couplings.ts. */
+  readonly couplings: readonly Coupled[];
 }
 
 /**
@@ -132,7 +135,12 @@ export function mechStats(
   // Weight over what the legs carry slows the walk and shortens the dash.
   const share = legs.steady ? 1 : speedShare(budget, tuning.weight);
   const kinds = slotKinds(build, content.parts);
-  const inSlot = perSlot((slot) => gearIn(content, build[slot], kinds[slot]));
+  const gear = perSlot((slot) => gearIn(content, build[slot], kinds[slot]));
+  // Both of a pair have to work. What a pair sets on the core or the legs is not read yet.
+  const up = <T>(slot: SlotName, part: T): T | null => (offline[slot] ? null : part);
+  const workers = { core: up('core', core), legs: up('legs', legs) };
+  const couplings = couplingsAmong({ ...perSlot((s) => up(s, gear[s])), ...workers }, content);
+  const inSlot = coupled({ ...gear, core, legs }, couplings);
   const working = (slot: GearSlot): PartDef | null => (offline[slot] ? null : inSlot[slot]);
   const dash: DashSettings = {
     ...legs.dash,
@@ -181,6 +189,7 @@ export function mechStats(
     exposure: fitted.reduce((sum, part) => sum + part.exposure, 0),
     // Only the head slot ever takes a head.
     ...headStats(working('head')),
+    couplings,
   };
 }
 

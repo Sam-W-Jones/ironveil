@@ -118,6 +118,10 @@ export type Target = Point & {
   readonly pair?: { readonly id: number } | null;
 };
 
+/** The target with an id, as a pair or an enemy has it, if it is still there. */
+export const targetWith = (targets: readonly Target[], id: number): Target | undefined =>
+  targets.find((target) => (target.pair?.id ?? target.id) === id);
+
 /** The target nearest (x, y) that is not to be passed over, or null when there is none. */
 export function nearestTarget(
   targets: readonly Target[],
@@ -168,8 +172,10 @@ export function bulletAfter(
  * next, and does not turn back to the one it can no longer hit.
  */
 function steer(store: BulletStore, i: number, targets: readonly Target[], pace: number): void {
+  if (store.seeks[i] < 0) return;
   const passed = store.hits[i] > 0 ? (id: number): boolean => hasHit(store, i, id) : undefined;
-  const target = nearestTarget(targets, store.x[i], store.y[i], passed);
+  const sent = store.seeks[i] > 0 ? targetWith(targets, store.seeks[i] - 1) : undefined;
+  const target = sent ?? nearestTarget(targets, store.x[i], store.y[i], passed);
   if (!target) return;
   const vx = store.vx[i];
   const vy = store.vy[i];

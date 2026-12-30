@@ -1,1 +1,165 @@
-[]
+[
+  {
+    "id": "weakspot",
+    "part": "scanner",
+    "name": "Weak spot",
+    "line": "An enemy about to fire takes double damage while it shows.",
+    "set": {
+      "warnMs": 700,
+      "weakSpot": 2
+    }
+  },
+  {
+    "id": "jammer",
+    "part": "scanner",
+    "name": "Jammer",
+    "line": "Hurt an enemy enough while it shows, and that volley never comes.",
+    "set": {
+      "warnMs": 850,
+      "jams": {
+        "share": 0.25,
+        "bossShare": 0.03
+      }
+    }
+  },
+  {
+    "id": "fixation",
+    "part": "tracker",
+    "name": "Fixation",
+    "line": "Every bullet turns hard toward the one enemy under your aim.",
+    "set": {
+      "homing": 260,
+      "fixes": true
+    }
+  },
+  {
+    "id": "returnpath",
+    "part": "tracker",
+    "name": "Return path",
+    "line": "A bullet that has hit nothing turns round once.",
+    "set": {
+      "returns": true
+    }
+  },
+  {
+    "id": "assay",
+    "part": "prospector",
+    "name": "Assay",
+    "line": "The first part you strip in each room is worth double.",
+    "set": {
+      "assay": 2
+    }
+  },
+  {
+    "id": "gravegoods",
+    "part": "prospector",
+    "name": "Grave goods",
+    "line": "Every tenth kill leaves scrap where it fell.",
+    "set": {
+      "graves": {
+        "every": 10,
+        "scrap": 3
+      }
+    }
+  },
+  {
+    "id": "flashfreeze",
+    "part": "coolant-head",
+    "name": "Flash freeze",
+    "line": "A kill stops the enemies near it for a moment.",
+    "set": {
+      "freeze": {
+        "radius": 130,
+        "ms": 1100
+      }
+    }
+  },
+  {
+    "id": "coldblood",
+    "part": "coolant-head",
+    "name": "Cold blood",
+    "line": "For two seconds after a kill, firing adds no heat.",
+    "set": {
+      "coldMs": 2000
+    }
+  },
+  {
+    "id": "coldread",
+    "part": "laser-sight",
+    "name": "Cold read",
+    "line": "It picks out whoever is about to fire.",
+    "set": {
+      "coldRead": true
+    }
+  },
+  {
+    "id": "twominds",
+    "part": "laser-sight",
+    "name": "Two minds",
+    "line": "Each beam arm takes a target of its own.",
+    "set": {
+      "twoMinds": true
+    }
+  },
+  {
+    "id": "relay",
+    "part": "fire-director",
+    "name": "Relay",
+    "line": "A kill passes the mark to whatever is nearest.",
+    "set": {
+      "relay": true
+    }
+  },
+  {
+    "id": "dangerclose",
+    "part": "fire-director",
+    "name": "Danger close",
+    "line": "Shells and missiles that burst near you clear the bullets there.",
+    "set": {
+      "clears": {
+        "within": 170,
+        "radius": 80
+      }
+    }
+  },
+  {
+    "id": "reflex",
+    "part": "near-sight",
+    "name": "Reflex",
+    "line": "Your blades strike at enemy bullets as well.",
+    "set": {
+      "reflex": true
+    }
+  },
+  {
+    "id": "followup",
+    "part": "near-sight",
+    "name": "Follow up",
+    "line": "A strike turns your other arm on the same enemy for a moment.",
+    "set": {
+      "followMs": 900
+    }
+  },
+  {
+    "id": "whiteheat",
+    "part": "pyrometer",
+    "name": "White heat",
+    "line": "A kill near the limit gives back a dash.",
+    "set": {
+      "whiteHeat": true
+    }
+  },
+  {
+    "id": "bloom",
+    "part": "pyrometer",
+    "name": "Bloom",
+    "line": "Cooling right down lets the heat out as a ring.",
+    "set": {
+      "bloom": {
+        "from": 0.5,
+        "radius": 150,
+        "damage": 14
+      }
+    }
+  }
+]

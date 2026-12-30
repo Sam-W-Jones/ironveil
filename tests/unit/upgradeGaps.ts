@@ -29,16 +29,4 @@ export const STILL_LACKING: readonly string[] = [
   'arc-blade',
   'bulwark-shield',
   'spotter-drone',
-
-  // Heads.
-  'scanner',
-  'tracker',
-  'prospector',
-  'coolant-head',
-
-  // Backs.
-  'pulse',
-  'vector-jets',
-  'razor-fins',
-  'aegis-projector',
 ];

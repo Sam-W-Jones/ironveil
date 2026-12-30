@@ -1,6 +1,6 @@
 import { MAX_BURST_CHAIN } from '../sim/limits';
 import { ContentError } from './checks';
-import type { PartDef, PatternDef } from './schemas';
+import type { CouplingDef, PartDef, PatternDef } from './schemas';
 
 type ArmPart = Extract<PartDef, { slot: 'arm' }>;
 
@@ -45,6 +45,24 @@ export function checkGun(
       throw new ContentError(`${file}: ${id} charges "${pattern.id}", which lobs shells`);
     }
   }
+}
+
+/** Checks that every pattern a back part or a coupling names is there, however deep in its fields it names it. */
+export function checkGear(
+  parts: ReadonlyMap<string, PartDef>,
+  couplings: ReadonlyMap<string, CouplingDef>,
+  patterns: ReadonlyMap<string, PatternDef>,
+): void {
+  const look = (file: string, id: string, fields: object): void => {
+    for (const [key, value] of Object.entries(fields)) {
+      if (key === 'patternId' && !patterns.has(String(value))) {
+        throw new ContentError(`${file}: ${id} uses unknown pattern "${value}"`);
+      }
+      if (typeof value === 'object' && value !== null) look(file, id, value);
+    }
+  };
+  for (const part of parts.values()) if (part.slot === 'back') look('parts.json', part.id, part);
+  for (const { id, parts: sides } of couplings.values()) look('couplings.json', id, sides);
 }
 
 /** A pattern and the bursts that follow from it, up to one more than are allowed, so a loop ends too. */

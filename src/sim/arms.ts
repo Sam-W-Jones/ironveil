@@ -1,26 +1,24 @@
 import type { Tuning } from '../config/tuning';
-import type { PatternDef, Point } from '../data/schemas';
-import { isDown } from './armour';
+import type { Point } from '../data/schemas';
+import { aimTargets } from './aiming';
+import { bankShot, loosenBanks } from './bank';
 import type { MechStats } from './build';
+import { setMaker } from './bullets';
+import { echoPlaces } from './dashPlaces';
+import { chargeEdge, loosenEdge } from './edge';
 import { addEcho } from './echoes';
-import { patternOf } from './everyNth';
-import type { Enemy } from './enemies';
+import { flare } from './gear';
 import { kickBack } from './kick';
 import { dashNow } from './onDash';
-import { singleShot, startPattern, stepEmitter, type Muzzle } from './patterns';
+import { startPattern, stepEmitter, type Muzzle } from './patterns';
 import type { Player } from './player';
+import { sendDecoys, spendRounds } from './rack';
 import type { Sky } from './shells';
-import { nearestInSight } from './sight';
+import { damageOf, fedMuzzle, fireFed, shotOf, traitsFor } from './shots';
 import { perSlot } from './slots';
 import { startSweep } from './sweep';
-import {
-  ARM_SLOTS,
-  pullTriggers,
-  shotDamage,
-  type ArmSlot,
-  type Gun,
-  type GunSettings,
-} from './weapon';
+import { ARM_SLOTS, pullTriggers, type ArmSlot, type GunSettings } from './weapon';
+import { backAs } from './worn';
 import type { World } from './world';
 
 /**
@@ -65,36 +63,16 @@ export function armMuzzle(
   return { x: mount.x, y: mount.y, facing, reach: gun.barrelLength, target: aimAt };
 }
 
-/** Where an arm that aims itself shoots from, straight at what it has found. With nothing, as any other arm. */
-function autoMuzzle(
+/** Where an arm shoots from, straight at what it goes for. */
+function muzzleAt(
   player: Player,
   slot: ArmSlot,
-  target: Point | null,
+  target: Point,
   gun: GunSettings,
   arms: Tuning['arms'],
 ): Muzzle {
   const muzzle = armMuzzle(player, slot, target, gun, arms);
-  if (!target) return muzzle;
   return { ...muzzle, facing: Math.atan2(target.y - muzzle.y, target.x - muzzle.x) };
-}
-
-/** The pattern an arm's next shot fires: cut down for an offline arm, and homing by as much as the tracker adds. */
-function shotOf({ content }: World, gun: Gun, settings: GunSettings, homing: number): PatternDef {
-  const id = patternOf(gun, settings);
-  const pattern = content.patterns.get(id ?? '');
-  // parseContent refuses a gun whose pattern does not exist.
-  if (!pattern) throw new Error(`no "${id}" pattern`);
-  const shot = settings.single ? singleShot(pattern) : pattern;
-  return homing > 0 && !shot.lob ? { ...shot, homing: shot.homing + homing } : shot;
-}
-
-/** What an arm that aims itself shoots at: the nearest enemy in its range with a clear line. Null for any other arm. */
-function targetOf(world: World, slot: ArmSlot, gun: GunSettings | null): Enemy | null {
-  if (!gun?.auto || isDown(world.player.armour)) return null;
-  const { player, enemies, arena, content, tuning } = world;
-  const from = armMount(player, slot, tuning.arms);
-  const width = content.patterns.get(gun.patternId ?? '')?.bulletRadius ?? 0;
-  return nearestInSight(enemies, from, gun.auto.range, width, arena, tuning.enemies);
 }
 
 /**
@@ -113,10 +91,11 @@ export function fireArms(
 ): number {
   const { player } = world;
   const { weapon } = player;
-  const targets = perSlot((slot) => targetOf(world, slot, stats.guns[slot]));
+  const targets = aimTargets(world, stats);
   const found = perSlot((slot) => targets[slot] !== null);
   const dash = dashNow(player.dash, stats.dash);
   const shots = pullTriggers(weapon, trigger, stats.guns, stats.heat, found, dash);
+  chargeEdge(stats, shots);
   let fired = 0;
   for (const slot of ARM_SLOTS) {
     const settings = stats.guns[slot];
@@ -128,28 +107,48 @@ export function fireArms(
     let count = 0;
     if (settings.sweep) {
       if (shots[slot] === 0) continue;
-      startSweep(gun.sweep, player.aim);
-      gun.shotAngle = player.aim;
-      kickBack(world, player.aim, settings.kick ?? 0);
+      const at = targets[slot];
+      const angle = at ? Math.atan2(at.y - player.y, at.x - player.x) : player.aim;
+      startSweep(gun.sweep, angle);
+      gun.shotAngle = angle;
+      kickBack(world, angle, settings.kick ?? 0);
+      if (settings.edge) loosenEdge(world, slot, stats, shots[slot]);
       world.tally.sweeps += 1;
       count = 1;
     } else if (settings.patternId !== undefined) {
-      const muzzle = settings.auto
-        ? autoMuzzle(player, slot, targets[slot], settings, world.tuning.arms)
-        : armMuzzle(player, slot, aimAt, settings, world.tuning.arms);
+      const target = targets[slot];
+      const { arms } = world.tuning;
+      const held = target?.points
+        ? muzzleAt(player, slot, target, settings, arms)
+        : armMuzzle(player, slot, settings.auto ? null : aimAt, settings, arms);
+      if (settings.now?.banks !== undefined) {
+        // They go into the bank in place of the room, and come out as one beam.
+        if (shots[slot] > 0) bankShot(world, slot, settings, stats);
+        continue;
+      }
       if (shots[slot] > 0) {
-        const shot = shotOf(world, gun, settings, stats.homing);
-        startPattern(gun.emitter, shot, shotDamage(settings, shot.damage, shots[slot]));
-        kickBack(world, muzzle.facing, (settings.kick ?? 0) * shots[slot]);
+        const shot = shotOf(world, gun, settings, stats, target);
+        const damage = damageOf(world, settings, stats, shot.damage, shots[slot]);
+        startPattern(gun.emitter, shot, damage);
+        gun.volleys += 1;
+        kickBack(world, held.facing, (settings.kick ?? 0) * shots[slot]);
       }
       const { playerBullets, arena, rng, shells } = world;
       const sky: Sky = { shells, side: 'player' };
       const { pattern, fired: first, damage } = gun.emitter;
+      const traits = pattern ? traitsFor(pattern, stats, target) : undefined;
+      const muzzle = fedMuzzle(world, { ...held, traits }, settings, gun.volleys);
+      const begins = playerBullets.count;
+      setMaker(playerBullets, slot);
       count = stepEmitter(gun.emitter, muzzle, playerBullets, arena, rng, sky);
-      if (count > 0) gun.shotAngle = muzzle.facing;
+      setMaker(playerBullets, null);
+      if (count > 0) gun.shotAngle = held.facing;
+      if (count > 0 && settings.now) afterShot(world, slot, settings, stats, muzzle, begins);
       if (pattern && settings.echoMs !== undefined) {
         for (let volley = first; volley < first + count; volley++) {
-          addEcho(world.echoes, { slot, pattern, volley, damage }, muzzle, settings.echoMs);
+          for (const place of echoPlaces(world, settings, muzzle)) {
+            addEcho(world.echoes, { slot, pattern, volley, damage }, place, settings.echoMs);
+          }
         }
       }
     }
@@ -158,5 +157,27 @@ export function fireArms(
     fired += count;
     if (perArm) perArm[slot] += count;
   }
+  loosenBanks(world, stats, targets);
   return fired;
+}
+
+/** What a head or a back part does with a shot once it is out. */
+function afterShot(
+  world: World,
+  slot: ArmSlot,
+  settings: GunSettings,
+  stats: MechStats,
+  muzzle: Muzzle,
+  begins: number,
+): void {
+  const { fed } = settings.now ?? {};
+  fireFed(world, slot, settings, stats, muzzle);
+  if (fed === undefined) return;
+  const { playerBullets, player } = world;
+  const rack = backAs(stats, fed, 'rack');
+  const { gear } = player.backs[fed];
+  if (rack) sendDecoys(playerBullets, begins, rack, gear.launched);
+  spendRounds(world, fed, stats, playerBullets.count - begins);
+  gear.launched += 1;
+  flare(world, 'launch', muzzle, 1, muzzle.facing);
 }

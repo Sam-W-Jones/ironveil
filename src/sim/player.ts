@@ -14,6 +14,7 @@ import {
   type DashSettings,
 } from './dash';
 import { springOff } from './dashSpring';
+import { createGear, type Gear } from './gear';
 import { steerVelocity, stopAgainstBlocks, type GlideSettings } from './glide';
 import type { BackStats } from './partStats';
 import { createShove, type Shove } from './shove';
@@ -46,6 +47,8 @@ export interface Player {
   readonly armour: Armour;
   /** The parts fitted now. The debug panel can change them. */
   readonly build: Build;
+  /** What its heads, back parts and couplings remember: see gear.ts. */
+  readonly gear: Gear;
 }
 
 /** What the player asks for in one step. */
@@ -140,6 +143,7 @@ export function createPlayer(start: Point, build: Build): Player {
     side: createSidePace(),
     armour: createArmour(),
     build: { ...build },
+    gear: createGear(),
   };
 }
 

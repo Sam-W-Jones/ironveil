@@ -86,6 +86,10 @@ export interface Tally {
   repairs: number;
   /** Rides on a lift, the one that wins the run included. */
   liftRides: number;
+  /** What the heads, back parts and couplings of Phase 12 have done, by what it was: see gear.ts. */
+  moments: Record<string, number>;
+  /** The couplings your parts have made, by id, and in how many builds of the run. */
+  couplingsOf: Record<string, number>;
 }
 
 export function createTally(): Tally {
@@ -131,6 +135,8 @@ export function createTally(): Tally {
     roomsCleared: 0,
     repairs: 0,
     liftRides: 0,
+    moments: {},
+    couplingsOf: {},
   };
 }
 

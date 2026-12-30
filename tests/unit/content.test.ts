@@ -70,8 +70,10 @@ describe('built-in content', () => {
       ...['autocannon', 'scattergun', 'beam-cutter', 'charge-lance', 'rotary-cannon'],
       ...['missile-pod', 'siege-mortar', 'arc-blade', 'bulwark-shield', 'spotter-drone'],
       ...['echo-carbine', 'hollow-lance'],
-      ...['scanner', 'tracker', 'prospector', 'coolant-head', 'second-sight'],
-      ...['pulse', 'vector-jets', 'razor-fins', 'aegis-projector', 'stillness'],
+      ...['scanner', 'tracker', 'prospector', 'coolant-head'],
+      ...['laser-sight', 'fire-director', 'near-sight', 'pyrometer', 'second-sight'],
+      ...['pulse', 'vector-jets', 'razor-fins', 'aegis-projector'],
+      ...['missile-rack', 'capacitor-bank', 'cross-feed', 'drone-cradle', 'stillness'],
     ]);
     expect([...content.builds.keys()]).toEqual(['start', 'light', 'heavy']);
     expect(content.room.width).toBe(1280);

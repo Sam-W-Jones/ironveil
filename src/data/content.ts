@@ -3,6 +3,8 @@ import { budgetOf, powerLeft } from '../sim/budget';
 import { DEFAULT_BUILD_ID, fittedParts, SLOT_NAMES, slotKinds } from '../sim/build';
 import buildsFile from './builds.json';
 import { check, ContentError, indexById } from './checks';
+import { readCouplings } from './couplings';
+import couplingsFile from './couplings.json';
 import elitesFile from './elites.json';
 import encountersFile from './encounters.json';
 import { checkEnemies, checkTraits } from './enemyChecks';
@@ -12,7 +14,7 @@ import lootFile from './loot.json';
 import { makeMods } from './mods';
 import modsFile from './mods.json';
 import partsFile from './parts.json';
-import { checkBursts, checkGun } from './patternChecks';
+import { checkBursts, checkGear, checkGun } from './patternChecks';
 import patternsFile from './patterns.json';
 import roomFile from './room.json';
 import roomsFile from './rooms.json';
@@ -26,6 +28,7 @@ import {
   ThreatDefSchema,
   TraitDefSchema,
   type BuildDef,
+  type CouplingDef,
   type EnemyDef,
   type LootDef,
   type ModDef,
@@ -64,6 +67,8 @@ export interface Content extends RunContent {
   readonly upgrades: ReadonlyMap<string, UpgradeDef>;
   /** The upgrades each plain part has a choice of, by the plain part's id: one without any is not there. */
   readonly upgradesOf: ReadonlyMap<string, readonly UpgradeDef[]>;
+  /** The pairs of parts that do something together, by id: see src/sim/couplings.ts. */
+  readonly couplings: ReadonlyMap<string, CouplingDef>;
   readonly builds: ReadonlyMap<string, BuildDef>;
   /** What each sector pays in parts, by the sector's id. */
   readonly loot: ReadonlyMap<string, LootDef>;
@@ -80,6 +85,8 @@ export interface ContentFiles extends RunFiles {
   readonly parts: unknown;
   readonly mods: unknown;
   readonly upgrades: unknown;
+  /** None in a file set that has no use for them. */
+  readonly couplings?: unknown;
   readonly builds: unknown;
   readonly loot: unknown;
   readonly threats: unknown;
@@ -118,12 +125,14 @@ export function parseContent(files: ContentFiles): Content {
     ]),
     patterns: new Map([...plainPatterns, ...made.patterns.map((p) => [p.id, p] as const)]),
   });
+  const couplings = readCouplings(files.couplings ?? [], plainParts);
   const builds = indexById('builds.json', z.array(BuildDefSchema), files.builds);
 
   checkBursts(patterns);
   checkEnemies({ patterns, enemies, builds });
   checkTraits(elites, patterns);
   checkArms(parts, patterns);
+  checkGear(parts, couplings, patterns);
   for (const build of builds.values()) {
     const kinds = slotKinds(build.slots, parts);
     for (const slot of SLOT_NAMES) {
@@ -161,6 +170,7 @@ export function parseContent(files: ContentFiles): Content {
   return {
     ...{ patterns, enemies, elites, room, parts, builds, ...run, loot, threats },
     ...{ mods: made.defs, variants: made.parts, upgrades, upgradesOf: byPart(upgrades) },
+    couplings,
   };
 }
 
@@ -174,6 +184,7 @@ export function loadBuiltInContent(): Content {
     parts: partsFile,
     mods: modsFile,
     upgrades: upgradeFiles,
+    couplings: couplingsFile,
     builds: buildsFile,
     rooms: roomsFile,
     encounters: encountersFile,

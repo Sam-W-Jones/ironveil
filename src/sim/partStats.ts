@@ -1,5 +1,5 @@
 import type { Tuning } from '../config/tuning';
-import type { PartDef } from '../data/schemas';
+import type { BackPart, HeadPart, PartDef } from '../data/schemas';
 import type { AegisSettings } from './aegis';
 import { halfArc } from './arc';
 import type { LootLuck } from './loot';
@@ -37,11 +37,13 @@ export function gunOf(
 ): GunSettings {
   const { patternId, barrelLength, charge, spinUpMs, auto, echoMs, sweep, shield } = arm;
   const { kick, every, ramp, onDash } = arm;
+  const { edge, calledIn, crosses, spinsOnVent, echoesFromMs } = arm;
   return {
     ...(patternId !== undefined && { patternId }),
     fireRate: offline ? Math.min(arm.fireRate, weak.armFireRate) : arm.fireRate,
     heatPerShot: offline ? Math.min(arm.heatPerShot, weak.armHeat) : arm.heatPerShot,
     barrelLength,
+    family: arm.family,
     charge: offline ? null : (charge ?? null),
     single: offline,
     ...(auto && { auto: { range: auto.range } }),
@@ -67,6 +69,7 @@ export function gunOf(
         heatPerBullet: shield.heatPerBullet,
         speedShare: shield.speedShare,
         turns: shield.turns && !offline,
+        ...(shield.throws && { throws: shield.throws }),
       },
     }),
     ...(!offline && {
@@ -74,12 +77,19 @@ export function gunOf(
       ...(every && { every }),
       ...(ramp && { ramp }),
       ...(onDash && { onDash }),
+      ...(edge && { edge }),
+      ...(calledIn && { calledIn }),
+      ...(crosses && { crosses }),
+      ...(spinsOnVent && { spinsOnVent }),
+      ...(echoesFromMs !== undefined && { echoesFromMs }),
     }),
   };
 }
 
 /** What a head gives. Without one, or offline, it gives nothing. */
 export interface HeadStats {
+  /** The head itself, for what only one of them does: see worn.ts. */
+  readonly headPart: HeadPart | null;
   /** The scanner, or null without one. */
   readonly scanner: { readonly warnMs: number } | null;
   /** How far a tracker lets each of your bullets turn toward enemies, in degrees a second: 0 without one. */
@@ -94,12 +104,16 @@ export interface HeadStats {
 
 const NO_HEAD: HeadStats = {
   ...{ scanner: null, homing: 0, luck: null },
-  ...{ heatPerKill: 0, sight: null },
+  ...{ heatPerKill: 0, sight: null, headPart: null },
 };
 
 /** What the part in the head slot gives as a head. An arm or a back part there is no head. */
 export function headStats(head: PartDef | null): HeadStats {
   if (head?.slot !== 'head') return NO_HEAD;
+  return { ...oldHead(head), headPart: head };
+}
+
+function oldHead(head: HeadPart): HeadStats {
   switch (head.behaviour) {
     case 'scanner':
       return { ...NO_HEAD, scanner: { warnMs: head.warnMs } };
@@ -111,11 +125,16 @@ export function headStats(head: PartDef | null): HeadStats {
       return { ...NO_HEAD, heatPerKill: head.heatPerKill };
     case 'sight':
       return { ...NO_HEAD, sight: { pathMs: head.pathMs } };
+    default:
+      // Those of Phase 12 say what they do for themselves.
+      return NO_HEAD;
   }
 }
 
 /** What a back part gives. Without one, or offline, it gives nothing. */
 export interface BackStats {
+  /** The part itself, for what only one of them does: see worn.ts. */
+  readonly part: BackPart | null;
   /** Q's pulse, or null without one. */
   readonly pulse: PulseSettings | null;
   /** Q's vent, or null without one. */
@@ -126,26 +145,38 @@ export interface BackStats {
   readonly stillness: StillnessSettings | null;
 }
 
-const NO_BACK: BackStats = { pulse: null, vent: null, aegis: null, stillness: null };
+const NO_BACK: BackStats = { part: null, pulse: null, vent: null, aegis: null, stillness: null };
 
 export function backStats(back: PartDef | null): BackStats {
   if (back?.slot !== 'back') return NO_BACK;
+  return { ...oldBack(back), part: back };
+}
+
+function oldBack(back: BackPart): BackStats {
   switch (back.behaviour) {
-    case 'jets':
-      // They work on the dash: see dashCharges.
+    default:
+      // Jets work on the dash: see dashCharges. Those of Phase 12 say what they do for themselves.
       return NO_BACK;
     case 'pulse':
       return {
         ...NO_BACK,
-        pulse: { radius: back.radius, cooldownMs: back.cooldownMs, turns: back.turns },
+        pulse: {
+          radius: back.radius,
+          cooldownMs: back.cooldownMs,
+          turns: back.turns,
+          staysMs: back.staysMs,
+        },
       };
     case 'vent': {
-      const { radius, fullDamage, cooldownMs } = back;
-      return { ...NO_BACK, vent: { radius, fullDamage, cooldownMs } };
+      const { radius, fullDamage, cooldownMs, blades, drags } = back;
+      return { ...NO_BACK, vent: { radius, fullDamage, cooldownMs, blades, drags } };
     }
     case 'aegis': {
-      const { upMs, graceMs, cooldownMs } = back;
-      return { ...NO_BACK, aegis: { upMs, graceMs, cooldownMs } };
+      const { upMs, graceMs, cooldownMs, riposte, dome, reprisal } = back;
+      return {
+        ...NO_BACK,
+        aegis: { upMs, graceMs, cooldownMs, riposte, dome, reprisal },
+      };
     }
     case 'stillness': {
       const { slowShare, slowMs, easeMs, cooldownMs } = back;

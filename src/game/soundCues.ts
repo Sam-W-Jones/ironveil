@@ -2,6 +2,7 @@ import type { Tuning } from '../config/tuning';
 import type { Tally } from '../sim/tally';
 import type { ArmSlot } from '../sim/weapon';
 import type { World } from '../sim/world';
+import { gearCues } from './gearCues';
 import type { SoundLook } from './synth';
 
 /** What a cue plays: a sound's numbers and its waveform. */
@@ -116,6 +117,7 @@ export const CUES = {
   clear: { count: (t: Tally) => t.roomsCleared, sound: tuned('clearSound', 'triangle') },
   repair: { count: (t: Tally) => t.repairs, sound: tuned('repairSound', 'triangle') },
   lift: { count: (t: Tally) => t.liftRides, sound: tuned('liftSound', 'sine') },
+  ...gearCues,
 } as const satisfies Record<
   string,
   {

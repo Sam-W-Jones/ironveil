@@ -31,11 +31,11 @@ const all = [...content.parts.values()].filter((part) => !part.base);
 const idsOf = (slot: PartDef['slot']) => all.filter((p) => p.slot === slot).map(({ id }) => id);
 
 describe('the parts', () => {
-  it('are six cores, six legs, twelve arms, five heads and five backs, and the strange ones', () => {
+  it('are six cores, six legs, twelve arms, nine heads and nine backs, and the strange ones', () => {
     const counts = (['core', 'legs', 'arm', 'head', 'back'] as const).map(
       (slot) => idsOf(slot).filter((id) => !content.parts.get(id)!.strange).length,
     );
-    expect(counts).toEqual([6, 6, 12, 5, 5]);
+    expect(counts).toEqual([6, 6, 12, 9, 9]);
   });
 
   it('have every tier in every kind of slot, so a bay always has something to offer', () => {
@@ -45,11 +45,11 @@ describe('the parts', () => {
     }
   });
 
-  it('give each arm and each back a shape of its own, but for the Veil-touched, which borrow one', () => {
+  it('give each arm, each back and each head for a kind of arm a shape of its own, but for the Veil-touched, which borrow one', () => {
     const own = all.filter((part) => !isVeilTouched(part));
     const forms = own.flatMap((part) => ('form' in part.model ? [part.model.form] : []));
-    expect(forms).toHaveLength(14);
-    expect(new Set(forms).size).toBe(14);
+    expect(forms).toHaveLength(22);
+    expect(new Set(forms).size).toBe(22);
   });
 
   it('describe themselves in a line short enough for the bay', () => {

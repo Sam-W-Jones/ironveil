@@ -1,7 +1,9 @@
 import { Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
 import { isDown } from '../sim/armour';
+import { sweepNow } from '../sim/edge';
 import { stepsIn } from '../sim/time';
+import { hasOwnLook } from '../sim/gear';
 import { GEAR_SLOTS, type GearSlot } from '../sim/slots';
 import { flashStrength } from './effects';
 import { lookMaker, ringOf } from './looks';
@@ -55,7 +57,10 @@ export class GearMarks {
       }
       const { age, angle } = gun.sweep;
       if (!settings?.sweep || age === null) continue;
-      const { radius, half, ms } = settings.sweep;
+      const { half, ms } = settings.sweep;
+      // A charge in it reaches farther, and shows as a wider edge.
+      const { radius } = sweepNow(gun.sweep, settings.sweep, settings, stats.guns);
+      const edgeWidth = 2 + 7 * gun.sweep.charge;
       const cut = Math.max(1, stepsIn(ms));
       const share = (age + alpha) / cut;
       const fade = 1 - Math.max(0, share - 1) / (Math.max(1, gear.sweepFadeMs) / Math.max(1, ms));
@@ -65,7 +70,7 @@ export class GearMarks {
       const side = slot === 'leftArm' ? -1 : 1;
       const run = side * half * (1 - 2 * Math.min(1, share));
       marks.arc(x, y, angle, half, radius, light, 0.14 * fade);
-      marks.arc(x, y, angle, half, radius, ringOf(edge, 2, radius), 0.8 * fade);
+      marks.arc(x, y, angle, half, radius, ringOf(edge, edgeWidth, radius), 0.8 * fade);
       const trail = half * TRAIL;
       const middle = Math.max(-half + trail, Math.min(half - trail, run + side * trail));
       marks.arc(x, y, angle + middle, trail, radius, light, 0.4 * fade * fade);
@@ -144,10 +149,11 @@ export class GearMarks {
 
   /** A flame behind each of your bullets that burns out in time, as a missile does. */
   private missiles({ world, marks, tuning, space, alpha }: Moment): void {
-    const { count, x, y, prevX, prevY, life, radius } = world.playerBullets;
+    const { playerBullets: store } = world;
+    const { count, x, y, prevX, prevY, life, radius } = store;
     const { flame } = this.hot(tuning);
     for (let i = 0; i < count; i++) {
-      if (life[i] === Infinity) continue;
+      if (life[i] === Infinity || hasOwnLook(store, i)) continue;
       const dx = x[i] - prevX[i];
       const dy = y[i] - prevY[i];
       const speed = Math.hypot(dx, dy);

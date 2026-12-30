@@ -7,6 +7,7 @@ import { wasRammed } from './dashRam';
 import { contactOf, isActive } from './enemy';
 import { buildBulletGrid } from './grid';
 import { findHit, moversMeet } from './hits';
+import { answerHit } from './riposte';
 import type { HitCause } from './runState';
 import type { World } from './world';
 
@@ -78,8 +79,10 @@ export function takeHeat(world: World, stats: MechStats): void {
  */
 function hurt(world: World, damage: number, stats: MechStats, cause: HitCause): void {
   const { player, tally } = world;
-  if (takeOnBacks(player.backs)) {
+  const shielded = takeOnBacks(player.backs, stats.backs);
+  if (shielded !== null) {
     tally.aegisBroken += 1;
+    answerHit(world, shielded, stats, cause.enemyId);
     return;
   }
   takeHit(player.armour, damage, stats.armour, player.build, world.rng);

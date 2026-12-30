@@ -35,6 +35,8 @@ export interface Muzzle {
   readonly reach: number;
   /** What a 'player' pattern aims at. With none, it aims like a 'fixed' one. */
   readonly target: Point | null;
+  /** What its bullets do besides what their pattern says, as when a head sends them after one enemy. */
+  readonly traits?: Partial<BulletTraits>;
 }
 
 export function createEmitter(): Emitter {
@@ -166,7 +168,7 @@ export function fireVolley(
     if (sky) lobVolley(pattern, centre, muzzle, arena, sky);
     return;
   }
-  const traits = traitsOf(pattern, damage, rangeOf(pattern, muzzle));
+  const traits = { ...traitsOf(pattern, damage, rangeOf(pattern, muzzle)), ...muzzle.traits };
   if (pattern.wall) {
     wallVolley(pattern, centre, muzzle, traits, bullets, arena, rng);
     return;

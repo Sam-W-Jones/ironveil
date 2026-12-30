@@ -1,6 +1,7 @@
 import type { Content } from '../data/content';
 import { buildArena } from './arena';
 import { guard, strike } from './abilities';
+import { armed } from './armed';
 import { fireArms } from './arms';
 import { isDown, isResetDue, stepArmour } from './armour';
 import { lastBurst, stepBallistics } from './ballistics';
@@ -17,9 +18,12 @@ import { eatBullets } from './eat';
 import { stepEchoes } from './echoes';
 import { lightFire } from './fires';
 import { stepGrazes } from './graze';
+import { createField } from './gear';
+import { stepGear } from './gearStep';
 import { buildBulletGrid, createBulletGrid } from './grid';
 import { MAX_ENEMY_BULLETS, MAX_PLAYER_BULLETS } from './limits';
 import { stepKick } from './kick';
+import { groundUnder, isLifted, stepLift } from './lift';
 import { lootKill } from './loot';
 import { afterKills } from './onKill';
 import { createPlayer, isInvulnerable, stepPlayer, type PlayerInput } from './player';
@@ -36,8 +40,10 @@ import { createSpawner, stepSpawner } from './spawning';
 import { topUpStress } from './stress';
 import { openRefit, stepRefit } from './refit';
 import { clearFloor, createFloor, dropPart, randomPartId, rollDrop } from './salvage';
+import { noteBulletHit } from './struck';
 import { createTally } from './tally';
 import { rulesAt } from './threat';
+import { underDome } from './wards';
 import { dropCharges } from './weapon';
 import type { World, WorldOptions } from './worldState';
 
@@ -73,6 +79,7 @@ export function createWorld({
     playerBullets: createBulletStore(MAX_PLAYER_BULLETS, content.patterns),
     shells: [],
     echoes: [],
+    field: createField(),
     fires: [],
     decoys: [],
     grazes: [],
@@ -104,7 +111,7 @@ function defaultBuild(content: Content): Build {
 /** The mech's numbers now, from its parts, which of them are offline, and the tuning. */
 export function statsOf(world: World): MechStats {
   const { build, armour } = world.player;
-  return mechStats(build, world.content, world.tuning, armour.offline);
+  return armed(world, mechStats(build, world.content, world.tuning, armour.offline));
 }
 
 /**
@@ -125,7 +132,10 @@ export function resetRoom(world: World): void {
 
 /** Whether enemy bullets pass through the player: by the debug toggle, or the mech's own state. */
 export function isPlayerInvulnerable(world: World, stats = statsOf(world)): boolean {
-  return world.invulnerable || isInvulnerable(world.player, stats);
+  const { player } = world;
+  // Off the floor, or under a dome, nothing reaches the mech at all.
+  const away = isLifted(player) || underDome(world, player);
+  return world.invulnerable || away || isInvulnerable(player, stats);
 }
 
 /**
@@ -167,7 +177,8 @@ export function step(world: World, input: PlayerInput): void {
     ramCrates(world, stats);
     const { weapon } = player;
     const pace = Math.min(shieldPace(weapon, stats.guns), rampPace(weapon, stats.guns));
-    stepPlayer(player, input, world.arena, stats, pace);
+    stepLift(world, input.ability, stats);
+    stepPlayer(player, input, groundUnder(player, world.arena), stats, pace);
     stepKick(world, stats);
     if (player.dash.age === 0) world.tally.dashes += 1;
     lightFire(world, stats);
@@ -177,9 +188,11 @@ export function step(world: World, input: PlayerInput): void {
   stepBallistics(world, stats);
   // After the bullets move, so new ones are drawn first at the barrels' tips.
   stepEchoes(world);
+  const acts = !down && !isLifted(player);
+  stepGear(world, input, acts, stats);
   world.tally.shots += fireArms(
     world,
-    input.fire && !down,
+    input.fire && acts,
     input.aimAt,
     stats,
     world.tally.armShots,
@@ -191,7 +204,7 @@ export function step(world: World, input: PlayerInput): void {
   tally.enemyVolleys += stepEnemies(world.enemies, world.enemyBullets, context, act);
   // What a charge broke is open to everything after it in this step.
   settleCrates(world);
-  strike(world, input.ability, !down, stats);
+  strike(world, input.ability, acts, stats);
   const { dead, floor, content, rng } = world;
   const { salvage, enemies: rules } = world.tuning;
   dead.length = 0;
@@ -201,6 +214,7 @@ export function step(world: World, input: PlayerInput): void {
     rules,
     dead,
     tally.killsOf,
+    (enemy, i) => noteBulletHit(world, stats, enemy, i),
   );
   tally.enemyHits += hits;
   tally.plateHits += plateHits;

@@ -25,6 +25,15 @@ export const FORM_IDS = [
   'needle-carbine',
   'rail-rifle',
   'rotary-cannon',
+  // Phase 12: four heads with a shape of their own, and four back parts.
+  'laser-sight',
+  'fire-director',
+  'near-sight',
+  'pyrometer',
+  'missile-rack',
+  'capacitor-bank',
+  'cross-feed',
+  'drone-cradle',
 ] as const;
 export type FormId = (typeof FORM_IDS)[number];
 

@@ -1,8 +1,11 @@
 import * as z from 'zod';
 import { MAX_DASH_CHARGES } from '../sim/limits';
 import { ArmPartSchema } from './armSchemas';
+import { backUpgrades, familyBacks } from './backSchemas';
 import { FORM_IDS, FRAME_IDS } from './modelIds';
 import { dashAbilities } from './dashSchemas';
+import { servesSchema } from './families';
+import { familyHeads, headUpgrades } from './headSchemas';
 import { partBase, powerDraw, weight } from './partBase';
 
 /**
@@ -119,8 +122,15 @@ const headBase = {
   slot: z.literal('head'),
   powerDraw,
   weight,
-  /** The head it is drawn as. */
-  model: z.strictObject({ frame: z.enum(FRAME_IDS) }),
+  /** Added in Phase 12: the kinds of arm it works with, for a head that works with some. */
+  serves: servesSchema,
+  /** What it does with none of them fitted, for the refit screen. */
+  alone: z.string().min(1).optional(),
+  /** The head it is drawn as: a body's own, or one with a shape of its own. */
+  model: z.union([
+    z.strictObject({ frame: z.enum(FRAME_IDS) }),
+    z.strictObject({ form: z.enum(FORM_IDS) }),
+  ]),
 };
 
 /** A head: it shows you something, or changes how a fight pays. */
@@ -131,6 +141,7 @@ export const HeadPartSchema = z.discriminatedUnion('behaviour', [
     behaviour: z.literal('scanner'),
     /** How long before an enemy's next pattern starts the scanner shows it. */
     warnMs: z.number().min(0),
+    ...headUpgrades.scanner,
   }),
   z.strictObject({
     ...headBase,
@@ -138,6 +149,7 @@ export const HeadPartSchema = z.discriminatedUnion('behaviour', [
     behaviour: z.literal('tracker'),
     /** How far each bullet may turn, in degrees a second, on top of its pattern's own homing. */
     homing: z.number().min(0),
+    ...headUpgrades.tracker,
   }),
   z.strictObject({
     ...headBase,
@@ -147,12 +159,14 @@ export const HeadPartSchema = z.discriminatedUnion('behaviour', [
     dropScale: z.number().min(0),
     /** The odds of each tier are this many times those of the tier below it, against what loot.json says. */
     tierScale: z.number().min(0),
+    ...headUpgrades.prospector,
   }),
   z.strictObject({
     ...headBase,
     /** A kill takes heat off your arms. */
     behaviour: z.literal('coolant'),
     heatPerKill: z.number().min(0),
+    ...headUpgrades.coolant,
   }),
   z.strictObject({
     ...headBase,
@@ -161,7 +175,12 @@ export const HeadPartSchema = z.discriminatedUnion('behaviour', [
     /** How much of each bullet's way is drawn: where it goes in this long. */
     pathMs: z.number().positive(),
   }),
+  z.strictObject({ ...headBase, ...familyHeads.laser }),
+  z.strictObject({ ...headBase, ...familyHeads.director }),
+  z.strictObject({ ...headBase, ...familyHeads.near }),
+  z.strictObject({ ...headBase, ...familyHeads.pyrometer }),
 ]);
+export type HeadPart = z.infer<typeof HeadPartSchema>;
 
 /** What every back part has. Each names its behaviour, with that behaviour's numbers. */
 const backBase = {
@@ -169,6 +188,10 @@ const backBase = {
   slot: z.literal('back'),
   powerDraw,
   weight,
+  /** Added in Phase 12: the kinds of arm it works with, for a part that works with some. */
+  serves: servesSchema,
+  /** What it does with none of them fitted, for the refit screen. */
+  alone: z.string().min(1).optional(),
   /** What it is drawn as, on the mech's back. */
   model: z.strictObject({ form: z.enum(FORM_IDS) }),
 };
@@ -185,12 +208,14 @@ export const BackPartSchema = z.discriminatedUnion('behaviour', [
     cooldownMs: z.number().min(0),
     /** Added in Phase 12: the bullets it clears fly outward as yours. */
     turns: z.boolean().default(false),
+    ...backUpgrades.pulse,
   }),
   z.strictObject({
     ...backBase,
     /** More dashes held ready, whatever the legs. */
     behaviour: z.literal('jets'),
     dashCharges: z.int().min(1).max(MAX_DASH_CHARGES),
+    ...backUpgrades.jets,
   }),
   z.strictObject({
     ...backBase,
@@ -202,6 +227,7 @@ export const BackPartSchema = z.discriminatedUnion('behaviour', [
     fullDamage: z.int().min(1),
     /** From one vent to the earliest next one. */
     cooldownMs: z.number().min(0),
+    ...backUpgrades.vent,
   }),
   z.strictObject({
     ...backBase,
@@ -213,6 +239,7 @@ export const BackPartSchema = z.discriminatedUnion('behaviour', [
     graceMs: z.number().min(0),
     /** From the shield going down, by a hit or by itself, to the earliest next one. */
     cooldownMs: z.number().min(0),
+    ...backUpgrades.aegis,
   }),
   z.strictObject({
     ...backBase,
@@ -227,7 +254,12 @@ export const BackPartSchema = z.discriminatedUnion('behaviour', [
     /** From one use to the earliest next one. */
     cooldownMs: z.number().min(0),
   }),
+  z.strictObject({ ...backBase, ...familyBacks.rack }),
+  z.strictObject({ ...backBase, ...familyBacks.bank }),
+  z.strictObject({ ...backBase, ...familyBacks.feed }),
+  z.strictObject({ ...backBase, ...familyBacks.cradle }),
 ]);
+export type BackPart = z.infer<typeof BackPartSchema>;
 
 /** Any part. */
 export const PartDefSchema = z

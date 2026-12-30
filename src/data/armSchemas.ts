@@ -1,5 +1,7 @@
 import * as z from 'zod';
+import { FamilySchema } from './families';
 import { FORM_IDS } from './modelIds';
+import { pairedArm, pairedShield } from './pairSchemas';
 import { partBase, powerDraw, weight } from './partBase';
 
 /** The shape of an arm in parts.json, and of the sound it makes. partSchemas.ts passes these on. */
@@ -35,6 +37,8 @@ export const ArmPartSchema = z
   .strictObject({
     ...partBase,
     slot: z.literal('arm'),
+    /** Added in Phase 12: the kind of arm it is, for the heads, back parts and couplings that work with a kind. */
+    family: FamilySchema,
     powerDraw,
     weight,
     /** The pattern each shot fires, from patterns.json. Only a gun has one, and every gun must. */
@@ -105,6 +109,7 @@ export const ArmPartSchema = z
         speedShare: z.number().min(0).max(1),
         /** Added in Phase 12: the bullets it stops go back the way they came, as yours. */
         turns: z.boolean().default(false),
+        ...pairedShield,
       })
       .optional(),
     /**
@@ -132,6 +137,7 @@ export const ArmPartSchema = z
      * charged arm has its full charge for as long as the dash lasts.
      */
     onDash: z.enum(['fire', 'charge']).optional(),
+    ...pairedArm,
   })
   .superRefine((arm, ctx) => {
     const refuse = (path: string, message: string): void =>

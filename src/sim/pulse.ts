@@ -12,6 +12,8 @@ export interface PulseSettings {
   readonly cooldownMs: number;
   /** Whether those it clears fly outward as yours: see turned.ts. */
   readonly turns?: boolean;
+  /** How long the ring stays where it was made, for one that does: see wards.ts. */
+  readonly staysMs?: number;
 }
 
 /** The pulse's timing, counted in whole steps like the dash's. */

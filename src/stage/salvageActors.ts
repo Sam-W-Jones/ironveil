@@ -30,9 +30,11 @@ function shapeOf(part: PartDef): LooseChoice {
     case 'legs':
       if (part.model.gait === 'quad') return { four: true };
       return { piece: 'legs', frame: part.model.frame };
-    case 'core':
     case 'head':
-      return { piece: part.slot, frame: part.model.frame };
+      if ('form' in part.model) return { form: part.model.form };
+      return { piece: 'head', frame: part.model.frame };
+    case 'core':
+      return { piece: 'core', frame: part.model.frame };
   }
 }
 

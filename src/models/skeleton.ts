@@ -38,8 +38,9 @@ export type BodyPiece = (typeof BODY_PIECES)[number];
 
 /**
  * Where parts are hung. Put a part's root in one and it moves with the body.
- * `neck` is where the head would be, and `rack` is over the back: they are for
- * an arm in either place, and point where the torso does.
+ * `head` is the head's own joint, and turns as it looks about. `neck` is where
+ * the head would be, and `rack` is over the back: they are for an arm in either
+ * place, and point where the torso does.
  */
 export const MOUNTS = [
   'back',
@@ -47,6 +48,7 @@ export const MOUNTS = [
   'rightShoulder',
   'leftGrip',
   'rightGrip',
+  'head',
   'neck',
   'rack',
 ] as const;
@@ -152,6 +154,7 @@ export class Skeleton {
       rightShoulder: right.mount,
       leftGrip: left.grip,
       rightGrip: right.grip,
+      head: joint(this.nodes.head, 0),
       neck: joint(chest, 0, torso.neck + NECK_RISE, 0.1),
       rack: joint(chest, 0, torso.back[1] + RACK_RISE, torso.back[2]),
     };

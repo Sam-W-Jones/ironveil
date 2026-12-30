@@ -46,6 +46,7 @@ const COLUMNS = [
   'returns',
   'hang',
   'eats',
+  'seeks',
 ] as const;
 type Column = (typeof COLUMNS)[number];
 
@@ -90,7 +91,9 @@ export type BulletStore = {
    * more times it springs off what stops it. returns: the range it turns
    * round with, or 0 for one that does not, or has. hang: how many more steps
    * it takes to slow to rest, or 0 for one that does not, or has. eats: how
-   * many more enemy bullets it takes out.
+   * many more enemy bullets it takes out. seeks: 0 for one that follows the
+   * nearest target, 1 more than the id of the one it is sent after, or -1 for
+   * one that hunts bullets: see hunters.ts.
    */
   readonly [C in Column]: Float64Array;
 };
@@ -154,12 +157,14 @@ export interface BulletTraits {
   readonly hollow?: boolean;
   /** How many times it springs off what would stop it. */
   readonly bounces?: number;
-  /** Whether it turns round once, where its range ends or something stops it. */
-  readonly returns?: boolean;
+  /** Whether it turns round once, where its range ends or something stops it, or only if it has `missed`. */
+  readonly returns?: boolean | 'missed';
   /** How many steps it takes to slow to rest, and then wait. It never slows when left out. */
   readonly hang?: number;
   /** How many enemy bullets it takes out on its way. */
   readonly eats?: number;
+  /** Which target a homing one follows, by id, for as long as that is there. The nearest when left out. */
+  readonly seeks?: number;
 }
 
 /** A plain bullet: 1 damage, no range, no piercing. */
@@ -205,9 +210,10 @@ export function spawnBullet(
   store.origin[i] = store.maker;
   store.graze[i] = 0;
   store.bounces[i] = traits.bounces ?? 0;
-  store.returns[i] = traits.returns ? traits.range : 0;
+  store.returns[i] = traits.returns ? (traits.returns === 'missed' ? -1 : 1) * traits.range : 0;
   store.hang[i] = traits.hang ?? 0;
   store.eats[i] = traits.eats ?? 0;
+  store.seeks[i] = traits.seeks === undefined ? 0 : traits.seeks + 1;
   return true;
 }
 

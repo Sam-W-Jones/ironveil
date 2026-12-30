@@ -10,6 +10,7 @@ import type { Echo } from './echoes';
 import type { Enemy } from './enemies';
 import type { Fire } from './fires';
 import type { Flow } from './flow';
+import type { Field } from './gear';
 import type { Graze } from './graze';
 import type { BulletGrid } from './grid';
 import type { Impact } from './impacts';
@@ -54,6 +55,8 @@ export interface World {
   readonly shells: Shell[];
   /** Volleys of yours waiting to be fired again, oldest first: see echoes.ts. */
   readonly echoes: Echo[];
+  /** What your heads, back parts and couplings have put in the room: see gear.ts. */
+  readonly field: Field;
   /** Floor that burns and mechs of light that your dashes have left, oldest first: see fires.ts and decoys.ts. */
   readonly fires: Fire[];
   readonly decoys: Decoy[];

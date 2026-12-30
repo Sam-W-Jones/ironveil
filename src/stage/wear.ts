@@ -36,6 +36,8 @@ export function wearOf(build: Build, content: Content): MechChoice {
     return undefined;
   };
   const head = partIn('head');
+  const helm =
+    head?.slot === 'head' && 'form' in head.model ? { helm: head.model.form } : undefined;
   const back = partIn('back');
   const [neck, rack] = [stand('head'), stand('back')];
   return {
@@ -44,13 +46,14 @@ export function wearOf(build: Build, content: Content): MechChoice {
       // Four legs carry the waist just as high as the Kestrel's two.
       legs: four ? 'kestrel' : legs.frame,
       ...(four && { four }),
-      head: head?.slot === 'head' ? head.model.frame : core,
-      ...(neck && { headless: true }),
+      head: head?.slot === 'head' && 'frame' in head.model ? head.model.frame : core,
+      ...((neck ?? helm) && { headless: true }),
     },
     left: arm('leftArm'),
     right: arm('rightArm'),
     back: back?.slot === 'back' ? back.model.form : null,
     ...(neck && { neck }),
+    ...helm,
     ...(rack && { rack }),
     veiled: SLOT_NAMES.filter((slot) => {
       const part = partIn(slot);

@@ -1,3 +1,4 @@
+import { FAMILY_ENTRIES, FAMILY_IDS } from './familyForms';
 import { arcBlade, bulwarkShield, plasmaCaster } from './forms/weaponLeft';
 import { needleCarbine, railRifle, rotaryCannon } from './forms/weaponRight';
 import { atlasBoosters, razorFins, vectorJets } from './forms/back';
@@ -25,7 +26,10 @@ export const PART_IDS = [
   'rotary-cannon',
 ] as const;
 
-export type PartId = (typeof PART_IDS)[number];
+/** Every form there is: those, and the ones made for the game since. */
+export const ALL_PART_IDS = [...PART_IDS, ...FAMILY_IDS] as const;
+
+export type PartId = (typeof ALL_PART_IDS)[number];
 
 /** How a held part hangs from the arm. Only weapons have it. */
 export interface Carry {
@@ -99,6 +103,7 @@ const DISPLAY: Readonly<Record<Mount, DisplayPose>> = {
   rightShoulder: SHOULDER_DISPLAY,
   leftGrip: WEAPON_DISPLAY,
   rightGrip: WEAPON_DISPLAY,
+  head: { tilt: 0.12, yaw: 0.55, roll: 0, turn: 0 },
   // Nothing is made for these two: see MOUNTS.
   neck: WEAPON_DISPLAY,
   rack: WEAPON_DISPLAY,
@@ -111,6 +116,7 @@ const FLOATING: Readonly<Record<Mount, readonly [number, number, number]>> = {
   rightShoulder: [0, 0.3, 0],
   leftGrip: [0, 0, 0],
   rightGrip: [0, 0, 0],
+  head: [0, 0, 0],
   neck: [0, 0, 0],
   rack: [0, 0, 0],
 };
@@ -118,7 +124,7 @@ const FLOATING: Readonly<Record<Mount, readonly [number, number, number]>> = {
 /** A weapon lifted so that a droopy one meets the hand: the reference does it above 0.3. */
 const lifted = (droop: number): number => (droop > 0.3 ? 0.42 : 0);
 
-interface Entry {
+export interface Entry {
   readonly name: string;
   readonly mount: Mount;
   /** The reference's slot name, which seeds the part's panel lines. */
@@ -274,4 +280,8 @@ export const PART_FORMS: Readonly<Record<PartId, PartInfo>> = {
     moving: ['barrels'],
     carry: { droop: 0.4, reach: 4.4 },
   }),
+  ...(Object.fromEntries(FAMILY_IDS.map((id) => [id, describe(FAMILY_ENTRIES[id])])) as Record<
+    (typeof FAMILY_IDS)[number],
+    PartInfo
+  >),
 };

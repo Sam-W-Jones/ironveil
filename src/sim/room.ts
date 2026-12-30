@@ -1,5 +1,6 @@
 import { layOut } from './crates';
 import { clearStore, type BulletStore } from './bullets';
+import { clearField } from './gear';
 import { buildBulletGrid, createBulletGrid } from './grid';
 import { MAX_ENEMY_BULLETS } from './limits';
 import { clearSpawner } from './spawning';
@@ -43,6 +44,7 @@ export function clearAllBullets(world: World): void {
   world.echoes.length = 0;
   world.grazes.length = 0;
   world.impacts.length = 0;
+  clearField(world.field);
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
 }
 

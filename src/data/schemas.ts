@@ -10,7 +10,9 @@
 
 // Patterns and enemies, parts and builds, loot, rooms and a run each have a
 // file of their own.
+export * from './couplingSchemas';
 export * from './enemySchemas';
+export * from './families';
 export * from './lootSchemas';
 export * from './modSchemas';
 export * from './partSchemas';

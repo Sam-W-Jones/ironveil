@@ -36,6 +36,8 @@ export function takePlayerFire(
   settings: Tuning['enemies'],
   dead: Enemy[] = [],
   killsOf: Record<string, number> = {},
+  /** Told of each hit, before the bullet is used up. */
+  hit?: (enemy: Enemy, i: number) => void,
 ): FireResult {
   let hits = 0;
   let plateHits = 0;
@@ -51,6 +53,7 @@ export function takePlayerFire(
       } else {
         harm(enemy, bullets.damage[i], pierces, enemies);
         hits += 1;
+        hit?.(enemy, i);
         if (passThrough(bullets, i, hurtId(enemy))) continue;
       }
       endBullet(bullets, i, true);
@@ -104,7 +107,7 @@ export function harm(
 }
 
 function hurt(enemy: Enemy, damage: number, pierces: boolean): void {
-  enemy.harm += pierces ? damage : damage * enemy.damageShare;
+  enemy.harm += damage * enemy.weakness * (pierces ? 1 : enemy.damageShare);
   enemy.sinceHit = 0;
   const later = enemy.def.phases[enemy.phase];
   if (!later) return;

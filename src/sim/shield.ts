@@ -23,6 +23,8 @@ export interface ShieldSettings {
   readonly speedShare: number;
   /** Whether the bullets it stops go back as yours: see turned.ts. */
   readonly turns?: boolean;
+  /** A strike of another arm throws it, as this pattern: see discus.ts. */
+  readonly throws?: { readonly patternId: string };
 }
 
 /** The share of its speed the mech walks at, with whatever shields are up. Two slow it no more than one. */

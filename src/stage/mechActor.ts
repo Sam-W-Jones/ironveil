@@ -16,6 +16,7 @@ import type { Moment } from './moment';
 import { depthOf, place, yawOf } from './space';
 import { MODEL_SLOT, wearOf } from './wear';
 import { MechBreakup } from './mechBreakup';
+import { MechGear } from './mechGear';
 import { MechLights } from './mechLights';
 import { hurtSparks, swingOf } from './mechShow';
 
@@ -51,6 +52,7 @@ export class MechActor {
   private readonly arms = new ArmShows();
   private readonly lights = new MechLights();
   private readonly breakup = new MechBreakup();
+  private readonly gear = new MechGear();
   private shadow = false;
   private lastX = Number.NaN;
   /** How far it moved in the last moment that moved it, for the flames behind it. */
@@ -77,7 +79,13 @@ export class MechActor {
     this.move(mech, moment);
     this.fight(mech, moment);
     this.paint(mech, moment);
+    this.gear.draw(mech, moment);
     this.fall(mech, moment);
+  }
+
+  /** The mech as it is now, for whatever draws lights on its parts. */
+  get worn(): Mech | null {
+    return this.mech;
   }
 
   /** Builds the mech again when a part has changed since it was built. */
@@ -91,7 +99,7 @@ export class MechActor {
     this.breakup.reset();
     this.shadow = shadow;
     this.mech = new Mech(choice, mesh);
-    this.root.add(this.mech.rig.root);
+    this.root.add(this.mech.rig.root, this.gear.root);
     return this.mech;
   }
 
@@ -147,7 +155,7 @@ export class MechActor {
     }
     rig.root.scale.setScalar(scale);
     rig.root.rotation.y = this.feet.yaw;
-    place(rig.root.position, space, this.x, this.y, 0);
+    place(rig.root.position, space, this.x, this.y, this.gear.rise(moment));
     const depth = depthOf(space, this.y) / scale;
     mech.pose(time, dt, { x: this.x / scale, z: depth, yaw: this.feet.yaw });
   }
@@ -212,7 +220,9 @@ export class MechActor {
     const { downFor } = world.player.armour;
     const { rig } = mech;
     if (downFor === null) {
-      marks.onFloor(this.x, this.y, 5.2 * tuning.stage.modelScale, SHADOW);
+      // Its shadow draws in and pales as it leaves the floor.
+      const near = 1 - 0.45 * Math.min(1, this.gear.height / Math.max(1, tuning.together.liftPx));
+      marks.onFloor(this.x, this.y, 5.2 * tuning.stage.modelScale * near, SHADOW, near);
       rig.root.visible = true;
       for (const slot of MECH_SLOTS) mech.skinOf(slot)?.uncut();
       return;
@@ -241,6 +251,7 @@ export class MechActor {
 
   dispose(): void {
     this.mech?.dispose();
+    this.gear.dispose();
     this.root.removeFromParent();
   }
 }

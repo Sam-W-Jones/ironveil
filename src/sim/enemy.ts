@@ -123,6 +123,12 @@ export interface Enemy {
   legLeft: number;
   legAngle: number;
   legToYou: boolean;
+  /** How many times the damage it takes, as while a weak spot shows: see weakSpot.ts. */
+  weakness: number;
+  /** Its harm when its next shot began to show, or null while it does not. */
+  shownAt: number | null;
+  /** Steps it is still frozen for: it neither moves nor fires. */
+  frozen: number;
 }
 
 /** What enemies read from the world in a step, and what they may change in it. */
@@ -214,6 +220,7 @@ export function createEnemy(
     legLeft: 0,
     legAngle: 0,
     legToYou: false,
+    ...{ weakness: 1, shownAt: null, frozen: 0 },
   };
 }
 

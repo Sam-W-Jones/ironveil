@@ -39,8 +39,8 @@ describe('the lists', () => {
       ['Cores', 6],
       ['Legs', 6],
       ['Arms', 12],
-      ['Heads', 5],
-      ['Back parts', 5],
+      ['Heads', 9],
+      ['Back parts', 9],
     ]);
     const enemies = codexList('enemies', content, nothing);
     expect(enemies.groups.map(({ label }) => label)).toEqual(

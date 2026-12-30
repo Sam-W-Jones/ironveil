@@ -122,8 +122,8 @@ export class HudScene extends Phaser.Scene {
       const share = i < whole ? 1 : i === whole ? nextCharge(dash, stats.dash) : 0;
       part('DASH', i, charges, share, share >= 1 ? look.readyColor : look.chargingColor);
     }
-    abilities.forEach(({ charge, active, kind }, i) => {
-      const lit = active || charge >= 1;
+    abilities.forEach(({ charge, active, passive, kind }, i) => {
+      const lit = active || passive || charge >= 1;
       const colour = lit ? abilityColour(kind) : look.chargingColor;
       part('ABILITY', i, abilities.length, active ? 1 : charge, colour);
     });
@@ -221,4 +221,9 @@ const abilityColour = (kind: AbilityState['kind']): string =>
     vent: tuning.gear.ventColor,
     aegis: tuning.bullets.playerColor,
     stillness: tuning.pulse.color,
+    // These hold your own shots.
+    rack: tuning.bullets.playerColor,
+    bank: tuning.bullets.playerColor,
+    drones: tuning.bullets.playerColor,
+    lift: tuning.bullets.playerColor,
   })[kind];

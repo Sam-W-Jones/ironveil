@@ -114,6 +114,11 @@ export function addShotHeat(
   heat.lockAge = 0;
 }
 
+/** Fills the heat to its limit at once, with what follows from that. */
+export function overheat(heat: Heat, settings: HeatSettings): void {
+  addShotHeat(heat, Math.max(0, settings.capacity - heat.value), settings);
+}
+
 /**
  * Takes heat off at once, never past the floor. During an overheat the
  * drain moves on by as much, so the lockout ends that much sooner.
