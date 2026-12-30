@@ -98,8 +98,8 @@ describe('the null core', () => {
     const world = hot();
     world.player.armour.offline.core = true;
     const { capacity, heatPerPip } = statsOf(world).heat;
-    expect(capacity).toBe(100 * world.tuning.offline.coreHeatShare);
-    expect(heatPerPip).toBe(60);
+    expect(capacity).toBe(140 * world.tuning.offline.coreHeatShare);
+    expect(heatPerPip).toBe(100);
     burn(world, 1);
     // It takes off all there was, and no more.
     expect(world.player.weapon.heat.value).toBe(0);
@@ -113,8 +113,8 @@ describe('the null core', () => {
       step(world, right(world, true));
       hottest = Math.max(hottest, world.player.weapon.heat.value);
     }
-    expect(hottest).toBeLessThan(100);
-    expect(hottest).toBeGreaterThan(90);
+    expect(hottest).toBeLessThan(140);
+    expect(hottest).toBeGreaterThan(130);
     expect(world.tally.burns).toBe(0);
     expect(world.player.armour.lost).toBe(0);
   });
@@ -123,7 +123,7 @@ describe('the null core', () => {
     const world = hot({ back: 'aegis-projector' });
     step(world, right(world, false, { ability: true }));
     expect(world.player.aegis.up).not.toBeNull();
-    world.player.weapon.heat.value = 99;
+    world.player.weapon.heat.value = statsOf(world).heat.capacity - 1;
     step(world, right(world, true, { dash: true }));
     expect(world.tally).toMatchObject({ burns: 1, aegisBroken: 0 });
     expect(world.player.aegis.up).not.toBeNull();
@@ -132,7 +132,7 @@ describe('the null core', () => {
   it('burns once in a step, however much heat came in it', () => {
     const world = hot({ leftArm: 'bulwark-shield', rightArm: 'bulwark-shield' });
     hold(world, 1);
-    world.player.weapon.heat.value = 99;
+    world.player.weapon.heat.value = statsOf(world).heat.capacity - 1;
     for (let n = 0; n < 40; n++) {
       spawnBullet(world.enemyBullets, world.player.x + 40, world.player.y, Math.PI, 1200, 4);
     }

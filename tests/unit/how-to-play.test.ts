@@ -35,6 +35,19 @@ describe('the How to play page', () => {
     expect(words).toContain('The core goes last');
   });
 
+  it('quotes how the heat drains from tuning.ts, so that it cannot drift', () => {
+    const tuning = defaultTuning();
+    tuning.heat.restMs = 600;
+    tuning.heat.restCool = 8;
+    tuning.heat.lockoutMs = 2000;
+    const words = howToPlay(tuning, DEFAULT_BINDINGS, 3)
+      .columns.flat()
+      .flatMap(({ lines }) => lines)
+      .join(' ');
+    expect(words).toContain('lock for 2 s');
+    expect(words).toContain('Stop firing for 0.6 s and the heat drains 8 times as fast');
+  });
+
   it('names the keys the player chose, and the mouse', () => {
     const keys = bind(DEFAULT_BINDINGS, 'dash', 'ShiftLeft');
     const rows = Object.fromEntries(controlRows(keys).map((row) => [row.action, row]));

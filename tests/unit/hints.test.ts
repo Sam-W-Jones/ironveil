@@ -51,12 +51,13 @@ describe('the hints', () => {
     const { world, next } = start(['move', 'fire']);
     spawnBullet(world.enemyBullets, world.player.x + 60, world.player.y, 0, 10, 5);
     expect(next()).toBe('Space to dash. Nothing can hit you while you dash');
-    // Quad legs give no cover, and a dash that is safe for only part of it says so.
+    // Quad legs shield a moment of the dash, and one that is safe for only part of it says so.
     world.player.build.legs = 'quad-legs';
-    expect(next()).toBe('Space to dash. Bullets can still hit you during this dash');
-    const quad = world.content.parts.get('quad-legs')!;
-    if (quad.slot === 'legs') quad.dash.invulnMs = 100;
     expect(next()).toBe('Space to dash. Only the start of the dash is safe');
+    // Legs that give no cover at all say that.
+    const quad = world.content.parts.get('quad-legs')!;
+    if (quad.slot === 'legs') quad.dash.invulnMs = 0;
+    expect(next()).toBe('Space to dash. Bullets can still hit you during this dash');
   });
 
   it('speak of the part on your back until you have used it, whichever it is', () => {
