@@ -24,7 +24,10 @@ export function applySettings(change: Partial<Settings>, tuning: Tuning): void {
     tuning.light.edgeDark = usual.light.edgeDark * edge;
     tuning.veil.stillDrain = usual.veil.stillDrain * edge;
   }
-  if (shake !== undefined) tuning.camera.shake = shake ? usual.camera.shake : 0;
+  if (shake !== undefined) {
+    tuning.camera.shake = shake ? usual.camera.shake : 0;
+    tuning.launchCamera.shake = shake ? usual.launchCamera.shake : 0;
+  }
   if (flashes !== undefined) {
     // A hit still throws sparks, and what it cost still shows in the HUD.
     tuning.mech.hitFlashMs = flashes ? usual.mech.hitFlashMs : 0;
@@ -32,6 +35,7 @@ export function applySettings(change: Partial<Settings>, tuning: Tuning): void {
     tuning.light.flashFloor = flashes ? usual.light.flashFloor : 0;
     tuning.veil.burnMs = flashes ? usual.veil.burnMs : 0;
     tuning.fall.flash = flashes ? usual.fall.flash : 0;
+    tuning.launchLight.flash = flashes ? usual.launchLight.flash : 0;
     const dimmed = flashes ? 1 : tuning.grazeSpark.calmShare;
     tuning.grazeSpark.alpha = usual.grazeSpark.alpha * dimmed;
   }

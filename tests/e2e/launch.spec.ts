@@ -151,6 +151,24 @@ test('is skipped by a controller button', async ({ page }) => {
   await expect.poll(() => launch(page)).toBeNull();
 });
 
+test('says how it is skipped until one has been skipped, or watched to its end', async ({
+  page,
+}) => {
+  await openTitle(page, `?scenes=1&launch=3${FAST}`);
+  await begin(page);
+  const hint = page.locator('.launch-skip');
+  await expect(hint).toBeVisible();
+  await untilArmed(page);
+  await page.keyboard.press('Space');
+  await expect.poll(() => launch(page)).toBeNull();
+  await waitSteps(page, 3);
+  await endFromMenu(page);
+  await choose(page, 'New run');
+  await expect.poll(() => launch(page)).not.toBeNull();
+  await expect(page.locator('.launch-text')).not.toBeEmpty();
+  await expect(hint).toHaveCount(0);
+});
+
 test('is off when the setting says so, and when the address says so', async ({ page }) => {
   await openTitle(page, `?scenes=1&launch=3${FAST}`);
   await choose(page, 'Settings');
@@ -227,7 +245,8 @@ test('plays with reduced motion, in still shots, with its words as ever', async 
       { timeout: 120_000 },
     )
     .toBeNull();
-  expect([...shots]).toEqual(['hang', 'clamps', 'hatch']);
+  // Five pictures that do not move, in the order the launch has them.
+  expect([...shots]).toEqual(['stand', 'eyes', 'rails', 'out', 'pose']);
   await waitSteps(page, 3);
 });
 

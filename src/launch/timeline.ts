@@ -1,62 +1,182 @@
 import type { Tuning } from '../config/tuning';
 
-/** What the bay is doing at one moment of the beats. Each share runs from 0 to 1. */
-export interface Beats {
-  /** How far each shoulder clamp has let go: the mech's own left, then right. */
-  readonly left: number;
-  readonly right: number;
-  /** How far the hatch is open. */
-  readonly hatch: number;
-  /** How far the hoist's hook has opened. */
-  readonly hook: number;
-  /** How far the mech has dropped, in model units: a small sag first, then the fall. */
-  readonly drop: number;
-  /** How far the mech swings on its chain, in radians, after the second clamp has gone. */
-  readonly swing: number;
-  /** How hard the picture shakes, in model units, arriving after the clamp that caused it. */
-  readonly shake: number;
+/**
+ * When everything in a launch happens. All of it falls on one beat, which the
+ * music keeps too: the shots change on it, and each blow lands on it or
+ * halfway between. Nothing here moves or sounds; it is only times.
+ */
+
+/** The shots, in order. Those up to `doors` play under the words, and the rest once they have been read. */
+export const SHOTS = [
+  /** The mech comes down out of the dark over the camera. */
+  'lower',
+  /** It lands on the sled, and the camera goes round it. */
+  'stand',
+  /** The clamps close on its feet. */
+  'lockLeft',
+  'lockRight',
+  /** Four quick looks: the eyes, an arm, the vents on its back, the number on its chest. */
+  'eyes',
+  'hand',
+  'vent',
+  'number',
+  /** From behind, down the barrel, as the outer doors part. */
+  'doors',
+  /** The rings light, away from it. */
+  'rails',
+  /** From in front: it leans into the brace. */
+  'brace',
+  /** The same, held. */
+  'hold',
+  /** Beside the rail, as it goes past. */
+  'pass',
+  /** With it, down the barrel. */
+  'ride',
+  /** Out of the ship's side. */
+  'out',
+  /** Clear of the ship, its thrusters open. */
+  'pose',
+  /** Over, and down. */
+  'dive',
+] as const;
+export type ShotName = (typeof SHOTS)[number];
+
+/** Which setting says how many beats a shot takes. */
+const BEATS = {
+  lower: 'lowerBeats',
+  stand: 'standBeats',
+  lockLeft: 'closeBeats',
+  lockRight: 'closeBeats',
+  eyes: 'closeBeats',
+  hand: 'closeBeats',
+  vent: 'closeBeats',
+  number: 'closeBeats',
+  doors: 'doorsBeats',
+  rails: 'railsBeats',
+  brace: 'braceBeats',
+  hold: 'holdBeats',
+  pass: 'passBeats',
+  ride: 'rideBeats',
+  out: 'outBeats',
+  pose: 'poseBeats',
+  dive: 'diveBeats',
+} as const satisfies Record<ShotName, keyof Tuning['launch']>;
+
+/** The shots that go on longer while there are words still to read, in the order they take a beat more. */
+const PATIENT: readonly ShotName[] = ['doors', 'stand', 'lower'];
+
+/** How many rings light in each fifth of the time they have: faster and faster, and always in time. */
+const RINGS_LIT = [2, 3, 4, 6, 8] as const;
+/** How many rings the barrel has: those, and the last one, which lights as the hold begins. */
+export const RINGS = RINGS_LIT.reduce((sum, n) => sum + n, 1);
+
+/** When a shot is on, in milliseconds from the start. */
+export interface Span {
+  readonly from: number;
+  readonly to: number;
 }
 
-const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
-/** Starts slowly and ends slowly: a heavy thing getting going. */
-const smooth = (x: number): number => x * x * (3 - 2 * x);
+/** Every time in a launch, in milliseconds from when the picture comes up. */
+export interface Cues {
+  readonly beat: number;
+  readonly shots: Readonly<Record<ShotName, Span>>;
+  /** Its feet meet the sled, and each clamp shuts. */
+  readonly touch: number;
+  readonly lockLeft: number;
+  readonly lockRight: number;
+  /** The eyes light, the arm moves, the vents open, and the outer doors begin to part. */
+  readonly eyes: number;
+  readonly hand: number;
+  readonly vent: number;
+  readonly doors: number;
+  /** When each ring lights. */
+  readonly rings: readonly number[];
+  /** Everything goes quiet; it is fired; it leaves the muzzle; its thrusters open; it turns over. */
+  readonly hush: number;
+  readonly fire: number;
+  readonly muzzle: number;
+  readonly open: number;
+  readonly dive: number;
+  readonly end: number;
+}
 
-/** The most the timeline looks at: the share of `ms` gone since `at`, over `over`. */
-const since = (ms: number, at: number, over: number): number => clamp01((ms - at) / over);
-
-/** What follows a shock: a quick rise and a slow fade, at `ms` after it. */
-const afterShock = (ms: number, at: number, over: number): number => {
-  const t = ms - at;
-  return t <= 0 ? 0 : Math.exp((-3 * t) / over) * Math.min(1, t / 60);
-};
-
-/**
- * The bay at `ms` into the beats, which begin when the last line has been
- * read. Before then, `ms` is negative and nothing has begun. `open` is a hatch
- * that stood open from the start.
- */
-export function beatsAt(ms: number, time: Tuning['launch'], open: boolean): Beats {
-  const { clampLeftMs, clampRightMs, clampOpenMs, hatchAtMs, hatchOpenMs } = time;
-  const { releaseAtMs, hookMs, sagMs, sag, fall, shake, shakeMs, shakeLateMs, swing, swingMs } =
-    time;
-  const falling = Math.max(0, (ms - releaseAtMs - sagMs) / 1000);
-  const eased = smooth(since(ms, releaseAtMs, sagMs));
-  const kicks = [
-    afterShock(ms, clampLeftMs + shakeLateMs, shakeMs),
-    afterShock(ms, clampRightMs + shakeLateMs, shakeMs),
-  ];
-  const turn = (ms - clampRightMs) / 1000;
+/** Works out the times of a launch whose last word has been read at `wordsEnd`. */
+export function cuesOf(wordsEnd: number, time: Tuning['launch']): Cues {
+  const beat = time.beatMs;
+  const beats = Object.fromEntries(SHOTS.map((name) => [name, time[BEATS[name]]])) as Record<
+    ShotName,
+    number
+  >;
+  const under = SHOTS.slice(0, SHOTS.indexOf('rails'));
+  const spoken = (): number => under.reduce((sum, name) => sum + beats[name], 0) * beat;
+  // The rails wait for the last of the words, by whole beats.
+  for (let i = 0; spoken() < wordsEnd; i++) beats[PATIENT[i % PATIENT.length]] += 1;
+  let at = 0;
+  const shots = {} as Record<ShotName, Span>;
+  for (const name of SHOTS) {
+    shots[name] = { from: at, to: at + beats[name] * beat };
+    at = shots[name].to;
+  }
+  const into = (name: ShotName, share: number): number => shots[name].from + share * beat;
   return {
-    left: smooth(since(ms, clampLeftMs, clampOpenMs)),
-    right: smooth(since(ms, clampRightMs, clampOpenMs)),
-    hatch: open ? 1 : smooth(since(ms, hatchAtMs, hatchOpenMs)),
-    hook: smooth(since(ms, releaseAtMs, hookMs)),
-    drop: sag * eased + 0.5 * fall * falling * falling,
-    // A heavy mech takes up the swing late, and loses it slowly.
-    swing:
-      ms < clampRightMs
-        ? 0
-        : swing * Math.exp((-3 * (ms - clampRightMs)) / swingMs) * Math.sin(turn * 2.1),
-    shake: shake * Math.max(...kicks),
+    beat,
+    shots,
+    touch: shots.stand.from,
+    lockLeft: into('lockLeft', 0.5),
+    lockRight: into('lockRight', 0.5),
+    eyes: into('eyes', 0.4),
+    hand: into('hand', 0.4),
+    vent: into('vent', 0.35),
+    doors: into('doors', 0.5),
+    rings: ringTimes(shots.rails.from, shots.hold.from),
+    hush: shots.hold.from,
+    fire: shots.pass.from,
+    muzzle: into('out', 0.5),
+    open: into('pose', 1),
+    dive: shots.dive.from,
+    end: at,
   };
 }
+
+function ringTimes(from: number, to: number): number[] {
+  const step = (to - from) / RINGS_LIT.length;
+  const times = RINGS_LIT.flatMap((count, i) =>
+    Array.from({ length: count }, (_, j) => from + (i + j / count) * step),
+  );
+  return [...times, to];
+}
+
+/** Which shot is on at `ms`: the last once they are over. */
+export const shotAt = (ms: number, { shots }: Cues): ShotName =>
+  SHOTS.find((name) => ms < shots[name].to) ?? 'dive';
+
+/** How many rings are lit at `ms`, with the share of the next one's wait that has passed. 0 before the first. */
+export function ringsLit(ms: number, { rings }: Cues): number {
+  const next = rings.findIndex((at) => ms < at);
+  if (next === 0) return 0;
+  if (next < 0) return rings.length + (ms - rings[rings.length - 1]) / 1000;
+  return next + (ms - rings[next - 1]) / (rings[next] - rings[next - 1]);
+}
+
+/** The still pictures that tell the same story to one who asked for less motion. */
+export const STILLS = ['stand', 'eyes', 'rails', 'out', 'pose'] as const;
+export type StillName = (typeof STILLS)[number];
+
+/** A picture that does not move: which shot it is of, how far into that shot, and the moment it shows. */
+export interface Still {
+  readonly name: StillName;
+  readonly share: number;
+  readonly ms: number;
+}
+
+/** Which still picture is up at `ms`. */
+export function stillAt(ms: number, cues: Cues): Still {
+  const { shots } = cues;
+  if (ms < shots.eyes.from) return { name: 'stand', share: 0.75, ms: shots.lockRight.to };
+  if (ms < shots.doors.from) return { name: 'eyes', share: 0.9, ms: shots.eyes.to };
+  if (ms < shots.pass.from) return { name: 'rails', share: 0.35, ms: shots.hold.from };
+  if (ms < shots.pose.from) return { name: 'out', share: 0.34, ms: cues.muzzle + cues.beat * 0.16 };
+  return { name: 'pose', share: 0.72, ms: mixed(cues.open, cues.dive) };
+}
+
+const mixed = (a: number, b: number): number => a + (b - a) * 0.7;
