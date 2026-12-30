@@ -1,3 +1,4 @@
+import type { BulletStore } from './bulletStore';
 import type { World } from './world';
 
 /**
@@ -14,8 +15,24 @@ export interface Impact {
   age: number;
 }
 
-/** More than this many in one step are not worth showing. */
+/** More than this many at once are not worth showing. */
 export const MOST_IMPACTS = 32;
+
+/**
+ * Notes that something solid has stopped bullet i, which is still at the last
+ * place it was clear of it. A hollow one ends far outside the walls and a
+ * phantom hits nothing, so neither leaves a mark.
+ */
+export function noteImpact(
+  { impacts }: World,
+  side: Impact['side'],
+  store: BulletStore,
+  i: number,
+): void {
+  if (impacts.length >= MOST_IMPACTS || store.hollow[i] === 1 || store.phantom[i] > 0) return;
+  const angle = Math.atan2(store.vy[i], store.vx[i]);
+  impacts.push({ x: store.x[i], y: store.y[i], angle, side, age: 0 });
+}
 
 /** The steps one is kept: a slow frame may take in several steps, and must not miss any. */
 const KEPT = 6;

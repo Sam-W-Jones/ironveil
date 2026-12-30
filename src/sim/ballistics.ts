@@ -3,6 +3,7 @@ import { setMaker, stepBullets } from './bullets';
 import { fireBurst, fireBursts } from './bursts';
 import { isTarget, type Enemy } from './enemy';
 import { hurtNear } from './enemyHits';
+import { noteImpact } from './impacts';
 import { phantomsOf } from './phantoms';
 import { isLanding, stepShells, type Shell } from './shells';
 import { enemyPace } from './stillness';
@@ -21,8 +22,8 @@ export function stepBallistics(world: World, stats: MechStats): void {
   const you = [player];
   const pace = enemyPace(player.still, stats.stillness);
   const phantoms = phantomsOf(world, stats.exposure);
-  stepBullets(playerBullets, arena, foes);
-  stepBullets(enemyBullets, arena, you, pace);
+  stepBullets(playerBullets, arena, foes, 1, (store, i) => noteImpact(world, 'player', store, i));
+  stepBullets(enemyBullets, arena, you, pace, (store, i) => noteImpact(world, 'enemy', store, i));
   fireBursts(playerBullets, foes, arena, rng);
   fireBursts(enemyBullets, you, arena, rng, phantoms);
   stepShells(shells, pace);

@@ -37,12 +37,14 @@ export function carryBullet(
  * are out of range or life. `targets` is what homing bullets follow. `pace`
  * is the share of a step they get, as under a stillness: their turning, range
  * and life slow with them, so they still go everywhere they would have gone.
+ * `struck` is told of each one that a wall or cover stops, just before it ends.
  */
 export function stepBullets(
   store: BulletStore,
   arena: Arena,
   targets: readonly Target[] = [],
   pace = 1,
+  struck?: (store: BulletStore, i: number) => void,
 ): void {
   let i = 0;
   while (i < store.count) {
@@ -54,8 +56,11 @@ export function stepBullets(
     if (store.phantom[i] > 0) store.phantom[i] += 1;
     if (store.homing[i] > 0) steer(store, i, targets, pace);
     if (moveBullet(store, i, arena, pace)) i += 1;
-    // The last bullet, not yet moved this step, now sits at i and moves next.
-    else endBullet(store, i, true);
+    else {
+      struck?.(store, i);
+      // The last bullet, not yet moved this step, now sits at i and moves next.
+      endBullet(store, i, true);
+    }
   }
 }
 
