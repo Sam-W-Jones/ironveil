@@ -141,6 +141,8 @@ export interface TestState {
   readonly ability: AbilityState | null;
   /** Everything Q uses: more than one with a core that takes more back parts. */
   readonly abilities: readonly AbilityState[];
+  /** The segments of guard there are, and the most there may be. */
+  readonly guard: { readonly segments: number; readonly most: number };
   /** The scanner's warnings now, one for each enemy whose next pattern starts soon; null without a scanner. */
   readonly warnings:
     readonly { readonly steps: number; readonly headings: readonly number[] }[] | null;
@@ -270,6 +272,7 @@ export function testStateOf(
     },
     ability: abilities[0] ?? null,
     abilities,
+    guard: { segments: player.guard.segments, most: stats.guard.most },
     warnings: stats.scanner ? warningsOf(world, stats.scanner.warnMs) : null,
     salvage: world.floor.items.map((item) => ({ ...item })),
     refit: world.refit && {

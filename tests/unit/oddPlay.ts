@@ -39,5 +39,12 @@ export function checkSound({
     for (let i = 0; i < store.count; i++)
       if (lost(store, i)) throw new Error('a bullet is nowhere');
   }
+  const { haul, guard, weapon } = player;
+  for (const { ball, hook } of Object.values(weapon.guns)) {
+    const out = [...ball.weights, hook].flatMap(({ x, y }) => [x, y]);
+    if (![...out, ball.angle].every(finite)) throw new Error('a weight or a hook is nowhere');
+  }
+  if (haul && ![haul.angle, haul.to.x, haul.to.y].every(finite)) throw new Error('hauled nowhere');
+  if (!Number.isInteger(guard.segments) || guard.segments < 0) throw new Error('an odd guard');
   if (fires.some(({ x, y }) => !finite(x) || !finite(y))) throw new Error('a fire is nowhere');
 }

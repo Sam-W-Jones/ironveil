@@ -4,6 +4,7 @@ import type { BuildDef, PartDef } from '../data/schemas';
 import type { ArmourSettings } from './armour';
 import { budgetOf, powerLeft, speedShare, type Budget } from './budget';
 import type { DashSettings } from './dash';
+import type { GuardSettings } from './guard';
 import type { HeatSettings } from './heat';
 import {
   backStats,
@@ -93,6 +94,7 @@ export interface MechStats extends PlayerSettings, HeadStats {
   readonly guns: PerSlot<GunSettings | null>;
   /** What the part in each slot that holds a working back part gives, and nothing for the rest. */
   readonly backs: PerSlot<BackStats>;
+  readonly guard: GuardSettings;
   /** How the enemies' side of the room goes by you, or null with a core that leaves it alone: see sidePace.ts. */
   readonly held: HeldSettings | null;
   /** Power, weight and heat load: see budget.ts. */
@@ -150,6 +152,11 @@ export function mechStats(
     hitInvulnMs: tuning.armour.hitInvulnMs,
     resetDelayMs: tuning.armour.resetDelayMs,
   };
+  const guns = perSlot((slot) => {
+    const part = inSlot[slot];
+    return part?.slot === 'arm' ? gunOf(part, offline[slot], tuning) : null;
+  });
+  const melee = GEAR_SLOTS.filter((slot) => guns[slot]?.guards).length;
   return {
     player: {
       moveSpeed: legs.moveSpeed * share * (offline.legs ? weak.legsSpeedShare : 1),
@@ -170,10 +177,8 @@ export function mechStats(
       // Offline too, so an offline core of this kind can still kill you.
       ...(core.heatPerPip !== undefined && { heatPerPip: core.heatPerPip }),
     },
-    guns: perSlot((slot) => {
-      const part = inSlot[slot];
-      return part?.slot === 'arm' ? gunOf(part, offline[slot], tuning) : null;
-    }),
+    guns,
+    guard: { arms: melee, most: melee * tuning.guard.perArm, rules: tuning.guard },
     backs: perSlot((slot) => backStats(working(slot))),
     held: (!offline.core && core.held) || null,
     budget,

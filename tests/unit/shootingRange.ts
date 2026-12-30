@@ -68,7 +68,9 @@ export function triggerHeld(world: World): boolean {
 
 /**
  * How long one arm on the starting mech takes to kill a target that stands
- * still, in seconds, heat and all. Infinity if a minute is not enough.
+ * still, in seconds, heat and all. Infinity if a minute is not enough. One that
+ * is thrown about by the arm is put back, as if you had gone after it, unless a
+ * line has hold of it.
  */
 export function timeToKill(arm: string, health: number, distance: number): number {
   const world = fitted({ leftArm: arm });
@@ -77,6 +79,7 @@ export function timeToKill(arm: string, health: number, distance: number): numbe
   for (let i = 1; i <= 60 * STEPS_PER_SECOND; i++) {
     step(world, { ...NO_INPUT, aimAt, fire: triggerHeld(world) });
     if (world.tally.kills > 0) return i / STEPS_PER_SECOND;
+    if (world.player.weapon.guns.leftArm.hook.phase === null) Object.assign(target, aimAt);
   }
   return Infinity;
 }

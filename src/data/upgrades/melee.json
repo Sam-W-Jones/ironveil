@@ -1,0 +1,149 @@
+[
+  {
+    "id": "weights",
+    "part": "wrecking-ball",
+    "name": "Second weight",
+    "line": "Two weights swing, on opposite sides of you.",
+    "set": {
+      "ball": {
+        "weights": 2
+      }
+    }
+  },
+  {
+    "id": "demolition",
+    "part": "wrecking-ball",
+    "name": "Demolition",
+    "line": "The weight breaks crates, and bursts on what it is thrown at.",
+    "set": {
+      "ball": {
+        "breaks": true,
+        "burst": {
+          "radius": 72,
+          "damage": 9
+        }
+      }
+    }
+  },
+  {
+    "id": "kickback",
+    "part": "rip-saw",
+    "name": "Kickback",
+    "line": "While it bites, its teeth throw the bullets in front of you back as yours.",
+    "set": {
+      "saw": {
+        "wards": {
+          "radius": 74,
+          "arcDeg": 130
+        }
+      }
+    }
+  },
+  {
+    "id": "feeder",
+    "part": "rip-saw",
+    "name": "Feeder",
+    "line": "A kill with it keeps it at full bite for the next enemy.",
+    "set": {
+      "saw": {
+        "keepMs": 2500
+      }
+    }
+  },
+  {
+    "id": "through",
+    "part": "pile-driver",
+    "name": "Right through",
+    "line": "The blow goes on through every enemy in its line.",
+    "set": {
+      "pile": {
+        "through": true,
+        "reach": 130
+      }
+    }
+  },
+  {
+    "id": "counterweight",
+    "part": "pile-driver",
+    "name": "Counterweight",
+    "line": "Hold it drawn back as long as you like. Each hit you take adds to the blow.",
+    "set": {
+      "charge": {
+        "holdMs": null
+      },
+      "pile": {
+        "perHit": 0.5
+      }
+    }
+  },
+  {
+    "id": "tether",
+    "part": "grapple",
+    "name": "Tether",
+    "line": "Hold fire, and what it has caught stays on the line, between you and the bullets.",
+    "set": {
+      "hook": {
+        "tether": {
+          "ms": 5000,
+          "gap": 4,
+          "throws": 190
+        }
+      }
+    }
+  },
+  {
+    "id": "slingshot",
+    "part": "grapple",
+    "name": "Slingshot",
+    "line": "Let go in the middle of a pull, and you fly on with its speed.",
+    "set": {
+      "hook": {
+        "sling": 190
+      }
+    }
+  },
+  {
+    "id": "aftershock",
+    "part": "shock-maul",
+    "name": "Aftershock",
+    "line": "A second ring follows the first, wider.",
+    "set": {
+      "maul": {
+        "again": {
+          "afterMs": 380,
+          "radius": 132,
+          "damage": 7
+        }
+      }
+    }
+  },
+  {
+    "id": "anvil",
+    "part": "shock-maul",
+    "name": "Anvil",
+    "line": "What it staggers takes double damage from everything until it stands again.",
+    "set": {
+      "maul": {
+        "frail": 2
+      }
+    }
+  },
+  {
+    "id": "follow",
+    "part": "rush-pack",
+    "name": "Follow through",
+    "line": "You come out behind what you were thrown at, turned to face it.",
+    "set": {
+      "behind": true
+    }
+  },
+  {
+    "id": "chain",
+    "part": "rush-pack",
+    "name": "Chain",
+    "line": "Destroy it as you arrive, and the pack is ready again at once.",
+    "set": {
+      "againMs": 900
+    }
+  }
+]

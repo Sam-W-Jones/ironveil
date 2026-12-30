@@ -8,6 +8,7 @@ import type { Enemy } from './enemies';
 import { kickBack } from './kick';
 import { dashNow } from './onDash';
 import { singleShot, startPattern, stepEmitter, type Muzzle } from './patterns';
+import { startMelee } from './melee';
 import type { Player } from './player';
 import type { Sky } from './shells';
 import { nearestInSight } from './sight';
@@ -101,7 +102,7 @@ function targetOf(world: World, slot: ArmSlot, gun: GunSettings | null): Enemy |
  * Runs every arm for one step: fires a shot from each arm whose trigger
  * allows it, a charged one with its charge's damage, and every volley due
  * from any arm's pattern, from the tip of that arm's barrel. A blade
- * begins its sweep instead. An arm with an echo notes each volley to be fired
+ * begins its sweep instead, and the other melee arms what they do: see melee.ts. An arm with an echo notes each volley to be fired
  * again. Returns how many volleys and sweeps there were.
  */
 export function fireArms(
@@ -132,6 +133,10 @@ export function fireArms(
       gun.shotAngle = player.aim;
       kickBack(world, player.aim, settings.kick ?? 0);
       world.tally.sweeps += 1;
+      count = 1;
+    } else if (shots[slot] > 0 && startMelee(world, settings, gun, player.aim, shots[slot])) {
+      gun.shotAngle = player.aim;
+      kickBack(world, player.aim, (settings.kick ?? 0) * shots[slot]);
       count = 1;
     } else if (settings.patternId !== undefined) {
       const muzzle = settings.auto

@@ -1,8 +1,12 @@
+import { tuning } from '../config/tuning';
 import type { Content } from '../data/content';
+import type { MeleeDefs } from '../data/meleeSchemas';
 import { isPlain } from '../data/mods';
 import type { PartDef, PatternDef } from '../data/schemas';
+import { isMelee } from '../sim/meleeStats';
 import { singleShot } from '../sim/patterns';
 import type { GunSettings } from '../sim/weapon';
+import { meleeDps, meleeReach } from './meleeDamage';
 
 /**
  * The numbers the bay shows for a part, and how it compares them. Pure: the
@@ -35,7 +39,8 @@ export function compare(now: number, after: number, higherIsBetter: boolean): Ch
 type Weapon = Pick<
   GunSettings,
   'patternId' | 'fireRate' | 'charge' | 'single' | 'sweep' | 'echoMs' | 'every' | 'ramp'
->;
+> &
+  MeleeDefs;
 
 /**
  * The damage an arm does a second held down, if everything hits: bullets a
@@ -48,6 +53,8 @@ type Weapon = Pick<
 export function gunDps(gun: Weapon, content: Content): number {
   const rate = gun.fireRate * (gun.ramp?.rate ?? 1);
   if (gun.sweep) return rate * gun.sweep.damage;
+  const struck = meleeDps(gun);
+  if (struck !== null) return struck;
   const own = shotDamage(gun, gun.patternId, content);
   if (!gun.every) return rate * own;
   const { shots, patternId } = gun.every;
@@ -75,6 +82,8 @@ function bulletDamage(pattern: PatternDef, charged: number | undefined, content:
 /** The damage a second of an arm from parts.json, working. */
 export function armDps(arm: ArmPart, content: Content): number {
   const { sweep, fireRate, patternId, echoMs, every, ramp, charge = null } = arm;
+  const struck = meleeDps(arm);
+  if (struck !== null) return struck;
   if (sweep) return fireRate * (ramp?.rate ?? 1) * sweep.damage;
   return gunDps({ patternId, fireRate, charge, echoMs, every, ramp, single: false }, content);
 }
@@ -185,7 +194,9 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     stat('arm', 'Echo, s', false, (p) => seconds(p.echoMs)),
     stat('arm', 'Homing, °/s', true, (p, content) => patternOf(p, content)?.homing || null),
     stat('arm', 'Blast, px', true, (p, content) => patternOf(p, content)?.lob?.landRadius),
-    stat('arm', 'Reach, px', true, (p) => p.sweep?.radius),
+    stat('arm', 'Reach, px', true, (p) => p.sweep?.radius ?? meleeReach(p)),
+    stat('arm', 'Guard', true, (p) => (isMelee(p) ? tuning.guard.perArm : null)),
+    stat('arm', 'Throw, px', true, (p) => p.ball?.throwRange),
     stat('arm', 'Sight, px', true, (p) => p.auto?.range),
     stat('arm', 'Shield arc, °', true, (p) => p.shield?.arcDeg),
     stat('arm', 'Heat a bullet', false, (p) => p.shield?.heatPerBullet),
@@ -210,7 +221,10 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     HEAT_LOAD,
   ],
   back: [
-    stat('back', 'Reach, px', true, (p) => ('radius' in p ? p.radius : null)),
+    stat('back', 'Reach, px', true, (p) => {
+      if (p.behaviour === 'rush') return p.range;
+      return 'radius' in p ? p.radius : null;
+    }),
     stat('back', 'Damage', true, (p) => (p.behaviour === 'vent' ? p.fullDamage : null)),
     stat('back', 'Extra dashes', true, (p) => (p.behaviour === 'jets' ? p.dashCharges : null)),
     stat('back', 'Slows to, %', false, (p) =>

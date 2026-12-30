@@ -7,6 +7,7 @@ import { isActive, isTarget, plateOf, type Enemy, type EnemyContext } from './en
 import { stepShove } from './enemyShove';
 import { moveEnemy, push } from './enemyMoves';
 import { isSigning, stepPairs } from './pair';
+import { stepStagger } from './stagger';
 import { STEPS_PER_SECOND } from './time';
 import { turnBody, turnsItself } from './turning';
 
@@ -60,6 +61,7 @@ function stepEnemy(enemy: Enemy, bullets: BulletStore, context: EnemyContext): n
   }
   // One a shell has just killed is gone by the end of the step.
   if (!isTarget(enemy, context.settings)) return 0;
+  if (stepStagger(enemy)) return 0;
   if (enemy.charge || enemy.stun > 0) {
     return stepCharge(enemy, bullets, context);
   }

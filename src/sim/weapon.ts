@@ -8,6 +8,8 @@ import {
 } from './heat';
 import { createEmitter, isFiring, type Emitter } from './patterns';
 import type { EveryNth } from './everyNth';
+import type { MeleeDefs } from '../data/meleeSchemas';
+import { createMelee, isMeleeBusy, type MeleeState } from './melee';
 import { NO_DASH, type DashNow, type OnDash } from './onDash';
 import { climbed, rampRate, type RampSettings } from './ramp';
 import type { ShieldSettings } from './shield';
@@ -23,6 +25,8 @@ export interface ChargeSettings {
   readonly fullMs: number;
   readonly minMs: number;
   readonly fullDamage: number;
+  /** Held this much longer once it is full, it goes off by itself. Left out, it waits for ever. */
+  readonly holdMs?: number;
 }
 
 /** How a gun that spins up does it: its fire rate climbs from a share of the full one. */
@@ -35,8 +39,8 @@ export interface SpinSettings {
   readonly startShare: number;
 }
 
-/** An arm's gun, or its blade or shield, from its part (see gunOf in partStats.ts). */
-export interface GunSettings {
+/** An arm's gun, or its blade, shield or other melee use, from its part (see gunOf in partStats.ts). */
+export interface GunSettings extends MeleeDefs {
   /** The pattern each shot fires, from patterns.json. Left out for a blade and a shield. */
   readonly patternId?: string;
   /** Shots, or sweeps, a second while the trigger is held: a charged arm's most. */
@@ -67,10 +71,12 @@ export interface GunSettings {
   readonly ramp?: RampSettings;
   /** For an arm that does something as you dash: see onDash.ts. */
   readonly onDash?: OnDash;
+  /** For a melee arm that works: its hits give guard and stagger. See meleeHit.ts. */
+  readonly guards?: boolean;
 }
 
 /** One arm's trigger: when it may fire next, and the emitter its shots fire through. */
-export interface Gun {
+export interface Gun extends MeleeState {
   /**
    * Steps until the arm may fire again. While the trigger stays held it
    * keeps any fraction of a step left over, so 8 shots a second (one per 7.5
@@ -86,7 +92,7 @@ export interface Gun {
   ramp: number;
   /** Shots since the last of its other pattern, for an arm that has one every so many. */
   shots: number;
-  /** Whether a shield is held up. */
+  /** Whether the trigger holds up a shield, or keeps a weight swinging, a saw turning or a line taut. */
   up: boolean;
   /** A blade's last sweep. */
   readonly sweep: Sweep;
@@ -112,6 +118,7 @@ const createGun = (): Gun => ({
   shots: 0,
   up: false,
   sweep: createSweep(),
+  ...createMelee(),
   sinceShot: null,
   shotAngle: 0,
 });
@@ -185,6 +192,13 @@ export function shotDamage(settings: GunSettings, patternDamage: number, share: 
   return charge ? Math.max(1, Math.round(charge.fullDamage * share)) : patternDamage;
 }
 
+/** Whether the trigger is held to keep an arm at something, and not to fire it. */
+const isNeverFired = ({ shield, ball, saw }: GunSettings): boolean =>
+  shield !== undefined || ball !== undefined || saw !== undefined;
+
+/** The same, or it is fired and then held, as a hook is. */
+const isHeldUp = (arm: GunSettings): boolean => isNeverFired(arm) || arm.hook !== undefined;
+
 /** One arm's trigger for one step. Returns the shot's charge: 0 if it does not fire. */
 function pullTrigger(
   gun: Gun,
@@ -195,10 +209,11 @@ function pullTrigger(
 ): number {
   if (gun.sinceShot !== null) gun.sinceShot += 1;
   if (gun.sweep.age !== null) gun.sweep.age += 1;
-  gun.up = held && !locked && settings?.shield !== undefined;
+  gun.up = held && !locked && settings !== null && isHeldUp(settings);
   gun.spin = settings?.spin ? climbed(gun.spin, held && !locked, settings.spin) : 0;
   gun.ramp = settings?.ramp ? climbed(gun.ramp, held && !locked, settings.ramp) : 0;
-  const free = settings !== null && !settings.shield && !locked && !isFiring(gun.emitter);
+  const busy = isFiring(gun.emitter) || isMeleeBusy(gun);
+  const free = settings !== null && !isNeverFired(settings) && !locked && !busy;
   if (settings?.charge) {
     const filled = settings.onDash === 'charge' && dash.lasts;
     return pullCharged(gun, held, free, settings, settings.charge, filled);
@@ -225,7 +240,8 @@ export function fireRateNow({ fireRate, spin }: GunSettings, share: number): num
 /**
  * A charged arm's trigger for one step. Holding it charges the arm once it
  * is ready to fire; letting go fires, if it was held for at least minMs.
- * One that is `filled` has its full charge at once. An overheat drops it.
+ * One that is `filled` has its full charge at once, and one that can only be
+ * held for so long goes off by itself then. An overheat drops it.
  */
 function pullCharged(
   gun: Gun,
@@ -237,10 +253,12 @@ function pullCharged(
 ): number {
   const ready = free && gun.reload <= 0;
   let share = 0;
-  if (held && ready) {
+  const { holdMs } = charge;
+  const spent = holdMs !== undefined && gun.charge >= stepsIn(charge.fullMs + holdMs);
+  if (held && ready && !spent) {
     gun.charge = filled ? Math.max(gun.charge, Math.ceil(stepsIn(charge.fullMs))) : gun.charge + 1;
   } else {
-    if (!held && ready && gun.charge > 0 && gun.charge >= stepsIn(charge.minMs)) {
+    if ((!held || spent) && ready && gun.charge > 0 && gun.charge >= stepsIn(charge.minMs)) {
       share = chargeShare(gun, settings);
       gun.reload += stepsIn(1000 / settings.fireRate);
     }

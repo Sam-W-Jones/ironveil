@@ -1,6 +1,8 @@
 import type { Content } from '../../src/data/content';
+import { MELEE_USES } from '../../src/data/meleeSchemas';
 import type { PartDef } from '../../src/data/schemas';
 import type { Tuning } from '../../src/config/tuning';
+import { meleeDps, meleeReach } from '../../src/bay/meleeDamage';
 import { mechStats } from '../../src/sim/build';
 import { buildOf, damageOfShot, measure, tweakHeat } from './heatMeasure';
 
@@ -34,10 +36,20 @@ function heldDps(content: Content, tuning: Tuning, id: string): number {
   return measure(content, tuning, buildOf({ leftArm: id }), { kind: 'held' }).rate;
 }
 
+/** What one blow of a melee arm of Phase 12 does at its hardest, or null for any other arm. */
+function strikeOf(part: Extract<PartDef, { slot: 'arm' }>): number | null {
+  const { ball, saw, pile, hook, maul } = part;
+  if (ball) return ball.fullDamage * ball.weights;
+  if (saw) return saw.damage * saw.times;
+  if (pile) return part.charge!.fullDamage;
+  return hook?.damage ?? maul?.damage ?? null;
+}
+
 function armTags(part: Extract<PartDef, { slot: 'arm' }>, content: Content): Set<string> {
   const tags = new Set<string>();
   if (part.sweep) tags.add('sweep');
   if (part.shield) tags.add('shield');
+  for (const use of MELEE_USES) if (part[use]) tags.add(use);
   if (part.charge) tags.add('charge');
   if (part.spinUpMs !== undefined) tags.add('spin');
   if (part.auto) tags.add('auto');
@@ -94,12 +106,17 @@ export function measureParts(content: Content, tuning: Tuning): Measured[] {
       const pattern = part.patternId ? content.patterns.get(part.patternId) : undefined;
       const gun = mechStats(buildOf({ leftArm: part.id }), content, tuning).guns.leftArm!;
       // All of one shot, if it all hits, and how much of it each heat buys.
-      const shot = damageOfShot(content, part.id, gun, 1);
+      const shot = strikeOf(part) ?? damageOfShot(content, part.id, gun, 1);
+      const struck = meleeDps(part);
+      // What the starting core's cooling lets it keep up.
+      const { coolRate } = mechStats(buildOf({}), content, tuning).heat;
+      const lasting =
+        struck !== null && Math.min(1, (coolRate * shot) / (struck * part.heatPerShot));
       numbers = {
         ...costs,
-        peak: part.shield ? 0 : peakDps(content, tuning, part.id),
-        held: part.shield ? 0 : heldDps(content, tuning, part.id),
-        reach: part.sweep ? part.sweep.radius : (pattern?.range ?? Infinity),
+        peak: part.shield ? 0 : (struck ?? peakDps(content, tuning, part.id)),
+        held: part.shield ? 0 : lasting ? struck! * lasting : heldDps(content, tuning, part.id),
+        reach: part.sweep?.radius ?? meleeReach(part) ?? pattern?.range ?? Infinity,
         shot,
         perHeat: part.heatPerShot > 0 ? shot / part.heatPerShot : Infinity,
         // What a modifier gives or costs that no damage against one enemy shows.

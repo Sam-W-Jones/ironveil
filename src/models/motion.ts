@@ -125,7 +125,7 @@ export function animateParts(
   const { moving } = part;
   const t = drive.still ? 0 : time;
   const step = drive.still ? 0 : dt;
-  const { barrels, spin, counter, float, aim, dish } = moving;
+  const { barrels, spin, counter, float, aim, dish, load } = moving;
   if (barrels) {
     const target = drive.fast ? BARREL_SPEED.fast : BARREL_SPEED.idle * activity;
     const speed = mix(barrelSpeed.get(part) ?? 0, target, 1 - Math.exp(-dt * BARREL_SPEED.follow));
@@ -147,6 +147,8 @@ export function animateParts(
     node.rotation.y = Math.sin(t * 0.5) * 0.05 * activity;
   }
   if (dish) dish.node.rotation.y = Math.sin(t * 0.7) * 0.3;
+  // What hangs from an arm sways a little.
+  if (load) load.node.rotation.y = Math.sin(t * 1.3) * 0.08 * activity;
 }
 
 /** Turns a piece on by `by`, or to `to` if that is given. */

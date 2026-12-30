@@ -17,6 +17,7 @@ import rooms from '../../src/data/rooms.json';
 import sectors from '../../src/data/sectors.json';
 import type { PartDef } from '../../src/data/schemas';
 import { isVeilTouched } from '../../src/sim/build';
+import { isMelee } from '../../src/sim/meleeStats';
 import { NO_INPUT } from '../../src/sim/player';
 import { openRefit } from '../../src/sim/refit';
 import { dropPart } from '../../src/sim/salvage';
@@ -31,11 +32,11 @@ const all = [...content.parts.values()].filter((part) => !part.base);
 const idsOf = (slot: PartDef['slot']) => all.filter((p) => p.slot === slot).map(({ id }) => id);
 
 describe('the parts', () => {
-  it('are six cores, six legs, twelve arms, five heads and five backs, and the strange ones', () => {
+  it('are six cores, six legs, seventeen arms, five heads and six backs, and the strange ones', () => {
     const counts = (['core', 'legs', 'arm', 'head', 'back'] as const).map(
       (slot) => idsOf(slot).filter((id) => !content.parts.get(id)!.strange).length,
     );
-    expect(counts).toEqual([6, 6, 12, 5, 5]);
+    expect(counts).toEqual([6, 6, 17, 5, 6]);
   });
 
   it('have every tier in every kind of slot, so a bay always has something to offer', () => {
@@ -48,8 +49,8 @@ describe('the parts', () => {
   it('give each arm and each back a shape of its own, but for the Veil-touched, which borrow one', () => {
     const own = all.filter((part) => !isVeilTouched(part));
     const forms = own.flatMap((part) => ('form' in part.model ? [part.model.form] : []));
-    expect(forms).toHaveLength(14);
-    expect(new Set(forms).size).toBe(14);
+    expect(forms).toHaveLength(20);
+    expect(new Set(forms).size).toBe(20);
   });
 
   it('describe themselves in a line short enough for the bay', () => {
@@ -85,7 +86,7 @@ describe('the checks on load refuse', () => {
   const pay = (changes: object) => ({ ...loot[0]!.enemy, ...changes });
   it.each<[string, string | null, Record<string, unknown>, RegExp]>([
     ['an arm that does nothing', 'autocannon', { patternId: undefined }, /patternId/],
-    ['a gun with a blade', 'autocannon', { sweep }, /one of patternId, sweep or shield/],
+    ['a gun with a blade', 'autocannon', { sweep }, /one of patternId, sweep, shield/],
     ['a blade that spins up', 'arc-blade', { spinUpMs: 100 }, /only a gun may have/],
     ['a gun with two twists', 'charge-lance', { spinUpMs: 100 }, /at most one of/],
     ['a gun that never fires', 'autocannon', { fireRate: 0 }, /fireRate/],
@@ -313,8 +314,8 @@ describe('every weapon', () => {
 
   it('takes a while for a big target, heat and all, and none far less than the rest', () => {
     for (const id of weapons) {
-      const { sweep } = content.parts.get(id) as Extract<PartDef, { slot: 'arm' }>;
-      const at = sweep ? 60 : 80;
+      const arm = content.parts.get(id) as Extract<PartDef, { slot: 'arm' }>;
+      const at = isMelee(arm) ? 60 : 80;
       const [small, big] = [timeToKill(id, 10, at), timeToKill(id, 100, at)];
       expect(small, id).toBeGreaterThan(0.5);
       expect(small, id).toBeLessThan(4);

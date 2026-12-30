@@ -3,6 +3,8 @@ import { enemySpec } from './enemyTuning';
 import { inputSpec } from './inputTuning';
 import { launchSpec } from './launchTuning';
 import { lightSpec } from './lightTuning';
+import { meleeSounds } from './meleeSounds';
+import { meleeSpec } from './meleeTuning';
 import { musicSpec } from './musicTuning';
 import { offlinePartSpec, partSpec } from './partTuning';
 import { refitSpec } from './refitTuning';
@@ -346,6 +348,8 @@ export const tuningSpec = {
   ...runSpec,
   ...runHudSpec,
   ...partSpec,
+  ...meleeSpec,
+  ...meleeSounds,
   ...veilSpec,
   ...soundSpec,
   ...musicSpec,

@@ -107,6 +107,12 @@ export interface Enemy {
   goal: number | null;
   /** What is left of having been thrown: see enemyShove.ts. */
   readonly shove: Shove;
+  /** What a wall or cover does to it while it is thrown, or 0, and whether it has just met one: see enemyShove.ts. */
+  slam: number;
+  slammed: boolean;
+  /** Steps a melee hit still holds it for, and how many times the damage it takes until then: see stagger.ts. */
+  stagger: number;
+  frail: number;
   /** Steps it still has to stand there after a charge. */
   stun: number;
   /** Which of a boss's phases it is in, from 0. */
@@ -205,6 +211,10 @@ export function createEnemy(
     chain: 0,
     goal: null,
     shove: createShove(),
+    slam: 0,
+    slammed: false,
+    stagger: 0,
+    frail: 1,
     stun: 0,
     phase: 0,
     phaseDue: false,

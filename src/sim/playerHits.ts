@@ -7,7 +7,10 @@ import { wasRammed } from './dashRam';
 import { contactOf, isActive } from './enemy';
 import { buildBulletGrid } from './grid';
 import { findHit, moversMeet } from './hits';
+import { takeOnGuard } from './guard';
+import { weighDown } from './pile';
 import type { HitCause } from './runState';
+import { isStaggered } from './stagger';
 import type { World } from './world';
 
 /**
@@ -43,6 +46,7 @@ export function takeHits(world: World, stats: MechStats): boolean {
     (enemy) =>
       contactOf(enemy) > 0 &&
       isActive(enemy, tuning.enemies) &&
+      !isStaggered(enemy) &&
       !wasRammed(player.dash, stats.dash, enemy) &&
       moversMeet(player, enemy, radius + enemy.def.radius),
   );
@@ -73,13 +77,19 @@ export function takeHeat(world: World, stats: MechStats): void {
 }
 
 /**
- * One hit on the player: a raised aegis takes it whole, or else it takes pips
- * or a part (see armour.ts). The tally counts it either way.
+ * One hit on the player: a raised aegis takes it whole, or a segment of guard
+ * does, or else it takes pips or a part (see armour.ts). The tally counts it
+ * either way.
  */
 function hurt(world: World, damage: number, stats: MechStats, cause: HitCause): void {
   const { player, tally } = world;
   if (takeOnBacks(player.backs)) {
     tally.aegisBroken += 1;
+    return;
+  }
+  weighDown(world, stats);
+  if (takeOnGuard(player.guard)) {
+    tally.guardBroken += 1;
     return;
   }
   takeHit(player.armour, damage, stats.armour, player.build, world.rng);

@@ -456,6 +456,173 @@
     }
   },
   {
+    "id": "wrecking-ball",
+    "name": "Wrecking ball",
+    "slot": "arm",
+    "tier": "civil",
+    "description": "Hold fire to swing a weight round you, wider and harder as it goes. Let go to throw it.",
+    "powerDraw": 2,
+    "weight": 6,
+    "heatLoad": 0,
+    "fireRate": 1.8,
+    "heatPerShot": 7,
+    "ball": {
+      "near": 46,
+      "far": 88,
+      "upMs": 1500,
+      "radius": 10,
+      "damage": 2,
+      "fullDamage": 5,
+      "thrownDamage": 12,
+      "throwRange": 250,
+      "throwSpeed": 780
+    },
+    "sound": {
+      "wave": "sine",
+      "volume": 0.24,
+      "hz": 150,
+      "ms": 230,
+      "drop": 0.55,
+      "noise": 0.55
+    },
+    "model": {
+      "form": "wrecking-ball",
+      "mount": "hand"
+    }
+  },
+  {
+    "id": "rip-saw",
+    "name": "Rip saw",
+    "slot": "arm",
+    "tier": "military",
+    "description": "Bites for as long as you hold it on something, ever harder, and drags you along with it.",
+    "powerDraw": 3,
+    "weight": 4,
+    "heatLoad": 2,
+    "fireRate": 8,
+    "heatPerShot": 2.5,
+    "saw": {
+      "reach": 64,
+      "arcDeg": 70,
+      "damage": 0.7,
+      "times": 3,
+      "upMs": 2000
+    },
+    "sound": {
+      "wave": "sawtooth",
+      "volume": 0.16,
+      "hz": 190,
+      "ms": 80,
+      "drop": 1.15,
+      "noise": 0.6
+    },
+    "model": {
+      "form": "rip-saw",
+      "mount": "hand"
+    }
+  },
+  {
+    "id": "pile-driver",
+    "name": "Pile driver",
+    "slot": "arm",
+    "tier": "military",
+    "description": "Hold to draw it back, let go to throw what it strikes. A wall behind hurts it again.",
+    "powerDraw": 3,
+    "weight": 7,
+    "heatLoad": 4,
+    "fireRate": 0.8,
+    "heatPerShot": 24,
+    "barrelLength": 18,
+    "charge": {
+      "fullMs": 850,
+      "minMs": 180,
+      "fullDamage": 22,
+      "holdMs": 450
+    },
+    "pile": {
+      "reach": 80,
+      "width": 26,
+      "throws": 170,
+      "slamDamage": 10
+    },
+    "sound": {
+      "wave": "square",
+      "volume": 0.42,
+      "hz": 95,
+      "ms": 240,
+      "drop": 0.3,
+      "noise": 0.6
+    },
+    "model": {
+      "form": "pile-driver",
+      "mount": "hand"
+    }
+  },
+  {
+    "id": "grapple",
+    "name": "Grapple",
+    "slot": "arm",
+    "tier": "prototype",
+    "description": "A hook that pulls small enemies to you, and you to large ones and walls, and strikes them.",
+    "powerDraw": 3,
+    "weight": 3,
+    "heatLoad": 2,
+    "fireRate": 1.3,
+    "heatPerShot": 14,
+    "barrelLength": 18,
+    "hook": {
+      "range": 300,
+      "speed": 1500,
+      "pull": 640,
+      "radius": 6,
+      "damage": 8
+    },
+    "sound": {
+      "wave": "triangle",
+      "volume": 0.3,
+      "hz": 340,
+      "ms": 190,
+      "drop": 1.6,
+      "noise": 0.45
+    },
+    "model": {
+      "form": "grapple",
+      "mount": "hand"
+    }
+  },
+  {
+    "id": "shock-maul",
+    "name": "Shock maul",
+    "slot": "arm",
+    "tier": "prototype",
+    "description": "Comes down slowly where you point. Its ring clears bullets and staggers what it hits.",
+    "powerDraw": 4,
+    "weight": 8,
+    "heatLoad": 5,
+    "fireRate": 0.95,
+    "heatPerShot": 24,
+    "maul": {
+      "range": 84,
+      "fallMs": 520,
+      "radius": 76,
+      "damage": 11,
+      "shove": 46,
+      "staggers": 2
+    },
+    "sound": {
+      "wave": "sine",
+      "volume": 0.2,
+      "hz": 240,
+      "ms": 160,
+      "drop": 0.7,
+      "noise": 0.5
+    },
+    "model": {
+      "form": "shock-maul",
+      "mount": "hand"
+    }
+  },
+  {
     "id": "bulwark-shield",
     "name": "Bulwark shield",
     "slot": "arm",
@@ -690,6 +857,24 @@
     "cooldownMs": 9000,
     "model": {
       "form": "razor-fins"
+    }
+  },
+  {
+    "id": "rush-pack",
+    "name": "Rush pack",
+    "slot": "back",
+    "tier": "military",
+    "description": "Press Q to fly at the enemy you point at, unhurt. Your melee arms strike as you arrive.",
+    "powerDraw": 2,
+    "weight": 2,
+    "heatLoad": 2,
+    "behaviour": "rush",
+    "range": 320,
+    "speed": 950,
+    "graceMs": 400,
+    "cooldownMs": 6000,
+    "model": {
+      "form": "rush-pack"
     }
   },
   {

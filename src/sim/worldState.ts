@@ -12,6 +12,7 @@ import type { Fire } from './fires';
 import type { Flow } from './flow';
 import type { Graze } from './graze';
 import type { BulletGrid } from './grid';
+import type { Blow } from './blows';
 import type { Impact } from './impacts';
 import type { Player } from './player';
 import type { Refit } from './refit';
@@ -63,6 +64,8 @@ export interface World {
   crates: Crate[];
   /** Where shots have just struck something solid, oldest first: see impacts.ts. */
   readonly impacts: Impact[];
+  /** What the melee arms have just done to the room, oldest first: see blows.ts. */
+  readonly blows: Blow[];
   /** Alive or warming up, oldest first. */
   readonly enemies: Enemy[];
   readonly spawner: Spawner;

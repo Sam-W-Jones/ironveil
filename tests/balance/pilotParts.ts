@@ -2,6 +2,7 @@ import type { PartDef } from '../../src/data/schemas';
 import { fitRefusal, SLOT_NAMES, slotKinds, type SlotName } from '../../src/sim/build';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import type { Refit } from '../../src/sim/refit';
+import type { World } from '../../src/sim/world';
 import { RunWalker } from './runWalk';
 
 /**
@@ -23,6 +24,7 @@ const SYSTEMS: Readonly<Record<string, number>> = {
   vent: 3,
   aegis: 6,
   stillness: 5,
+  rush: 3,
 };
 
 /** What a part is worth in a slot. A part that cannot fire bullets is worth little in an arm. */
@@ -60,6 +62,16 @@ export function worth(
 /** The walker, with a bay that picks the best fitting rather than the nearest part. */
 export class PilotWalker extends RunWalker {
   private spent = 0;
+
+  /** With `fixed`, it keeps the parts it began with. */
+  constructor(
+    world: World,
+    straight: boolean,
+    private readonly fixed = false,
+  ) {
+    super(world, straight);
+  }
+
   private bayFor: Refit | null = null;
 
   protected override refitInput(refit: Refit): PlayerInput {
@@ -79,6 +91,7 @@ export class PilotWalker extends RunWalker {
 
   /** The part on the floor and the slot for it that gain most, or null when none gains. */
   private best(): { id: number; slot: SlotName } | null {
+    if (this.fixed) return null;
     const { player, content, floor } = this.world;
     const { patterns, parts } = content;
     let best: { id: number; slot: SlotName } | null = null;

@@ -67,8 +67,10 @@ export class ArmShows {
       show.shots = shots;
       const part = mech.partIn(MODEL_SLOT[slot]);
       if (!part) continue;
-      const { spin, shotAngle } = player.weapon.guns[slot];
-      animateParts(part, time, dt, 1, { fast: show.flash > 0 || spin > 0.4 });
+      const { spin, shotAngle, up } = player.weapon.guns[slot];
+      // A saw turns for as long as the trigger is held.
+      const saws = up && stats.guns[slot]?.saw != null;
+      animateParts(part, time, dt, 1, { fast: show.flash > 0 || spin > 0.4 || saws });
       // A back part in an arm's place has no more to show.
       if (!stats.guns[slot]) continue;
       const { recoil } = part.moving;

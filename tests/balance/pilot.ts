@@ -24,6 +24,7 @@ import { buildHazards } from './hazardsBuild';
 import { createHazards, emptyHazards } from './hazards';
 import { DIRECTIONS, newPlan, STAND, walkPlan } from './moves';
 import { backWanted } from './pilotBack';
+import { meleeTrigger } from './pilotMelee';
 import { PilotWalker } from './pilotParts';
 import { shootValue } from './pilotCost';
 import { isPlated } from './plates';
@@ -75,8 +76,9 @@ export class Pilot {
     readonly skill: Skill,
     seed: number,
     straight = false,
+    fixed = false,
   ) {
-    this.walker = new PilotWalker(world, straight);
+    this.walker = new PilotWalker(world, straight, fixed);
     this.rng = new Rng((seed * 2654435761 + steps(skill.seeMs) * 40503 + 977) >>> 0);
   }
 
@@ -171,6 +173,7 @@ export class Pilot {
     if (!line && this.noLine > 120 && inSight(noCrates(arena), player, target, 8)) line = true;
     if (!line || reach > profile.hi + 160 || this.easingOn || isPlated(target, player))
       return false;
+    if (profile.melee) return meleeTrigger(world, stats, reach - target.def.radius);
     const charge = mostCharged(world, stats);
     // A full charge is let go, one step.
     return !(charge >= 0.95);

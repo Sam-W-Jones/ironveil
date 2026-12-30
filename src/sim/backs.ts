@@ -1,6 +1,7 @@
 import { createAegis, isAegisGrace, takeOnAegis, type Aegis } from './aegis';
 import type { BackStats } from './partStats';
 import { createPulse, type Pulse } from './pulse';
+import { createRush, isRushGrace, type Rush } from './rush';
 import { GEAR_SLOTS, perSlot, type PerSlot } from './slots';
 import { enemyPace } from './stillness';
 import { createVent, type Vent } from './vent';
@@ -18,6 +19,8 @@ export interface Back {
   readonly aegis: Aegis;
   /** The same for a stillness: see stillness.ts. */
   readonly still: Pulse;
+  /** The same for a rush: see rush.ts. */
+  readonly rush: Rush;
 }
 
 export const createBacks = (): PerSlot<Back> =>
@@ -26,6 +29,7 @@ export const createBacks = (): PerSlot<Back> =>
     vent: createVent(),
     aegis: createAegis(),
     still: createPulse(),
+    rush: createRush(),
   }));
 
 /** Whether any aegis is up. */
@@ -36,11 +40,16 @@ export const isAegisUp = (backs: PerSlot<Back>): boolean =>
 export const takeOnBacks = (backs: PerSlot<Back>): boolean =>
   GEAR_SLOTS.some((slot) => takeOnAegis(backs[slot].aegis));
 
-/** Whether an aegis has just taken a hit, and still keeps the mech from the next. */
+/** Whether an aegis has just taken a hit, or a rush just arrived, and still keeps the mech from the next. */
 export const isBackGrace = (
   backs: PerSlot<Back>,
-  settings: PerSlot<Pick<BackStats, 'aegis'>>,
-): boolean => GEAR_SLOTS.some((slot) => isAegisGrace(backs[slot].aegis, settings[slot].aegis));
+  settings: PerSlot<Pick<BackStats, 'aegis' | 'rush'>>,
+): boolean =>
+  GEAR_SLOTS.some(
+    (slot) =>
+      isAegisGrace(backs[slot].aegis, settings[slot].aegis) ||
+      isRushGrace(backs[slot].rush, settings[slot].rush),
+  );
 
 /** The share of their speed enemy bullets and shells move at in the coming step. Of several stillnesses the slowest holds. */
 export const bulletPace = (

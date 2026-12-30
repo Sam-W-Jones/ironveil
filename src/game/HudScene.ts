@@ -4,6 +4,7 @@ import { abilitiesOf, type AbilityState } from '../sim/abilities';
 import { pipsLeft } from '../sim/armour';
 import { SLOT_NAMES } from '../sim/build';
 import { dashesLeft, nextCharge } from '../sim/dash';
+import { drainShare } from '../sim/guard';
 import { floorShare, heatShare, isOverheated } from '../sim/heat';
 import { statsOf, type World } from '../sim/world';
 import { flashStrength } from '../stage/effects';
@@ -72,7 +73,7 @@ export class HudScene extends Phaser.Scene {
     const g = this.graphics;
     if (!world || !g) return;
     fitScreen(this.cameras.main, this.pixels());
-    const { dash, weapon, armour, build } = world.player;
+    const { dash, weapon, armour, build, guard } = world.player;
     const look = tuning.hud;
     const stats = statsOf(world);
     g.clear();
@@ -150,6 +151,16 @@ export class HudScene extends Phaser.Scene {
       g.fillRect(pip.x, at('ARMOUR') - look.pipHeight / 2, pip.width, look.pipHeight);
     }
 
+    // Your guard, over them: a strip for each segment there is, with room left for the most there may be.
+    const { stripHeight, stripGap, stripColor } = tuning.guardLook;
+    const strip = at('ARMOUR') - look.pipHeight / 2 - stripGap - stripHeight;
+    for (let i = 0; i < guard.segments; i++) {
+      const { x, width } = pipSpan(tuning, i, stats.guard.most);
+      const last = i === guard.segments - 1 ? drainShare(guard, stats.guard) : 1;
+      g.fillStyle(toColor(stripColor));
+      g.fillRect(x, strip, width * last, stripHeight);
+    }
+
     // A mark for each slot, in slot order: lit while its part works, dark
     // once it is offline, an outline where the slot is empty. The one the
     // last hit took starts in the hit colour and fades.
@@ -221,4 +232,5 @@ const abilityColour = (kind: AbilityState['kind']): string =>
     vent: tuning.gear.ventColor,
     aegis: tuning.bullets.playerColor,
     stillness: tuning.pulse.color,
+    rush: tuning.bullets.playerColor,
   })[kind];

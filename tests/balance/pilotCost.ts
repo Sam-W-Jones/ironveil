@@ -25,7 +25,8 @@ export function shootValue(
   if (target) {
     const d = Math.hypot(target.x - x, target.y - y);
     // Round a plate, near enough to be quicker than it turns.
-    const [lo, hi] = plateOf(target) ? [60, 120] : [profile.lo, profile.hi];
+    const own = profile.melee ? target.def.radius : 0;
+    const [lo, hi] = plateOf(target) && !own ? [60, 120] : [profile.lo + own, profile.hi + own];
     shoot += d < lo ? -(lo - d) / 90 : d > hi ? -(d - hi) / 120 : 0.4;
     if (plateOf(target)) {
       shoot += 3 * offFront(target, { x, y }) - (isPlated(target, { x, y }) ? 1.5 : 0);

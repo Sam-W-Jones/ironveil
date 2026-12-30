@@ -17,7 +17,8 @@ import { depthOf, place, yawOf } from './space';
 import { MODEL_SLOT, wearOf } from './wear';
 import { MechBreakup } from './mechBreakup';
 import { MechLights } from './mechLights';
-import { hurtSparks, swingOf } from './mechShow';
+import { hurtSparks } from './mechShow';
+import { swingNow } from './meleePose';
 
 const ARM_OF: Readonly<Record<Side, 'leftArm' | 'rightArm'>> = {
   left: 'leftArm',
@@ -142,8 +143,10 @@ export class MechActor {
       motion.arms[side].kick = this.arms.kickOf(ARM_OF[side]);
       motion.arms[side].aim = mech.holds(side) ? 1 : 0;
       const gun = player.weapon.guns[ARM_OF[side]];
-      motion.arms[side].guard += ((gun.up ? 1 : 0) - motion.arms[side].guard) * closed(dt, 0.05);
-      motion.arms[side].swing = swingOf(gun.sweep.age, stats.guns[ARM_OF[side]]?.sweep?.ms);
+      const arm = stats.guns[ARM_OF[side]];
+      const shield = gun.up && arm?.shield ? 1 : 0;
+      motion.arms[side].guard += (shield - motion.arms[side].guard) * closed(dt, 0.05);
+      motion.arms[side].swing = swingNow(motion.arms[side].swing, gun, arm, dt);
     }
     rig.root.scale.setScalar(scale);
     rig.root.rotation.y = this.feet.yaw;
@@ -222,6 +225,11 @@ export class MechActor {
 
   private dashing(player: Player, durationMs: number): boolean {
     return player.dash.age !== null && player.dash.age < stepsIn(durationMs);
+  }
+
+  /** The model as it stands now, for the pieces that leave it. */
+  get model(): Mech | null {
+    return this.mech;
   }
 
   /** What it last showed, for the tests. */

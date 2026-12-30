@@ -3,7 +3,10 @@ import type { PartDef } from '../data/schemas';
 import type { AegisSettings } from './aegis';
 import { halfArc } from './arc';
 import type { LootLuck } from './loot';
+import { isMelee, weakMelee } from './meleeStats';
+import type { MeleeDefs } from '../data/meleeSchemas';
 import type { PulseSettings } from './pulse';
+import type { RushSettings } from './rush';
 import type { StillnessSettings } from './stillness';
 import type { VentSettings } from './vent';
 import type { GunSettings } from './weapon';
@@ -21,11 +24,13 @@ type PartOfSlot<S extends PartDef['slot']> = Extract<PartDef, { slot: S }>;
 export type PartRules = Pick<Tuning, 'parts' | 'offline'>;
 
 /**
- * An arm's gun, blade or shield. Offline, each keeps a weak form:
+ * An arm's gun, blade, shield or other melee use. Offline, each keeps a weak form:
  * - a gun fires a single bullet of its pattern each shot, uncharged, without
  *   spinning up and with no echo;
  * - a blade does 1 damage and no longer cuts bullets;
  * - a shield covers a share of its arc, and turns nothing;
+ * - the other melee arms do 1 damage, and no more than that: see weakMelee;
+ * - no melee arm gives guard or staggers;
  * - none of them kicks, climbs, changes pattern or goes by your dash.
  *
  * None of them is faster or hotter to fire than the `offline` tuning allows.
@@ -69,13 +74,24 @@ export function gunOf(
         turns: shield.turns && !offline,
       },
     }),
+    ...meleeOf(arm, offline),
     ...(!offline && {
+      ...(isMelee(arm) && { guards: true }),
       ...(kick !== undefined && { kick }),
       ...(every && { every }),
       ...(ramp && { ramp }),
       ...(onDash && { onDash }),
     }),
   };
+}
+
+/** What the melee arms of Phase 12 do, as their data has it, or weakly. */
+function meleeOf({ ball, saw, pile, hook, maul }: PartOfSlot<'arm'>, offline: boolean): MeleeDefs {
+  const defs: MeleeDefs = {
+    ...{ ...(ball && { ball }), ...(saw && { saw }), ...(pile && { pile }) },
+    ...{ ...(hook && { hook }), ...(maul && { maul }) },
+  };
+  return offline ? weakMelee(defs) : defs;
 }
 
 /** What a head gives. Without one, or offline, it gives nothing. */
@@ -124,9 +140,14 @@ export interface BackStats {
   readonly aegis: AegisSettings | null;
   /** Q's stillness, or null without one. */
   readonly stillness: StillnessSettings | null;
+  /** Q's rush, or null without one. */
+  readonly rush: RushSettings | null;
 }
 
-const NO_BACK: BackStats = { pulse: null, vent: null, aegis: null, stillness: null };
+const NO_BACK: BackStats = {
+  ...{ pulse: null, vent: null, aegis: null },
+  ...{ stillness: null, rush: null },
+};
 
 export function backStats(back: PartDef | null): BackStats {
   if (back?.slot !== 'back') return NO_BACK;
@@ -150,6 +171,11 @@ export function backStats(back: PartDef | null): BackStats {
     case 'stillness': {
       const { slowShare, slowMs, easeMs, cooldownMs } = back;
       return { ...NO_BACK, stillness: { slowShare, slowMs, easeMs, cooldownMs } };
+    }
+    case 'rush': {
+      const { range, speed, graceMs, cooldownMs, behind, againMs = null } = back;
+      const rush = { radius: range, range, speed, graceMs, cooldownMs, behind, againMs };
+      return { ...NO_BACK, rush };
     }
   }
 }

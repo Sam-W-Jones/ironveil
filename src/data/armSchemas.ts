@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { MELEE_USES, meleeUses } from './meleeSchemas';
 import { FORM_IDS } from './modelIds';
 import { partBase, powerDraw, weight } from './partBase';
 
@@ -61,6 +62,8 @@ export const ArmPartSchema = z
         minMs: z.number().min(0),
         /** Each bullet's damage at full charge. Less charge does its share, at least 1. */
         fullDamage: z.int().min(1),
+        /** Added in Phase 12: held this much longer once it is full, it goes off by itself. Left out, it waits for ever. */
+        holdMs: z.number().min(0).optional(),
       })
       .optional(),
     /**
@@ -132,13 +135,20 @@ export const ArmPartSchema = z
      * charged arm has its full charge for as long as the dash lasts.
      */
     onDash: z.enum(['fire', 'charge']).optional(),
+    ...meleeUses,
   })
   .superRefine((arm, ctx) => {
     const refuse = (path: string, message: string): void =>
       ctx.addIssue({ code: 'custom', path: [path], message });
+    const melee = MELEE_USES.filter((use) => arm[use] !== undefined);
     const uses = [arm.patternId, arm.sweep, arm.shield].filter((use) => use !== undefined);
-    if (uses.length !== 1) refuse('patternId', 'an arm needs one of patternId, sweep or shield');
-    const { charge, spinUpMs, auto, echoMs } = arm;
+    if (uses.length + melee.length !== 1) {
+      refuse('patternId', `an arm needs one of patternId, sweep, shield, ${MELEE_USES.join(', ')}`);
+    }
+    const { spinUpMs, auto, echoMs, pile } = arm;
+    if (pile && !arm.charge) refuse('pile', 'a pile driver needs a charge, which is its blow');
+    // A pile driver's charge is its own.
+    const charge = pile ? undefined : arm.charge;
     const twists = [charge, spinUpMs, auto, echoMs].filter((twist) => twist !== undefined);
     if (twists.length > 1) {
       refuse('charge', 'an arm has at most one of charge, spinUpMs, auto and echoMs');
@@ -150,12 +160,18 @@ export const ArmPartSchema = z
       refuse('fireRate', 'must be above 0, or the arm would never fire');
     }
     const { shield, kick, every, ramp, onDash } = arm;
+    if (melee.length > 0 && ramp)
+      refuse('ramp', 'only a gun or a blade fires faster as it goes on');
+    if (melee.some((use) => use !== 'pile') && (kick !== undefined || onDash)) {
+      refuse('kick', 'of the melee arms only a blade and a pile driver kick, or go by your dash');
+    }
     if (shield && (kick !== undefined || ramp || onDash)) {
       refuse('shield', 'a shield never fires, so it has no kick, ramp or onDash');
     }
     if (every && arm.patternId === undefined) refuse('every', 'only a gun has another pattern');
-    if (ramp && charge) refuse('ramp', 'a charged arm fires when you let go, so it has no ramp');
-    if (onDash && (onDash === 'charge') !== (charge !== undefined)) {
+    if (ramp && arm.charge)
+      refuse('ramp', 'a charged arm fires when you let go, so it has no ramp');
+    if (onDash && (onDash === 'charge') !== (arm.charge !== undefined)) {
       refuse('onDash', "is 'charge' for an arm with a charge, and 'fire' for any other");
     }
   });

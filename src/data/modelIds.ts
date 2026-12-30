@@ -25,6 +25,12 @@ export const FORM_IDS = [
   'needle-carbine',
   'rail-rifle',
   'rotary-cannon',
+  'wrecking-ball',
+  'rip-saw',
+  'pile-driver',
+  'grapple',
+  'shock-maul',
+  'rush-pack',
 ] as const;
 export type FormId = (typeof FORM_IDS)[number];
 
