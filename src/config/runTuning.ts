@@ -52,6 +52,11 @@ export const runSpec = {
     /** The pips a repair mends, on top of what any cleared room does and the one part it brings back. */
     repairPips: num(2, 0, 12, 1, ''),
   },
+  /** Cover that gives way: see crates.ts. */
+  crates: {
+    /** The damage one takes before it breaks, from either side. */
+    health: num(60, 5, 400, 5, ''),
+  },
   /** Near misses: see graze.ts. */
   graze: {
     /** A bullet that passes with its edge this close to your hitbox's edge counts. */

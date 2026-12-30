@@ -19,6 +19,7 @@ import { MechActor, type MechReport } from './mechActor';
 import type { Moment } from './moment';
 import type { Finish, Picture } from './picture';
 import { shapesToBuild, workFor } from './prepare';
+import { placeOf } from './place';
 import { RoomModel } from './roomModel';
 import { SalvageActors } from './salvageActors';
 import { sectorLight } from './sectorLight';
@@ -111,14 +112,16 @@ export class FightStage {
     const { arena } = world;
     // A crate that breaks leaves the walls as they are, and nothing here is made of crates.
     const solid = [arena.walls, fixedCover(arena), arena.bench];
-    const made = JSON.stringify([solid, this.space, look, scale, shadow]);
+    const place = placeOf(world);
+    const made = JSON.stringify([solid, place, this.space, look, scale, shadow]);
     if (this.room && made === this.made && this.walls === arena.walls) return;
     this.made = made;
     this.walls = arena.walls;
     this.room?.dispose();
     const { renderer } = this.picture;
-    const holes = doorZones(world).map(({ side, rect }) => doorwayOf(arena, side, rect));
-    this.room = new RoomModel(renderer, arena, this.space, look, scale, shadow, holes);
+    const doorways = doorZones(world).map(({ side, rect }) => doorwayOf(arena, side, rect));
+    const plan = { arena, place, doorways };
+    this.room = new RoomModel(renderer, plan, this.space, look, scale, shadow);
     this.fixtures?.dispose();
     this.fixtures = new Fixtures(world, this.space, shadow);
     this.scene.add(this.room.root, this.fixtures.root);

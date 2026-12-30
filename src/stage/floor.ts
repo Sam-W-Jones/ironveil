@@ -14,6 +14,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { Tuning } from '../config/tuning';
+import type { PlaceId } from '../data/modelIds';
 import type { Rect } from '../data/schemas';
 import { NOISE_GLSL } from '../models/noise';
 import type { Arena } from '../sim/arena';
@@ -89,6 +90,13 @@ void main() {
   gl_FragColor = vec4(untoned(colour * shade), 1.);
 }`;
 
+/** How each kind of place's floor is painted. */
+const FLOOR_KINDS: Readonly<Record<PlaceId, string>> = {
+  yards: FRAGMENT,
+  halls: FRAGMENT,
+  deep: FRAGMENT,
+};
+
 const vectorOf = (r: Rect): Vector4 => new Vector4(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2);
 
 /**
@@ -103,6 +111,8 @@ export class Floor {
   constructor(
     renderer: WebGLRenderer,
     arena: Arena,
+    /** What sort of floor it is. */
+    place: PlaceId,
     space: Space,
     look: Tuning['floor'],
     scale: number,
@@ -113,19 +123,24 @@ export class Floor {
       type: HalfFloatType,
       depthBuffer: false,
     });
-    this.paint(renderer, arena, look);
+    this.paint(renderer, arena, place, look);
     const geometry = new PlaneGeometry(width, depthOf(space, height)).rotateX(-Math.PI / 2);
     this.mesh = new Mesh(geometry, new MeshBasicMaterial({ map: this.target.texture }));
     this.mesh.position.set(width / 2, 0, depthOf(space, height) / 2);
   }
 
-  private paint(renderer: WebGLRenderer, arena: Arena, look: Tuning['floor']): void {
+  private paint(
+    renderer: WebGLRenderer,
+    arena: Arena,
+    place: PlaceId,
+    look: Tuning['floor'],
+  ): void {
     const blocks = [...arena.walls, ...arena.cover].slice(0, MOST_BLOCKS).map(vectorOf);
     const count = blocks.length;
     while (blocks.length < MOST_BLOCKS) blocks.push(new Vector4());
     const material = new ShaderMaterial({
       vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
+      fragmentShader: FLOOR_KINDS[place],
       uniforms: {
         uSize: { value: new Vector2(arena.width, arena.height) },
         uBase: { value: new Color(look.baseColor) },
