@@ -40,6 +40,8 @@ export interface MenuGame {
   still(): boolean;
   /** How long after the end of a run its summary comes, in milliseconds. */
   summaryMs(): number;
+  /** Plays the launch from the ship before the run, and calls `done` when it ends. False, with nothing done, where none is wanted. */
+  launch(done: () => void): boolean;
 }
 
 /** Which screen leads where: the title, a new run, pause, the settings and the end of a run. */
@@ -158,11 +160,11 @@ export class Menus {
             return;
           }
           saves.again(newSeed());
-          this.play();
+          this.play(true);
         },
         same: () => {
           saves.again();
-          this.play();
+          this.play(true);
         },
         title: () => this.title(),
       }),
@@ -186,7 +188,7 @@ export class Menus {
           begin: (id, seed, level) => {
             const build = { ...this.buildOf(id) };
             saves.newRun({ seed: seed ?? newSeed(), build, buildId: id, level });
-            this.play();
+            this.play(true);
           },
           close: () => {
             this.look = null;
@@ -208,8 +210,13 @@ export class Menus {
     this.host.open(settingsScreen(this.game.settings, () => this.host.close()));
   }
 
-  /** Gives the page back to the game. */
-  private play(): void {
+  /** Gives the page back to the game, after the launch from the ship if it is asked for and wanted. */
+  private play(launching = false): void {
+    if (launching && this.game.launch(() => this.play())) {
+      // The title's picture is the launch's now: the page stays as it is until the launch hands over.
+      this.host.clear();
+      return;
+    }
     if (this.atTitle) {
       this.atTitle = false;
       this.game.present(null);

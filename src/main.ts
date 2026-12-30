@@ -12,10 +12,16 @@ import { HudScene } from './game/HudScene';
 import { Pictures } from './game/pictures';
 import { rendererName } from './game/rendererName';
 import { newSeed, seedFromUrl, showSeed } from './game/seedFromUrl';
+import { parseSeed } from './sim/rng';
 import { exposeTestHook } from './game/testHook';
+import { scenesWanted } from './game/scenesWanted';
 import { isBound } from './input/bindings';
 import { keyLayout, readKeyLayout } from './input/layout';
 import { inputNames, type InputNames } from './input/names';
+import { launchFacts } from './launch/facts';
+import { Launch } from './launch/launch';
+import { loadBuiltInLaunches } from './launch/loadLaunches';
+import { LaunchMemory } from './launch/memory';
 import { Menus } from './menu/menus';
 import { applySettings } from './save/applySettings';
 import { LiveSettings } from './save/liveSettings';
@@ -117,6 +123,34 @@ const codex: Codex = new Codex(byId('menus'), {
   isKey: (code) => isBound(settings.read().keys, 'codex', code),
   names,
 });
+// ?launch=N fixes the draw of the launch's words, for the tests.
+const launchSeed = parseSeed(query.get('launch'));
+// ?launchstep=N makes every frame of it count for N milliseconds.
+const launchStep = Number(query.get('launchstep')) || null;
+const launch: Launch = new Launch({
+  content,
+  sets: loadBuiltInLaunches(),
+  memory: new LaunchMemory(() => localStorage),
+  host: byId('menus'),
+  area: layers.screen,
+  tuning: () => tuning,
+  wanted: () => scenesWanted(settings.read(), query),
+  facts: () => {
+    const { past, runs } = saves.totals();
+    return launchFacts(past, runs, content);
+  },
+  build: () =>
+    scene.currentWorld()?.player.build ?? { ...content.builds.get(DEFAULT_BUILD_ID)!.slots },
+  seed: () => launchSeed ?? newSeed(),
+  present: (screen) => void scene.currentPictures()?.show(screen),
+  hold: (on) => scene.hold(launch, on),
+  still,
+  bench: () => audio.bench(),
+  pads: () => navigator.getGamepads?.() ?? [],
+  keep: () => saves.step(),
+  now: () => performance.now(),
+  step: () => launchStep,
+});
 const menus: Menus = new Menus(byId('menus'), {
   content,
   saves,
@@ -131,6 +165,7 @@ const menus: Menus = new Menus(byId('menus'), {
   newSeed,
   still,
   summaryMs: () => tuning.runHud.summaryMs,
+  launch: (done) => launch.begin(done),
 });
 // Another tab may have learnt some of its own since.
 const hints = new Hints(settings.read().hints, (learnt) =>
@@ -291,6 +326,7 @@ exposeTestHook({
       sound: audio.state(),
       codex: codex.report(),
       menu: menus.open,
+      launch: launch.report(),
     };
     return { ...state, ...added };
   },

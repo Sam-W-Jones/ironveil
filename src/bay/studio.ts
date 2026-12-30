@@ -26,6 +26,10 @@ export class Studio {
   private readonly lights = createStudioLights();
   private readonly floor: StudioFloor;
   private guest: Object3D | null = null;
+  /** What the lights were bright at, for `dim`. */
+  private readonly bright = [this.lights.key, this.lights.rimCool, this.lights.rimWarm].map(
+    (light) => light.intensity,
+  );
 
   constructor(private readonly picture: Picture) {
     const background = studioBackground();
@@ -48,6 +52,17 @@ export class Studio {
     this.guest?.removeFromParent();
     this.guest = guest;
     this.scene.add(guest);
+  }
+
+  /**
+   * Turns the studio's lights down to `share` of what they were, and its floor off, for a set that
+   * lights itself. `reflect` is how much of the reflections stay. 1 and 1 put it back.
+   */
+  dim(share: number, reflect: number): void {
+    const { key, rimCool, rimWarm } = this.lights;
+    [key, rimCool, rimWarm].forEach((light, i) => (light.intensity = this.bright[i] * share));
+    this.floor.group.visible = share >= 1;
+    this.scene.environmentIntensity = STUDIO_ENVIRONMENT_INTENSITY * reflect;
   }
 
   /** Gives the main light the shadows this quality asks for. */

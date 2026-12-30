@@ -1,0 +1,253 @@
+import { expect, test, type Page } from 'playwright/test';
+import { defaultTuning } from '../../src/config/tuning';
+import { drawLaunch } from '../../src/launch/draw';
+import launchesFile from '../../src/data/launches.json' with { type: 'json' };
+import { noMemory } from '../../src/launch/memory';
+import { parseLaunches } from '../../src/launch/schema';
+import { state, waitSteps } from './game';
+import { choose, openTitle, setting, untilMenu } from './menus';
+
+/**
+ * The launch from the ship (plan, Phase 11): words and a picture before a new run.
+ * ?launch=N fixes its draw, and ?launchstep=N makes each frame count for N ms, so that
+ * a machine that draws a few frames a second does not take a minute over it.
+ */
+
+const launches = parseLaunches(launchesFile);
+const FAST = '&launchstep=400';
+const launch = (page: Page) => page.evaluate(() => window.ironveil?.state()?.launch ?? null);
+const whenOf = (id: string) => launches.find((set) => set.id === id)?.when;
+
+/** Begins a run with the standard build from the title, and waits for the launch to come up. */
+async function begin(page: Page): Promise<void> {
+  await choose(page, 'New run');
+  await choose(page, 'Standard');
+  await untilMenu(page, null);
+  await expect.poll(() => launch(page)).not.toBeNull();
+}
+
+/** Waits until a press is no longer taken for the one that chose the run. */
+const untilArmed = (page: Page) =>
+  expect
+    .poll(async () => (await launch(page))?.elapsedMs ?? 99999)
+    .toBeGreaterThan(defaultTuning().launch.armMs + 100);
+
+/** Ends the run from the pause menu, which counts as a run ended from the menu. */
+async function endFromMenu(page: Page): Promise<void> {
+  await page.keyboard.press('Escape');
+  await choose(page, 'End the run');
+  await choose(page, 'Press again');
+  await expect(page.getByRole('dialog', { name: 'The end of the run' })).toBeVisible();
+}
+
+test('plays on New run, with its words on the page, and then the run begins', async ({ page }) => {
+  const errors = await openTitle(page, `?scenes=1&launch=5${FAST}`);
+  await begin(page);
+  const first = (await launch(page))!;
+  expect(whenOf(first.set)).toBe('first');
+  expect((await state(page)).picture.showing).toBe('launch');
+  const dialog = page.getByRole('dialog', { name: 'Launch' });
+  await expect(dialog).toBeVisible();
+  // One line at a time, named, and given once to a screen reader.
+  await expect(dialog.locator('.launch-text')).not.toBeEmpty();
+  await expect(dialog.locator('.launch-live')).toContainText('Control:');
+  const text = launches.find((set) => set.id === first.set)!.lines.map((line) => line.text);
+  await expect
+    .poll(async () => text.includes((await dialog.locator('.launch-text').textContent()) ?? ''))
+    .toBe(true);
+  // The simulation waits: no step runs while it plays.
+  expect((await state(page)).tick).toBe(0);
+  await page.waitForTimeout(600);
+  expect((await state(page)).tick).toBe(0);
+  const seed = (await state(page)).run!.seed;
+  // It ends by itself, and the run is as it was made.
+  await expect.poll(() => launch(page), { timeout: 120_000 }).toBeNull();
+  await expect(dialog).toHaveCount(0);
+  expect((await state(page)).picture.showing).toBe('fight');
+  const { run } = await waitSteps(page, 5);
+  expect(run!.seed).toBe(seed);
+  expect(errors).toEqual([]);
+});
+
+test('says something else after a run that was ended, and again on the same seed', async ({
+  page,
+}) => {
+  await openTitle(page, `?scenes=1&launch=9${FAST}`);
+  await begin(page);
+  await untilArmed(page);
+  await page.keyboard.press('Space');
+  await expect.poll(() => launch(page)).toBeNull();
+  await waitSteps(page, 3);
+  await endFromMenu(page);
+  await choose(page, 'New run');
+  await expect.poll(() => launch(page)).not.toBeNull();
+  const after = (await launch(page))!;
+  expect(['ended', 'any']).toContain(whenOf(after.set));
+  expect(after.set).not.toBe('first-frame');
+  await untilArmed(page);
+  await page.keyboard.press('Space');
+  await expect.poll(() => launch(page)).toBeNull();
+  const { run } = await waitSteps(page, 3);
+  await endFromMenu(page);
+  await choose(page, 'Same seed');
+  await expect.poll(() => launch(page)).not.toBeNull();
+  expect((await state(page)).run!.seed).toBe(run!.seed);
+  const again = (await launch(page))!;
+  // The set heard a moment ago waits for the others that fit to be heard.
+  expect(again.set).not.toBe(after.set);
+});
+
+test('is skipped whole by a key, and that key does nothing in the run', async ({ page }) => {
+  // Slow, so that the first press comes before it is armed.
+  await openTitle(page, `?scenes=1&launch=3&launchstep=40`);
+  await begin(page);
+  // A press that comes with the choice of the run does not skip it.
+  await page.keyboard.press('Enter');
+  expect(await launch(page)).not.toBeNull();
+  await untilArmed(page);
+  const before = (await state(page)).player;
+  await page.keyboard.down('KeyD');
+  await expect.poll(() => launch(page)).toBeNull();
+  await expect(page.getByRole('dialog', { name: 'Launch' })).toHaveCount(0);
+  await waitSteps(page, 20);
+  const after = await state(page);
+  expect(after.picture.showing).toBe('fight');
+  // D went down in the launch, so the mech does not walk.
+  expect(after.player.x).toBeCloseTo(before.x, 0);
+  expect(after.player.y).toBeCloseTo(before.y, 0);
+  await page.keyboard.up('KeyD');
+});
+
+test('is skipped by a click, which fires nothing in the run', async ({ page }) => {
+  await openTitle(page, `?scenes=1&launch=3${FAST}`);
+  await begin(page);
+  await untilArmed(page);
+  await page.mouse.click(640, 360);
+  await expect.poll(() => launch(page)).toBeNull();
+  await waitSteps(page, 15);
+  expect((await state(page)).bullets.player).toBe(0);
+});
+
+test('is skipped by a controller button', async ({ page }) => {
+  await page.addInitScript(() => {
+    const buttons = Array.from({ length: 17 }, () => ({
+      pressed: false,
+      touched: false,
+      value: 0,
+    }));
+    (window as unknown as { pad: unknown }).pad = { buttons };
+    navigator.getGamepads = () =>
+      [
+        { axes: [0, 0, 0, 0], buttons, connected: true, mapping: 'standard', id: 't', index: 0 },
+      ] as never;
+  });
+  await openTitle(page, `?scenes=1&launch=3${FAST}`);
+  await begin(page);
+  await untilArmed(page);
+  await page.evaluate(() => {
+    (window as unknown as { pad: { buttons: { pressed: boolean }[] } }).pad.buttons[2]!.pressed =
+      true;
+  });
+  await expect.poll(() => launch(page)).toBeNull();
+});
+
+test('is off when the setting says so, and when the address says so', async ({ page }) => {
+  await openTitle(page, `?scenes=1&launch=3${FAST}`);
+  await choose(page, 'Settings');
+  await setting(page, 'Cutscenes').click();
+  await page.keyboard.press('Escape');
+  await untilMenu(page, 'title');
+  await choose(page, 'New run');
+  await choose(page, 'Standard');
+  await untilMenu(page, null);
+  expect(await launch(page)).toBeNull();
+  const { picture } = await waitSteps(page, 5);
+  expect(picture.showing).toBe('fight');
+});
+
+test('is off with scenes=0 in the address, whatever the setting says', async ({ page }) => {
+  await openTitle(page, `?scenes=0&launch=3${FAST}`);
+  await choose(page, 'New run');
+  await choose(page, 'Standard');
+  await untilMenu(page, null);
+  expect(await launch(page)).toBeNull();
+  await waitSteps(page, 5);
+});
+
+test('does not come before Continue, or a seed in the address', async ({ page }) => {
+  await openTitle(page, `?scenes=1&launch=3${FAST}`);
+  await begin(page);
+  await untilArmed(page);
+  await page.keyboard.press('Space');
+  await expect.poll(() => launch(page)).toBeNull();
+  await waitSteps(page, 3);
+  await page.keyboard.press('Escape');
+  await choose(page, 'Leave to the title');
+  await untilMenu(page, 'title');
+  await choose(page, 'Continue');
+  await untilMenu(page, null);
+  expect(await launch(page)).toBeNull();
+  await waitSteps(page, 3);
+
+  await page.goto('./?scenes=1&seed=4242');
+  await expect.poll(async () => (await state(page)).tick).toBeGreaterThan(0);
+  expect(await launch(page)).toBeNull();
+  expect((await state(page)).run!.seed).toBe(4242);
+});
+
+test('has made the run before it plays, so a reload in the middle takes it up', async ({
+  page,
+}) => {
+  await openTitle(page, `?scenes=1&launch=3&launchstep=20`);
+  await begin(page);
+  const seed = (await state(page)).run!.seed;
+  expect((await state(page)).tick).toBe(0);
+  await page.reload();
+  await untilMenu(page, 'title');
+  await choose(page, 'Continue');
+  await untilMenu(page, null);
+  expect(await launch(page)).toBeNull();
+  const { run } = await waitSteps(page, 3);
+  expect(run!.seed).toBe(seed);
+});
+
+test('plays with reduced motion, in still shots, with its words as ever', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openTitle(page, `?scenes=1&launch=3${FAST}`);
+  await begin(page);
+  await expect(page.locator('.launch-text')).not.toBeEmpty();
+  const shots = new Set<string>();
+  await expect
+    .poll(
+      async () => {
+        const now = await launch(page);
+        if (now) shots.add(now.shot);
+        return now;
+      },
+      { timeout: 120_000 },
+    )
+    .toBeNull();
+  expect([...shots]).toEqual(['hang', 'clamps', 'hatch']);
+  await waitSteps(page, 3);
+});
+
+test('is now and then an odd one, staged as the others are', async ({ page }) => {
+  const sets = launches;
+  const facts = { ending: 'first', place: null, enemy: null, exposure: 0 } as const;
+  const memory = { ...noMemory(), launches: 9 };
+  let seed = 0;
+  while (!drawLaunch(sets, facts, memory, defaultTuning().launch, seed).plan.set.odd) seed++;
+  await page.addInitScript(
+    (memory) => localStorage.setItem('ironveil.launch', memory),
+    JSON.stringify(memory),
+  );
+  const errors = await openTitle(page, `?scenes=1&launch=${seed}${FAST}`);
+  await begin(page);
+  const now = (await launch(page))!;
+  expect(now.odd).toBe(true);
+  expect(now.quirk).not.toBeNull();
+  await expect(page.locator('.launch-text')).not.toBeEmpty();
+  await expect.poll(() => launch(page), { timeout: 120_000 }).toBeNull();
+  await waitSteps(page, 3);
+  expect(errors).toEqual([]);
+});

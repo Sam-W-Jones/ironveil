@@ -200,7 +200,20 @@ describe('a run on the shelf', () => {
       runs: 1,
       wins: how === 'won' ? 1 : 0,
       best: how === 'won' ? steps : null,
-      past: [{ seed: 7, won: how === 'won', sector: 1, steps, kills, level: 0, buildId: null }],
+      // The record now also notes how a lost run ended and how much the mech was exposed (launch words).
+      past: [
+        {
+          seed: 7,
+          won: how === 'won',
+          sector: 1,
+          steps,
+          kills,
+          level: 0,
+          buildId: null,
+          quit: how === 'lost',
+          exposure: 0,
+        },
+      ],
     });
   });
 

@@ -1,6 +1,7 @@
 import { codexSpec } from './codexTuning';
 import { enemySpec } from './enemyTuning';
 import { inputSpec } from './inputTuning';
+import { launchSpec } from './launchTuning';
 import { lightSpec } from './lightTuning';
 import { musicSpec } from './musicTuning';
 import { offlinePartSpec, partSpec } from './partTuning';
@@ -336,6 +337,7 @@ export const tuningSpec = {
   ...veilSpec,
   ...soundSpec,
   ...musicSpec,
+  ...launchSpec,
   debug: {
     /** How many recent frames the panel's frame times average over. */
     frameSamples: fixed(120),
