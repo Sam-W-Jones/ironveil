@@ -877,6 +877,7 @@ Prizes, maps and elite rooms:
 - **A repair prize with parts offline picks one of them by the seed,** and mends two pips more. With nothing offline it mends every pip.
 - **A room's grade is how far along the way to the boss it stands, in thirds.** When all of that grade have come, one of the nearest grade that has not comes before any comes again.
 - **An elite room's two parts lie where its last enemy fell,** and are offers just as a salvage bay's are: fitting one takes the other away, also after you leave, come back or play on from a save.
+- **A part paid never lies on a door, in cover or in another part's ring.** It stays where its enemy fell if that is free, or goes to the nearest place that is, first looking toward your mech.
 - **The bot now finds about 41 parts a run and not 27,** as every fight pays. Runs of every room are longer by some two and a half minutes, and one straight for the bosses takes 6 to 8 minutes. Whether that is too much salvage is for a playtest.
 
 Fights:
@@ -893,6 +894,7 @@ What you see:
 - **Signs are drawn on the HUD, not in the room.** From the middle of most rooms no door is in view. A sign waits at the edge of the view with an arrow, and stands beside its door once that shows.
 - **A sign is the room's cell from the map, twice as large,** so a shape learnt in one place is known in the other. Any two differ by more than half their area at 12 pixels.
 - **While a fight is on, no sign shows.** You choose once you have won.
+- **A salvage bay you have used says what is left in it:** the parts, the repairs, or both.
 - **A room you have been in has a smaller sign with a tick,** and says what is left there.
 - **A near miss is three short, dull strokes,** as bullets are discs, salvage has rings and hits are hot. With flashes off it is fainter, not gone.
 - **The near-miss tick sounds at most once in 80 ms.**
@@ -900,7 +902,7 @@ What you see:
 
 Grazing and heat:
 
-- **A gun that has not fired for 0.52 s cools 12 times as fast** (`heat.restMs`, `heat.restCool`). Cooling alone could not make easing off pay: the lock drains a full bar in 1.5 s, which no core comes near. A held trigger is as it was, since no gun waits that long between shots. 520 ms and not 500, because the scattergun fires every 500.
+- **A gun that has not fired for 0.52 s cools 12 times as fast** (`heat.restMs`, `heat.restCool`). Cooling alone could not make easing off pay: the lock drains a full bar in 1.5 s, which no core comes near. A held trigger is as it was for every gun that fires twice a second or more: 520 ms and not 500, because the scattergun fires every 500. The arc blade and the hollow lance wait longer between shots, so held they gain up to 4% and lock less. That is small, and following the trigger itself would add a field to every save, so it stays.
 - **What easing off is worth was measured with a perfect hand over 30 s:** 10 to 20% more damage with the cores that lock, 13 to 35% with the starting builds. The Skirmish core gains only 5 to 12%, as it cools while it fires, and the Cold core nothing with the guns that never fill it.
 - **A bullet counts as a near miss once,** in the step it begins to move away. In a step in which something hits you, none count.
 - **The bot has 12 to 20 near misses a minute of fighting,** which is 49 to 79 heat, and it is not trying.

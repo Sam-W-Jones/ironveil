@@ -28,6 +28,8 @@ type SoundGroup =
   | 'burnSound'
   | 'dashSound'
   | 'plateSound'
+  | 'crateHitSound'
+  | 'crateBreakSound'
   | 'warningSound'
   | 'chargeSound'
   | 'landingSound'
@@ -86,6 +88,22 @@ export const CUES = {
   still: { count: (t: Tally) => t.stills, sound: tuned('stillSound', 'sine') },
   burn: { count: (t: Tally) => t.burns, sound: tuned('burnSound', 'sawtooth') },
   dash: { count: (t: Tally) => t.dashes, sound: tuned('dashSound', 'sine') },
+  crateHit: {
+    count: (t: Tally) => t.crateHits,
+    sound: (tuning) => ({
+      look: tuning.crateHitSound,
+      wave: 'triangle',
+      gapMs: tuning.sound.crateGapMs,
+    }),
+  },
+  crateBreak: {
+    count: (t: Tally) => t.crateBreaks,
+    sound: (tuning) => ({
+      look: tuning.crateBreakSound,
+      wave: 'sawtooth',
+      gapMs: tuning.sound.crateGapMs,
+    }),
+  },
   plate: { count: (t: Tally) => t.plateHits, sound: tuned('plateSound', 'square') },
   warning: { count: (t: Tally) => t.warnings, sound: tuned('warningSound', 'triangle') },
   charge: { count: (t: Tally) => t.charges, sound: tuned('chargeSound', 'sawtooth') },

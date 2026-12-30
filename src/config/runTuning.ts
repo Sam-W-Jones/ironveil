@@ -39,6 +39,8 @@ export const runSpec = {
     mapBranch: num(0.8, 0, 1, 0.05, ''),
     /** The chance that a room goes where it touches two others, which makes a loop. */
     mapLoop: num(0.15, 0, 1, 0.05, ''),
+    /** The chance that a fight or an elite room's layout is turned over left to right, and the same again top to bottom. */
+    turnChance: num(0.5, 0, 1, 0.05, ''),
   },
   /** How often each prize comes up, against the others: see prizes.ts. */
   prizes: {
@@ -54,6 +56,8 @@ export const runSpec = {
   crates: {
     /** The damage one takes before it breaks, from either side. */
     health: num(60, 5, 400, 5, ''),
+    /** What one pip of an enemy shot does to one. Yours do their own damage. */
+    pipDamage: num(6, 0, 60, 0.5, ''),
   },
   /** Near misses: see graze.ts. */
   graze: {

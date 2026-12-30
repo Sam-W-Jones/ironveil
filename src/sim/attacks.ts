@@ -1,5 +1,7 @@
 import type { AttackDef, ChargeDef, FireDef, PatternDef, SummonDef } from '../data/schemas';
+import { noCrates } from './arena';
 import { setMaker, type BulletStore } from './bullets';
+import { smashUnder } from './crates';
 import { attacksOf, restAfter, type Enemy, type EnemyContext } from './enemy';
 import { canSee, isOverCover, push } from './enemyMoves';
 import { MAX_ENEMIES } from './limits';
@@ -75,7 +77,7 @@ export function dropAttack(enemy: Enemy): void {
 }
 
 /** Carries a charge one step on, and then the time it stands there. */
-export function stepCharge(enemy: Enemy, { arena }: EnemyContext): void {
+export function stepCharge(enemy: Enemy, { arena, crates }: EnemyContext): void {
   const { charge, attack } = enemy;
   if (attack?.kind !== 'charge') return;
   if (!charge) {
@@ -85,7 +87,10 @@ export function stepCharge(enemy: Enemy, { arena }: EnemyContext): void {
   }
   const length = Math.min(charge.left, attack.speed / STEPS_PER_SECOND);
   charge.left -= length;
-  const blocked = push(enemy, charge.dirX * length, charge.dirY * length, arena);
+  // It goes through crates, breaking each it meets, and stops at real cover.
+  const blocked = push(enemy, charge.dirX * length, charge.dirY * length, noCrates(arena));
+  // A flier goes over them instead.
+  if (!enemy.def.flies) smashUnder(crates, enemy, enemy.def.radius);
   if (charge.left > 0 && !blocked) return;
   enemy.charge = null;
   enemy.stun = Math.ceil(stepsIn(attack.stunMs));
@@ -119,7 +124,10 @@ function canDo(enemy: Enemy, attack: AttackDef, context: EnemyContext): boolean 
       return enemies.length < MAX_ENEMIES && countOwn(enemy, attack, enemies) < attack.max;
     case 'charge':
       // Its whole body has to get through, and there must be somewhere to go.
-      if (attack.needsSight && !isClear(enemy, target, enemy.def.radius - 0.5, arena)) return false;
+      // It sees through a crate, since it will go through it.
+      if (attack.needsSight && !isClear(enemy, target, enemy.def.radius - 0.5, noCrates(arena))) {
+        return false;
+      }
       return laneOf(enemy, attack, Math.atan2(target.y - enemy.y, target.x - enemy.x), arena) > 0;
   }
 }
@@ -177,7 +185,10 @@ function warn(enemy: Enemy, attack: AttackDef, { arena, content }: EnemyContext)
   }
 }
 
-/** How far a charge would go: until its body meets a wall or cover. A flier crosses cover, but not walls. */
+/**
+ * How far a charge would go: until its body meets a wall or cover, but not
+ * a crate, which it breaks. A flier crosses cover, but not walls.
+ */
 function laneOf(
   enemy: Enemy,
   { distance }: ChargeDef,
@@ -185,7 +196,13 @@ function laneOf(
   arena: EnemyContext['arena'],
 ): number {
   const { flies, radius } = enemy.def;
-  return clearRun(enemy, angle, radius, distance, flies ? { ...arena, cover: [] } : arena);
+  return clearRun(
+    enemy,
+    angle,
+    radius,
+    distance,
+    flies ? { ...arena, cover: [] } : noCrates(arena),
+  );
 }
 
 /** The windup is over: the attack comes, in this very step. */

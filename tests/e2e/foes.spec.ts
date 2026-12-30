@@ -199,7 +199,8 @@ function firstWaveKinds(index: number): Set<string> {
 }
 
 // Each sector brings in some kinds the ones before it did not. A run's fight
-// rooms are chosen by its seed, so look through seeds for rooms that have them.
+// rooms are chosen by its seed, so look through the seeds, and in each through
+// the rooms, easy ones and hard ones.
 for (const [index, sector] of sectors.entries()) {
   const earlier = new Set(sectors.slice(0, index).flatMap((_, i) => [...firstWaveKinds(i)]));
   const fresh = [...firstWaveKinds(index)].filter((id) => !earlier.has(id));
@@ -210,10 +211,14 @@ for (const [index, sector] of sectors.entries()) {
     test.setTimeout(300_000);
     const played = new Set<string>();
     const errors: string[] = [];
-    for (let seed = 1; seed <= 24 && played.size < fresh.length; seed++) {
-      errors.push(...(await open(page, `seed=${seed}&debug=1&quality=low`)));
-      await page.getByRole('checkbox', { name: 'invulnerable' }).check();
-      await goTo(page, index, 'fight');
+    for (let room = 0; room < 24 && played.size < fresh.length; room++) {
+      const nth = room % sector.fights;
+      if (nth === 0) {
+        const seed = 1 + room / sector.fights;
+        errors.push(...(await open(page, `seed=${seed}&debug=1&quality=low`)));
+        await page.getByRole('checkbox', { name: 'invulnerable' }).check();
+      }
+      await goTo(page, index, nth === 0 ? 'fight' : `fight ${nth + 1}`);
       const now = await firstWaveIn(page);
       const here = fresh.filter((id) => now.enemies.some((enemy) => enemy.id === id));
       if (here.every((id) => played.has(id))) continue;

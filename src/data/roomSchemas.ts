@@ -79,6 +79,16 @@ export const RoomDefSchema = z
   });
 export type RoomDef = z.infer<typeof RoomDefSchema>;
 
+/**
+ * How many crates a layout of the game has, and how long a side of one is:
+ * pale thin boxes, about the size of a mech's foot. Only the most is held in
+ * the schema, so that a test may build a room with one; the layouts test holds the least.
+ */
+export const CRATES_PER_ROOM = { least: 2, most: 6 } as const;
+export const CRATE_SIDE = { least: 40, most: 90 } as const;
+/** The most crates a room that may be a run's first has: nothing shoots there, so a player can learn what they are. */
+export const CRATES_IN_START = 2;
+
 /** The kinds of room a sector's map is made of: see src/sim/map.ts. */
 export const RoomKindSchema = z.enum(['start', 'fight', 'elite', 'bay', 'boss']);
 export type RoomKind = z.infer<typeof RoomKindSchema>;
@@ -104,8 +114,30 @@ export const RoomTemplateSchema = RoomDefSchema.safeExtend({
   if ((room.bay || room.lift) && room.kinds.length > 1) {
     refuse(['kinds'], 'a bay or a boss room suits that kind alone');
   }
+  const crates = room.crates ?? [];
+  if (crates.length > 0) {
+    if (crates.length > CRATES_PER_ROOM.most) {
+      refuse(['crates'], `a room has at most ${CRATES_PER_ROOM.most} crates`);
+    }
+    if (room.kinds.includes('bay') || room.kinds.includes('boss')) {
+      refuse(['crates'], 'a bay or a boss room has no crates');
+    }
+    if (room.kinds.includes('start') && crates.length > CRATES_IN_START) {
+      refuse(['crates'], `a room that may be the first has at most ${CRATES_IN_START} crates`);
+    }
+  }
+  crates.forEach((crate, i) => {
+    const { least, most } = CRATE_SIDE;
+    if ([crate.w, crate.h].some((side) => side < least || side > most)) {
+      refuse(['crates', i], `a crate is from ${least} to ${most} px on each side`);
+    }
+    // They may touch, as a crate that stands in a wall does, but not share floor.
+    if ([...room.cover, ...crates.slice(0, i)].some((other) => rectsMeet(crate, other))) {
+      refuse(['crates', i], 'a crate overlaps other cover');
+    }
+  });
   const solid: [Rect, (string | number)[]][] = room.cover.map((block, i) => [block, ['cover', i]]);
-  (room.crates ?? []).forEach((block, i) => solid.push([block, ['crates', i]]));
+  crates.forEach((block, i) => solid.push([block, ['crates', i]]));
   if (room.bay) solid.push([room.bay.bench, ['bay', 'bench']]);
   const spots = [room.playerStart, ...(room.bay?.stands ?? []), ...(room.lift ? [room.lift] : [])];
   const floor = room.wallThickness + ARRIVAL_CLEARANCE;

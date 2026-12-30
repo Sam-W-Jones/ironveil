@@ -154,6 +154,8 @@ export interface TestState {
   readonly echoes: number;
   /** The cover blocks the simulation is using now. */
   readonly cover: readonly Rect[];
+  /** The room's crates, broken ones too: where each is, how much it has taken and whether it has broken. */
+  readonly crates: readonly (Rect & { readonly damage: number; readonly broken: boolean })[];
   readonly bullets: {
     /** How many enemy bullets, and how many of yours, are alive. */
     readonly enemy: number;
@@ -264,6 +266,11 @@ export function testStateOf(
     invulnerableToggle: world.invulnerable,
     echoes: world.echoes.length,
     cover: arena.cover.map((block) => ({ ...block })),
+    crates: world.crates.map(({ rect, damage, sinceBroken }) => ({
+      ...rect,
+      damage,
+      broken: sinceBroken !== null,
+    })),
     bullets: {
       enemy: enemyBullets.count,
       player: playerBullets.count,

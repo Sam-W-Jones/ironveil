@@ -35,9 +35,10 @@ Read docs/handover.md and docs/design.md before large changes.
   but must never state either. (The handover and design docs are local only.)
 
 ## Current phase
-- Phase 8, choices (docs/plans/phase-8.md), started 30 Dec 2026. It is the second of
+- Phase 9, places (docs/plans/phase-9.md), started 30 Dec 2026. It is the third of
   docs/plans/roadmap-2.md. Update this line when a phase starts.
-- Phase 7, fights you can read, was finished on 30 Dec 2026 and waits for a playtest.
+- Phase 7, fights you can read, and Phase 8, choices, were finished on 30 Dec 2026 and
+  wait for a playtest.
 - Phase 2b, the 3D look, and Phase 3, a run, were finished on 29 Dec 2026. Phase 4, loot
   and enemies, Phase 5, the veil, the codex and saves, and Phase 6, menus, settings, a
   controller and music, were finished on 30 Dec 2026. All wait for a playtest.

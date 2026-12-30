@@ -16,11 +16,13 @@ this machine are given too.
 
 ## Phase 8: choices
 
-Four helpers built it side by side, and two reviewers went over the joined result.
+Four helpers built it side by side. Two reviewers went over the joined result,
+proved four faults and mended them.
 
-| Date        | Commit | Task                                                                                                                                                                                                                                                                                    | Checks                                                             |
-| ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| 30 Dec 2026 | latest | **Choices.** A prize behind every door, shown by a sign; an elite room in every sector that pays a choice of two; maps that branch; 12 new fights, all graded by measuring them, most of them drawn afresh each run; near misses that shed heat; a gun that cools fast once you let go. | 2,664 unit tests, lint and build. The browser tests run on GitHub. |
+| Date        | Commit    | Task                                                                                                                                                                                                                                                                                    | Checks                                                             |
+| ----------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 30 Dec 2026 | latest    | **The review's mends.** Parts paid that could lie on a door, in cover or on their twin; three sentences that were not quite true. The debug panel goes to any fight of a sector.                                                                                                        | 2,674 unit tests, lint and build. The browser tests run on GitHub. |
+| 30 Dec 2026 | `790476d` | **Choices.** A prize behind every door, shown by a sign; an elite room in every sector that pays a choice of two; maps that branch; 12 new fights, all graded by measuring them, most of them drawn afresh each run; near misses that shed heat; a gun that cools fast once you let go. | 2,664 unit tests, lint and build. The browser tests run on GitHub. |
 
 ## Phase 7: fights you can read
 

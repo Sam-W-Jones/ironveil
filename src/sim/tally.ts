@@ -25,6 +25,9 @@ export interface Tally {
   playerHits: number;
   /** Enemy bullets that passed close by you and missed: see graze.ts. */
   grazes: number;
+  /** Shots that hurt a crate without breaking it, and crates that broke: see crates.ts. */
+  crateHits: number;
+  crateBreaks: number;
   /** Your bullets that an enemy's plate stopped. */
   plateHits: number;
   /** Lobbed shells of either side that have landed, and a boss's stamps. */
@@ -88,6 +91,8 @@ export function createTally(): Tally {
     killsOf: {},
     playerHits: 0,
     grazes: 0,
+    crateHits: 0,
+    crateBreaks: 0,
     plateHits: 0,
     shellLandings: 0,
     warnings: 0,

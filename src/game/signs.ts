@@ -80,7 +80,7 @@ export const SIGN_WORDS: Readonly<
 };
 
 /** What a salvage bay's sign says where its bench mends parts but not armour (threat level 6). */
-export const BAY_PARTS_ONLY = 'Parts, and repairs to parts';
+export const BAY_PARTS_ONLY = 'Parts on offer, and repairs to parts';
 
 /** A sign's colour, over something dark. Its shape is what tells it apart. */
 export function signColour(sign: SignId, { runHud: look, view }: Tuning): string {

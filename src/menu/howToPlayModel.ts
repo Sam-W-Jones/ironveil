@@ -130,7 +130,7 @@ export function howToPlay(
       heading: 'Heat',
       lines: [
         `Each shot adds heat. When the bar is full both arms lock for ${num(heat.lockoutMs / 1000)} s. Your parts add a standing load that the bar never cools below.`,
-        `Stop firing for ${num(heat.restMs / 1000)} s and it drains ${num(heat.restCool)} times as fast, so easing off beats a lock.`,
+        `Stop firing for ${seconds(heat.restMs)} and it drains ${num(heat.restCool)} times as fast, so easing off beats a lock.`,
         `A near miss, by a bullet that passes close to your hitbox, sheds ${num(graze.heat)} heat and takes ${seconds(graze.rechargeMs)} off your back part's recharge.`,
       ],
     },

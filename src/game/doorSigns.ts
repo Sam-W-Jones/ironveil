@@ -60,19 +60,33 @@ export function doorSigns(world: World, view: StageView, tuning: Tuning): DoorSi
     const sign = signOf(room, run.rooms[door.to]);
     if (!sign) return [];
     const words = SIGN_WORDS[sign];
-    const bay = sign === 'bay' && !world.threat.benchMendsPips ? BAY_PARTS_ONLY : words.line;
     const scale = look.signScale * (sign === 'been' ? look.signBeenShare : 1);
     const size = { width: look.roomWidth * scale, height: look.roomHeight * scale };
     return {
       side: door.side,
       sign,
       word: words.word.toUpperCase(),
-      line: sign === 'been' ? (leftIn(run, door.to) ?? words.line) : bay,
+      line: lineOf(world, run, door.to, sign, words.line),
       ...standAt(door, view, size, tuning),
       ...size,
       near: nearness(distance(player, door), look.signReach),
     };
   });
+}
+
+/** What a sign says of its room: for one you have been in, what is still there. */
+function lineOf({ threat }: World, run: Run, id: number, sign: SignId, line: string): string {
+  if (sign === 'been') return leftIn(run, id) ?? line;
+  if (sign !== 'bay') return line;
+  const state = run.rooms[id];
+  const all = threat.benchMendsPips;
+  const both = all ? line : BAY_PARTS_ONLY;
+  if (!state?.visited) return both;
+  // A bay you have taken a part from, or repaired in, is only half what it was.
+  const offers = state.floor.some(({ offer }) => offer);
+  if (offers && !state.benchUsed) return both;
+  if (offers) return 'Parts on offer';
+  return all ? 'Repairs everything' : 'Repairs parts';
 }
 
 /** What is still in a room you have been in, or null for nothing. */
