@@ -1,7 +1,7 @@
 import { expect, test } from 'playwright/test';
 import enemies from '../../src/data/enemies.json' with { type: 'json' };
 import { bossBarY } from '../../src/game/hudLayout';
-import { aimAt, poll } from './foes';
+import { keepAimAt, poll } from './foes';
 import {
   hudPixel,
   nearer,
@@ -109,13 +109,9 @@ for (const [sector, id] of BOSSES) {
       return seen;
     });
     const first = def.phases[0]!.belowHealth;
-    const aimAtBoss = async (): Promise<number> => {
-      const now = await state(page);
-      const target = now.enemies.find((enemy) => enemy.id === id && enemy.active);
-      if (target) await aimAt(page, target);
-      return now.run?.boss?.health ?? FEEBLE;
-    };
-    await poll(aimAtBoss).toBeLessThanOrEqual(FEEBLE * first + 1e-6);
+    const letGo = await keepAimAt(page, id);
+    const health = async () => (await runState(page)).boss?.health ?? FEEBLE;
+    await poll(health).toBeLessThanOrEqual(FEEBLE * first + 1e-6);
 
     // The bullets it had in the air are gone the moment the phase turns, and it
     // stands still and fires none for a moment (the pause is 1 s).
@@ -162,10 +158,8 @@ for (const [sector, id] of BOSSES) {
       look();
       return seen;
     }, floorBefore);
-    await poll(async () => {
-      await aimAtBoss();
-      return (await runState(page)).phase;
-    }).toBe('cleared');
+    await poll(async () => (await runState(page)).phase).toBe('cleared');
+    await letGo();
     await page.mouse.up();
     const fell = await falling.evaluate((seen) => {
       seen.done = true;

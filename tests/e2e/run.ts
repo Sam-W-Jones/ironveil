@@ -22,11 +22,19 @@ export async function untilRun(
 }
 
 /**
+ * The nearest a walk can be asked to stop. A slow machine takes four steps
+ * between two looks at the keys, in which a mech goes 15 px. A mark narrower
+ * than that can be stepped over for ever, back and forth.
+ */
+const CLOSEST = 8;
+
+/**
  * Walks in a straight line to a point in the room, holding the movement keys
  * as a player would, and stops within `near` pixels of it, or when the room
- * is left. It steers each frame, so a slow machine does not overshoot.
+ * is left.
  */
 export async function walkTo(page: Page, to: { x: number; y: number }, near = 12): Promise<void> {
+  if (near < CLOSEST) throw new Error(`walkTo cannot stop within ${near} px on a slow machine`);
   await page.evaluate(
     ({ to, near }) =>
       new Promise<void>((resolve) => {

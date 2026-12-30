@@ -76,7 +76,7 @@ test('a phantom passes through you and costs nothing, where cover stops the real
   const body = now.mech.player.bodyRadius;
   const route = hideout(enemy, now.player, now.cover, room, body, 800);
   expect(route, 'the room has cover to stand behind').not.toBeNull();
-  for (const to of route!) await walkTo(page, to, 6);
+  for (const to of route!) await walkTo(page, to, 8);
   await waitSteps(page, 30);
 
   // Now it can be hurt. The block is between the Husk and the mech, so no real bullet reaches it.

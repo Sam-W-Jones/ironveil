@@ -73,7 +73,7 @@ test('slip legs dash through cover and end clear of it; biped legs stop at it', 
   const x0 = block.x + block.w / 2;
 
   const dash = async (): Promise<{ x: number; y: number }> => {
-    await walkTo(page, { x: x0, y: y0 }, 3);
+    await walkTo(page, { x: x0, y: y0 }, 8);
     await waitSteps(page, 20);
     const { player } = await state(page);
     await aimAt(page, { x: player.x, y: player.y - 300 });
