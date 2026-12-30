@@ -126,23 +126,6 @@ describe('what an enemy is about to do', () => {
     }
   });
 
-  it('rings an elite, and no other', () => {
-    const rings = (trait?: string): number => {
-      const { world } = facing('husk', 260, trait);
-      const stage = show(world);
-      let floor = 0;
-      const { onFloor } = stage.marks;
-      stage.marks.onFloor = (...mark) => {
-        if (mark[3].hole === 0.82) floor += 1;
-        onFloor.apply(stage.marks, mark);
-      };
-      stage.play(1);
-      return floor;
-    };
-    expect(rings()).toBe(0);
-    expect(rings('plated')).toBe(1);
-  });
-
   it('lights what a Warden shields, and shows how far its shield reaches', () => {
     const { world, enemy: warden } = facing('warden', 200);
     const husk = createEnemy(

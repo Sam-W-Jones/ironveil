@@ -66,11 +66,13 @@ export class Kit extends Surface {
    * unless given) and panelled. Returns its faces, for `decal`.
    */
   hull(role: Role, points: readonly Point[], chamfer?: number, options?: PlateOptions): Plate[] {
+    this.solid += 1;
     return addHull(this, this.random, role, points, chamfer, options);
   }
 
   /** An outline of [radius, y] steps turned about the y axis, with 28 sides unless given. */
   lathe(role: Role, outline: readonly Turned[], segments?: number, options?: LatheOptions): void {
+    this.solid += 1;
     addLathe(this, role, outline, segments, options);
   }
 
@@ -84,11 +86,13 @@ export class Kit extends Surface {
     segments?: number,
     options?: LatheOptions,
   ): void {
+    this.solid += 1;
     addCylinder(this, role, a, b, r0, r1, segments, options);
   }
 
   /** A joint's round bearing from `a` to `b`, its nut at `b`. */
   joint(a: Point, b: Point, r: number): void {
+    this.solid += 1;
     addJoint(this, a, b, r);
   }
 
@@ -101,6 +105,7 @@ export class Kit extends Surface {
 
   /** A ribbed hose of radius `r` through `points`, with a rib every `step` (0.032 unless given). */
   tube(role: Role, points: readonly Point[], r: number, step?: number): void {
+    this.solid += 1;
     addTube(this, role, points, r, step);
   }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LAYER } from '../../src/game/layers';
 import { tuningSpec } from '../../src/config/tuning';
-import { colours, contrast, difference, mixed } from './colours';
+import { colours, contrast, difference, litColours, mixed } from './colours';
 
 /**
  * The readability rules (design: "Enemy bullets own their colours"; plan,
@@ -100,6 +100,29 @@ describe("Phase 2's marks in the room", () => {
       for (const surface of SURFACES) {
         expect(contrast(colour(mark), colour(surface)), `${mark} on ${surface}`).toBeGreaterThan(3);
       }
+    }
+  });
+});
+
+describe('a light that an enemy wears in place of the orange', () => {
+  const means = ['telegraph.color', 'telegraph.shieldColor', ...MARKS];
+
+  it('is there to check', () => {
+    expect(litColours.length).toBeGreaterThan(0);
+  });
+
+  it('is plainly unlike the reserved colours, a warning, a shield, and what lies on the floor', () => {
+    for (const [whose, light] of litColours) {
+      for (const name of [...RESERVED, ...means]) {
+        const gap = difference(light, colour(name));
+        expect(gap, `${whose} against ${name}`).toBeGreaterThanOrEqual(25);
+      }
+    }
+  });
+
+  it('is nowhere near white', () => {
+    for (const [whose, light] of litColours) {
+      expect(contrast('#ffffff', light), whose).toBeGreaterThan(4);
     }
   });
 });

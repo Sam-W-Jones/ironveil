@@ -7,6 +7,8 @@ export interface RoleBuffer {
   readonly positions: number[];
   readonly normals: number[];
   readonly shades: number[];
+  /** Which solid each triangle belongs to: one number for every triangle. */
+  readonly solids: number[];
 }
 
 /** The way a corner faces: three of them give a triangle a rounded look. */
@@ -30,6 +32,8 @@ export class Surface {
   readonly buffers = new Map<Role, RoleBuffer>();
   /** From where a shape is written to where it goes in the piece. */
   protected place = new Matrix4();
+  /** The solid being drawn, counted from 0: a plate, a tube, a bearing. A wreck comes apart between them. */
+  protected solid = 0;
 
   /**
    * Runs `draw` with everything in it moved to `position`, turned by `turn`
@@ -84,7 +88,8 @@ export class Surface {
       edge.copy(corners[2]).sub(corners[0]);
       flatNormal.copy(corners[1]).sub(corners[0]).cross(edge).normalize();
     }
-    const { positions, normals: ways, shades } = this.bufferOf(role);
+    const { positions, normals: ways, shades, solids } = this.bufferOf(role);
+    solids.push(this.solid);
     for (let i = 0; i < 3; i++) {
       const p = corners[i];
       const n = normals ? facings[i] : flatNormal;
@@ -104,7 +109,7 @@ export class Surface {
   private bufferOf(role: Role): RoleBuffer {
     let buffer = this.buffers.get(role);
     if (!buffer) {
-      buffer = { positions: [], normals: [], shades: [] };
+      buffer = { positions: [], normals: [], shades: [], solids: [] };
       this.buffers.set(role, buffer);
     }
     return buffer;

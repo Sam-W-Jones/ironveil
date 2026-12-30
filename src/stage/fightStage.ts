@@ -5,6 +5,7 @@ import { enemyPace } from '../sim/stillness';
 import { STEPS_PER_SECOND } from '../sim/time';
 import type { Arena } from '../sim/arena';
 import { doorZones } from '../sim/doors';
+import type { FallReport } from './bossFall';
 import { doorwayOf } from './doorways';
 import type { Burst } from './effects';
 import { EnemyActors, type EnemyReport } from './enemyActor';
@@ -32,6 +33,8 @@ const LONGEST_GAP = 0.25;
 export interface FightReport {
   readonly mech: MechReport;
   readonly enemies: readonly EnemyReport[];
+  /** A boss coming apart, or the wreck it left, or null. */
+  readonly wreck: FallReport | null;
   /** How many parts lie on the floor. */
   readonly salvage: number;
   readonly fixtures: FixtureReport;
@@ -150,7 +153,7 @@ export class FightStage {
   /** Spends a little time on the shapes that are not built yet. */
   prepare({ content, tuning }: World): void {
     if (!this.preparing) return;
-    this.building ??= shapesToBuild(content);
+    this.building ??= shapesToBuild(content, tuning.fall.pieces);
     this.preparing = workFor(this.building, tuning.stage.buildMs);
   }
 
@@ -179,6 +182,7 @@ export class FightStage {
     return {
       mech: this.mech.report(),
       enemies: this.enemies.report(),
+      wreck: this.enemies.wreck(),
       salvage: this.salvage.size,
       fixtures: this.fixtures?.report() ?? { doors: [], bench: null, lift: null },
       preparing: this.preparing,

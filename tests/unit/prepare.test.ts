@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { tuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import { PART_FORMS, partShapes } from '../../src/models';
 import { buildingPart } from '../../src/models/part';
+import { breaking } from '../../src/models/shards';
 import { finish, type InSteps } from '../../src/models/steps';
+import { makeBody } from '../../src/stage/enemyBody';
 import { shapesToBuild, workFor } from '../../src/stage/prepare';
 
 /** The shape and the shading of a part. */
@@ -51,10 +54,19 @@ describe('building shapes a little at a time', () => {
 
   it('has every shape the content can put on the stage ready by the end', () => {
     const content = loadBuiltInContent();
-    finish(shapesToBuild(content));
+    finish(shapesToBuild(content, tuning.fall.pieces));
     for (const { model } of content.parts.values()) {
       if (!('form' in model)) continue;
       expect(buildingPart(PART_FORMS[model.form].model).next().done, model.form).toBe(true);
+    }
+    // A boss breaks into the very same pieces, so there is nothing left to cut when it dies.
+    for (const def of content.enemies.values()) {
+      if (def.rank !== 'boss') continue;
+      const [once, again] = [0, 0].map(() => {
+        const { root } = makeBody(def, content, { decals: false });
+        return finish(breaking(root, tuning.fall.pieces)).map(({ shards }) => shards);
+      });
+      once!.forEach((shards, i) => expect(shards).toBe(again![i]));
     }
   });
 });

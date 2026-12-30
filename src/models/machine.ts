@@ -92,6 +92,9 @@ export function* buildingMachine({ body, legs }: MachineModel): InSteps<void> {
   if (legs) yield* buildingLegs(legs);
 }
 
+/** How far a full crouch sinks a machine. */
+export const CROUCH_DEPTH = 0.8;
+
 const hip = new Vector3();
 const ankle = new Vector3();
 
@@ -190,7 +193,7 @@ export class Machine {
     let up = 0;
     if (falls) for (const foot of falls.feet) up = Math.max(up, foot.lift);
     const drift = falls ? Math.sin(time * 2.1) * 0.04 - up * 0.12 : Math.sin(time * 1.7) * 0.16;
-    body.root.position.y = model.height + drift - motion.crouch * 0.8;
+    body.root.position.y = model.height + drift - motion.crouch * CROUCH_DEPTH;
     body.root.rotation.set(motion.leanForward, 0, -motion.leanSide);
     animateParts(body, time, dt, 0.5, this.drive);
     if (falls && model.legs) this.poseLegs(model.legs, falls);

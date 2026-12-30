@@ -112,9 +112,15 @@ describe('parseContent rejects a trait', () => {
   it.each<[string, (f: Files) => void, RegExp]>([
     [
       'that makes nothing harder',
-      (f) => f.elites.push({ id: 'dull', name: 'Dull', speedScale: 0.5 }),
+      (f) => f.elites.push({ id: 'dull', name: 'Dull', speedScale: 0.5, sign: 'streaks' }),
       /must make an enemy harder/,
     ],
+    [
+      'without a sign to know it by',
+      (f) => f.elites.push({ id: 'plain', name: 'Plain', speedScale: 2 }),
+      /sign/,
+    ],
+    ['with a sign that nothing draws', (f) => (find(f.elites, 'swift').sign = 'halo'), /sign/],
     [
       'that dies in an unknown pattern',
       (f) => (find(f.elites, 'volatile').burst = 'nope'),

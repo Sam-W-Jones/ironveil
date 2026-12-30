@@ -638,7 +638,13 @@
     "model": {
       "mech": "heavy",
       "scale": 1.5,
-      "tint": "#ffffff"
+      "tint": "#8d89a6",
+      "gloss": 0.35,
+      "lit": [
+        { "color": "#1a2dff", "strength": 1 },
+        { "color": "#5500ff", "strength": 1.2, "beatHz": 0.6 },
+        { "color": "#8000ff", "strength": 1.6, "beatHz": 1.4 }
+      ]
     }
   }
 ]

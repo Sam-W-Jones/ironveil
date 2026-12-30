@@ -31,6 +31,7 @@ export function applySettings(change: Partial<Settings>, tuning: Tuning): void {
     tuning.husk.hitFlashMs = flashes ? usual.husk.hitFlashMs : 0;
     tuning.light.flashFloor = flashes ? usual.light.flashFloor : 0;
     tuning.veil.burnMs = flashes ? usual.veil.burnMs : 0;
+    tuning.fall.flash = flashes ? usual.fall.flash : 0;
   }
   if (plainPhantoms !== undefined) tuning.phantoms.plain = plainPhantoms ? 1 : 0;
   if (bullets !== undefined) {

@@ -1,4 +1,5 @@
 import { tuningSpec } from '../../src/config/tuning';
+import { loadBuiltInContent } from '../../src/data/content';
 
 /** Shared by the tests of colours: how light they are, and how far apart they look. */
 
@@ -9,6 +10,13 @@ for (const [group, entries] of Object.entries(tuningSpec)) {
     if (spec.kind === 'color') colours.set(`${group}.${key}`, spec.value);
   }
 }
+
+/** The lights that enemies wear in place of the orange, by whose and in which phase: they are in enemies.json. */
+export const litColours: [name: string, colour: string][] = [
+  ...loadBuiltInContent().enemies.values(),
+].flatMap(({ id, model }) =>
+  model.lit.map(({ color }, phase): [string, string] => [`${id}, phase ${phase + 1}`, color]),
+);
 
 /**
  * What eyes that lack one kind of cone see, as a matrix over linear RGB:

@@ -1,5 +1,6 @@
 import type { Tuning } from '../config/tuning';
 import { isActive, type Enemy, type EnemyWarning } from '../sim/enemies';
+import { EliteSigns } from './eliteSigns';
 import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
@@ -11,12 +12,14 @@ const ROUND = 1.45;
 
 /**
  * What tells you about an enemy besides its body (plan, Phase 4): what it is
- * about to do, whether a Warden shields it, and whether it is an elite. All
- * of it is flat light at the bullets' height, drawn to the size the fight
- * goes by, so that a lane is just as wide as what will come down it.
+ * about to do, whether a Warden shields it, and its trait if it is an elite:
+ * see eliteSigns.ts. The first two are flat light at the bullets' height,
+ * drawn to the size the fight goes by, so that a lane is just as wide as what
+ * will come down it.
  */
 export class Telegraphs {
   private readonly looks = telegraphLooks();
+  private readonly signs = new EliteSigns();
 
   /** Draws what belongs to one enemy, shown at (x, y). */
   draw(enemy: Enemy, x: number, y: number, moment: Moment): void {
@@ -24,7 +27,7 @@ export class Telegraphs {
     const looks = this.looks(tuning);
     const { radius, aura } = enemy.def;
     if (!isActive(enemy, tuning.enemies)) return;
-    if (enemy.trait) marks.onFloor(x, y, radius * 1.9, looks.elite);
+    this.signs.draw(enemy, x, y, moment);
     if (enemy.warning) this.warn(enemy, enemy.warning, x, y, moment);
     if (enemy.damageShare < 1) {
       marks.onPlane(x, y, radius * ROUND, looks.shieldFill);
@@ -114,12 +117,11 @@ interface TelegraphLooks {
   readonly disc: MarkLook;
   readonly shield: MarkLook;
   readonly shieldFill: MarkLook;
-  readonly elite: MarkLook;
 }
 
 const telegraphLooks = (): ((tuning: Tuning) => TelegraphLooks) =>
   lookMaker(
-    ({ telegraph: t }) => [t.color, t.alpha, t.shieldColor, t.eliteColor].join(),
+    ({ telegraph: t }) => [t.color, t.alpha, t.shieldColor].join(),
     ({ telegraph: t }) => ({
       edge: { colour: markColour(t.color, 1.5), alpha: t.alpha, soft: 0.6, light: 0.5, band: true },
       light: { colour: markColour(t.color, 0.9), alpha: 1, soft: 0.12, light: 0.7, band: true },
@@ -132,12 +134,5 @@ const telegraphLooks = (): ((tuning: Tuning) => TelegraphLooks) =>
         band: true,
       },
       shieldFill: { colour: markColour(t.shieldColor, 0.5), alpha: 0.11, soft: 0.2, light: 0.8 },
-      elite: {
-        colour: markColour(t.eliteColor, 1.1),
-        alpha: 0.75,
-        soft: 0.35,
-        light: 0.4,
-        hole: 0.82,
-      },
     }),
   );

@@ -5,15 +5,18 @@ import { buildingMachine } from '../models/machine';
 import { machineOf, MACHINES } from '../models/machines';
 import { buildingPart } from '../models/part';
 import { FOUR_LEGS } from '../models/quadLegs';
+import { breaking } from '../models/shards';
 import type { InSteps } from '../models/steps';
+import { makeBody } from './enemyBody';
 
 /**
  * Everything the content can put on the stage, built a little at a time. A
  * shape is built the first time it is needed and kept, which takes up to a
  * quarter of a second: too long for the moment an enemy appears. The stage
- * spends a little of every frame on these when the game starts instead.
+ * spends a little of every frame on these when the game starts instead. Then
+ * it breaks each boss into its `pieces`, for when one comes apart.
  */
-export function* shapesToBuild(content: Content): InSteps<void> {
+export function* shapesToBuild(content: Content, pieces: number): InSteps<void> {
   for (const { model } of content.enemies.values()) {
     const machine = machineOf(model);
     if (machine) yield* buildingMachine(MACHINES[machine]);
@@ -23,6 +26,14 @@ export function* shapesToBuild(content: Content): InSteps<void> {
     if ('gait' in model && model.gait === 'quad') yield* buildingMachine(FOUR_LEGS);
     else if ('frame' in model) yield* buildingBody(model.frame);
     else yield* buildingPart(PART_FORMS[model.form].model);
+  }
+  for (const def of content.enemies.values()) {
+    if (def.rank !== 'boss') continue;
+    // One that is never drawn: the pieces are kept with the shapes, which every copy shares.
+    const body = makeBody(def, content, { shadow: false, decals: false });
+    yield;
+    yield* breaking(body.root, pieces);
+    body.dispose();
   }
 }
 

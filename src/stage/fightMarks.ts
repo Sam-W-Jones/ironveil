@@ -90,6 +90,43 @@ export class FightMarks {
     this.floor.add(at, across, along, look, share);
   }
 
+  /** A part of an `onFloor` mark: `half` radians either side of `angle`, as seen from straight above. */
+  floorArc(
+    x: number,
+    y: number,
+    angle: number,
+    half: number,
+    radius: number,
+    look: MarkLook,
+    share?: number,
+  ): void {
+    const [cos, sin] = [Math.cos(angle) * radius, Math.sin(angle) * radius];
+    place(at, this.space, x, y, FLOOR_MARK);
+    along.set(cos, 0, sin);
+    across.set(-sin, 0, cos);
+    this.floor.add(at, across, along, look, share, half);
+  }
+
+  /** A straight line on the floor, `width` wide, between two points `dx1, dy1` and `dx2, dy2` pixels from the feet of whatever stands at (x, y). */
+  floorLine(
+    x: number,
+    y: number,
+    dx1: number,
+    dy1: number,
+    dx2: number,
+    dy2: number,
+    width: number,
+    look: MarkLook,
+    share?: number,
+  ): void {
+    place(at, this.space, x, y, FLOOR_MARK);
+    at.x += (dx1 + dx2) / 2;
+    at.z += (dy1 + dy2) / 2;
+    along.set((dx2 - dx1) / 2, 0, (dy2 - dy1) / 2);
+    across.set(-along.z, 0, along.x).setLength(width / 2);
+    this.floor.add(at, across, along, look, share);
+  }
+
   /**
    * A mark at the bullets' height round room point (x, y), seen as a true
    * circle: for anything whose size matters to the fight.

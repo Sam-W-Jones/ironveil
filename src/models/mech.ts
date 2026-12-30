@@ -1,6 +1,6 @@
 import type { MeshOptions } from './bake';
 import type { BodyChoice } from './frame';
-import { Machine } from './machine';
+import { CROUCH_DEPTH, Machine } from './machine';
 import { REST_CARRY, SIDES, type Side } from './motion';
 import { Part } from './part';
 import { PART_FORMS, type PartId } from './partForms';
@@ -42,8 +42,7 @@ export interface Ground {
 /** A step further than this in one pose is a new place. */
 const JUMP = 15;
 const NOWHERE: Ground = { x: 0, z: 0, yaw: 0 };
-/** How far a full crouch sinks a machine, and a full squat a mech. */
-const CROUCH = 0.8;
+/** How far a full squat sinks a mech. */
 const SQUAT = 0.42;
 
 /** A whole mech: a body with its weapons in its hands or on its shoulders and its back part on. */
@@ -106,7 +105,7 @@ export class Mech {
     }
     Object.assign(motion, ground);
     const sunk = rig.motion.squat * SQUAT;
-    motion.crouch = sunk / CROUCH;
+    motion.crouch = sunk / CROUCH_DEPTH;
     four.pose(time, dt);
     // It hangs under the rig, which is already where it stands.
     root.position.set(0, 0, 0);
