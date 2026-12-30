@@ -8,6 +8,9 @@ import { color, num } from './spec';
  */
 export const scarSpec = {
   scars: {
+    /** On a dim floor the marks are stronger, for they multiply a floor that is nearly black: by how much more at the darkest, and the floor light below which it begins. */
+    dimGain: num(1.6, 0, 4, 0.1, '×'),
+    dimBelow: num(0.6, 0.1, 1.5, 0.05, ''),
     /** The most marks that stay on the floor at once. The oldest fade out as new ones come. */
     most: num(300, 20, 600, 10, ''),
     /** The share of them kept for pocks and grit, so that a gun held on a wall cannot push the scorches out. */

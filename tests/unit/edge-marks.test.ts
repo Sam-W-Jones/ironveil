@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../../src/config/tuning';
-import { edgeMark } from '../../src/game/edgeMarks';
+import { clearOf, edgeMark } from '../../src/game/edgeMarks';
 
 describe('the arrow toward an enemy outside the view', () => {
   const tuning = defaultTuning();
@@ -31,5 +31,23 @@ describe('the arrow toward an enemy outside the view', () => {
     const far = mark(1900, 500)!.strength;
     expect(near).toBeGreaterThan(far);
     expect(mark(9000, 500)!.strength).toBeGreaterThan(0.2);
+  });
+});
+
+describe('clearOf', () => {
+  const v = { x: 0, y: 0, width: 960, height: 540, zoom: 1 };
+  const panel = { left: 0, top: 440, right: 250, bottom: 540 };
+  it('moves a mark out from under a panel, along the border, and keeps its angle', () => {
+    const mark = { x: 100, y: 520, angle: 2, strength: 1 };
+    const out = clearOf(mark, [panel], 10, v, 20);
+    expect(out.angle).toBe(2);
+    expect(out.x > 250 || out.y <= 430).toBe(true);
+    expect(out.x >= 20 && out.y <= 520).toBe(true);
+  });
+  it('leaves a mark that is clear, and ignores an empty panel', () => {
+    const mark = { x: 600, y: 520, angle: 0, strength: 1 };
+    expect(clearOf(mark, [panel, { left: 0, top: 540, right: 0, bottom: 540 }], 10, v, 20)).toBe(
+      mark,
+    );
   });
 });
