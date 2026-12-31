@@ -4,6 +4,7 @@ import type { Enemy } from '../sim/enemies';
 import type { Standing } from './enemyBody';
 import type { Moment } from './moment';
 import { depthOf, yawOf } from './space';
+import type { StagedEnemy } from './staging';
 
 /**
  * How an enemy stands: where it is and which way it faces, and, for those
@@ -67,4 +68,14 @@ export const standingAt = (
   aim: yaw,
   rooted: false,
   crouch: 0,
+});
+
+/** The same as a scripted scene has it. */
+export const stagedStanding = (usual: Standing, staged: StagedEnemy): Standing => ({
+  ...usual,
+  yaw: staged.yaw,
+  aim: staged.yaw + staged.head,
+  rooted: !staged.walks,
+  crouch: staged.crouch,
+  staged,
 });

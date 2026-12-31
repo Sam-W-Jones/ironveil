@@ -70,6 +70,8 @@ interface Falling {
   /** The simulation's step, and how old the fall was, when last drawn. */
   tick: number;
   age: number;
+  /** How far a scripted scene has shown it ahead of the simulation, which stands still meanwhile, in seconds. */
+  ahead: number;
 }
 
 interface Half {
@@ -115,7 +117,10 @@ export class BossFalls {
     now.age = fall ? fall.age : now.age + world.tick - now.tick;
     now.tick = world.tick;
     // Like everything else, it is drawn a moment before the step it is in has ended.
-    const seconds = Math.max(0, now.age - 1 + alpha) / STEPS_PER_SECOND;
+    const played = Math.max(0, now.age - 1 + alpha) / STEPS_PER_SECOND;
+    const staged = ((moment.staging?.fallen ?? 0) * tuning.run.bossFallMs) / 1000;
+    now.ahead = Math.max(now.ahead, staged - played);
+    const seconds = played + now.ahead;
     for (const half of now.halves) {
       half.wreck.pose(seconds);
       this.paint(half, now.gloss, seconds, tuning);
@@ -126,8 +131,8 @@ export class BossFalls {
   /** What it shows, for the tests, or null with no fall and no wreck. */
   report(): FallReport | null {
     if (!this.now) return null;
-    const { halves, age } = this.now;
-    const seconds = age / STEPS_PER_SECOND;
+    const { halves, age, ahead } = this.now;
+    const seconds = age / STEPS_PER_SECOND + ahead;
     const all = halves.flatMap(({ wreck, site }) =>
       wreck.pieces.map(({ burst }) => site.times[burst]),
     );
@@ -191,6 +196,7 @@ export class BossFalls {
       paint: model.tint,
       tick: was?.tick ?? world.tick,
       age: was?.age ?? fall.age,
+      ahead: was?.ahead ?? 0,
     };
   }
 
@@ -288,7 +294,7 @@ export class BossFalls {
       if (strength <= 0) return;
       const size = radius * (last ? look.lastSize : look.burstSize);
       // Nearer the camera, which moves it nowhere on the screen, so that the floor never cuts it.
-      const { x, y, z } = viewDirection(space);
+      const { x, y, z } = moment.staging?.ahead ?? viewDirection(space);
       at.set(x, y, z).multiplyScalar(-size).add(spot);
       const { halo, heart, ring } = this.looks(tuning);
       marks.inAir(at, size * (0.6 + 0.5 * Math.min(1, share)), halo, strength);

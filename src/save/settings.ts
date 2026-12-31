@@ -50,6 +50,8 @@ export const SettingsSchema = z.object({
   keys: BindingsSchema.default({ ...DEFAULT_BINDINGS }),
   /** The hints already seen: see hints.ts. */
   hints: z.array(z.string()).catch([]).default([]),
+  /** The landings shown lately, the last one last: see landings.ts. */
+  landings: z.array(z.string()).catch([]).default([]),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 export type SettingName = keyof Settings;

@@ -11,6 +11,7 @@ import type { Skin } from '../models/skin';
 import { closed, turnBetween } from './footwork';
 import { LAST_LEAN, MechBody } from './mechBody';
 import { ShedPlate } from './shedPlate';
+import type { StagedEnemy } from './staging';
 import { wearOf } from './wear';
 
 /** Where an enemy is and faces now, in its model's own units and turns. */
@@ -27,6 +28,8 @@ export interface Standing {
   readonly crouch: number;
   /** Which of its stances it is in, for one whose arms move: see stances.ts. The first, 0, unless given. */
   readonly stance?: number;
+  /** How a scripted scene has it, or null in play. */
+  readonly staged?: StagedEnemy | null;
 }
 
 /** What an enemy is drawn as, whether a machine or a mech: the actor tells it where to be and what to show. */
@@ -43,6 +46,8 @@ export interface EnemyBody {
   land(at: Standing): void;
   /** Moves on by `dt` seconds. */
   pose(at: Standing, time: number, dt: number, walk: Tuning['walk']): void;
+  /** Raises it off the floor and turns it over, as a scripted scene has it. Call it once it is drawn at its size, `unit`. */
+  lift(staged: StagedEnemy, unit: number): void;
   /**
    * Sinks from however it last stood, `share` of the way to the floor: one that
    * floats comes down, and the rest go down on their legs. It goes by the share
@@ -102,19 +107,21 @@ function bodyOf(
 const BEAT_FLOOR = 0.45;
 const SWOLLEN = 3;
 
-/** Paints a body as its data says, in the phase it is in, `time` seconds into the beat of its light, which may `swell` to 1. */
+/** Paints a body as its data says, in the phase it is in, `time` seconds into the beat of its light, which may `swell` to 1, with only a `share` of its lights on. */
 export function paintBody(
   { skins }: EnemyBody,
   { model }: EnemyDef,
   phase = 0,
   time = 0,
   swell = 0,
+  share = 1,
 ): void {
   const { tint, gloss, lit } = model;
   const light = lit[Math.min(phase, lit.length - 1)];
   const beat = light && light.beatHz > 0 ? 0.5 + 0.5 * Math.cos(time * light.beatHz * TAU) : 1;
   const bright = (BEAT_FLOOR + (1 - BEAT_FLOOR) * beat) * (1 + (SWOLLEN - 1) * swell);
   for (const skin of skins) {
+    skin.lights = share;
     skin.setTint(tint);
     skin.setGloss(gloss);
     if (light) skin.setOwnLight(light.color, light.strength * bright);
@@ -179,6 +186,10 @@ class MachineBody implements EnemyBody {
   pose(at: Standing, time: number, dt: number, walk: Tuning['walk']): void {
     const { machine } = this;
     const { motion } = machine;
+    const { staged = null } = at;
+    // What is carried is not walking there.
+    if (staged && !staged.walks) this.land(at);
+    machine.root.rotation.set(0, 0, 0);
     if (dt > 0) {
       const settle = closed(dt, 0.05);
       motion.vx += ((at.x - motion.x) / dt - motion.vx) * settle;
@@ -194,11 +205,19 @@ class MachineBody implements EnemyBody {
     const forward = motion.vx * Math.sin(motion.yaw) + motion.vz * Math.cos(motion.yaw);
     const lean = machine.model.lean ?? 1;
     motion.leanForward = Math.max(-MOST_LEAN, Math.min(MOST_LEAN, forward * 0.008)) * lean;
+    motion.leanForward += staged?.nod ?? 0;
+    motion.leanSide = staged?.tip ?? 0;
     motion.crouch = at.crouch;
     motion.stance = at.stance ?? 0;
     this.time = time;
     machine.pose(time, dt, { time: walk.armMs / 1000, lamp: walk.armLamp });
     this.falling?.pose(motion.stance, dt, walk);
+  }
+
+  lift({ up, pitch, roll }: StagedEnemy): void {
+    const { position, rotation } = this.root;
+    position.y += up;
+    rotation.set(pitch, rotation.y, -roll, 'YXZ');
   }
 
   sag(share: number): void {

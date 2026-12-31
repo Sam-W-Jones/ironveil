@@ -1,3 +1,4 @@
+import type { Object3D } from 'three';
 import type { MeshOptions } from './bake';
 import type { BodyChoice } from './frame';
 import { CROUCH_DEPTH, Machine } from './machine';
@@ -37,6 +38,8 @@ export interface Ground {
   readonly x: number;
   readonly z: number;
   readonly yaw: number;
+  /** Carries its feet along with it, rather than have them step: in the air, or as it slides. */
+  readonly carried?: boolean;
 }
 
 /** A step further than this in one pose is a new place. */
@@ -44,6 +47,7 @@ const JUMP = 15;
 const NOWHERE: Ground = { x: 0, z: 0, yaw: 0 };
 /** How far a full squat sinks a mech. */
 const SQUAT = 0.42;
+const RADIANS = Math.PI / 180;
 
 /** A whole mech: a body with its weapons in its hands or on its shoulders and its back part on. */
 export class Mech {
@@ -95,17 +99,22 @@ export class Mech {
     rig.pose(time);
     if (!four) return;
     const { motion, root, body } = four;
-    if (Math.hypot(ground.x - motion.x, ground.z - motion.z) > JUMP) {
-      Object.assign(motion, ground, { vx: 0, vz: 0 });
+    const { x, z, yaw, carried } = ground;
+    if (carried || Math.hypot(x - motion.x, z - motion.z) > JUMP) {
+      Object.assign(motion, { x, z, yaw, vx: 0, vz: 0 });
       four.land();
     } else if (dt > 0) {
       const settle = 1 - Math.exp(-dt / 0.05);
-      motion.vx += ((ground.x - motion.x) / dt - motion.vx) * settle;
-      motion.vz += ((ground.z - motion.z) / dt - motion.vz) * settle;
+      motion.vx += ((x - motion.x) / dt - motion.vx) * settle;
+      motion.vz += ((z - motion.z) / dt - motion.vz) * settle;
     }
-    Object.assign(motion, ground);
-    const sunk = rig.motion.squat * SQUAT;
+    Object.assign(motion, { x, z, yaw });
+    const { act, squat } = rig.motion;
+    const sunk = squat * SQUAT + (act ? act.hips.down * FOUR_LEGS.height : 0);
     motion.crouch = sunk / CROUCH_DEPTH;
+    // The hip frame tips with the body on it, or the waist would come off it.
+    motion.leanForward = act ? act.hips.nod * RADIANS : 0;
+    motion.leanSide = act ? act.hips.tip * RADIANS : 0;
     four.pose(time, dt);
     // It hangs under the rig, which is already where it stands.
     root.position.set(0, 0, 0);
@@ -116,6 +125,12 @@ export class Mech {
   /** Whether an arm has a weapon in its hand, to raise and point. */
   holds(side: Side): boolean {
     return this.choice[side]?.mount === 'hand';
+  }
+
+  /** Its feet, two or four of them: where each ankle is. */
+  get feet(): readonly Object3D[] {
+    const { leftFoot, rightFoot } = this.rig.nodes;
+    return this.four?.feet ?? [leftFoot, rightFoot];
   }
 
   /** The skin of whatever is in a slot, or null for an empty one. */

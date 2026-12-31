@@ -51,6 +51,12 @@ export class FightMarks {
     this.rise.set(1, 0, 0).cross(this.view).normalize();
   }
 
+  /** Turns what faces the camera toward another one, which looks along `view` with `rise` up its picture. */
+  face(view: Vector3, rise: Vector3): void {
+    this.view.copy(view);
+    this.rise.copy(rise);
+  }
+
   /** Starts a frame, `dt` seconds of the simulation after the last. */
   begin(dt: number, flight: SparkFlight): void {
     this.lights.clear();

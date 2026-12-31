@@ -73,6 +73,8 @@ export class ScarBatch {
       uniforms: { uNow: { value: 0 }, uFadeOut: { value: 1 } },
       transparent: true,
       depthWrite: false,
+      // Seen from low down and near, it would fight with the floor it lies on.
+      ...{ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 },
       side: DoubleSide,
       // The floor under it times the mark's factor, and nothing added.
       blending: CustomBlending,

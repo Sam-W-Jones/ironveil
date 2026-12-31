@@ -85,7 +85,8 @@ export class MechLights {
       const width = nozzle.size * tuning.stage.modelScale * 2.2;
       marks.jet(from, way, flamePx * flame * flicker, width, looks.flame, 0.9);
     }
-    if (!back) {
+    // Seen from near, as a scripted scene does, those would be lights with nothing round them.
+    if (!back && !moment.staging) {
       // A mech with no back part vents from its calves, and in a dash trails flames.
       for (const shin of ['leftShin', 'rightShin'] as const) {
         mech.rig.nodes[shin].getWorldPosition(from);

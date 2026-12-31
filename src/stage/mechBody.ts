@@ -6,6 +6,8 @@ import { inTurn, type Outlet } from '../models/part';
 import type { Skin } from '../models/skin';
 import type { EnemyBody, Standing } from './enemyBody';
 import { closed, Footwork } from './footwork';
+import { liftGuns, turnOver } from './scenes/onFloor';
+import type { StagedEnemy } from './staging';
 
 /** How far a mech sinks onto its knees as it comes apart, and how far it tips over. */
 const LAST_SQUAT = 2.6;
@@ -53,6 +55,10 @@ export class MechBody implements EnemyBody {
     const { mech, feet } = this;
     const { rig } = mech;
     const { motion } = rig;
+    const { staged = null } = at;
+    // What is carried is not walking there.
+    const carried = staged !== null && !staged.walks;
+    if (carried) this.land(at);
     feet.step(
       motion,
       at.x - this.x,
@@ -70,11 +76,18 @@ export class MechBody implements EnemyBody {
     );
     this.x = at.x;
     this.z = at.z;
+    motion.act = staged?.act ?? null;
     motion.squat += (at.crouch * 0.5 - motion.squat) * closed(dt, 0.06);
-    for (const side of SIDES) motion.arms[side].aim = mech.holds(side) ? 1 : 0;
+    for (const side of SIDES)
+      motion.arms[side].aim = mech.holds(side) ? (staged?.act[`${side}Arm`].aim ?? 1) : 0;
     this.time = time;
     this.stand();
-    mech.pose(time, dt, { x: this.x, z: this.z, yaw: feet.yaw });
+    mech.pose(time, dt, { x: this.x, z: this.z, yaw: feet.yaw, carried });
+  }
+
+  lift(staged: StagedEnemy, unit: number): void {
+    turnOver(this.mech, staged, unit);
+    liftGuns(this.mech, unit);
   }
 
   sag(share: number): void {
@@ -94,7 +107,7 @@ export class MechBody implements EnemyBody {
 
   private stand(): void {
     this.root.position.set(this.x, 0, this.z);
-    this.root.rotation.y = this.feet.yaw;
+    this.root.rotation.set(0, this.feet.yaw, 0);
   }
 
   kick(back: number): void {

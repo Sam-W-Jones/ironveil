@@ -1,3 +1,4 @@
+import type { Act } from './act';
 import type { MovingPiece, Part } from './part';
 
 /** The two arms, or legs, by the mech's own left and right. */
@@ -56,6 +57,8 @@ export interface Motion {
   lift: number;
   readonly walk: WalkMotion;
   readonly arms: Readonly<Record<Side, ArmMotion>>;
+  /** How a scripted scene has it hold itself, added to all of this, or null in play. */
+  act: Act | null;
 }
 
 /** How far the elbow of an empty hand bends: the least any weapon is carried at. */
@@ -81,6 +84,7 @@ export const createMotion = (): Motion => ({
   lift: 0,
   walk: { phase: 0, stride: 0, direction: 0 },
   arms: { left: restingArm(), right: restingArm() },
+  act: null,
 });
 
 /** How a part's moving pieces are driven beyond idling: what the reference's effects set. */

@@ -183,6 +183,11 @@ export class Machine {
     return this.arms?.skins ?? [];
   }
 
+  /** Its feet, in the order of its legs: none for one without legs. */
+  get feet(): readonly Object3D[] {
+    return this.limbs.map(({ foot }) => foot);
+  }
+
   /** Where its shots leave now: its body's guns, and those of its arms that are in use. */
   get muzzles(): readonly Outlet[] {
     return this.arms ? [...this.body.muzzles, ...this.arms.muzzles] : this.body.muzzles;

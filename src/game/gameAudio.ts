@@ -1,7 +1,9 @@
 import type { Tuning } from '../config/tuning';
 import type { MusicDef } from '../data/musicSchemas';
+import { SCENE_SOUNDS, type SceneSound } from '../data/sceneSchemas';
 import type { World } from '../sim/world';
 import { wantOf } from './musicRooms';
+import { SCENE_SOUND_LOOKS } from './sceneSounds';
 import { MusicPlayer, type MusicState } from './musicPlayer';
 import { CUE_NAMES, CUES, CueReader, type Cue } from './soundCues';
 import { Drone, ease, makeNoise, playSound } from './synth';
@@ -18,6 +20,8 @@ export interface SoundState {
   readonly effects: number;
   /** Sounds played so far, of each kind. */
   readonly played: Readonly<Record<Cue, number>>;
+  /** And of each kind a cutscene has. */
+  readonly scenes: Readonly<Record<SceneSound, number>>;
   /** Sounds the limit skipped so far. */
   readonly dropped: number;
   /** The music: null until the audio context is made. */
@@ -46,6 +50,10 @@ export class GameAudio {
   private readonly limit = new VoiceLimit();
   private readonly played = Object.fromEntries(CUE_NAMES.map((cue) => [cue, 0])) as Record<
     Cue,
+    number
+  >;
+  private readonly heard = Object.fromEntries(SCENE_SOUNDS.map((name) => [name, 0])) as Record<
+    SceneSound,
     number
   >;
   private muted = false;
@@ -89,6 +97,18 @@ export class GameAudio {
     }
   }
 
+  /** One sound of a cutscene, within the same limit as the rest. */
+  scene(name: SceneSound): void {
+    const { context, effects, noise } = this;
+    if (context?.state !== 'running' || !effects || !noise) return;
+    const { sound } = this.tuning;
+    const { group, wave } = SCENE_SOUND_LOOKS[name];
+    const look = this.tuning[group];
+    if (!this.limit.allow(`scene ${name}`, context.currentTime * 1000, look.ms, sound)) return;
+    playSound(context, effects, noise, look, wave, sound.attackMs / 1000, sound.noiseCutoff);
+    this.heard[name] += 1;
+  }
+
   isMuted(): boolean {
     return this.muted;
   }
@@ -116,6 +136,7 @@ export class GameAudio {
       volume: this.master?.gain.value ?? 0,
       effects: this.effects?.gain.value ?? 0,
       played: { ...this.played },
+      scenes: { ...this.heard },
       dropped: this.limit.dropped,
       music: this.musicPlayer?.state() ?? null,
     };

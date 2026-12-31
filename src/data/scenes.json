@@ -1,0 +1,2820 @@
+{
+  "poses": {
+    "stand": {},
+    "dip": {
+      "hips": {
+        "down": 0.12,
+        "nod": 4
+      },
+      "chest": {
+        "nod": 6
+      }
+    },
+    "crouch": {
+      "hips": {
+        "down": 0.22,
+        "nod": 9
+      },
+      "chest": {
+        "nod": 9
+      },
+      "head": {
+        "nod": -6
+      },
+      "leftArm": {
+        "aim": 0.35,
+        "out": 14
+      },
+      "rightArm": {
+        "aim": 0.35,
+        "out": 14
+      },
+      "leftLeg": {
+        "out": 0.05
+      },
+      "rightLeg": {
+        "out": 0.05
+      }
+    },
+    "rise": {
+      "hips": {
+        "down": 0.2,
+        "nod": 9
+      },
+      "chest": {
+        "nod": 12,
+        "tip": -3
+      },
+      "head": {
+        "nod": -8
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 22,
+        "raise": 0,
+        "bend": 16
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 16,
+        "bend": 22
+      },
+      "leftLeg": {
+        "ahead": 0.16
+      },
+      "rightLeg": {
+        "ahead": -0.24,
+        "toe": 24
+      }
+    },
+    "drop": {
+      "hips": {
+        "down": 0.04,
+        "nod": 6
+      },
+      "chest": {
+        "nod": 8
+      },
+      "head": {
+        "nod": 14
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 42,
+        "raise": 24,
+        "bend": 40
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 46,
+        "raise": 6,
+        "bend": 34
+      },
+      "leftLeg": {
+        "ahead": 0.16,
+        "up": 0.24,
+        "out": 0.05,
+        "toe": 24
+      },
+      "rightLeg": {
+        "ahead": -0.12,
+        "up": 0.1,
+        "out": 0.05,
+        "toe": 34
+      }
+    },
+    "reach": {
+      "hips": {
+        "nod": 2
+      },
+      "chest": {
+        "nod": 10
+      },
+      "head": {
+        "nod": 12
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 40,
+        "raise": 10,
+        "bend": 34
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 40,
+        "raise": 10,
+        "bend": 34
+      },
+      "leftLeg": {
+        "up": 0.03,
+        "toe": 16,
+        "out": 0.05
+      },
+      "rightLeg": {
+        "up": 0.03,
+        "toe": 20,
+        "out": 0.05
+      }
+    },
+    "hang": {
+      "hips": {
+        "nod": -3
+      },
+      "chest": {
+        "nod": 4
+      },
+      "head": {
+        "nod": 20
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 30,
+        "raise": -8,
+        "bend": 22
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 30,
+        "raise": -8,
+        "bend": 22
+      },
+      "leftLeg": {
+        "ahead": 0.08,
+        "up": 0.1,
+        "toe": 34
+      },
+      "rightLeg": {
+        "ahead": -0.06,
+        "up": 0.04,
+        "toe": 40
+      }
+    },
+    "squat": {
+      "hips": {
+        "down": 0.36,
+        "nod": 14
+      },
+      "chest": {
+        "nod": 18
+      },
+      "head": {
+        "nod": -8
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 34,
+        "raise": -14,
+        "bend": 26
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 34,
+        "raise": -14,
+        "bend": 26
+      },
+      "leftLeg": {
+        "out": 0.1,
+        "ahead": 0.06
+      },
+      "rightLeg": {
+        "out": 0.1,
+        "ahead": -0.02
+      }
+    },
+    "squatDeep": {
+      "hips": {
+        "down": 0.45,
+        "nod": 18
+      },
+      "chest": {
+        "nod": 26
+      },
+      "head": {
+        "nod": 4
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 40,
+        "raise": -24,
+        "bend": 30
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 40,
+        "raise": -24,
+        "bend": 30
+      },
+      "leftLeg": {
+        "out": 0.12,
+        "ahead": 0.08
+      },
+      "rightLeg": {
+        "out": 0.12,
+        "ahead": -0.02
+      }
+    },
+    "shrug": {
+      "hips": {
+        "down": 0.14,
+        "nod": 6
+      },
+      "chest": {
+        "nod": -6
+      },
+      "head": {
+        "nod": -4
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 48,
+        "raise": 8,
+        "bend": 44
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 48,
+        "raise": 8,
+        "bend": 44
+      },
+      "leftLeg": {
+        "out": 0.06
+      },
+      "rightLeg": {
+        "out": 0.06
+      }
+    },
+    "tumble": {
+      "hips": {
+        "down": 0.06,
+        "nod": 14
+      },
+      "chest": {
+        "nod": 20,
+        "turn": 14
+      },
+      "head": {
+        "nod": 20
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 70,
+        "raise": 30,
+        "bend": 40
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 60,
+        "raise": -20,
+        "bend": 50
+      },
+      "leftLeg": {
+        "ahead": 0.2,
+        "up": 0.3,
+        "out": 0.08,
+        "toe": 20
+      },
+      "rightLeg": {
+        "ahead": -0.2,
+        "up": 0.16,
+        "out": 0.06,
+        "toe": 44
+      }
+    },
+    "skid": {
+      "hips": {
+        "down": 0.4,
+        "tip": -8,
+        "nod": 8
+      },
+      "chest": {
+        "nod": 26,
+        "tip": -16,
+        "turn": -6
+      },
+      "head": {
+        "nod": -4,
+        "turn": 24
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 62,
+        "raise": -6,
+        "bend": 20
+      },
+      "rightArm": {
+        "aim": 0,
+        "plant": 1,
+        "spotOut": 3.6,
+        "spotUp": 0.5,
+        "spotAhead": 1.2
+      },
+      "leftLeg": {
+        "out": 0.34,
+        "ahead": 0.05
+      },
+      "rightLeg": {
+        "out": 0.12,
+        "ahead": -0.06
+      },
+      "floating": {
+        "hips": {
+          "down": 0.5
+        }
+      }
+    },
+    "legsBack": {
+      "hips": {
+        "nod": 0
+      },
+      "chest": {
+        "nod": -8
+      },
+      "head": {
+        "nod": -24
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 44,
+        "raise": -10,
+        "bend": 30
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 44,
+        "raise": -10,
+        "bend": 30
+      },
+      "leftLeg": {
+        "up": 0.06,
+        "toe": 10,
+        "out": 0.04
+      },
+      "rightLeg": {
+        "up": 0.02,
+        "toe": 10,
+        "out": 0.04
+      }
+    },
+    "folded": {
+      "hips": {
+        "down": 0.42,
+        "nod": 6
+      },
+      "chest": {
+        "nod": 4
+      },
+      "head": {
+        "nod": -34
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 46,
+        "raise": -20,
+        "bend": 40
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 46,
+        "raise": -20,
+        "bend": 40
+      },
+      "leftLeg": {
+        "out": 0.08,
+        "ahead": 0.05
+      },
+      "rightLeg": {
+        "out": 0.08,
+        "ahead": 0
+      }
+    },
+    "leap": {
+      "hips": {
+        "nod": -4
+      },
+      "chest": {
+        "nod": -4
+      },
+      "head": {
+        "nod": -24
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 36,
+        "raise": -34,
+        "bend": 14
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 36,
+        "raise": -34,
+        "bend": 14
+      },
+      "leftLeg": {
+        "toe": 46,
+        "ahead": -0.04
+      },
+      "rightLeg": {
+        "toe": 40,
+        "ahead": 0.1,
+        "up": 0.1
+      }
+    },
+    "armBack": {
+      "hips": {
+        "down": 0.2,
+        "nod": 10
+      },
+      "chest": {
+        "nod": 10,
+        "turn": -24,
+        "tip": -6
+      },
+      "head": {
+        "nod": 0,
+        "turn": 10
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 44,
+        "raise": 6,
+        "bend": 20
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 30,
+        "raise": 70,
+        "bend": 60
+      },
+      "leftLeg": {
+        "out": 0.12,
+        "ahead": 0.16
+      },
+      "rightLeg": {
+        "out": 0.08,
+        "ahead": -0.2,
+        "toe": 20
+      }
+    },
+    "claw": {
+      "hips": {
+        "down": 0.45,
+        "nod": 14
+      },
+      "chest": {
+        "nod": 30,
+        "tip": -10,
+        "turn": 14
+      },
+      "head": {
+        "nod": -22,
+        "turn": -6
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 58,
+        "raise": -24,
+        "bend": 20
+      },
+      "rightArm": {
+        "aim": 0,
+        "plant": 1,
+        "spotOut": 2.2,
+        "spotUp": 0.1,
+        "spotAhead": 2.2
+      },
+      "leftLeg": {
+        "out": 0.14,
+        "ahead": 0.12
+      },
+      "rightLeg": {
+        "out": 0.06,
+        "ahead": -0.44,
+        "toe": 46
+      },
+      "floating": {
+        "hips": {
+          "down": 0.56
+        }
+      }
+    },
+    "wrench": {
+      "hips": {
+        "down": 0.4,
+        "nod": 8
+      },
+      "chest": {
+        "nod": 22,
+        "tip": -10,
+        "turn": 20
+      },
+      "head": {
+        "nod": -4,
+        "turn": -10
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 50,
+        "raise": -14,
+        "bend": 30
+      },
+      "rightArm": {
+        "aim": 0,
+        "plant": 1,
+        "spotOut": 2.2,
+        "spotUp": 0.3,
+        "spotAhead": 2.1
+      },
+      "leftLeg": {
+        "out": 0.12,
+        "ahead": 0.14
+      },
+      "rightLeg": {
+        "out": 0.06,
+        "ahead": -0.34,
+        "toe": 34
+      },
+      "floating": {
+        "hips": {
+          "down": 0.5
+        }
+      }
+    },
+    "armOut": {
+      "hips": {
+        "down": 0.18,
+        "nod": 0
+      },
+      "chest": {
+        "nod": -4,
+        "tip": 4,
+        "turn": -24
+      },
+      "head": {
+        "nod": -2,
+        "turn": 18
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 36,
+        "bend": 24
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 40,
+        "raise": -16,
+        "bend": 70
+      },
+      "leftLeg": {
+        "out": 0.08,
+        "ahead": 0.12
+      },
+      "rightLeg": {
+        "out": 0.05,
+        "ahead": -0.24,
+        "toe": 18
+      }
+    },
+    "dive": {
+      "hips": {
+        "nod": 4
+      },
+      "chest": {
+        "nod": 16,
+        "turn": 18
+      },
+      "head": {
+        "nod": 24
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 24,
+        "raise": 60,
+        "bend": 70
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 20,
+        "raise": 80,
+        "bend": 80
+      },
+      "leftLeg": {
+        "ahead": -0.05,
+        "up": 0.1,
+        "toe": 40
+      },
+      "rightLeg": {
+        "ahead": 0.1,
+        "up": 0.3,
+        "toe": 30
+      }
+    },
+    "ball": {
+      "hips": {
+        "nod": 34,
+        "down": -0.1
+      },
+      "chest": {
+        "nod": 34
+      },
+      "head": {
+        "nod": 34
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 16,
+        "raise": 60,
+        "bend": 80
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 16,
+        "raise": 60,
+        "bend": 80
+      },
+      "leftLeg": {
+        "ahead": 0.34,
+        "up": 0.52,
+        "toe": 20
+      },
+      "rightLeg": {
+        "ahead": 0.3,
+        "up": 0.46,
+        "toe": 20
+      }
+    },
+    "ready": {
+      "hips": {
+        "down": 0.17,
+        "nod": 5
+      },
+      "chest": {
+        "nod": 6
+      },
+      "head": {
+        "nod": -6
+      },
+      "leftArm": {
+        "aim": 1,
+        "raise": 6
+      },
+      "rightArm": {
+        "aim": 1,
+        "raise": 6
+      },
+      "leftLeg": {
+        "out": 0.1,
+        "ahead": 0.16
+      },
+      "rightLeg": {
+        "out": 0.1,
+        "ahead": -0.18
+      }
+    },
+    "kneel": {
+      "hips": {
+        "down": 0.47,
+        "nod": 12
+      },
+      "chest": {
+        "nod": 30,
+        "tip": -8,
+        "turn": 8
+      },
+      "head": {
+        "nod": -10
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 34,
+        "raise": -38,
+        "bend": 12
+      },
+      "rightArm": {
+        "aim": 0,
+        "plant": 1,
+        "spotOut": 2.3,
+        "spotUp": 0.44,
+        "spotAhead": 2.0
+      },
+      "leftLeg": {
+        "ahead": 0.3,
+        "out": -0.04
+      },
+      "rightLeg": {
+        "ahead": -0.54,
+        "out": -0.18,
+        "toe": 66
+      },
+      "reversed": {
+        "hips": {
+          "down": 0.47,
+          "nod": 12
+        },
+        "leftLeg": {
+          "ahead": 0.2,
+          "out": 0.1
+        },
+        "rightLeg": {
+          "ahead": -0.02,
+          "out": 0.16,
+          "toe": 24
+        }
+      },
+      "floating": {
+        "hips": {
+          "down": 0.26,
+          "nod": 14
+        },
+        "leftLeg": {
+          "ahead": 0.26,
+          "out": 0.06,
+          "up": 0.04
+        },
+        "rightLeg": {
+          "ahead": -0.24,
+          "out": 0.02,
+          "up": 0.04,
+          "toe": 20
+        },
+        "rightArm": {
+          "plant": 0,
+          "raise": 18,
+          "out": 24,
+          "bend": 50
+        }
+      },
+      "four": {
+        "hips": {
+          "down": 0.46,
+          "nod": 12
+        }
+      }
+    },
+    "kneelDeep": {
+      "hips": {
+        "down": 0.49,
+        "nod": 12
+      },
+      "chest": {
+        "nod": 36,
+        "tip": -8,
+        "turn": 8
+      },
+      "head": {
+        "nod": 10
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 34,
+        "raise": -38,
+        "bend": 12
+      },
+      "rightArm": {
+        "aim": 0,
+        "plant": 1,
+        "spotOut": 2.3,
+        "spotUp": 0.44,
+        "spotAhead": 2.0
+      },
+      "leftLeg": {
+        "ahead": 0.3,
+        "out": -0.04
+      },
+      "rightLeg": {
+        "ahead": -0.54,
+        "out": -0.18,
+        "toe": 66
+      },
+      "reversed": {
+        "hips": {
+          "down": 0.47,
+          "nod": 12
+        },
+        "leftLeg": {
+          "ahead": 0.2,
+          "out": 0.1
+        },
+        "rightLeg": {
+          "ahead": -0.02,
+          "out": 0.16,
+          "toe": 24
+        }
+      },
+      "floating": {
+        "hips": {
+          "down": 0.26,
+          "nod": 14
+        },
+        "leftLeg": {
+          "ahead": 0.26,
+          "out": 0.06,
+          "up": 0.04
+        },
+        "rightLeg": {
+          "ahead": -0.24,
+          "out": 0.02,
+          "up": 0.04,
+          "toe": 20
+        },
+        "rightArm": {
+          "plant": 0,
+          "raise": 18,
+          "out": 24,
+          "bend": 50
+        }
+      },
+      "four": {
+        "hips": {
+          "down": 0.5,
+          "nod": 12
+        }
+      }
+    }
+  },
+  "scenes": [
+    {
+      "id": "hard-drop",
+      "kind": "landing",
+      "name": "Hard drop",
+      "hand": "right",
+      "length": 1.05,
+      "vary": {
+        "forward": 0,
+        "round": 34,
+        "pace": 0.06,
+        "mirror": true
+      },
+      "cast": {
+        "mech": {
+          "path": [
+            {
+              "at": 0,
+              "up": 44,
+              "ease": "line"
+            },
+            {
+              "at": 0.2,
+              "up": 0,
+              "ease": "line"
+            }
+          ],
+          "pose": [
+            {
+              "at": 0,
+              "pose": "drop"
+            },
+            {
+              "at": 0.195,
+              "pose": "drop"
+            },
+            {
+              "at": 0.235,
+              "pose": "kneelDeep",
+              "ease": "hit"
+            },
+            {
+              "at": 0.36,
+              "pose": "kneel",
+              "ease": "smooth"
+            },
+            {
+              "at": 0.54,
+              "pose": "kneel"
+            },
+            {
+              "at": 0.68,
+              "pose": "rise",
+              "ease": "smooth"
+            },
+            {
+              "at": 0.86,
+              "pose": "stand",
+              "ease": "smooth"
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 32,
+            "over": -2,
+            "frame": 27,
+            "lens": 50,
+            "look": [0, 20, 0]
+          },
+          "to": {
+            "frame": 20,
+            "look": [0, 5.5, 0],
+            "over": 4
+          },
+          "ease": "smooth",
+          "follow": 0.55
+        },
+        {
+          "at": 0.2,
+          "from": {
+            "round": 30,
+            "over": 4,
+            "frame": 20,
+            "lens": 46,
+            "look": [0, 5.2, 0]
+          },
+          "to": {
+            "frame": 16,
+            "look": [0, 4.6, 0],
+            "over": 5
+          },
+          "ease": "brake"
+        },
+        {
+          "at": 0.52,
+          "from": {
+            "round": -24,
+            "over": 3,
+            "frame": 12.5,
+            "lens": 30,
+            "look": [0, 5.2, 1]
+          },
+          "to": {
+            "look": [0, 7, 0],
+            "frame": 13.5
+          },
+          "ease": "smooth",
+          "still": false
+        },
+        {
+          "at": 0.76,
+          "home": true,
+          "ease": "smooth"
+        }
+      ],
+      "cues": [
+        {
+          "kind": "sound",
+          "at": 0,
+          "sound": "fall"
+        },
+        {
+          "kind": "sound",
+          "at": 0.2,
+          "sound": "thud"
+        },
+        {
+          "kind": "sound",
+          "at": 0.205,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.2,
+          "strength": 1
+        },
+        {
+          "kind": "flash",
+          "at": 0.2,
+          "until": 0.27,
+          "reach": 26,
+          "strength": 0.5,
+          "on": "mark"
+        },
+        {
+          "kind": "dust",
+          "at": 0.2,
+          "shape": "ring",
+          "count": 60,
+          "reach": 20,
+          "size": 4.6,
+          "thick": 0.7,
+          "lift": 0.7,
+          "on": "mark"
+        },
+        {
+          "kind": "dust",
+          "at": 0.215,
+          "shape": "ring",
+          "count": 26,
+          "reach": 11,
+          "size": 5.2,
+          "thick": 0.6,
+          "lift": 1.5,
+          "on": "mark"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.2,
+          "count": 34,
+          "speed": 52,
+          "spread": 0.75,
+          "stone": true,
+          "on": "rightHand",
+          "toward": [0, 1, 0.3]
+        },
+        {
+          "kind": "sparks",
+          "at": 0.2,
+          "count": 26,
+          "speed": 60,
+          "spread": 0.6,
+          "on": "leftFoot",
+          "legs": "touching",
+          "toward": [0, 0.6, 0.6]
+        },
+        {
+          "kind": "mark",
+          "at": 0.2,
+          "mark": "crack",
+          "reach": 13,
+          "dark": 0.8,
+          "on": "mark",
+          "by": [0, 0, 1],
+          "legs": "touching"
+        },
+        {
+          "kind": "mark",
+          "at": 0.2,
+          "mark": "scorch",
+          "reach": 11,
+          "dark": 0.5,
+          "on": "mark",
+          "legs": "floating"
+        },
+        {
+          "kind": "jets",
+          "at": 0.15,
+          "until": 0.27,
+          "power": 1,
+          "legs": "floating"
+        },
+        {
+          "kind": "sound",
+          "at": 0.56,
+          "sound": "servo"
+        },
+        {
+          "kind": "dust",
+          "at": 0.58,
+          "shape": "puff",
+          "on": "rightHand",
+          "count": 8,
+          "reach": 4,
+          "size": 2,
+          "thick": 0.4
+        }
+      ]
+    },
+    {
+      "id": "burn",
+      "kind": "landing",
+      "name": "Burn",
+      "length": 1.3,
+      "vary": {
+        "forward": 0,
+        "round": 40,
+        "pace": 0.08,
+        "mirror": true
+      },
+      "cast": {
+        "mech": {
+          "path": [
+            {
+              "at": 0,
+              "up": 46,
+              "ahead": -6,
+              "pitch": -8,
+              "ease": "line"
+            },
+            {
+              "at": 0.5,
+              "up": 5.2,
+              "ahead": -0.4,
+              "pitch": -4,
+              "ease": "brake"
+            },
+            {
+              "at": 0.56,
+              "up": 4.6,
+              "ease": "line"
+            },
+            {
+              "at": 0.625,
+              "up": 0,
+              "ease": "fall"
+            }
+          ],
+          "pose": [
+            {
+              "at": 0,
+              "pose": "hang"
+            },
+            {
+              "at": 0.56,
+              "pose": "hang"
+            },
+            {
+              "at": 0.62,
+              "pose": "reach"
+            },
+            {
+              "at": 0.67,
+              "pose": "squat",
+              "ease": "hit"
+            },
+            {
+              "at": 0.76,
+              "pose": "crouch",
+              "ease": "smooth"
+            },
+            {
+              "at": 0.92,
+              "pose": "stand",
+              "ease": "smooth"
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 30,
+            "over": -4,
+            "frame": 26,
+            "lens": 46,
+            "look": [0, 24, 0]
+          },
+          "to": {
+            "look": [0, 10, 0],
+            "frame": 21,
+            "over": 2
+          },
+          "ease": "smooth",
+          "still": false,
+          "follow": 0.5
+        },
+        {
+          "at": 0.36,
+          "from": {
+            "round": -52,
+            "over": 5,
+            "frame": 20,
+            "lens": 34,
+            "look": [0, 6.3, 0]
+          },
+          "to": {
+            "round": -38,
+            "frame": 14.5,
+            "look": [0, 4.8, 0]
+          },
+          "ease": "smooth"
+        },
+        {
+          "at": 0.8,
+          "home": true,
+          "ease": "smooth"
+        }
+      ],
+      "cues": [
+        {
+          "kind": "jets",
+          "at": 0,
+          "until": 0.565,
+          "power": 1
+        },
+        {
+          "kind": "dust",
+          "at": 0.22,
+          "until": 0.57,
+          "shape": "wake",
+          "on": "mark",
+          "count": 34,
+          "reach": 24,
+          "size": 7,
+          "thick": 0.34,
+          "lift": 0.3
+        },
+        {
+          "kind": "sparks",
+          "at": 0.3,
+          "until": 0.56,
+          "on": "mark",
+          "count": 40,
+          "speed": 46,
+          "spread": 0.9,
+          "toward": [0, 0.35, 1],
+          "stone": true
+        },
+        {
+          "kind": "mark",
+          "at": 0.5,
+          "mark": "scorch",
+          "reach": 12,
+          "dark": 0.75,
+          "on": "mark"
+        },
+        {
+          "kind": "sound",
+          "at": 0.62,
+          "sound": "thud",
+          "legs": "touching"
+        },
+        {
+          "kind": "shake",
+          "at": 0.62,
+          "strength": 0.75
+        },
+        {
+          "kind": "dust",
+          "at": 0.625,
+          "shape": "ring",
+          "count": 44,
+          "reach": 15,
+          "size": 4,
+          "thick": 0.6,
+          "lift": 0.7,
+          "on": "mark"
+        },
+        {
+          "kind": "mark",
+          "at": 0.625,
+          "mark": "crack",
+          "reach": 8,
+          "dark": 0.6,
+          "legs": "touching",
+          "on": "mark"
+        },
+        {
+          "kind": "sound",
+          "at": 0.74,
+          "sound": "servo"
+        }
+      ]
+    },
+    {
+      "id": "skid",
+      "kind": "landing",
+      "name": "Skid",
+      "length": 1.1,
+      "hand": "right",
+      "forward": 80,
+      "vary": {
+        "forward": 45,
+        "round": 10,
+        "pace": 0.06,
+        "mirror": true
+      },
+      "cast": {
+        "mech": {
+          "path": [
+            {
+              "at": 0,
+              "ahead": -74,
+              "up": 22,
+              "along": 1,
+              "turn": 40,
+              "ease": "line"
+            },
+            {
+              "at": 0.14,
+              "ahead": -46,
+              "up": 0,
+              "along": 1,
+              "turn": 62,
+              "ease": "line"
+            },
+            {
+              "at": 0.46,
+              "ahead": -5,
+              "along": 1,
+              "turn": 70,
+              "ease": "brake"
+            },
+            {
+              "at": 0.64,
+              "ahead": 0,
+              "along": 0,
+              "turn": 0,
+              "ease": "smooth"
+            }
+          ],
+          "pose": [
+            {
+              "at": 0,
+              "pose": "drop"
+            },
+            {
+              "at": 0.13,
+              "pose": "reach"
+            },
+            {
+              "at": 0.18,
+              "pose": "skid",
+              "ease": "hit"
+            },
+            {
+              "at": 0.46,
+              "pose": "skid"
+            },
+            {
+              "at": 0.64,
+              "pose": "crouch",
+              "ease": "smooth"
+            },
+            {
+              "at": 0.86,
+              "pose": "stand"
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 56,
+            "over": 8,
+            "frame": 19,
+            "lens": 42,
+            "look": [0, 4.9, 0]
+          },
+          "to": {
+            "round": 24,
+            "frame": 13.5,
+            "over": 7,
+            "look": [0, 4.2, 0]
+          },
+          "ease": "smooth",
+          "follow": 1
+        },
+        {
+          "at": 0.76,
+          "home": true,
+          "ease": "smooth"
+        }
+      ],
+      "cues": [
+        {
+          "kind": "sound",
+          "at": 0,
+          "sound": "fall"
+        },
+        {
+          "kind": "sound",
+          "at": 0.14,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.14,
+          "strength": 0.8
+        },
+        {
+          "kind": "sound",
+          "at": 0.15,
+          "sound": "scrape",
+          "legs": "touching"
+        },
+        {
+          "kind": "sound",
+          "at": 0.3,
+          "sound": "scrape",
+          "legs": "touching"
+        },
+        {
+          "kind": "dust",
+          "at": 0.14,
+          "shape": "ring",
+          "count": 30,
+          "reach": 12,
+          "size": 4,
+          "thick": 0.55,
+          "lift": 0.7,
+          "on": "feet"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.14,
+          "until": 0.5,
+          "on": "leftFoot",
+          "count": 260,
+          "speed": 44,
+          "spread": 0.55,
+          "toward": [0, 0.6, 0.5],
+          "legs": "touching"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.14,
+          "until": 0.44,
+          "on": "rightFoot",
+          "count": 200,
+          "speed": 40,
+          "spread": 0.55,
+          "toward": [0, 0.6, 0.4],
+          "legs": "touching"
+        },
+        {
+          "kind": "dust",
+          "at": 0.14,
+          "until": 0.56,
+          "shape": "wake",
+          "on": "feet",
+          "count": 80,
+          "reach": 6,
+          "size": 5.5,
+          "thick": 0.55,
+          "lift": 0.7
+        },
+        {
+          "kind": "mark",
+          "at": 0.14,
+          "until": 0.5,
+          "mark": "gouge",
+          "on": "leftFoot",
+          "reach": 1.5,
+          "dark": 0.8,
+          "legs": "touching"
+        },
+        {
+          "kind": "mark",
+          "at": 0.14,
+          "until": 0.46,
+          "mark": "gouge",
+          "on": "rightFoot",
+          "reach": 1.3,
+          "dark": 0.7,
+          "legs": "touching"
+        },
+        {
+          "kind": "jets",
+          "at": 0.1,
+          "until": 0.42,
+          "power": 0.6,
+          "legs": "floating"
+        },
+        {
+          "kind": "shake",
+          "at": 0.5,
+          "strength": 0.25
+        },
+        {
+          "kind": "sound",
+          "at": 0.66,
+          "sound": "servo"
+        }
+      ]
+    },
+    {
+      "id": "pod",
+      "kind": "landing",
+      "name": "Pod",
+      "length": 1.45,
+      "vary": {
+        "forward": 0,
+        "round": 24,
+        "pace": 0.05,
+        "mirror": true
+      },
+      "cast": {
+        "mech": {
+          "path": [
+            {
+              "at": 0,
+              "ahead": -10,
+              "up": 1.7,
+              "hidden": true,
+              "ease": "jump"
+            },
+            {
+              "at": 0.33,
+              "ahead": -10,
+              "up": 1.7,
+              "ease": "jump"
+            },
+            {
+              "at": 0.47,
+              "ahead": -10,
+              "up": 1.7,
+              "ease": "line"
+            },
+            {
+              "at": 0.6,
+              "ahead": -5.4,
+              "up": 1.7,
+              "walk": true,
+              "ease": "line"
+            },
+            {
+              "at": 0.65,
+              "ahead": -3.8,
+              "up": 0,
+              "walk": true,
+              "ease": "fall"
+            },
+            {
+              "at": 0.8,
+              "ahead": 0,
+              "walk": true,
+              "ease": "brake"
+            }
+          ],
+          "pose": [
+            {
+              "at": 0,
+              "pose": "crouch"
+            },
+            {
+              "at": 0.42,
+              "pose": "crouch"
+            },
+            {
+              "at": 0.52,
+              "pose": "stand"
+            },
+            {
+              "at": 0.64,
+              "pose": "stand"
+            },
+            {
+              "at": 0.67,
+              "pose": "dip",
+              "ease": "hit"
+            },
+            {
+              "at": 0.78,
+              "pose": "stand"
+            }
+          ]
+        }
+      },
+      "props": [
+        {
+          "prop": "pod",
+          "path": [
+            {
+              "at": 0,
+              "ahead": -10,
+              "up": 40,
+              "pitch": 3,
+              "turn": 0,
+              "ease": "line"
+            },
+            {
+              "at": 0.15,
+              "ahead": -10,
+              "up": 0,
+              "pitch": 0,
+              "turn": 0,
+              "ease": "line"
+            }
+          ],
+          "opens": 0.33,
+          "gone": [0.74, 0.96]
+        }
+      ],
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 38,
+            "over": 1,
+            "frame": 31,
+            "lens": 48,
+            "look": [0, 22, -9]
+          },
+          "to": {
+            "frame": 24,
+            "look": [0, 7.4, -9],
+            "over": 4
+          },
+          "ease": "brake"
+        },
+        {
+          "at": 0.4,
+          "from": {
+            "round": -26,
+            "over": 4,
+            "frame": 18,
+            "lens": 36,
+            "look": [0, 6.8, -8]
+          },
+          "to": {
+            "frame": 14.5,
+            "look": [0, 5.4, -1]
+          },
+          "ease": "smooth"
+        },
+        {
+          "at": 0.8,
+          "home": true,
+          "ease": "smooth"
+        }
+      ],
+      "cues": [
+        {
+          "kind": "sound",
+          "at": 0,
+          "sound": "fall"
+        },
+        {
+          "kind": "sound",
+          "at": 0.15,
+          "sound": "thud"
+        },
+        {
+          "kind": "sound",
+          "at": 0.15,
+          "sound": "clang"
+        },
+        {
+          "kind": "sound",
+          "at": 0.155,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.15,
+          "strength": 1
+        },
+        {
+          "kind": "flash",
+          "at": 0.15,
+          "until": 0.22,
+          "reach": 34,
+          "strength": 0.6,
+          "on": "prop"
+        },
+        {
+          "kind": "dust",
+          "at": 0.15,
+          "shape": "ring",
+          "count": 70,
+          "reach": 24,
+          "size": 5,
+          "thick": 0.7,
+          "lift": 0.7,
+          "on": "prop"
+        },
+        {
+          "kind": "mark",
+          "at": 0.15,
+          "mark": "crack",
+          "reach": 15,
+          "dark": 0.85,
+          "on": "prop"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.15,
+          "count": 50,
+          "speed": 60,
+          "spread": 0.9,
+          "on": "prop",
+          "stone": true
+        },
+        {
+          "kind": "sound",
+          "at": 0.33,
+          "sound": "bolts"
+        },
+        {
+          "kind": "shake",
+          "at": 0.33,
+          "strength": 0.4
+        },
+        {
+          "kind": "sparks",
+          "at": 0.33,
+          "count": 60,
+          "speed": 60,
+          "spread": 1,
+          "on": "prop",
+          "by": [0, 10, 0]
+        },
+        {
+          "kind": "flash",
+          "at": 0.33,
+          "until": 0.38,
+          "reach": 30,
+          "strength": 0.5,
+          "on": "prop",
+          "by": [0, 6, 0]
+        },
+        {
+          "kind": "dust",
+          "at": 0.335,
+          "shape": "puff",
+          "on": "prop",
+          "by": [0, 4, 0],
+          "count": 20,
+          "reach": 9,
+          "size": 4.5,
+          "thick": 0.5
+        },
+        {
+          "kind": "sound",
+          "at": 0.5,
+          "sound": "clang"
+        },
+        {
+          "kind": "shake",
+          "at": 0.5,
+          "strength": 0.5
+        },
+        {
+          "kind": "dust",
+          "at": 0.5,
+          "shape": "ring",
+          "count": 40,
+          "reach": 20,
+          "size": 3.6,
+          "thick": 0.5,
+          "lift": 0.7,
+          "on": "prop"
+        },
+        {
+          "kind": "sound",
+          "at": 0.655,
+          "sound": "thud"
+        },
+        {
+          "kind": "dust",
+          "at": 0.655,
+          "shape": "ring",
+          "count": 18,
+          "reach": 8,
+          "size": 2.6,
+          "thick": 0.5,
+          "lift": 0.7,
+          "on": "feet"
+        }
+      ]
+    },
+    {
+      "id": "break-in",
+      "kind": "landing",
+      "name": "Break-in",
+      "length": 1.15,
+      "vary": {
+        "forward": 20,
+        "round": 34,
+        "pace": 0.05,
+        "mirror": true
+      },
+      "cast": {
+        "mech": {
+          "path": [
+            {
+              "at": 0,
+              "up": 120,
+              "hidden": true,
+              "ease": "jump"
+            },
+            {
+              "at": 0.12,
+              "up": 66,
+              "roll": 9,
+              "ease": "jump"
+            },
+            {
+              "at": 0.33,
+              "up": 0,
+              "roll": 0,
+              "ease": "line"
+            }
+          ],
+          "pose": [
+            {
+              "at": 0,
+              "pose": "tumble"
+            },
+            {
+              "at": 0.31,
+              "pose": "drop"
+            },
+            {
+              "at": 0.37,
+              "pose": "squatDeep",
+              "ease": "hit"
+            },
+            {
+              "at": 0.5,
+              "pose": "squat",
+              "ease": "smooth"
+            },
+            {
+              "at": 0.6,
+              "pose": "squat"
+            },
+            {
+              "at": 0.72,
+              "pose": "shrug"
+            },
+            {
+              "at": 0.88,
+              "pose": "stand"
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 28,
+            "over": 1,
+            "frame": 25,
+            "lens": 52,
+            "look": [0, 10.5, 0]
+          },
+          "to": {
+            "frame": 19,
+            "look": [0, 5.6, 0],
+            "over": 5
+          },
+          "ease": "smooth"
+        },
+        {
+          "at": 0.48,
+          "from": {
+            "round": -30,
+            "over": 4,
+            "frame": 15,
+            "lens": 34,
+            "look": [0, 4.2, 0]
+          },
+          "to": {
+            "frame": 13.5,
+            "look": [0, 5.4, 0]
+          },
+          "ease": "smooth"
+        },
+        {
+          "at": 0.78,
+          "home": true,
+          "ease": "smooth"
+        }
+      ],
+      "cues": [
+        {
+          "kind": "roof",
+          "at": 0.13,
+          "until": 0.42,
+          "count": 15,
+          "reach": 15
+        },
+        {
+          "kind": "sound",
+          "at": 0,
+          "sound": "crunch"
+        },
+        {
+          "kind": "sound",
+          "at": 0.05,
+          "sound": "rubble"
+        },
+        {
+          "kind": "dust",
+          "at": 0.02,
+          "until": 0.3,
+          "shape": "wake",
+          "on": "mark",
+          "by": [0, 28, 0],
+          "count": 26,
+          "reach": 9,
+          "size": 4,
+          "thick": 0.3,
+          "lift": -1.6
+        },
+        {
+          "kind": "sound",
+          "at": 0.33,
+          "sound": "thud"
+        },
+        {
+          "kind": "sound",
+          "at": 0.335,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.33,
+          "strength": 1
+        },
+        {
+          "kind": "dust",
+          "at": 0.33,
+          "shape": "ring",
+          "count": 64,
+          "reach": 20,
+          "size": 5,
+          "thick": 0.75,
+          "lift": 0.7,
+          "on": "mark"
+        },
+        {
+          "kind": "dust",
+          "at": 0.345,
+          "shape": "ring",
+          "count": 26,
+          "reach": 10,
+          "size": 6,
+          "thick": 0.6,
+          "lift": 1.6,
+          "on": "mark"
+        },
+        {
+          "kind": "flash",
+          "at": 0.33,
+          "until": 0.38,
+          "reach": 22,
+          "strength": 0.3,
+          "on": "mark"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.33,
+          "count": 40,
+          "speed": 50,
+          "spread": 0.9,
+          "stone": true,
+          "on": "mark"
+        },
+        {
+          "kind": "mark",
+          "at": 0.33,
+          "mark": "crack",
+          "reach": 14,
+          "dark": 0.9,
+          "legs": "touching",
+          "on": "mark"
+        },
+        {
+          "kind": "mark",
+          "at": 0.33,
+          "mark": "scorch",
+          "reach": 11,
+          "dark": 0.5,
+          "legs": "floating",
+          "on": "mark"
+        },
+        {
+          "kind": "jets",
+          "at": 0.28,
+          "until": 0.42,
+          "power": 1,
+          "legs": "floating"
+        },
+        {
+          "kind": "sound",
+          "at": 0.62,
+          "sound": "servo"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.66,
+          "count": 16,
+          "speed": 20,
+          "spread": 0.9,
+          "stone": true,
+          "on": "chest"
+        }
+      ]
+    },
+    {
+      "id": "kick-off",
+      "kind": "landing",
+      "name": "Kick-off",
+      "length": 1.2,
+      "forward": "wall",
+      "unfit": ["four"],
+      "vary": {
+        "forward": 0,
+        "round": 10,
+        "pace": 0.05,
+        "mirror": true
+      },
+      "cast": {
+        "mech": {
+          "path": [
+            {
+              "at": 0,
+              "ahead": -0.62,
+              "up": 26,
+              "along": 1,
+              "pitch": 24,
+              "ease": "line"
+            },
+            {
+              "at": 0.16,
+              "ahead": -1,
+              "up": 2.4,
+              "along": 1,
+              "pitch": 74,
+              "ease": "line"
+            },
+            {
+              "at": 0.25,
+              "ahead": -1,
+              "up": 1.6,
+              "along": 1,
+              "pitch": 74,
+              "ease": "smooth"
+            },
+            {
+              "at": 0.4,
+              "ahead": -0.42,
+              "up": 9,
+              "along": 1,
+              "pitch": 30,
+              "ease": "line"
+            },
+            {
+              "at": 0.53,
+              "ahead": -0.1,
+              "up": 0,
+              "along": 1,
+              "pitch": 0,
+              "ease": "line"
+            },
+            {
+              "at": 0.7,
+              "ahead": 0,
+              "along": 0,
+              "ease": "brake"
+            }
+          ],
+          "pose": [
+            {
+              "at": 0,
+              "pose": "legsBack"
+            },
+            {
+              "at": 0.15,
+              "pose": "legsBack"
+            },
+            {
+              "at": 0.2,
+              "pose": "folded",
+              "ease": "hit"
+            },
+            {
+              "at": 0.25,
+              "pose": "folded"
+            },
+            {
+              "at": 0.29,
+              "pose": "leap",
+              "ease": "hit"
+            },
+            {
+              "at": 0.44,
+              "pose": "leap"
+            },
+            {
+              "at": 0.525,
+              "pose": "reach"
+            },
+            {
+              "at": 0.57,
+              "pose": "squatDeep",
+              "ease": "hit"
+            },
+            {
+              "at": 0.7,
+              "pose": "crouch"
+            },
+            {
+              "at": 0.88,
+              "pose": "stand"
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 58,
+            "over": 8,
+            "frame": 19,
+            "lens": 46,
+            "look": [0, 5.4, 1]
+          },
+          "to": {
+            "round": 46,
+            "frame": 15,
+            "look": [0, 4.6, 1]
+          },
+          "ease": "smooth",
+          "follow": 1
+        },
+        {
+          "at": 0.29,
+          "from": {
+            "round": 16,
+            "over": 4,
+            "frame": 18,
+            "lens": 44,
+            "look": [0, 7, -3]
+          },
+          "to": {
+            "round": 26,
+            "frame": 13.5,
+            "look": [0, 5, 0]
+          },
+          "ease": "smooth"
+        },
+        {
+          "at": 0.78,
+          "home": true,
+          "ease": "smooth"
+        }
+      ],
+      "cues": [
+        {
+          "kind": "sound",
+          "at": 0,
+          "sound": "fall"
+        },
+        {
+          "kind": "sound",
+          "at": 0.16,
+          "sound": "clang"
+        },
+        {
+          "kind": "sound",
+          "at": 0.165,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.16,
+          "strength": 0.9
+        },
+        {
+          "kind": "dust",
+          "at": 0.16,
+          "shape": "puff",
+          "on": "feet",
+          "count": 30,
+          "reach": 9,
+          "size": 4,
+          "thick": 0.6,
+          "lift": 0.2
+        },
+        {
+          "kind": "sparks",
+          "at": 0.16,
+          "count": 44,
+          "speed": 50,
+          "spread": 0.8,
+          "on": "feet",
+          "toward": [0, 0.3, 1],
+          "stone": true
+        },
+        {
+          "kind": "jets",
+          "at": 0.24,
+          "until": 0.4,
+          "power": 0.9
+        },
+        {
+          "kind": "sound",
+          "at": 0.25,
+          "sound": "thud"
+        },
+        {
+          "kind": "dust",
+          "at": 0.25,
+          "shape": "puff",
+          "on": "feet",
+          "count": 20,
+          "reach": 8,
+          "size": 4,
+          "thick": 0.5,
+          "lift": 0.2
+        },
+        {
+          "kind": "sound",
+          "at": 0.53,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.53,
+          "strength": 0.9
+        },
+        {
+          "kind": "dust",
+          "at": 0.53,
+          "shape": "ring",
+          "count": 50,
+          "reach": 16,
+          "size": 4.4,
+          "thick": 0.65,
+          "lift": 0.7,
+          "on": "feet"
+        },
+        {
+          "kind": "mark",
+          "at": 0.53,
+          "mark": "crack",
+          "reach": 9,
+          "dark": 0.75,
+          "on": "feet",
+          "legs": "touching"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.53,
+          "until": 0.66,
+          "on": "feet",
+          "count": 130,
+          "speed": 46,
+          "spread": 0.4,
+          "toward": [0, 0.35, 1],
+          "legs": "touching"
+        },
+        {
+          "kind": "sound",
+          "at": 0.54,
+          "sound": "scrape",
+          "legs": "touching"
+        },
+        {
+          "kind": "dust",
+          "at": 0.53,
+          "until": 0.7,
+          "shape": "wake",
+          "on": "feet",
+          "count": 60,
+          "reach": 5,
+          "size": 4,
+          "thick": 0.5
+        },
+        {
+          "kind": "mark",
+          "at": 0.53,
+          "until": 0.68,
+          "mark": "gouge",
+          "on": "leftFoot",
+          "reach": 1.5,
+          "dark": 0.75,
+          "legs": "touching"
+        },
+        {
+          "kind": "mark",
+          "at": 0.53,
+          "until": 0.68,
+          "mark": "gouge",
+          "on": "rightFoot",
+          "reach": 1.5,
+          "dark": 0.75,
+          "legs": "touching"
+        },
+        {
+          "kind": "sound",
+          "at": 0.72,
+          "sound": "servo"
+        }
+      ]
+    },
+    {
+      "id": "anchor",
+      "kind": "landing",
+      "name": "Anchor",
+      "length": 1.2,
+      "hand": "right",
+      "forward": 180,
+      "vary": {
+        "forward": 38,
+        "round": 12,
+        "pace": 0.06,
+        "mirror": true
+      },
+      "cast": {
+        "mech": {
+          "path": [
+            {
+              "at": 0,
+              "ahead": -88,
+              "up": 24,
+              "ease": "line"
+            },
+            {
+              "at": 0.13,
+              "ahead": -56,
+              "up": 0,
+              "ease": "line"
+            },
+            {
+              "at": 0.19,
+              "ahead": -43,
+              "ease": "line"
+            },
+            {
+              "at": 0.52,
+              "ahead": 0,
+              "ease": "brake"
+            }
+          ],
+          "pose": [
+            {
+              "at": 0,
+              "pose": "drop"
+            },
+            {
+              "at": 0.13,
+              "pose": "armBack"
+            },
+            {
+              "at": 0.19,
+              "pose": "claw",
+              "ease": "hit"
+            },
+            {
+              "at": 0.52,
+              "pose": "claw"
+            },
+            {
+              "at": 0.62,
+              "pose": "claw"
+            },
+            {
+              "at": 0.68,
+              "pose": "wrench",
+              "ease": "smooth"
+            },
+            {
+              "at": 0.73,
+              "pose": "armOut",
+              "ease": "hit"
+            },
+            {
+              "at": 0.9,
+              "pose": "stand"
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": -128,
+            "over": 8,
+            "frame": 19,
+            "lens": 42,
+            "look": [0, 4.8, 0]
+          },
+          "to": {
+            "round": -146,
+            "frame": 13,
+            "over": 7,
+            "look": [0, 4, -1.4]
+          },
+          "ease": "smooth",
+          "follow": 1
+        },
+        {
+          "at": 0.8,
+          "home": true,
+          "ease": "smooth"
+        }
+      ],
+      "cues": [
+        {
+          "kind": "sound",
+          "at": 0,
+          "sound": "fall"
+        },
+        {
+          "kind": "sound",
+          "at": 0.13,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.13,
+          "strength": 0.6
+        },
+        {
+          "kind": "dust",
+          "at": 0.13,
+          "shape": "ring",
+          "count": 28,
+          "reach": 12,
+          "size": 4,
+          "thick": 0.5,
+          "lift": 0.7,
+          "on": "feet"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.13,
+          "until": 0.3,
+          "on": "feet",
+          "count": 150,
+          "speed": 50,
+          "spread": 0.4,
+          "toward": [0, 0.35, 1],
+          "legs": "touching"
+        },
+        {
+          "kind": "sound",
+          "at": 0.19,
+          "sound": "crunch"
+        },
+        {
+          "kind": "sound",
+          "at": 0.2,
+          "sound": "grind"
+        },
+        {
+          "kind": "sound",
+          "at": 0.31,
+          "sound": "grind"
+        },
+        {
+          "kind": "sound",
+          "at": 0.41,
+          "sound": "grind"
+        },
+        {
+          "kind": "shake",
+          "at": 0.19,
+          "strength": 1
+        },
+        {
+          "kind": "sparks",
+          "at": 0.19,
+          "until": 0.5,
+          "on": "rightHand",
+          "count": 190,
+          "speed": 46,
+          "spread": 0.45,
+          "toward": [0, 0.9, 0.5],
+          "stone": true
+        },
+        {
+          "kind": "sparks",
+          "at": 0.19,
+          "until": 0.42,
+          "on": "rightHand",
+          "count": 90,
+          "speed": 60,
+          "spread": 0.35,
+          "toward": [0, 0.5, 1]
+        },
+        {
+          "kind": "dust",
+          "at": 0.19,
+          "until": 0.54,
+          "shape": "wake",
+          "on": "rightHand",
+          "count": 80,
+          "reach": 6,
+          "size": 4.2,
+          "thick": 0.6,
+          "lift": 1
+        },
+        {
+          "kind": "mark",
+          "at": 0.19,
+          "until": 0.52,
+          "mark": "gouge",
+          "on": "rightHand",
+          "reach": 3,
+          "dark": 0.95
+        },
+        {
+          "kind": "mark",
+          "at": 0.52,
+          "mark": "crack",
+          "reach": 8,
+          "dark": 0.85,
+          "on": "rightHand"
+        },
+        {
+          "kind": "shake",
+          "at": 0.52,
+          "strength": 0.35
+        },
+        {
+          "kind": "sound",
+          "at": 0.66,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.7,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.7,
+          "strength": 0.4
+        },
+        {
+          "kind": "sparks",
+          "at": 0.7,
+          "count": 40,
+          "speed": 42,
+          "spread": 0.6,
+          "on": "rightHand",
+          "stone": true
+        },
+        {
+          "kind": "dust",
+          "at": 0.7,
+          "shape": "puff",
+          "on": "rightHand",
+          "count": 16,
+          "reach": 6,
+          "size": 3.4,
+          "thick": 0.6
+        }
+      ]
+    },
+    {
+      "id": "roll",
+      "kind": "landing",
+      "name": "Roll",
+      "length": 1.15,
+      "forward": 0,
+      "unfit": ["four"],
+      "vary": {
+        "forward": 30,
+        "round": 12,
+        "pace": 0.06,
+        "mirror": true
+      },
+      "cast": {
+        "mech": {
+          "path": [
+            {
+              "at": 0,
+              "ahead": -70,
+              "up": 26,
+              "along": 1,
+              "pitch": 24,
+              "ease": "line"
+            },
+            {
+              "at": 0.17,
+              "ahead": -40,
+              "up": 0,
+              "along": 1,
+              "pitch": 96,
+              "roll": 16,
+              "ease": "line"
+            },
+            {
+              "at": 0.3,
+              "ahead": -19,
+              "up": 0,
+              "along": 1,
+              "pitch": 230,
+              "roll": 10,
+              "ease": "line"
+            },
+            {
+              "at": 0.42,
+              "ahead": -6,
+              "up": 0,
+              "along": 1,
+              "pitch": 352,
+              "ease": "line"
+            },
+            {
+              "at": 0.45,
+              "ahead": -4.4,
+              "up": 0,
+              "along": 0.9,
+              "pitch": 360,
+              "ease": "line"
+            },
+            {
+              "at": 0.58,
+              "ahead": 0,
+              "pitch": 360,
+              "along": 0,
+              "ease": "brake"
+            }
+          ],
+          "pose": [
+            {
+              "at": 0,
+              "pose": "dive"
+            },
+            {
+              "at": 0.15,
+              "pose": "dive"
+            },
+            {
+              "at": 0.2,
+              "pose": "ball",
+              "ease": "smooth"
+            },
+            {
+              "at": 0.36,
+              "pose": "ball"
+            },
+            {
+              "at": 0.45,
+              "pose": "squatDeep",
+              "ease": "smooth"
+            },
+            {
+              "at": 0.56,
+              "pose": "crouch"
+            },
+            {
+              "at": 0.62,
+              "pose": "ready",
+              "ease": "spring"
+            },
+            {
+              "at": 0.76,
+              "pose": "ready"
+            },
+            {
+              "at": 0.93,
+              "pose": "stand"
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 80,
+            "over": 8,
+            "frame": 19,
+            "lens": 40,
+            "look": [0, 4.6, 0]
+          },
+          "to": {
+            "round": 58,
+            "frame": 14,
+            "look": [0, 3.8, 0]
+          },
+          "ease": "smooth",
+          "follow": 1,
+          "still": false
+        },
+        {
+          "at": 0.45,
+          "from": {
+            "round": 20,
+            "over": 2,
+            "frame": 17,
+            "lens": 34,
+            "look": [0, 4.6, 0]
+          },
+          "to": {
+            "round": 14,
+            "frame": 13.5,
+            "look": [0, 5.6, 0]
+          },
+          "ease": "smooth"
+        },
+        {
+          "at": 0.78,
+          "home": true,
+          "ease": "smooth"
+        }
+      ],
+      "cues": [
+        {
+          "kind": "sound",
+          "at": 0,
+          "sound": "fall"
+        },
+        {
+          "kind": "sound",
+          "at": 0.17,
+          "sound": "clang"
+        },
+        {
+          "kind": "sound",
+          "at": 0.175,
+          "sound": "grind"
+        },
+        {
+          "kind": "shake",
+          "at": 0.17,
+          "strength": 1
+        },
+        {
+          "kind": "sound",
+          "at": 0.28,
+          "sound": "grind"
+        },
+        {
+          "kind": "dust",
+          "at": 0.17,
+          "shape": "ring",
+          "count": 40,
+          "reach": 14,
+          "size": 4.4,
+          "thick": 0.6,
+          "lift": 0.7,
+          "on": "feet"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.17,
+          "until": 0.34,
+          "on": "chest",
+          "by": [0, -3, 0],
+          "count": 300,
+          "speed": 44,
+          "spread": 0.6,
+          "toward": [0, 0.6, 0.4]
+        },
+        {
+          "kind": "dust",
+          "at": 0.17,
+          "until": 0.5,
+          "shape": "wake",
+          "on": "feet",
+          "count": 80,
+          "reach": 6,
+          "size": 4.6,
+          "thick": 0.55,
+          "lift": 0.9
+        },
+        {
+          "kind": "sound",
+          "at": 0.43,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.43,
+          "strength": 0.7
+        },
+        {
+          "kind": "dust",
+          "at": 0.43,
+          "shape": "ring",
+          "count": 30,
+          "reach": 12,
+          "size": 4,
+          "thick": 0.55,
+          "lift": 0.7,
+          "on": "feet"
+        },
+        {
+          "kind": "mark",
+          "at": 0.43,
+          "mark": "crack",
+          "reach": 8,
+          "dark": 0.7,
+          "on": "feet",
+          "legs": "touching"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.44,
+          "until": 0.54,
+          "on": "feet",
+          "count": 100,
+          "speed": 40,
+          "spread": 0.4,
+          "toward": [0, 0.35, 1],
+          "legs": "touching"
+        },
+        {
+          "kind": "sound",
+          "at": 0.58,
+          "sound": "servo"
+        }
+      ]
+    }
+  ]
+}

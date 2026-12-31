@@ -6,13 +6,13 @@ import type { Arena } from '../sim/arena';
 import { isDown } from '../sim/armour';
 import { isPhantom } from '../sim/bullets';
 import { NO_INPUT, type PlayerInput } from '../sim/player';
-import { darkness } from '../sim/runState';
 import { STEP_MS } from '../sim/time';
 import type { Enemy } from '../sim/enemies';
 import { rebuildArena, statsOf, step, type World } from '../sim/world';
 import { AbilityView } from './abilityView';
 import { BulletView } from './bulletView';
 import { easeToward, leanTarget } from './cameraLean';
+import type { Beat } from './cutscenes';
 import { shakeOf } from './cameraShake';
 import { Controls, type ControlsPage, type Vec } from './controls';
 import { FixedStepClock } from './fixedStep';
@@ -28,6 +28,8 @@ import { testStateOf, type AddedByMain, type TestState } from './testHook';
 
 /** What the scene tells the rest of the game. */
 export interface SceneNews {
+  /** Before each frame, held or not, while the window is in front. It may hold the world, or let it go. */
+  before(world: World | undefined, beat: Beat): void;
   /** After every step of the world. */
   stepped(): void;
   /** The codex's key was pressed. */
@@ -126,6 +128,8 @@ export class GameScene extends Phaser.Scene {
     if (dataset.device !== controls.device) dataset.device = controls.device;
     // A controller works the screens as it is read, so it may just have closed one or begun a run.
     const { world } = this;
+    const beat = { ms: frameMs, alpha: this.clock.alpha, padPressed: controls.padPressed() };
+    this.news.before(world, beat);
     if (!world || this.holds.size > 0) {
       this.draw(frameMs, null);
       return;
@@ -196,6 +200,11 @@ export class GameScene extends Phaser.Scene {
     if (on) this.holds.add(screen);
     else this.holds.delete(screen);
     this.controls?.rest(this.holds.size > 0);
+  }
+
+  /** Whether anything holds the world still. */
+  get held(): boolean {
+    return this.holds.size > 0;
   }
 
   /** The world, for the HUD and the debug panel. Undefined until it is given one. */
@@ -308,14 +317,14 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (pictures.pace(frameMs)) this.sizeCanvas();
-    const { player, refit, arena, run } = world;
+    const { player, refit, arena } = world;
     const camera = this.cameras.main;
     if (this.arena !== arena) {
       this.arena = arena;
       camera.setBounds(0, 0, arena.width, arena.height);
     }
     // The bullets go dark with the room between two rooms. The HUD stays.
-    camera.setAlpha(run ? 1 - darkness(run, tuning.run, this.clock.alpha) : 1);
+    camera.setAlpha(1 - pictures.darkOf(world, this.clock.alpha));
     // While the refit bay is open nothing moves, so everything is drawn
     // where its last step left it.
     const alpha = refit ? 1 : this.clock.alpha;

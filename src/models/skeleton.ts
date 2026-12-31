@@ -1,4 +1,5 @@
 import { Group, Quaternion, Vector3, type Object3D } from 'three';
+import { actArm, actFoot, actTrunk, toePitch } from './act';
 import { FRAMES, handScale, type BodyChoice, type LegsSpec, type TorsoSpec } from './frame';
 import {
   bobAt,
@@ -168,6 +169,7 @@ export class Skeleton {
     const breath = still ? 0 : Math.sin(time * 1.25);
     measureGait(gait, this.legs, motion.walk);
     this.poseTrunk(time, breath, still);
+    if (motion.act) actTrunk(motion.act, this.legs, this.torso, this.nodes);
     for (const side of SIDES) this.poseArm(side, breath);
     this.nodes.pelvis.updateMatrix();
     for (const side of SIDES) this.poseLeg(side);
@@ -218,6 +220,8 @@ export class Skeleton {
       0,
       -w * mix(0.05, 0, aim),
     );
+    const { act } = this.motion;
+    if (act) actArm(side, act[`${side}Arm`], this.torso, this.armJoints[side], this.nodes);
     const free = (1 - guard) * (1 - Math.min(1, Math.max(0, Math.abs(swing))));
     grip.rotation.set(
       Math.PI / 2 + droop * (1 - guard),
@@ -258,12 +262,14 @@ export class Skeleton {
     writeStep(step, gait, cycleOf(walk.phase, x));
     // Standing, one foot is ahead of the other. Walking, both step about the middle.
     const ahead = legs.stance[side === 'left' ? 1 : 2] * (1 - gait.gather);
-    const pitch = step.pitch * Math.cos(walk.direction);
+    const act = motion.act?.[`${side}Leg`];
+    const pitch = step.pitch * Math.cos(walk.direction) + (act ? toePitch(act) : 0);
     ankle.set(
       x * footWidth(legs, gait.gather, walk.direction) + step.along * Math.sin(walk.direction),
       soleRise(legs, pitch) + step.lift + lift * 0.92,
       ahead + step.along * Math.cos(walk.direction) - lift * 0.25,
     );
+    if (act) actFoot(side, act, legs, ankle);
     hip.set(x * legs.hip[0], legs.hip[1], 0).applyMatrix4(this.nodes.pelvis.matrix);
     foot.rotation.set(pitch + lift * 0.5, x * legs.toeOut, 0);
     layLeg(legs, hip, ankle, x * legs.toeOut, thigh, shin);
