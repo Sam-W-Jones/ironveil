@@ -40,12 +40,12 @@ export const balancePost = (k: Kit): void => {
   );
 };
 
-/** Lean core: thin plates standing out all round its back, as on something made only to lose heat. */
+/** Lean core: thin plates standing out all round its chest, as on something made only to lose heat. Its back is left for what it carries there. */
 export const leanFins = (k: Kit): void => {
   for (let i = 0; i < 11; i++) {
-    // From just behind one arm, round the back, to just behind the other.
+    // From just before one arm, round the front, to just before the other.
     const a = Math.PI * (0.5 + 0.055 + (i / 10) * 0.89);
-    const long = 1.05 + 0.5 * Math.abs(Math.cos(a - Math.PI));
+    const long = 0.75 + 0.4 * Math.abs(Math.cos(a - Math.PI));
     k.at([0, 1.35, 0], [0, a + Math.PI / 2, 0], () => {
       k.hull(
         i % 2 === 0 ? 'light' : 'accent',
