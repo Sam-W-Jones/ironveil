@@ -29,9 +29,15 @@ export interface DashSettings {
   readonly ram?: RamSettings;
   /** What it leaves behind: see fires.ts and decoys.ts. */
   readonly leaves?:
-    (FireSettings & { readonly what: 'fire' }) | { readonly what: 'decoy'; readonly ms: number };
+    | (FireSettings & { readonly what: 'fire' })
+    | { readonly what: 'decoy'; readonly ms: number }
+    | { readonly what: 'smoke'; readonly radius: number; readonly ms: number };
   /** How many times it springs off what it meets: see dashSpring.ts. None when left out. */
   readonly springs?: number;
+  /** It goes to where you aim, between these lengths, over cover: see dashSchemas.ts. */
+  readonly aimed?: { readonly least: number };
+  /** Holding it as it ends carries it on, on heat: see skate.ts. */
+  readonly skate?: { readonly heatPerSecond: number; readonly speedShare: number };
 }
 
 /**
@@ -59,12 +65,14 @@ export interface Dash {
   sprung: number;
   /** The ids of the enemies the last dash has rammed, so it hurts each once. */
   readonly struck: number[];
+  /** Whether the dash is being carried on past its end by a skate: see skate.ts. */
+  skating: boolean;
 }
 
 export function createDash(): Dash {
   return {
     ...{ age: null, dirX: 0, dirY: 0, reach: null, waiting: null },
-    ...{ spent: 0, recharge: 0, sprung: 0, struck: [] },
+    ...{ spent: 0, recharge: 0, sprung: 0, struck: [], skating: false },
   };
 }
 

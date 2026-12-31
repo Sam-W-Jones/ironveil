@@ -1,9 +1,11 @@
-import { isDown, takeBurn, takeHit } from './armour';
+import { isDown, pipsLeft, takeBurn, takeHit } from './armour';
 import { takeOnBacks } from './backs';
 import { shellOnPlayer } from './ballistics';
 import type { MechStats } from './build';
 import { endBullet, makerOf } from './bullets';
 import { wasRammed } from './dashRam';
+import { afterHit } from './hitQuirks';
+import { isUnderTracks } from './standQuirks';
 import { contactOf, isActive } from './enemy';
 import { buildBulletGrid } from './grid';
 import { findHit, moversMeet } from './hits';
@@ -44,6 +46,7 @@ export function takeHits(world: World, stats: MechStats): boolean {
       contactOf(enemy) > 0 &&
       isActive(enemy, tuning.enemies) &&
       !wasRammed(player.dash, stats.dash, enemy) &&
+      !isUnderTracks(player, stats, enemy) &&
       moversMeet(player, enemy, radius + enemy.def.radius),
   );
   if (body) hurt(world, contactOf(body), stats, { kind: 'body', enemyId: body.def.id });
@@ -82,8 +85,10 @@ function hurt(world: World, damage: number, stats: MechStats, cause: HitCause): 
     tally.aegisBroken += 1;
     return;
   }
+  const pips = pipsLeft(player.armour, stats.armour);
   takeHit(player.armour, damage, stats.armour, player.build, world.rng);
   tally.playerHits += 1;
+  afterHit(world, stats, pips);
   if (world.run) {
     world.run.stats.damageTaken += damage;
     world.run.stats.lastHit = cause;

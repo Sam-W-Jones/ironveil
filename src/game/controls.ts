@@ -69,6 +69,8 @@ export class Controls {
   private refitKeys = NO_REFIT_KEYS;
   /** Whether the left button is down, after being pressed over the game area. */
   private fireHeld = false;
+  /** Whether the right button is down. */
+  private dashClicked = false;
   private readonly controllers = new Controllers();
   /** The controller this frame, or null without one. */
   private pad: PadFrame | null = null;
@@ -92,6 +94,7 @@ export class Controls {
       () => {
         this.held.clear();
         this.fireHeld = false;
+        this.dashClicked = false;
         this.forget();
       },
       options,
@@ -112,7 +115,10 @@ export class Controls {
     const button = (event: MouseEvent): void => {
       if (this.resting) return;
       this.device = 'keys';
-      if (event.button === RIGHT_BUTTON) this.pressed.add('dash');
+      if (event.button === RIGHT_BUTTON) {
+        this.pressed.add('dash');
+        this.dashClicked = true;
+      }
       if (event.button === LEFT_BUTTON) {
         this.fireHeld = true;
         this.pressed.add('fire');
@@ -124,6 +130,7 @@ export class Controls {
       'mouseup',
       (event) => {
         if (event.button === LEFT_BUTTON) this.fireHeld = false;
+        if (event.button === RIGHT_BUTTON) this.dashClicked = false;
       },
       options,
     );
@@ -179,6 +186,7 @@ export class Controls {
   rest(on: boolean): void {
     this.resting = on;
     this.fireHeld = false;
+    this.dashClicked = false;
     this.controllers.forget();
     this.forget();
   }
@@ -221,6 +229,12 @@ export class Controls {
   /** Whether the left button or a trigger is held, without taking a click. */
   holdingFire(): boolean {
     return this.fireHeld || (this.pad?.firing ?? false);
+  }
+
+  /** Whether a dash button is held: the key, the right button or the pad's, for a dash that skates on. */
+  holdingDash(): boolean {
+    const code = this.page.keys().dash;
+    return this.held.has(code) || this.dashClicked || (this.pad?.dashing ?? false);
   }
 
   /** Where the controller aims from `from`, helped toward `targets`, or null before it first aims. */

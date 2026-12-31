@@ -25,6 +25,8 @@ export interface HeatSettings {
   readonly restMs?: number;
   /** How many times as fast a rested gun cools. */
   readonly restCool?: number;
+  /** A core that fires on at the limit rather than lock (Phase 12): the heat stays at the capacity until it cools. */
+  readonly holds?: boolean;
 }
 
 /**
@@ -111,7 +113,7 @@ export function addShotHeat(
     return;
   }
   heat.value = settings.capacity;
-  heat.lockAge = 0;
+  if (!settings.holds) heat.lockAge = 0;
 }
 
 /**

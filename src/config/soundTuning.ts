@@ -109,6 +109,12 @@ export const soundSpec = {
   warningSound: sound(0.14, 620, 160, 1.3, 0),
   /** An enemy setting off on a charge. */
   chargeSound: sound(0.35, 80, 480, 1.5, 0.6),
+  /** Your core striking a blow, as when it overheats. */
+  blastSound: sound(0.45, 180, 420, 0.3, 0.7),
+  /** A small ring from your core or legs: a snap of heat, a dash given back, a pip mended, a track grinding. */
+  ringSound: sound(0.18, 640, 200, 1.4, 0.1),
+  /** A spray thrown from the mech: a plate, or heat out of a dash. */
+  spraySound: sound(0.25, 420, 180, 0.5, 0.5),
   /** A shell landing, or a boss's stamp. */
   landingSound: sound(0.4, 60, 420, 0.4, 0.8),
   /** An enemy calling in others. */

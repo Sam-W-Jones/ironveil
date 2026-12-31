@@ -5,6 +5,7 @@ import type { MechStats } from './build';
 import { addEcho } from './echoes';
 import { patternOf } from './everyNth';
 import type { Enemy } from './enemies';
+import { fireRateScale, hitScale } from './frameRates';
 import { kickBack } from './kick';
 import { dashNow } from './onDash';
 import { singleShot, startPattern, stepEmitter, type Muzzle } from './patterns';
@@ -79,14 +80,35 @@ function autoMuzzle(
 }
 
 /** The pattern an arm's next shot fires: cut down for an offline arm, and homing by as much as the tracker adds. */
-function shotOf({ content }: World, gun: Gun, settings: GunSettings, homing: number): PatternDef {
+function shotOf(
+  { content }: World,
+  gun: Gun,
+  settings: GunSettings,
+  homing: number,
+  gapMs: number | null = null,
+): PatternDef {
   const id = patternOf(gun, settings);
   const pattern = content.patterns.get(id ?? '');
   // parseContent refuses a gun whose pattern does not exist.
   if (!pattern) throw new Error(`no "${id}" pattern`);
-  const shot = settings.single ? singleShot(pattern) : pattern;
+  const single = settings.single ? singleShot(pattern) : pattern;
+  const shot = gapMs === null ? single : tripled(single, gapMs);
   return homing > 0 && !shot.lob ? { ...shot, homing: shot.homing + homing } : shot;
 }
+
+/** Three of its volleys in a row, as a snap of the heat gives each arm once: no closer than they can be told apart. */
+const tripled = (pattern: PatternDef, gapMs: number): PatternDef => ({
+  ...pattern,
+  volleys: pattern.volleys * 3,
+  volleyIntervalMs: Math.max(pattern.volleyIntervalMs, gapMs),
+});
+
+/** The same volley, faced the other way and aimed at the other side of the mech. */
+const behindOf = (muzzle: Muzzle, { x, y }: Player): Muzzle => ({
+  ...muzzle,
+  facing: muzzle.facing + Math.PI,
+  target: muzzle.target && { x: 2 * x - muzzle.target.x, y: 2 * y - muzzle.target.y },
+});
 
 /** What an arm that aims itself shoots at: the nearest enemy in its range with a clear line. Null for any other arm. */
 function targetOf(world: World, slot: ArmSlot, gun: GunSettings | null): Enemy | null {
@@ -116,7 +138,9 @@ export function fireArms(
   const targets = perSlot((slot) => targetOf(world, slot, stats.guns[slot]));
   const found = perSlot((slot) => targets[slot] !== null);
   const dash = dashNow(player.dash, stats.dash);
-  const shots = pullTriggers(weapon, trigger, stats.guns, stats.heat, found, dash);
+  const scale = fireRateScale(world, stats);
+  const hard = hitScale(world, stats);
+  const shots = pullTriggers(weapon, trigger, stats.guns, stats.heat, found, dash, scale);
   let fired = 0;
   for (const slot of ARM_SLOTS) {
     const settings = stats.guns[slot];
@@ -138,14 +162,22 @@ export function fireArms(
         ? autoMuzzle(player, slot, targets[slot], settings, world.tuning.arms)
         : armMuzzle(player, slot, aimAt, settings, world.tuning.arms);
       if (shots[slot] > 0) {
-        const shot = shotOf(world, gun, settings, stats.homing);
-        startPattern(gun.emitter, shot, shotDamage(settings, shot.damage, shots[slot]));
+        const { triple } = player.frame;
+        const gap = triple[slot] ? (stats.quirks.snap?.gapMs ?? 0) : null;
+        const shot = shotOf(world, gun, settings, stats.homing, gap);
+        triple[slot] = false;
+        const damage = shotDamage(settings, shot.damage, shots[slot]) * hard;
+        startPattern(gun.emitter, shot, damage);
+        if (settings.behind) startPattern(gun.behind, shot, damage);
         kickBack(world, muzzle.facing, (settings.kick ?? 0) * shots[slot]);
       }
       const { playerBullets, arena, rng, shells } = world;
       const sky: Sky = { shells, side: 'player' };
       const { pattern, fired: first, damage } = gun.emitter;
       count = stepEmitter(gun.emitter, muzzle, playerBullets, arena, rng, sky);
+      if (settings.behind) {
+        stepEmitter(gun.behind, behindOf(muzzle, player), playerBullets, arena, rng, sky);
+      }
       if (count > 0) gun.shotAngle = muzzle.facing;
       if (pattern && settings.echoMs !== undefined) {
         for (let volley = first; volley < first + count; volley++) {

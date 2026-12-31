@@ -153,6 +153,7 @@ export class GameScene extends Phaser.Scene {
           )
         : padAim,
       fire: controls.holdingFire(),
+      dashHeld: controls.holdingDash(),
     };
     const steps = this.clock.advance(frameMs, tuning.loop);
     if (steps > 0) {

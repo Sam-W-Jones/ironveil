@@ -66,6 +66,8 @@ export interface PadFrame {
   readonly left: Stick;
   readonly right: Stick;
   readonly firing: boolean;
+  /** Whether the dash buttons are held now: the same two that press it. */
+  readonly dashing?: boolean;
   /** The buttons that went down since the last frame. */
   readonly pressed: ReadonlySet<PadButton>;
   /** Whether anything on it is being touched. */
@@ -155,6 +157,7 @@ export class PadReader {
       right,
       pressed,
       firing: down.has('rightTrigger') || down.has('leftTrigger'),
+      dashing: down.has('south') || down.has('rightBumper'),
       active: down.size > 0 || left.x !== 0 || left.y !== 0 || right.x !== 0 || right.y !== 0,
       step: this.walk(left, down, ms, tuning),
     };

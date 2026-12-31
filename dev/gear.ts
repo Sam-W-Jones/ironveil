@@ -22,7 +22,8 @@ import { qualityFromQuery } from '../src/stage/quality';
  * ?with.legs={"dash":{"springs":2}} changes fields of the part in a slot, as
  * src/data/upgrades does, and ?pattern.autocannon={"bounces":2} those of a pattern:
  * the way to look at an ability no part has yet. ?dash=1 dashes at step 25, the
- * way of ?go= in degrees, and ?foes=3 puts that many Husks ahead of you.
+ * way of ?go= in degrees, and ?foes=3 puts that many Husks ahead of you. ?hold=1
+ * keeps dash held, for a skate. Upgraded parts are named as in the bay: ?core=fission-core^flashpoint.
  */
 const query = new URLSearchParams(location.search);
 const number = (name: string, usual: number): number => Number(query.get(name) ?? usual);
@@ -94,7 +95,8 @@ for (let i = 0; i < number('steps', 40); i++) {
     ...NO_INPUT,
     ...(dash && { dash, moveX: Math.cos(go), moveY: Math.sin(go) }),
     aimAt: { x: player.x + Math.cos(angle) * 200, y: player.y + Math.sin(angle) * 200 },
-    fire: i >= 20,
+    dashHeld: query.get('hold') === '1' && i >= 25,
+    fire: i >= 20 && query.get('fire') !== '0',
     ability: query.get('q') === '1' && i === 25,
   });
   stage.draw(world, 1, view);

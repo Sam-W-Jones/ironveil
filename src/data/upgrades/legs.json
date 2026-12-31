@@ -1,1 +1,177 @@
-[]
+[
+  {
+    "id": "stomp",
+    "part": "biped-legs",
+    "name": "Stomp",
+    "line": "A dash ends in a stamp that clears bullets and shoves enemies back.",
+    "set": {
+      "dash": {
+        "cooldownMs": 1250,
+        "land": {
+          "radius": 90,
+          "damage": 1,
+          "shove": 80
+        }
+      }
+    }
+  },
+  {
+    "id": "kickoff",
+    "part": "biped-legs",
+    "name": "Kick-off",
+    "line": "A dash that meets a wall or cover springs off it, and costs nothing.",
+    "set": {
+      "dash": {
+        "springs": 2
+      }
+    }
+  },
+  {
+    "id": "wake",
+    "part": "hover-legs",
+    "name": "Wake",
+    "line": "A dash leaves the floor burning behind it.",
+    "set": {
+      "dash": {
+        "leaves": {
+          "what": "fire",
+          "radius": 26,
+          "ms": 3000,
+          "damage": 2,
+          "everyMs": 300
+        }
+      }
+    }
+  },
+  {
+    "id": "skate",
+    "part": "hover-legs",
+    "name": "Skate",
+    "line": "Hold dash and it does not end: you skate on, and heat pays in place of charges.",
+    "set": {
+      "dash": {
+        "skate": {
+          "heatPerSecond": 55,
+          "speedShare": 0.5
+        }
+      }
+    }
+  },
+  {
+    "id": "planted",
+    "part": "siege-legs",
+    "name": "Planted",
+    "line": "Stand still and your arms fire much faster, until you move.",
+    "set": {
+      "quirk": {
+        "planted": {
+          "settleMs": 600,
+          "rate": 2.2
+        }
+      }
+    }
+  },
+  {
+    "id": "breaker",
+    "part": "siege-legs",
+    "name": "Breaker",
+    "line": "A dash goes through crates, and hits what it runs into.",
+    "set": {
+      "dash": {
+        "ram": {
+          "damage": 4,
+          "charges": 0,
+          "breaks": true
+        }
+      }
+    }
+  },
+  {
+    "id": "afterimage",
+    "part": "sprint-legs",
+    "name": "Afterimage",
+    "line": "Each dash leaves a mech of light behind, which enemies shoot at for a while.",
+    "set": {
+      "dash": {
+        "leaves": {
+          "what": "decoy",
+          "ms": 2500
+        }
+      }
+    }
+  },
+  {
+    "id": "cuttingpass",
+    "part": "sprint-legs",
+    "name": "Cutting pass",
+    "line": "A dash through an enemy hurts it, and gives its charge back.",
+    "set": {
+      "dash": {
+        "ram": {
+          "damage": 3,
+          "charges": 1,
+          "breaks": false
+        }
+      }
+    }
+  },
+  {
+    "id": "leap",
+    "part": "quad-legs",
+    "name": "Leap",
+    "line": "The dash becomes a jump, over cover and bullets, that lands where you point.",
+    "set": {
+      "dash": {
+        "distance": 300,
+        "durationMs": 420,
+        "invulnMs": 420,
+        "cooldownMs": 1500,
+        "slips": true,
+        "aimed": {
+          "least": 60
+        }
+      }
+    }
+  },
+  {
+    "id": "turntable",
+    "part": "quad-legs",
+    "name": "Turntable",
+    "line": "Every volley is fired behind you as well.",
+    "set": {
+      "quirk": {
+        "turntable": true
+      }
+    }
+  },
+  {
+    "id": "grinder",
+    "part": "crawler-legs",
+    "name": "Grinder",
+    "line": "You drive over small enemies, and hurt what is under your tracks.",
+    "set": {
+      "quirk": {
+        "grinder": {
+          "maxRadius": 17,
+          "damage": 2,
+          "everyMs": 200
+        }
+      }
+    }
+  },
+  {
+    "id": "smokescreen",
+    "part": "crawler-legs",
+    "name": "Smoke screen",
+    "line": "A dash leaves smoke behind it, and enemies shoot at where you went in.",
+    "set": {
+      "dash": {
+        "leaves": {
+          "what": "smoke",
+          "radius": 85,
+          "ms": 4000
+        }
+      }
+    }
+  }
+]

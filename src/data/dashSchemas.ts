@@ -41,8 +41,24 @@ export const dashAbilities = {
         everyMs: z.number().positive(),
       }),
       z.strictObject({ what: z.literal('decoy'), ms: z.number().positive() }),
+      z.strictObject({
+        what: z.literal('smoke'),
+        /** The cloud, centred half way along the dash, so that both ends are in it. */
+        radius: z.number().positive(),
+        ms: z.number().positive(),
+      }),
     ])
     .optional(),
   /** How many times it springs off a wall or cover it runs into, as a new dash that costs nothing. */
   springs: z.int().min(1).max(MAX_SPRINGS).optional(),
+  /**
+   * The dash goes to where you aim, no farther than its distance and no nearer
+   * than `least`, over cover: it needs `slips`. Give it an `invulnMs` as long as
+   * its duration, and it is a jump that nothing reaches.
+   */
+  aimed: z.strictObject({ least: z.number().min(0) }).optional(),
+  /** Holding dash as one ends keeps it going, at this share of its speed, and it costs this much heat a second. */
+  skate: z
+    .strictObject({ heatPerSecond: z.number().positive(), speedShare: z.number().positive() })
+    .optional(),
 };

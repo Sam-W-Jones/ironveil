@@ -4,19 +4,8 @@
  */
 export const STILL_LACKING: readonly string[] = [
   // Cores.
-  'fission-core',
-  'overclocked-core',
-  'cold-core',
-  'bastion-core',
-  'skirmish-core',
 
   // Legs.
-  'biped-legs',
-  'hover-legs',
-  'siege-legs',
-  'sprint-legs',
-  'quad-legs',
-  'crawler-legs',
 
   // Arms.
   'scattergun',

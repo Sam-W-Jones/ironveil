@@ -8,6 +8,7 @@ import { fixedCover, type Arena } from '../sim/arena';
 import { doorZones } from '../sim/doors';
 import type { FallReport } from './bossFall';
 import { DashMarks } from './dashMarks';
+import { FrameMarks } from './frameMarks';
 import { CrateActors, type CrateReport } from './crateActors';
 import { doorwayOf } from './doorways';
 import type { Burst } from './effects';
@@ -68,6 +69,7 @@ export class FightStage {
   private readonly mech = new MechActor();
   private readonly gear = new GearMarks();
   private readonly dash = new DashMarks();
+  private readonly frame = new FrameMarks();
   private readonly enemies = new EnemyActors();
   private readonly shells = new ShellActors(this.enemies.telegraphs);
   private readonly salvage = new SalvageActors();
@@ -173,6 +175,7 @@ export class FightStage {
     this.fixtures?.draw(moment);
     this.mech.draw(moment);
     this.dash.draw(moment);
+    this.frame.draw(moment);
     this.gear.draw(this.mech.x, this.mech.y, moment);
     this.glows.carry(this.mech.x, this.mech.y, sectorLight(world), moment);
     this.enemies.draw(moment);

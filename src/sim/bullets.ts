@@ -72,6 +72,14 @@ export function takeMuzzleStops(store: BulletStore): readonly MuzzleStop[] {
   return stops;
 }
 
+/** A round place where bullets fly at a share of their pace, as near a mech whose core keeps the air still. */
+export interface SlowField {
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+  readonly pace: number;
+}
+
 /**
  * Moves every bullet one step, ending those that reach a wall or cover, or
  * are out of range or life, unless they bounce or come back. `targets` is
@@ -80,6 +88,7 @@ export function takeMuzzleStops(store: BulletStore): readonly MuzzleStop[] {
  * and life slow with them, so they still go everywhere they would have gone.
  * `struck` is told of each one that a wall or cover stops, just before it ends
  * or bounces, and of the place it was stopped at, which is where it would have gone next.
+ * Those inside `field` go at its pace, of whatever theirs is.
  */
 export function stepBullets(
   store: BulletStore,
@@ -87,6 +96,7 @@ export function stepBullets(
   targets: readonly Target[] = [],
   pace = 1,
   struck?: (store: BulletStore, i: number, stoppedAt: Point) => void,
+  field?: SlowField,
 ): void {
   let i = 0;
   while (i < store.count) {
@@ -96,9 +106,10 @@ export function stepBullets(
       continue;
     }
     if (store.phantom[i] > 0) store.phantom[i] += 1;
-    if (store.homing[i] > 0) steer(store, i, targets, pace);
-    if (store.hang[i] > 0) slowDown(store, i, pace);
-    if (moveBullet(store, i, arena, pace)) {
+    const here = field && isIn(store, i, field) ? pace * field.pace : pace;
+    if (store.homing[i] > 0) steer(store, i, targets, here);
+    if (store.hang[i] > 0) slowDown(store, i, here);
+    if (moveBullet(store, i, arena, here)) {
       i += 1;
       continue;
     }
@@ -108,6 +119,10 @@ export function stepBullets(
     else endBullet(store, i, true);
   }
 }
+
+/** Whether bullet i is in a slow field. */
+const isIn = (store: BulletStore, i: number, { x, y, radius }: SlowField): boolean =>
+  Math.hypot(store.x[i] - x, store.y[i] - y) < radius;
 
 /** Where sweep last stopped a bullet: the place it would have gone to. Kept here so that none is made each time. */
 const stop: { x: number; y: number } = { x: 0, y: 0 };

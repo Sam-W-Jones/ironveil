@@ -12,6 +12,7 @@ import { createFlow } from './flow';
 import { ageCrates, cratesOf, settleCrates } from './crates';
 import { ageImpacts } from './impacts';
 import { ramCrates } from './dashRam';
+import { ageBlasts } from './blast';
 import { ageDecoys, leaveDecoy, quarryOf } from './decoys';
 import { eatBullets } from './eat';
 import { stepEchoes } from './echoes';
@@ -22,6 +23,10 @@ import { MAX_ENEMY_BULLETS, MAX_PLAYER_BULLETS } from './limits';
 import { stepKick } from './kick';
 import { lootKill } from './loot';
 import { afterKills } from './onKill';
+import { burstOnOverheat, snapHeat, sprayOnDash } from './heatQuirks';
+import { ageSmoke, leaveSmoke } from './smoke';
+import { paySkate } from './skate';
+import { stepStill } from './standQuirks';
 import { createPlayer, isInvulnerable, stepPlayer, type PlayerInput } from './player';
 import { phantomsOf } from './phantoms';
 import { takeHeat, takeHits } from './playerHits';
@@ -38,6 +43,7 @@ import { openRefit, stepRefit } from './refit';
 import { clearFloor, createFloor, dropPart, randomPartId, rollDrop } from './salvage';
 import { createTally } from './tally';
 import { rulesAt } from './threat';
+import { stepsIn } from './time';
 import { dropCharges } from './weapon';
 import type { World, WorldOptions } from './worldState';
 
@@ -75,6 +81,8 @@ export function createWorld({
     echoes: [],
     fires: [],
     decoys: [],
+    smoke: [],
+    blasts: [],
     grazes: [],
     crates: cratesOf(arena, []),
     impacts: [],
@@ -170,13 +178,18 @@ export function step(world: World, input: PlayerInput): void {
     stepPlayer(player, input, world.arena, stats, pace);
     stepKick(world, stats);
     if (player.dash.age === 0) world.tally.dashes += 1;
+    stepStill(world);
+    paySkate(world, stats);
     lightFire(world, stats);
     leaveDecoy(world, stats);
+    leaveSmoke(world, stats);
+    sprayOnDash(world, stats);
   }
   const act = stepSidePace(world, stats);
   stepBallistics(world, stats);
   // After the bullets move, so new ones are drawn first at the barrels' tips.
   stepEchoes(world);
+  snapHeat(world, stats, input.fire && !down);
   world.tally.shots += fireArms(
     world,
     input.fire && !down,
@@ -184,6 +197,7 @@ export function step(world: World, input: PlayerInput): void {
     stats,
     world.tally.armShots,
   );
+  world.tally.enemyHits += burstOnOverheat(world, stats);
   const context = enemyContext(world, stats);
   const { tally } = world;
   // The assist and the threat both change it, but a shell or a stillness does not.
@@ -224,7 +238,7 @@ export function step(world: World, input: PlayerInput): void {
     dropPart(floor, randomPartId(content, rng), player, false, salvage);
   }
   // What arrives does so away from you, whatever the others are after.
-  const arrivals = world.decoys.length > 0 ? { ...context, target: player } : context;
+  const arrivals = context.target !== player ? { ...context, target: player } : context;
   stepSpawner(world.spawner, world.enemies, arrivals, world.stress === 0 && !run);
   if (run) {
     run.stats.kills += kills;
@@ -245,6 +259,8 @@ export function step(world: World, input: PlayerInput): void {
   ageCrates(world);
   ageImpacts(world);
   ageDecoys(world);
+  ageSmoke(world);
+  ageBlasts(world, stepsIn(world.tuning.gear.landMs));
   // Once this step is over, a run's doors, lift and bench work, and E on a
   // part opens the refit bay, unless the mech went down.
   if (run) stepExits(world, run, input);

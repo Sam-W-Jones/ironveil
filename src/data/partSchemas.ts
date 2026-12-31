@@ -3,6 +3,7 @@ import { MAX_DASH_CHARGES } from '../sim/limits';
 import { ArmPartSchema } from './armSchemas';
 import { FORM_IDS, FRAME_IDS } from './modelIds';
 import { dashAbilities } from './dashSchemas';
+import { CoreQuirkSchema, LegsQuirkSchema } from './quirkSchemas';
 import { partBase, powerDraw, weight } from './partBase';
 
 /**
@@ -57,6 +58,8 @@ export const CorePartSchema = z.strictObject({
       back: GearKindSchema.optional(),
     })
     .optional(),
+  /** Added in Phase 12: what upgrades give a core. See quirkSchemas.ts. */
+  quirk: CoreQuirkSchema.optional(),
   /** The torso and arms it is drawn as. */
   model: z.strictObject({ frame: z.enum(FRAME_IDS) }),
 });
@@ -88,6 +91,8 @@ export const LegsPartSchema = z.strictObject({
       slowDownMs: z.number().min(0),
     })
     .optional(),
+  /** Added in Phase 12: what upgrades give legs besides their dash. See quirkSchemas.ts. */
+  quirk: LegsQuirkSchema.optional(),
   /** The legs they are drawn as, and how those carry the mech: on thrusters, or on the floor. */
   model: z.strictObject({ frame: z.enum(FRAME_IDS), gait: GaitSchema }),
   dash: z
@@ -111,6 +116,10 @@ export const LegsPartSchema = z.strictObject({
     .refine(({ slips, springs }) => !slips || springs === undefined, {
       path: ['springs'],
       message: 'a dash that goes through cover has nothing to spring off',
+    })
+    .refine(({ aimed, slips }) => !aimed || slips, {
+      path: ['aimed'],
+      message: 'a dash to where you aim goes over cover, so it needs `slips`',
     }),
 });
 

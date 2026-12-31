@@ -13,6 +13,7 @@ import { makeMods } from './mods';
 import modsFile from './mods.json';
 import partsFile from './parts.json';
 import { checkBursts, checkGun } from './patternChecks';
+import { checkQuirks } from './quirkChecks';
 import patternsFile from './patterns.json';
 import roomFile from './room.json';
 import roomsFile from './rooms.json';
@@ -124,6 +125,7 @@ export function parseContent(files: ContentFiles): Content {
   checkEnemies({ patterns, enemies, builds });
   checkTraits(elites, patterns);
   checkArms(parts, patterns);
+  checkQuirks(parts, patterns);
   for (const build of builds.values()) {
     const kinds = slotKinds(build.slots, parts);
     for (const slot of SLOT_NAMES) {

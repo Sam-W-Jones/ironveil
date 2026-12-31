@@ -1,6 +1,7 @@
 import type { Point } from '../data/schemas';
 import type { MechStats } from './build';
 import { MAX_DECOYS } from './limits';
+import { hiddenAt } from './smoke';
 import { stepsIn } from './time';
 import type { World } from './world';
 
@@ -39,5 +40,6 @@ export function ageDecoys({ decoys }: World): void {
   decoys.length = kept;
 }
 
-/** What the enemies go for and aim at: the newest decoy, or you. */
-export const quarryOf = ({ player, decoys }: World): Point => decoys.at(-1) ?? player;
+/** What the enemies go for and aim at: the newest decoy, the place you went into smoke at, or you. */
+export const quarryOf = (world: World): Point =>
+  world.decoys.at(-1) ?? hiddenAt(world) ?? world.player;

@@ -4,6 +4,8 @@ import type { MechStats } from './build';
 import { landDash } from './dashLand';
 import { ramThrough } from './dashRam';
 import { burn } from './fires';
+import { hitScale } from './frameRates';
+import { grind } from './standQuirks';
 import type { Player } from './player';
 import type { BackStats } from './partStats';
 import { clearBullets, pulseCharge, stepPulse } from './pulse';
@@ -35,7 +37,8 @@ export function strike(world: World, ability: boolean, up: boolean, stats: MechS
     if (!up || !settings || !isSweeping(sweep, settings)) continue;
     const { x, y } = player;
     const arc = { x, y, reach: settings.radius, heading: sweep.angle, half: settings.half };
-    const { damage, cuts, turns } = settings;
+    const { cuts, turns } = settings;
+    const damage = settings.damage * hitScale(world, stats);
     tally.enemyHits += strikeArc(enemies, arc, damage, sweep.struck, arena, tuning.enemies);
     const turn = turns ? (i: number): void => turnBack(world, i) : undefined;
     if (cuts) tally.cuts += cutBullets(world.enemyBullets, arc, turn);
@@ -44,7 +47,7 @@ export function strike(world: World, ability: boolean, up: boolean, stats: MechS
     tally.enemyHits += stepVent(world, slot, ability && up, stats);
   }
   if (up) tally.enemyHits += ramThrough(world, stats) + landDash(world, stats);
-  tally.enemyHits += burn(world);
+  tally.enemyHits += burn(world) + (up ? grind(world, stats) : 0);
 }
 
 /**
