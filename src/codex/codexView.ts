@@ -3,6 +3,8 @@ import { bar, button, el, Writer, type Bar } from '../bay/bayDom';
 import { bindDrag, type Turn } from '../bay/bayDrag';
 import type { Box } from '../bay/bayView';
 import '../bay/bay.css';
+import { writeNotes } from './codexNotes';
+import { CodexReader } from './codexReader';
 import { entriesOf, type CodexKind, type CodexList, type CodexPage } from './codexModel';
 import './codex.css';
 
@@ -57,6 +59,7 @@ export class CodexView {
   private readonly note: HTMLElement;
   private readonly stats: HTMLElement;
   private readonly count: HTMLElement;
+  private readonly reader: CodexReader;
   private readonly rows: RowEls[] = [];
   private options: HTMLElement[] = [];
   /** The list whose entries are on the page. */
@@ -106,6 +109,7 @@ export class CodexView {
     this.traits = el('section', 'codex-traits', {}, this.page);
     this.note = el('p', 'codex-note', {}, this.page);
     this.count = el('p', 'codex-times', {}, this.page);
+    this.reader = new CodexReader(this.page, f, signal);
 
     // A press on empty space keeps the keyboard where it was.
     this.root.addEventListener(
@@ -127,13 +131,15 @@ export class CodexView {
   }
 
   /** Shows the codex, and gives its list the keyboard. */
-  open({ back, move }: InputNames): void {
+  open(names: InputNames): void {
+    const { back, move } = names;
     this.closeKey.textContent = back;
     this.hint.textContent = `${move} to browse. ${back} closes.`;
     this.root.hidden = false;
     Object.assign(this.turn, { yaw: 0, pitch: 0, velocity: 0, dragging: false });
     this.measure();
     this.focusList();
+    this.reader.open(names);
   }
 
   hide(): void {
@@ -145,8 +151,15 @@ export class CodexView {
     this.list.focus({ preventScroll: true });
   }
 
+  /** Gives the page the keyboard, or if it has it, the list. */
   focusPage(): void {
-    this.page.focus({ preventScroll: true });
+    if (this.page === document.activeElement) this.focusList();
+    else this.page.focus({ preventScroll: true });
+  }
+
+  /** Reads on in the page, if it has the keyboard and is longer than the screen. Returns whether it is. */
+  readOn(by: number): boolean {
+    return this.reader.move(by);
   }
 
   /** Turns to the other list. A tab that has the keyboard hands it to the one now open. */
@@ -181,6 +194,7 @@ export class CodexView {
     this.fill(open);
     this.pick(open, page);
     this.write(page);
+    this.reader.top();
   }
 
   destroy(): void {
@@ -256,7 +270,7 @@ export class CodexView {
     this.w.text(this.name, page.name);
     this.w.text(this.tier, page.tier);
     this.w.text(this.tierLine, page.tierLine);
-    this.writeTraits(page);
+    writeNotes(this.traits, page);
     this.w.text(this.blurb, page.description);
     this.w.text(this.note, page.note);
     this.note.hidden = page.note === '';
@@ -277,35 +291,6 @@ export class CodexView {
     });
   }
 
-  /**
-   * The elite traits an enemy may have, each with its sign, or the upgrades a
-   * part may have and the modifiers it has been met with, each with what it
-   * does: under a heading, a name and its words.
-   */
-  private writeTraits(page: CodexPage): void {
-    const { traits, traitsNote, upgrades, mods, couplings } = page;
-    const lists = [
-      { title: 'As an elite', notes: traits },
-      { title: 'Upgrades', notes: upgrades },
-      { title: 'Met with', notes: mods },
-      { title: 'Couplings', notes: couplings },
-    ].filter(({ notes }) => notes.length > 0);
-    const same = JSON.stringify([lists, traitsNote]);
-    if (this.traits.dataset.written === same) return;
-    this.traits.dataset.written = same;
-    this.traits.hidden = lists.length === 0;
-    this.traits.replaceChildren();
-    for (const { title, notes } of lists) {
-      el('h3', '', {}, this.traits).textContent = title;
-      const list = el('dl', '', {}, this.traits);
-      for (const { label, text } of notes) {
-        el('dt', '', {}, list).textContent = label;
-        el('dd', '', {}, list).textContent = text;
-      }
-    }
-    if (traitsNote) el('p', 'codex-late', {}, this.traits).textContent = traitsNote;
-  }
-
   private buildRow(): RowEls {
     const root = el('div', 'codex-row', {}, this.stats);
     const label = el('dt', '', {}, root);
@@ -319,5 +304,6 @@ export class CodexView {
   private measure(): void {
     const { offsetLeft: x, offsetTop: y, offsetWidth: width, offsetHeight: height } = this.stage;
     this.stageBox = { x, y, width, height };
+    this.reader.look();
   }
 }

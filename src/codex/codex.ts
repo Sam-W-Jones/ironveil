@@ -46,7 +46,7 @@ export interface CodexReport {
   readonly yaw: number;
 }
 
-/** How each key moves through the list. */
+/** How each key moves through the list, or through a page too long for the screen that has the keyboard. */
 const STEPS: Readonly<Record<string, number>> = {
   ArrowUp: -1,
   KeyW: -1,
@@ -198,7 +198,8 @@ export class Codex {
       // One held down since it opened the codex must not close it.
       if (!event.repeat) this.close();
     } else if (code in STEPS) {
-      this.look((list, now) => entryAfter(list, now, STEPS[code]).id);
+      if (!this.view.readOn(STEPS[code]))
+        this.look((list, now) => entryAfter(list, now, STEPS[code]).id);
     } else if (code in SIDES) {
       const to = CODEX_KINDS.indexOf(this.kind) + SIDES[code];
       const kind = CODEX_KINDS[to];

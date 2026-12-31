@@ -196,6 +196,46 @@ test('works by keys alone, and remembers the page', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('reads a page longer than the screen by keys alone', async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 540 });
+  await remember(page, {
+    parts: { 'charge-lance': 5, 'arc-blade': 2 },
+    couplings: { longedge: 1 },
+  });
+  const errors = await open(page, 'seed=7');
+  const codex = await openCodex(page);
+  await codex.options.filter({ hasText: 'Charge lance' }).click();
+  await expect(codex.name).toHaveText('Charge lance');
+  const scrolled = () => codex.page.evaluate((node) => node.scrollTop);
+  const left = () =>
+    codex.page.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop);
+  expect(await left()).toBeGreaterThan(20);
+  await expect(codex.root.getByText('Enter to read on')).toBeVisible();
+
+  // Enter goes to the page, and what walks the list then moves it instead.
+  await page.keyboard.press('Enter');
+  await expect(codex.page).toBeFocused();
+  const more = codex.root.getByText('Arrows to read on');
+  await expect(more).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  expect(await scrolled()).toBeGreaterThan(20);
+  await page.keyboard.press('End');
+  expect(await left()).toBeLessThan(2);
+  await expect(more).toBeHidden();
+  await expect(codex.name).toHaveText('Charge lance');
+  await page.keyboard.press('Home');
+  expect(await scrolled()).toBe(0);
+
+  // Enter again goes back to the list, which walks as before, and the next page starts at its top.
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await expect(codex.list).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(codex.name).not.toHaveText('Charge lance');
+  expect(await scrolled()).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test('works by the mouse alone, and a drag turns the model', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await remember(page, { parts: { 'charge-lance': 5 }, enemies: { gatekeeper: 1 } });
