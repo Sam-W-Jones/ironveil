@@ -1,0 +1,37 @@
+import type { Tuning } from '../config/tuning';
+import { trembling } from './acting';
+import { shiver, shock, span, wander } from './curve';
+import type { Point } from './shots';
+import type { Cues } from './timeline';
+
+/** How far everything that strikes or strains throws the camera off its aim, in degrees: across, up, and leaning. */
+export function shakeAt(
+  ms: number,
+  seconds: number,
+  cues: Cues,
+  look: Tuning['launchCamera'],
+): Point {
+  const { shots, touch, lockLeft, lockRight, fire, muzzle, vent } = cues;
+  if (look.shake <= 0) return [0, 0, 0];
+  const blow = (at: number, size: number, over: number): number => size * shock(ms, at, over, 24);
+  const kick =
+    blow(touch, look.landKick, 620) +
+    blow(lockLeft, look.lockKick, 420) +
+    blow(lockRight, look.lockKick * 1.15, 420) +
+    blow(vent, look.lockKick * 0.5, 380) +
+    blow(fire, look.fireKick, 560) +
+    blow(fire + 190, look.fireKick * 0.8, 300) +
+    blow(muzzle + cues.beat, look.fireKick * 0.8, 420);
+  const riding =
+    ms >= shots.ride.from && ms < shots.ride.to
+      ? look.rideShake * (0.6 + 0.6 * span(ms, shots.ride.from, shots.ride.to))
+      : 0;
+  const strain = look.tremble * trembling(ms, cues) + riding;
+  const all = (kick + strain) * look.shake;
+  const held = 0.06 * look.shake;
+  return [
+    shiver(seconds, 11) * all + wander(seconds, 1) * held,
+    shiver(seconds, 12) * all + wander(seconds, 2) * held,
+    shiver(seconds, 13) * all * 0.8 + wander(seconds, 3) * held,
+  ];
+}

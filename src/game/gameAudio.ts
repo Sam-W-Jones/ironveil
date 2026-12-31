@@ -44,6 +44,7 @@ export class GameAudio {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private effects: GainNode | null = null;
+  private score: GainNode | null = null;
   private musicPlayer: MusicPlayer | null = null;
   private drone: Drone | null = null;
   private gait: GaitSound | null = null;
@@ -76,26 +77,29 @@ export class GameAudio {
   /**
    * Each frame: plays the sounds due for what the world's tally counted since
    * the last frame, and for what your mech's legs do. `quiet` keeps the music
-   * down, as at the title.
+   * down, as at the title. `staged` leaves it out, and the drone, while
+   * something plays a piece of its own.
    */
-  update(world: World | undefined, quiet = false, legs: MechNoise = SILENCE): void {
+  update(world: World | undefined, quiet = false, legs: MechNoise = SILENCE, staged = false): void {
     // Read even while silent, so nothing waits to be heard late.
     const due = world ? this.cues.read(world.tally) : [];
     // The count starts again with a new mech.
     const stepped = legs.steps > this.stepped;
     this.stepped = legs.steps;
-    const { context, master, effects, drone, noise } = this;
-    if (!context || !master || !effects || !drone || !noise) return;
+    const { context, master, effects, score, drone, noise } = this;
+    if (!context || !master || !effects || !score || !drone || !noise) return;
     if (context.state !== 'running') return;
     const { sound } = this.tuning;
     const now = context.currentTime;
     const smooth = sound.attackMs / 1000;
     ease(master.gain, this.muted ? 0 : sound.volume, now, smooth);
     ease(effects.gain, sound.effects, now, smooth);
-    drone.update(this.tuning.drone, now, smooth);
+    ease(score.gain, this.tuning.music.volume, now, smooth);
+    drone.update(staged ? { ...this.tuning.drone, volume: 0 } : this.tuning.drone, now, smooth);
     const want = world && wantOf(world, this.music, quiet);
-    if (want) this.musicPlayer?.update(now, want, this.tuning.music, this.muted);
-    this.gait?.update(world, legs, this.tuning, now);
+    if (want) this.musicPlayer?.update(now, want, this.tuning.music, this.muted || staged);
+    // A staged piece has no room for the hum of the run that waits behind it.
+    this.gait?.update(world, staged ? SILENCE : legs, this.tuning, now);
     if (stepped) this.step(legs.heavy, now);
     for (const cue of due) {
       const made = world && CUES[cue].sound(this.tuning, world);
@@ -109,10 +113,10 @@ export class GameAudio {
 
   /** What a sound of its own, such as the launch's radio, plays through: null until the audio context runs. */
   bench(): SoundBench | null {
-    const { context, effects, noise } = this;
-    if (!context || !effects || !noise || context.state !== 'running') return null;
+    const { context, effects, score, noise } = this;
+    if (!context || !effects || !score || !noise || context.state !== 'running') return null;
     const { attackMs, noiseCutoff } = this.tuning.sound;
-    return { context, out: effects, noise, attackS: attackMs / 1000, noiseCutoff };
+    return { context, out: effects, score, noise, attackS: attackMs / 1000, noiseCutoff };
   }
 
   /** Feet coming down, within the same limit as the rest. */
@@ -180,6 +184,8 @@ export class GameAudio {
     this.master.connect(context.destination);
     this.effects = context.createGain();
     this.effects.connect(this.master);
+    this.score = context.createGain();
+    this.score.connect(this.master);
     this.musicPlayer = new MusicPlayer(context, this.master, this.music);
     this.drone = new Drone(context, this.master);
     this.noise = makeNoise(context);
