@@ -134,6 +134,19 @@ describe('the captions of the cutscenes', () => {
   });
 });
 
+describe("the words of a run's end", () => {
+  // menu.css: the summary's text is 24 of the 1672 by 941 layout, never under 16 px, times the Text scale.
+  it.each(SCREENS)(
+    'are no smaller than the least at $width by $height, at either size',
+    ({ width, height }) => {
+      const u = Math.min(width / 1672, height / 941);
+      for (const scale of [1, words.largeScale]) {
+        expect(Math.max(16, u * 24) * scale).toBeGreaterThanOrEqual(words.minPx * scale);
+      }
+    },
+  );
+});
+
 describe('the words in the HUD', () => {
   const { runHud, hud } = tuning;
 

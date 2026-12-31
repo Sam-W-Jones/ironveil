@@ -174,6 +174,7 @@ const menus: Menus = new Menus(byId('menus'), {
   newSeed,
   still,
   summaryMs: () => tuning.runHud.summaryMs,
+  textScale: () => tuning.words.scale,
   launch: (done) => launch.begin(done),
 });
 // Another tab may have learnt some of its own since.

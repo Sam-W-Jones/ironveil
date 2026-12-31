@@ -452,7 +452,12 @@ body:has(#boot:not(.gone)) #menus .menu {
 }
 
 .menu-summary :is(.menu-heading, .menu-body) {
-  width: min(100%, max(320px, calc(var(--u) * 620)));
+  width: min(100%, max(320px, calc(var(--u) * 620 * var(--ws, 1))));
+}
+
+/* What the run came to is read once, and not under a lamp: no smaller than the words that come and go (src/ui/wordsRule.ts). */
+.menu-summary .menu-body {
+  font-size: calc(max(16px, var(--u) * 24) * var(--ws, 1));
 }
 
 .menu-summary .menu-heading {
