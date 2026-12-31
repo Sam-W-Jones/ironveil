@@ -41,6 +41,9 @@ export function aimTargets(world: World, stats: MechStats): PerSlot<Aimed | null
     if (enemy) {
       taken.push(hurtId(enemy));
       found[slot] = at(enemy);
+    } else if (gun.now?.orAt) {
+      const { x, y } = gun.now.orAt;
+      found[slot] = { x, y, points: true };
     } else if (gun.auto && gun.sweep && headAs(stats, 'near')?.reflex) {
       found[slot] = bulletInReach(world, gun.sweep.radius);
     }

@@ -39,8 +39,8 @@ export interface Gear {
   readonly dashes: { readonly x: number; readonly y: number; age: number }[];
   /** The enemy a strike has turned your other arms on, and for how many more steps. */
   follow: { readonly id: number; left: number } | null;
-  /** The enemy your hook has just brought beside you, for a gun that greets it, and for how many more steps: see greet.ts. */
-  greet: { readonly id: number; left: number } | null;
+  /** The enemy your hook has just brought beside you, a place far off that way, and for how many more steps a gun greets it: see greet.ts. */
+  greet: { readonly id: number; readonly x: number; readonly y: number; left: number } | null;
   /** The slot whose shield is off on its way, or null. */
   disc: GearSlot | null;
 }

@@ -1,5 +1,6 @@
 import type { Family } from '../data/families';
 import type { MeleeDefs } from '../data/meleeSchemas';
+import type { Point } from '../data/schemas';
 import type { EveryNth } from './everyNth';
 import type { GrindSettings } from './grind';
 import type { HandSettings } from './hands';
@@ -105,6 +106,8 @@ export interface GunNow {
   readonly seeks?: { readonly range: number };
   /** An arm that aims itself goes for this enemy first, by its id as marks keep it. */
   readonly onto?: number;
+  /** Where it points once that one is gone. */
+  readonly orAt?: Point;
   /** It fires, trigger or none. */
   readonly fires?: boolean;
   /** It does not fire, whatever the trigger says. */

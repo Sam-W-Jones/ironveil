@@ -118,7 +118,8 @@ export class FamilyMarks {
       if (share <= 0) continue;
       const strength = Math.min(1, share);
       marks.arc(x, y, angle, 0.75, radius, ringOf(edge, 3, radius), 0.95 * strength);
-      if (gap < radius) marks.arc(x, y, angle, 0.75, radius, fill, 0.3);
+      // Fainter the more floor it covers, so that a long arm does not paint over half the fight.
+      if (gap < radius) marks.arc(x, y, angle, 0.75, radius, fill, 0.3 * Math.min(1, 80 / radius));
     }
   }
 

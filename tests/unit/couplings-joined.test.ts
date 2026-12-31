@@ -64,6 +64,20 @@ describe('Reel in', () => {
     expect(plated.harm - harm).toBeGreaterThanOrEqual(6);
   });
 
+  it('comes though the hook’s own blow has killed it, and goes on to what stands behind', () => {
+    const world = strangeRoom({ ...PAIR });
+    const weak = put(world, 'gnat', { x: 480, y: 450 });
+    const behind = dummy(world, 530, 450);
+    hold(world, { aimAt, fire: true });
+    world.playerBullets.count = 0;
+    until(world, { aimAt }, () => world.tally.hookStrikes > 0);
+    expect(world.enemies).not.toContain(weak);
+    const { harm } = behind;
+    hold(world, { aimAt }, 40);
+    expect(world.tally.moments.greet).toBe(1);
+    expect(behind.harm).toBeGreaterThan(harm);
+  });
+
   it('fires though the heat has locked your arms, and not without the hook', () => {
     const world = strangeRoom({ ...PAIR });
     dummy(world, 520, 450);
