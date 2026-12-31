@@ -3,7 +3,7 @@ import type { TestState } from '../../src/game/testHook';
 import { keepAimAt } from './foes';
 import { openContent, state, waitSteps } from './game';
 import { goTo, untilRun } from './run';
-import { hudShown, openScenes, over, playing, scene, share } from './scenes';
+import { hudShown, listening, openScenes, over, playing, scene, share } from './scenes';
 
 /** The entrances and the ends of the bosses, in a real page (plan, Phase 11). */
 
@@ -75,7 +75,7 @@ test('a boss is shown in as its doors lock, named, and handed to the fight as it
   expect(await share(page)).toBeGreaterThan(0.3);
   const canvas = (await page.locator('#game canvas').boundingBox())!;
   await page.mouse.move(canvas.x + canvas.width / 3, canvas.y + canvas.height / 2);
-  await page.waitForTimeout(900);
+  await listening(page, LONG);
   await page.mouse.down();
   await playing(page, null, 5_000);
   const pressed = await waitSteps(page, 15);
@@ -91,7 +91,7 @@ test('its end plays once it is destroyed, and its parts lie there after it', asy
   const errors = await openRun(page);
   await goTo(page, 0, 'boss');
   await playing(page, 'gatekeeper-in', LONG);
-  await page.waitForTimeout(900);
+  await listening(page, LONG);
   await page.keyboard.press('KeyG');
   await playing(page, null, 5_000);
   await openContent(page, 'enemies.json');

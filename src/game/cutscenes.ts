@@ -57,6 +57,8 @@ export interface CutsceneReport {
   readonly playing: string | null;
   /** How far through it is, from 0 to 1. */
   readonly share: number;
+  /** Whether it would take no notice of a press yet. */
+  readonly deaf: boolean;
   readonly played: number;
   readonly skipped: number;
 }
@@ -250,7 +252,8 @@ export class Cutscenes {
 
   report(): CutsceneReport {
     const { running, played, skipped } = this;
-    return { playing: running?.id ?? null, share: running?.share ?? 0, played, skipped };
+    const deaf = running !== null && this.isDeaf;
+    return { playing: running?.id ?? null, share: running?.share ?? 0, deaf, played, skipped };
   }
 }
 

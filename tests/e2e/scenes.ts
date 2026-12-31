@@ -12,6 +12,10 @@ export const playing = (page: Page, id: string | null, timeout?: number): Promis
 
 export const share = async (page: Page): Promise<number> => (await scene(page))?.share ?? 0;
 
+/** Waits until the scene that plays would take a press. Its clock is its own: on a slow machine it runs behind yours. */
+export const listening = (page: Page, timeout?: number): Promise<void> =>
+  expect.poll(async () => (await scene(page))?.deaf, { timeout }).toBe(false);
+
 export const over = (page: Page) => page.locator('#scene');
 
 /** How much of the bullets and the HUD is shown. */
