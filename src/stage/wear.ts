@@ -1,4 +1,7 @@
 import type { Content } from '../data/content';
+import type { Gait } from '../data/partSchemas';
+import type { LegJets } from '../models/forms/legJets';
+import type { UnderId } from '../models/frame';
 import type { MechChoice, MechSlot } from '../models/mech';
 import type { ArmChoice } from '../models/mech';
 import type { PartId } from '../models/partForms';
@@ -14,6 +17,21 @@ export const MODEL_SLOT: Readonly<Record<SlotName, MechSlot>> = {
   back: 'back',
 };
 
+/** What a mech stands on in place of two legs, for the legs that are not a pair. */
+export const UNDER_OF: Readonly<Partial<Record<Gait, UnderId>>> = {
+  quad: 'quad',
+  six: 'six',
+  tracks: 'tracks',
+};
+
+/** What a pair of legs flies on. */
+export const JETS_OF: Readonly<Partial<Record<Gait, LegJets>>> = {
+  fly: 'bell',
+  hover: 'skirt',
+  dart: 'needle',
+  slip: 'slip',
+};
+
 /**
  * What a build looks like, from its parts' models. A mech with no head part
  * still has its core's own head, with nothing lit in it. Some cores put an arm
@@ -22,7 +40,8 @@ export const MODEL_SLOT: Readonly<Record<SlotName, MechSlot>> = {
 export function wearOf(build: Build, content: Content): MechChoice {
   const core = partOf(content, build.core, 'core').model.frame;
   const legs = partOf(content, build.legs, 'legs').model;
-  const four = legs.gait === 'quad';
+  const under = UNDER_OF[legs.gait];
+  const jets = JETS_OF[legs.gait];
   const partIn = (slot: SlotName) => content.parts.get(build[slot] ?? '');
   const arm = (slot: SlotName): ArmChoice | null => {
     const part = partIn(slot);
@@ -41,9 +60,9 @@ export function wearOf(build: Build, content: Content): MechChoice {
   return {
     body: {
       core,
-      // Four legs carry the waist just as high as the Kestrel's two.
-      legs: four ? 'kestrel' : legs.frame,
-      ...(four && { four }),
+      // What is not a pair of legs is measured from the Kestrel's waist.
+      legs: under ? 'kestrel' : legs.frame,
+      ...(under ? { under } : { jets }),
       head: head?.slot === 'head' ? head.model.frame : core,
       ...(neck && { headless: true }),
     },

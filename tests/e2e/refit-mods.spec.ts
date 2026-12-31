@@ -13,6 +13,8 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     const errors = await start(page, '&build=heavy&debug=1&quality=low');
+    // Legs that carry too little for all this: the build's own six would carry it.
+    await page.getByLabel('build.legs').selectOption('biped-legs');
     await page.getByLabel('build.rightArm').selectOption('rotary-cannon+piercing');
     await expect
       .poll(async () => (await state(page)).build.rightArm)

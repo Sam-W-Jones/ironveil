@@ -19,6 +19,7 @@ import { GearMarks } from './gearMarks';
 import { Glows } from './glows';
 import { floorLook } from './floorLook';
 import { MechActor, type MechReport } from './mechActor';
+import type { MechNoise } from './mechNoise';
 import type { Moment } from './moment';
 import type { Finish, Picture } from './picture';
 import { shapesToBuild, workFor } from './prepare';
@@ -220,6 +221,11 @@ export class FightStage {
   /** What stays on the floor, for the tests and the dev pages. */
   get scars(): Scars {
     return this.marks.scars;
+  }
+
+  /** What can be heard of your mech's legs now. */
+  noise(): MechNoise {
+    return this.mech.noise();
   }
 
   /** What the fight shows now, for the browser tests. */

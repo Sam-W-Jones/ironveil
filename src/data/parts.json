@@ -108,7 +108,7 @@
     "name": "Biped legs",
     "slot": "legs",
     "tier": "civil",
-    "description": "Walks briskly and makes a short, quick dash.",
+    "description": "Two legs on plain thrusters. They fly briskly, with a short, quick dash.",
     "powerDraw": 2,
     "carry": 12,
     "heatLoad": 0,
@@ -121,7 +121,7 @@
     },
     "model": {
       "frame": "kestrel",
-      "gait": "walk"
+      "gait": "fly"
     }
   },
   {
@@ -129,7 +129,7 @@
     "name": "Hover legs",
     "slot": "legs",
     "tier": "prototype",
-    "description": "Glides rather than walks, and makes a long gliding dash. Carries little.",
+    "description": "Two legs on wide, soft jets that glide to a stop. A long dash. They carry little.",
     "powerDraw": 3,
     "carry": 10,
     "heatLoad": 4,
@@ -154,7 +154,7 @@
     "name": "Siege legs",
     "slot": "legs",
     "tier": "civil",
-    "description": "Carry the most of any legs. Slow, with a longer wait between dashes.",
+    "description": "Six thick legs, made to carry. Slow, with a longer wait between dashes.",
     "powerDraw": 2,
     "carry": 20,
     "heatLoad": 0,
@@ -167,7 +167,7 @@
     },
     "model": {
       "frame": "condor",
-      "gait": "walk"
+      "gait": "six"
     }
   },
   {
@@ -175,7 +175,7 @@
     "name": "Sprint legs",
     "slot": "legs",
     "tier": "military",
-    "description": "Fast, with three short dashes you can chain. Carry very little.",
+    "description": "Two legs on narrow, fierce jets. Fast, with three short dashes to chain. Carry very little.",
     "powerDraw": 3,
     "carry": 8,
     "heatLoad": 2,
@@ -189,7 +189,7 @@
     },
     "model": {
       "frame": "swift",
-      "gait": "walk"
+      "gait": "dart"
     }
   },
   {
@@ -197,7 +197,7 @@
     "name": "Quad legs",
     "slot": "legs",
     "tier": "prototype",
-    "description": "Never slowed by weight. Its dash shields you for only a moment.",
+    "description": "Four legs that weight never slows. The dash shields you for only a moment.",
     "powerDraw": 3,
     "carry": 14,
     "steady": true,
@@ -215,11 +215,33 @@
     }
   },
   {
+    "id": "crawler-legs",
+    "name": "Crawler legs",
+    "slot": "legs",
+    "tier": "military",
+    "description": "Four short tracks that draw little power. Weight never slows them, and little hurries them.",
+    "powerDraw": 1,
+    "carry": 28,
+    "steady": true,
+    "heatLoad": 0,
+    "moveSpeed": 170,
+    "dash": {
+      "distance": 110,
+      "durationMs": 260,
+      "invulnMs": 160,
+      "cooldownMs": 1400
+    },
+    "model": {
+      "frame": "condor",
+      "gait": "tracks"
+    }
+  },
+  {
     "id": "slip-legs",
     "name": "Slip legs",
     "slot": "legs",
     "tier": "veil",
-    "description": "The dash goes through cover, and ends clear of it.",
+    "description": "Two legs that burn nothing. The dash goes through cover, and ends clear of it.",
     "exposure": 2,
     "powerDraw": 3,
     "carry": 11,
@@ -234,7 +256,7 @@
     },
     "model": {
       "frame": "swift",
-      "gait": "walk"
+      "gait": "slip"
     }
   },
   {

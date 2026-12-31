@@ -62,7 +62,8 @@ export const CorePartSchema = z.strictObject({
 });
 
 /** How legs move. The four legs of `quad` have a shape of their own, whatever their frame. */
-export const GaitSchema = z.enum(['walk', 'hover', 'quad']);
+export const GaitSchema = z.enum(['fly', 'hover', 'dart', 'slip', 'quad', 'six', 'tracks']);
+export type Gait = z.infer<typeof GaitSchema>;
 
 /** Legs: walking speed and the dash. */
 export const LegsPartSchema = z.strictObject({
@@ -87,7 +88,7 @@ export const LegsPartSchema = z.strictObject({
       slowDownMs: z.number().min(0),
     })
     .optional(),
-  /** The legs they are drawn as, and whether they step or float. */
+  /** The legs they are drawn as, and how those carry the mech: on thrusters, or on the floor. */
   model: z.strictObject({ frame: z.enum(FRAME_IDS), gait: GaitSchema }),
   dash: z
     .strictObject({

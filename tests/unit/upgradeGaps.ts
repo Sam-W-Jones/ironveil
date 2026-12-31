@@ -16,6 +16,7 @@ export const STILL_LACKING: readonly string[] = [
   'siege-legs',
   'sprint-legs',
   'quad-legs',
+  'crawler-legs',
 
   // Arms.
   'scattergun',

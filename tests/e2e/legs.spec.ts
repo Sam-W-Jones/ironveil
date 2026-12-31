@@ -3,7 +3,7 @@ import parts from '../../src/data/parts.json' with { type: 'json' };
 import { fit, poll, tapKey } from './foes';
 import { fightOf, freeze, quietRoom, start, state, tuning, unfreeze, waitSteps } from './game';
 
-/** The quad legs (plan, Phase 4: parts), through the real page. */
+/** Legs that are not a pair (plan, Phases 4 and 11), through the real page. */
 
 const quad = parts.find((part) => part.id === 'quad-legs') as
   | { steady?: boolean; dash: { distance: number; invulnMs: number; durationMs: number } }
@@ -105,5 +105,29 @@ test('quad legs are drawn with more triangles than two legs, and go dark when of
   // Repaired, they come back.
   await page.getByRole('button', { name: 'Repair all' }).click();
   await poll(async () => (await fightOf(page)).mech.dark).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('six legs and tracks carry their mech, and go dark when offline', async ({ page }) => {
+  const errors = await start(page, '&stress=1000&debug=1');
+  await fit(page, { leftArm: '', rightArm: '' });
+  const toggle = page.getByRole('checkbox', { name: 'invulnerable' });
+  for (const legs of ['siege-legs', 'crawler-legs']) {
+    await fit(page, { legs });
+    const { mech, picture } = await state(page);
+    expect(mech.speedShare, legs).toBe(1);
+    expect(picture.fight.mech.visible, legs).toBe(true);
+    await toggle.uncheck();
+    await poll(async () => (await state(page)).player.offline).toEqual(['legs']);
+    await toggle.check();
+    await poll(async () => (await fightOf(page)).mech.dark).toEqual(['legs']);
+    // It still goes, on what is left of them.
+    const { x } = (await state(page)).player;
+    await page.keyboard.down('KeyD');
+    await poll(async () => (await state(page)).player.x).toBeGreaterThan(x + 20);
+    await page.keyboard.up('KeyD');
+    await page.getByRole('button', { name: 'Repair all' }).click();
+    await poll(async () => (await fightOf(page)).mech.dark).toEqual([]);
+  }
   expect(errors).toEqual([]);
 });

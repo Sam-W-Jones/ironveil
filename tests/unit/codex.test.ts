@@ -37,7 +37,7 @@ describe('the lists', () => {
       ]),
     ).toEqual([
       ['Cores', 6],
-      ['Legs', 6],
+      ['Legs', 7],
       ['Arms', 12],
       ['Heads', 5],
       ['Back parts', 5],

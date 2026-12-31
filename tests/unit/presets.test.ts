@@ -20,7 +20,7 @@ describe('the build presets', () => {
     });
     expect(preset('heavy')).toEqual({
       core: 'overclocked-core',
-      legs: 'biped-legs',
+      legs: 'siege-legs',
       leftArm: 'charge-lance',
       rightArm: 'scattergun',
       head: 'scanner',
@@ -35,15 +35,15 @@ describe('the build presets', () => {
     expect([heavy.powerDraw, heavy.powerSupply]).toEqual([13, 16]);
   });
 
-  it('weigh more than their legs carry, the heavy one by far', () => {
+  it('are slowed a little by their weight if light, and not at all on the heavy one’s six legs', () => {
     const light = mechStats(preset('light'), content, tuning);
     // 11 on hover legs that carry 10: one over, 4% slower.
     expect([light.budget.weight, light.budget.carry]).toEqual([11, 10]);
     expect(light.speedShare).toBeCloseTo(0.96);
     const heavy = mechStats(preset('heavy'), content, tuning);
-    // 18 on biped legs that carry 12: six over, 24% slower.
-    expect([heavy.budget.weight, heavy.budget.carry]).toEqual([18, 12]);
-    expect(heavy.speedShare).toBeCloseTo(0.76);
+    // 18 on siege legs that carry 20.
+    expect([heavy.budget.weight, heavy.budget.carry]).toEqual([18, 20]);
+    expect(heavy.speedShare).toBe(1);
     expect(heavy.heat.floor).toBe(48);
   });
 

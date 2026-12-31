@@ -1,5 +1,6 @@
 import type { Point } from './hull';
 import { condorHead, kestrelHead, swiftHead } from './forms/head';
+import type { LegJets } from './forms/legJets';
 import type { ShinStyle } from './forms/legs';
 import { condorPauldron, kestrelPauldron, swiftPauldron } from './forms/pauldron';
 import { condorTorso, kestrelTorso, swiftTorso } from './forms/torso';
@@ -15,13 +16,18 @@ export const FRAME_FAMILIES = ['swift', 'kestrel', 'condor'] as const;
 
 export type FrameFamily = (typeof FRAME_FAMILIES)[number];
 
+/** The lower bodies that are not a pair of legs. */
+export type UnderId = 'quad' | 'six' | 'tracks';
+
 /** Which family each part of one mech's body comes from. */
 export interface BodyChoice {
   readonly core: FrameFamily;
   readonly legs: FrameFamily;
   readonly head: FrameFamily;
-  /** Leaves the two legs out, for a mech that stands on four: see `Mech`. */
-  readonly four?: boolean;
+  /** What its two legs fly on, if not on what their family usually does. */
+  readonly jets?: LegJets;
+  /** What it stands on in place of two legs, if it does: see `Mech`. */
+  readonly under?: UnderId;
   /** Leaves the head out, for a part that stands in its place: see `Mech`. */
   readonly headless?: boolean;
 }
@@ -78,6 +84,8 @@ export interface LegsSpec {
   /** How thick the legs are, 1 being as drawn. */
   readonly girth: number;
   readonly shinStyle: ShinStyle;
+  /** What they fly on. */
+  readonly jets: LegJets;
   /** How wide and how long the feet are, 1 being as drawn. */
   readonly foot: readonly [x: number, z: number];
   /** Whether each foot has a claw in front. */
@@ -133,6 +141,7 @@ export const FRAMES: Readonly<Record<FrameFamily, FrameSpec>> = {
       width: 0.74,
       girth: 0.72,
       shinStyle: 'reversed',
+      jets: 'needle',
       foot: [0.76, 0.86],
       spurred: true,
     },
@@ -171,6 +180,7 @@ export const FRAMES: Readonly<Record<FrameFamily, FrameSpec>> = {
       width: 1.12,
       girth: 1.16,
       shinStyle: 'capped',
+      jets: 'bell',
       foot: [1.12, 1.06],
       spurred: false,
     },
@@ -209,6 +219,7 @@ export const FRAMES: Readonly<Record<FrameFamily, FrameSpec>> = {
       width: 1.32,
       girth: 1.34,
       shinStyle: 'plated',
+      jets: 'bell',
       foot: [1.3, 1.16],
       spurred: false,
     },

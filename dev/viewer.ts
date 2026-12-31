@@ -39,7 +39,7 @@ import '../src/ui/fonts.css';
  *                          part ids from src/models/partForms.ts
  *   set=0|1|2              the reference page's Scout, Assault or Siege: all of it unless named above
  *   part=<id>              that part alone, turned as a close-up shows it
- *   pose=idle|aim|walk     phase= is where a walk is, in cycles
+ *   pose=idle|aim|walk|fly phase= is where a walk is, in cycles, and fly hangs it in the air, without flames
  *   still=1                stops time: no sway, and a walk that stays put
  *   yaw= tilt= zoom=       turns the mech and the camera, in degrees
  *   select=<slots> offline=<slots> core, legs, head, back, left, right... with commas between, or all
@@ -194,6 +194,9 @@ async function main(): Promise<void> {
       rig.motion.arms.right.aim = 1;
     } else if (style === 'walk') {
       rig.motion.walk.stride = rig.longestStride(0) * 0.85;
+    } else if (style === 'fly') {
+      rig.motion.flight.air = 1;
+      rig.motion.flight.rise = 1.5;
     }
   }
   const chosen = (name: string, slot: string): boolean => {

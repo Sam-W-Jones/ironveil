@@ -104,6 +104,21 @@ describe("Phase 2's marks in the room", () => {
   });
 });
 
+describe('what thrusters do to the floor and the air', () => {
+  const OF_FLIGHT = ['jets.castColor', 'jets.threadColor', 'downwash.color'];
+
+  it('is plainly unlike a warning or a phantom', () => {
+    const others = [...colours.keys()].filter((name) => /^(telegraph|phantoms)\./.test(name));
+    expect(others.length).toBeGreaterThan(2);
+    for (const name of OF_FLIGHT) {
+      for (const other of others) {
+        const gap = difference(colour(name), colour(other));
+        expect(gap, `${name} against ${other}`).toBeGreaterThanOrEqual(25);
+      }
+    }
+  });
+});
+
 describe('a light that an enemy wears in place of the orange', () => {
   const means = ['telegraph.color', 'telegraph.shieldColor', ...MARKS];
 

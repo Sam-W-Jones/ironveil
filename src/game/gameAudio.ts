@@ -1,7 +1,9 @@
 import type { Tuning } from '../config/tuning';
 import type { MusicDef } from '../data/musicSchemas';
 import type { World } from '../sim/world';
+import { SILENCE, type MechNoise } from '../stage/mechNoise';
 import { wantOf } from './musicRooms';
+import { GaitSound, type GaitSoundState } from './gaitSound';
 import { MusicPlayer, type MusicState } from './musicPlayer';
 import { CUE_NAMES, CUES, CueReader, type Cue } from './soundCues';
 import { Drone, ease, makeNoise, playSound, type SoundBench } from './synth';
@@ -18,6 +20,9 @@ export interface SoundState {
   readonly effects: number;
   /** Sounds played so far, of each kind. */
   readonly played: Readonly<Record<Cue, number>>;
+  /** Steps of your mech's feet played so far, for legs that have any, and the steady sounds of the rest. */
+  readonly steps: number;
+  readonly legs: GaitSoundState;
   /** Sounds the limit skipped so far. */
   readonly dropped: number;
   /** The music: null until the audio context is made. */
@@ -41,7 +46,11 @@ export class GameAudio {
   private effects: GainNode | null = null;
   private musicPlayer: MusicPlayer | null = null;
   private drone: Drone | null = null;
+  private gait: GaitSound | null = null;
   private noise: AudioBuffer | null = null;
+  /** How many steps its feet had taken when last heard, and how many were played. */
+  private stepped = 0;
+  private steps = 0;
   private readonly cues = new CueReader();
   private readonly limit = new VoiceLimit();
   private readonly played = Object.fromEntries(CUE_NAMES.map((cue) => [cue, 0])) as Record<
@@ -64,10 +73,17 @@ export class GameAudio {
     window.addEventListener('pointerdown', wake, { capture: true });
   }
 
-  /** Each frame: plays the sounds due for what the world's tally counted since the last frame. `quiet` keeps the music down, as at the title. */
-  update(world: World | undefined, quiet = false): void {
+  /**
+   * Each frame: plays the sounds due for what the world's tally counted since
+   * the last frame, and for what your mech's legs do. `quiet` keeps the music
+   * down, as at the title.
+   */
+  update(world: World | undefined, quiet = false, legs: MechNoise = SILENCE): void {
     // Read even while silent, so nothing waits to be heard late.
     const due = world ? this.cues.read(world.tally) : [];
+    // The count starts again with a new mech.
+    const stepped = legs.steps > this.stepped;
+    this.stepped = legs.steps;
     const { context, master, effects, drone, noise } = this;
     if (!context || !master || !effects || !drone || !noise) return;
     if (context.state !== 'running') return;
@@ -79,6 +95,8 @@ export class GameAudio {
     drone.update(this.tuning.drone, now, smooth);
     const want = world && wantOf(world, this.music, quiet);
     if (want) this.musicPlayer?.update(now, want, this.tuning.music, this.muted);
+    this.gait?.update(world, legs, this.tuning, now);
+    if (stepped) this.step(legs.heavy, now);
     for (const cue of due) {
       const made = world && CUES[cue].sound(this.tuning, world);
       if (!made) continue;
@@ -95,6 +113,17 @@ export class GameAudio {
     if (!context || !effects || !noise || context.state !== 'running') return null;
     const { attackMs, noiseCutoff } = this.tuning.sound;
     return { context, out: effects, noise, attackS: attackMs / 1000, noiseCutoff };
+  }
+
+  /** Feet coming down, within the same limit as the rest. */
+  private step(heavy: boolean, now: number): void {
+    const { context, effects, noise, tuning } = this;
+    const { sound } = tuning;
+    const look = heavy ? tuning.heavyStepSound : tuning.stepSound;
+    if (!context || !effects || !noise) return;
+    if (!this.limit.allow('step', now * 1000, look.ms, sound)) return;
+    playSound(context, effects, noise, look, 'sine', sound.attackMs / 1000, sound.noiseCutoff);
+    this.steps += 1;
   }
 
   isMuted(): boolean {
@@ -124,6 +153,8 @@ export class GameAudio {
       volume: this.master?.gain.value ?? 0,
       effects: this.effects?.gain.value ?? 0,
       played: { ...this.played },
+      steps: this.steps,
+      legs: this.gait?.state() ?? { rush: 0, tracks: 0 },
       dropped: this.limit.dropped,
       music: this.musicPlayer?.state() ?? null,
     };
@@ -152,6 +183,7 @@ export class GameAudio {
     this.musicPlayer = new MusicPlayer(context, this.master, this.music);
     this.drone = new Drone(context, this.master);
     this.noise = makeNoise(context);
+    this.gait = new GaitSound(context, this.effects, this.noise);
     this.context = context;
     if (this.paused) void context.suspend();
   }

@@ -66,14 +66,16 @@ describe('built-in content', () => {
     expect(plain.map(({ id }) => id)).toEqual([
       ...['fission-core', 'overclocked-core', 'cold-core', 'bastion-core', 'skirmish-core'],
       'null-core',
-      ...['biped-legs', 'hover-legs', 'siege-legs', 'sprint-legs', 'quad-legs', 'slip-legs'],
+      ...['biped-legs', 'hover-legs', 'siege-legs', 'sprint-legs', 'quad-legs', 'crawler-legs'],
+      'slip-legs',
       ...['autocannon', 'scattergun', 'beam-cutter', 'charge-lance', 'rotary-cannon'],
       ...['missile-pod', 'siege-mortar', 'arc-blade', 'bulwark-shield', 'spotter-drone'],
       ...['echo-carbine', 'hollow-lance'],
       ...['scanner', 'tracker', 'prospector', 'coolant-head', 'second-sight'],
       ...['pulse', 'vector-jets', 'razor-fins', 'aegis-projector', 'stillness'],
     ]);
-    expect([...content.builds.keys()]).toEqual(['start', 'light', 'heavy']);
+    // The last is what the boss that is a mech wears: no run starts in it.
+    expect([...content.builds.keys()]).toEqual(['start', 'light', 'heavy', 'paragon']);
     expect(content.room.width).toBe(1280);
   });
 

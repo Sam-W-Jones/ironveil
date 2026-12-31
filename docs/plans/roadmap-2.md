@@ -23,12 +23,16 @@ Written 30 Dec 2026. The human asked for the build to go on, with every decision
 | 12    | Strange machines: upgrades that change a part, and Veil-touched parts that change the mech                                               | [phase-12.md](phase-12.md) |
 | 13    | The turn: machines, bosses and places that are ruined at the top and something else at the bottom                                        | [phase-13.md](phase-13.md) |
 | 14    | Three acts: a city before the plant, the way to the space elevator after it, a scene for each act, and a giant at the end of each sector | [phase-14.md](phase-14.md) |
-| 15    | The ways down: starting builds to earn, places only some machines reach, sealed routes, a hidden boss in each sector                     | [phase-15.md](phase-15.md) |
+| 15    | The ways down: starting builds to earn, places only some machines reach, sealed routes, a hidden boss on each plant level                | [phase-15.md](phase-15.md) |
 | 16    | Finish: the balance measured again, loading, tidying, and a review of the whole                                                          | written when it starts     |
 
 The human asked for phases 11 to 13 and 15 on 30 Dec 2026, while Phase 10 was being reviewed, and for Phase 14 later that day. The finishing phase moved from 11 to 16 to make room.
 
 Each phase ends on `main`, so the live site always holds a complete game.
+
+## Beside the phases
+
+- [rooms.md](rooms.md): what gives rooms their texture and flavour. The plant's are made in Phase 13, the rest in Phase 14.
 
 ## For later, asked for by the human
 

@@ -31,11 +31,11 @@ const all = [...content.parts.values()].filter((part) => !part.base);
 const idsOf = (slot: PartDef['slot']) => all.filter((p) => p.slot === slot).map(({ id }) => id);
 
 describe('the parts', () => {
-  it('are six cores, six legs, twelve arms, five heads and five backs, and the strange ones', () => {
+  it('are six cores, seven legs, twelve arms, five heads and five backs, and the strange ones', () => {
     const counts = (['core', 'legs', 'arm', 'head', 'back'] as const).map(
       (slot) => idsOf(slot).filter((id) => !content.parts.get(id)!.strange).length,
     );
-    expect(counts).toEqual([6, 6, 12, 5, 5]);
+    expect(counts).toEqual([6, 7, 12, 5, 5]);
   });
 
   it('have every tier in every kind of slot, so a bay always has something to offer', () => {

@@ -11,6 +11,7 @@ import { closed } from './footwork';
 import type { Moment } from './moment';
 import { drawColumn, drawRing, ringLooks, type Tier } from './salvageRings';
 import { place } from './space';
+import { JETS_OF, UNDER_OF } from './wear';
 import { stepsIn } from '../sim/time';
 
 /** Turns each part a little more than the last, so the floor looks strewn rather than lined up. */
@@ -27,9 +28,11 @@ function shapeOf(part: PartDef): LooseChoice {
     case 'arm':
     case 'back':
       return { form: part.model.form };
-    case 'legs':
-      if (part.model.gait === 'quad') return { four: true };
-      return { piece: 'legs', frame: part.model.frame };
+    case 'legs': {
+      const { gait, frame } = part.model;
+      const under = UNDER_OF[gait];
+      return under ? { under } : { piece: 'legs', frame, jets: JETS_OF[gait] };
+    }
     case 'core':
     case 'head':
       return { piece: part.slot, frame: part.model.frame };

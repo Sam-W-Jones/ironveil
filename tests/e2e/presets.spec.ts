@@ -21,7 +21,7 @@ const PRESETS = {
   heavy: {
     build: {
       core: 'overclocked-core',
-      legs: 'biped-legs',
+      legs: 'siege-legs',
       leftArm: 'charge-lance',
       rightArm: 'scattergun',
       head: 'scanner',
@@ -29,8 +29,8 @@ const PRESETS = {
     },
     guns: ['charge-lance', 'scattergun'],
     scanner: true,
-    // Six over what biped legs carry.
-    speedShare: 0.76,
+    // Under what six legs carry.
+    speedShare: 1,
   },
 } as const;
 
