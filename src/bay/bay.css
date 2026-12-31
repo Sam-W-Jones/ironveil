@@ -566,7 +566,7 @@
   position: absolute;
   left: max(calc(var(--u) * 88), 24px);
   right: max(calc(var(--u) * 78), 24px);
-  bottom: max(calc(var(--u) * 158), 92px);
+  bottom: max(calc(var(--u) * 166), 98px);
   display: grid;
   gap: 0.35em;
   text-align: center;
