@@ -9,7 +9,8 @@ import { toColor } from './color';
 import { bossBarY, footBox, footX, mapBox, stackUp, topSpan, type Box } from './hudLayout';
 import { bossCard, fade, footLine, SectorNote, type BossCard } from './hudNotes';
 import { shade } from './hudShade';
-import { show, type TextLook } from './hudText';
+import { wordMs } from '../ui/wordsRule';
+import { show, wordSize, type TextLook } from './hudText';
 import { PaidNote, type PaidLine } from './paidNote';
 import { mapPicture, signSize, type MapCell } from './runMap';
 import { drawSign } from './signDraw';
@@ -89,7 +90,7 @@ export class RunHud {
     const words = action ? `${names.interact.toUpperCase()}   ${prompt}` : '';
     // What stands to be taken, or left behind, matters more than what was just paid.
     const line = footLine(world);
-    const paid = this.paid.update(world, frameMs, look);
+    const paid = this.paid.update(world, frameMs, look, tuning.words);
     const note = line ? { text: line, alpha: 1 } : world.refit ? null : paid;
     this.drawFoot(words, note, world.refit ? '' : hint);
     this.map = null;
@@ -117,7 +118,7 @@ export class RunHud {
       spacing: 0,
     });
     // Everything along the top keeps to the room left of the map.
-    const card = bossCard(world);
+    const card = bossCard(world, tuning.words);
     this.drawBoss(g, world, card, named, box.left);
     const age = this.sector.update(run, held, frameMs);
     this.drawBanner(run, sector.name, age, card, named, box.left);
@@ -125,23 +126,33 @@ export class RunHud {
 
   /** The prompt, the line over it and the hint over that, stacked up from the foot and kept clear of the rows. */
   private drawFoot(prompt: string, note: PaidLine | null, hint: string): void {
-    const { hud, runHud: look, view } = tuning;
+    const { hud, runHud: look, view, words } = tuning;
     const wrap = footBox(tuning);
-    const size = look.promptSize;
+    const size = wordSize(look.promptSize);
     const colour = look.hereColor;
+    const plate = true;
+    // In order of what gives way last: what E does, then what stands to be taken or was just paid, and the hint first of all.
     const lines: [Word, string, TextLook][] = [
-      ['prompt', prompt, { size, colour, ox: 0.5, oy: 1, outline: true }],
-      [
-        'note',
-        note?.text ?? '',
-        { size, colour, ox: 0.5, oy: 1, outline: true, alpha: note?.alpha },
-      ],
-      ['hint', hint, { size, colour, ox: 0.5, oy: 1, outline: true }],
+      ['prompt', prompt, { size, colour, ox: 0.5, oy: 1, plate }],
+      ['note', note?.text ?? '', { size, colour, ox: 0.5, oy: 1, plate, alpha: note?.alpha }],
+      ['hint', hint, { size, colour, ox: 0.5, oy: 1, plate }],
     ];
     const width = wrap.right - wrap.left;
-    const shown = lines.filter(([, words]) => words !== '');
-    for (const [word, words, text] of lines)
-      this.write(word, words, 0, 0, { ...text, wrap: width });
+    const shown = lines.filter(([, text]) => text !== '');
+    const place = (): number => {
+      for (const [word, text, look2] of lines) {
+        this.write(word, shown.some(([w]) => w === word) ? text : '', 0, 0, {
+          ...look2,
+          wrap: width,
+        });
+      }
+      const heights = shown.map(([word]) => this.texts[word].height);
+      const feet = stackUp(view.height - hud.margin, heights, look.lineGap);
+      const last = shown.length - 1;
+      return last < 0 ? view.height : feet[last]! - heights[last]!;
+    };
+    // The stack keeps to the foot: if it would climb into the middle of the view, the lowest line of those left gives way.
+    while (place() < view.height * words.footBand && shown.length > 1) shown.pop();
     const heights = shown.map(([word]) => this.texts[word].height);
     const widest = Math.max(0, ...shown.map(([word]) => this.texts[word].width));
     const feet = stackUp(view.height - hud.margin, heights, look.lineGap);
@@ -187,11 +198,11 @@ export class RunHud {
     const name = boss && (!card || named) ? boss.def.name.toUpperCase() : '';
     const middle = bar.x + bar.width / 2;
     this.write('boss', name, middle, top, {
-      size: look.promptSize,
-      colour: look.hereColor,
+      size: wordSize(look.promptSize),
+      colour: tuning.runHud.hereColor,
       ox: 0.5,
       oy: 0,
-      outline: true,
+      plate: true,
     });
     if (!boss) return;
     const share = card ? card.share : Math.max(0, 1 - boss.harm / healthOf(boss));
@@ -220,42 +231,48 @@ export class RunHud {
     named: boolean,
     mapLeft: number,
   ): void {
-    const { runHud: look, view } = tuning;
-    const left = look.bannerMs - age;
+    const { runHud: look, view, words } = tuning;
+    const title = name.toUpperCase();
+    // A sector's name is up for as long as it takes to read, and a boss's card for that or its waking, if longer.
+    const total = wordMs(title, words);
+    const left = total - age;
     const sectors = left > 0 && !run.ended && !card;
     const alpha = card
-      ? fade(card.age, card.left, look.fadeInMs, look.fadeOutMs)
-      : fade(age, left, look.fadeInMs, look.fadeOutMs);
+      ? fade(card.age, card.left, words.fadeInMs, words.fadeOutMs)
+      : fade(age, left, words.fadeInMs, words.fadeOutMs);
     const small = card ? 'BOSS' : sectors ? `SECTOR ${run.sector + 1}` : '';
-    const large = card ? card.name : sectors ? name.toUpperCase() : '';
-    const y = view.height * 0.24;
+    const large = card ? card.name : sectors ? title : '';
     const shown = small === '' || (card && named) ? 0 : alpha;
     const small_: TextLook = {
-      size: look.promptSize,
-      colour: tuning.hud.textColor,
+      size: wordSize(look.promptSize),
+      colour: words.nameColor,
       ox: 0.5,
       oy: 1,
       alpha: shown,
-      outline: true,
+      plate: true,
       spacing: 3,
     };
     const large_: TextLook = {
-      size: look.bannerSize,
+      size: wordSize(look.bannerSize),
       colour: look.hereColor,
       ox: 0.5,
-      oy: 0,
+      oy: 1,
       alpha: shown,
-      outline: true,
+      plate: true,
       spacing: 5,
     };
-    this.write('bannerSmall', small, 0, y - 4, small_);
-    this.write('bannerLarge', large, 0, y, large_);
-    // Both stand over the same middle, as near the view's as the map allows.
+    this.write('bannerSmall', small, 0, 0, small_);
+    this.write('bannerLarge', large, 0, 0, large_);
+    // Both stand over the same middle, as near the view's as the map allows. The pair keeps to the top of the view, clear of its middle.
     const widest = Math.max(this.texts.bannerSmall.width, this.texts.bannerLarge.width);
     const span = topSpan(tuning, mapLeft, widest);
     const x = span.x + span.width / 2;
-    this.texts.bannerSmall.setX(x);
-    this.texts.bannerLarge.setX(x);
+    const bottom = Math.min(
+      view.height * 0.24 + this.texts.bannerLarge.height,
+      view.height * words.topBand,
+    );
+    this.texts.bannerLarge.setPosition(x, bottom);
+    this.texts.bannerSmall.setPosition(x, bottom - this.texts.bannerLarge.height - 2);
   }
 
   /** Puts words on the screen, touching the text object only where something changed. */

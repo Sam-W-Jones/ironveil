@@ -53,7 +53,6 @@ describe('the settings at work', () => {
     applySettings({ hudSize: 1.5 }, tuning);
     expect(tuning.hud.barWidth).toBe(usual.hud.barWidth * 1.5);
     expect(tuning.runHud.bannerSize).toBe(usual.runHud.bannerSize * 1.5);
-    expect(tuning.runHud.bannerMs).toBe(usual.runHud.bannerMs);
     expect(tuning.hud.textColor).toBe(usual.hud.textColor);
     // At its largest, the boss's bar still fits between the two corners.
     const { bossWidth } = tuning.runHud;

@@ -16,11 +16,8 @@ export const launchSpec = {
     oddAfter: num(3, 0, 20, 1, ''),
     /** How long the picture is up before the first line. */
     leadMs: num(700, 0, 3000, 50, 'ms'),
-    /** A line stays this long, and this much longer for each letter in it, so that it can be read. */
-    lineBaseMs: num(650, 0, 3000, 50, 'ms'),
-    lineLetterMs: num(24, 0, 100, 1, 'ms'),
-    /** The pause between one line and the next. */
-    gapMs: num(260, 0, 2000, 20, 'ms'),
+    /** The pause between one line and the next, in which nothing is said. How long a line stays is words.* (src/ui/wordsRule.ts). */
+    gapMs: num(600, 0, 2000, 20, 'ms'),
     /** One beat, which the music keeps and every cut falls on. The whole launch goes faster or slower with it. */
     beatMs: num(476, 336, 900, 2, 'ms'),
     /** How many beats each shot takes. The mech comes down over the camera, and lands on the sled... */

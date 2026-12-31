@@ -15,6 +15,8 @@ const share = (usual: number) => z.number().min(0).max(1).catch(usual).default(u
 export const ASSIST_SPEEDS = [1, 0.85, 0.7] as const;
 /** How large the HUD may be. */
 export const HUD_SIZES = [1, 1.25, 1.5] as const;
+/** How large the words that come and go are made: see src/ui/wordsRule.ts. */
+export const TEXT_SIZES = ['normal', 'large'] as const;
 export const QUALITY_CHOICES = ['auto', ...QUALITY_LEVELS] as const;
 
 /** Whether the system asks for less movement on the screen. */
@@ -43,6 +45,8 @@ export const SettingsSchema = z.object({
   plainPhantoms: z.boolean().catch(false).default(false),
   bullets: z.enum(PALETTE_IDS).catch('standard').default('standard'),
   hudSize: z.literal(HUD_SIZES).catch(1).default(1),
+  /** The launch's lines, captions, hints and notes: normal, or about a third larger. */
+  text: z.enum(TEXT_SIZES).catch('normal').default('normal'),
   /** Enemy bullets fly at this share of their speed. The run's summary says so when it is under 1. */
   assist: z.literal(ASSIST_SPEEDS).catch(1).default(1),
   /** How much of the controller's pull toward enemies there is. */

@@ -251,7 +251,7 @@ describe('the hint of the locked doors', () => {
 
   it('comes with the first push at a locked door, is told once, and takes the general hint with it', () => {
     const kept: string[][] = [];
-    const hints = new Hints(done, (all) => kept.push(all));
+    const hints = new Hints(done, (all) => kept.push(all), defaultTuning().words);
     const { world } = pushed();
     expect(hints.next(world, names, look, MS)).toBe(LINE);
     // No time passes for a hint while the world stands still.
@@ -264,7 +264,7 @@ describe('the hint of the locked doors', () => {
   });
 
   it('does not come before a push, whatever else is true', () => {
-    const hints = new Hints(done, () => undefined);
+    const hints = new Hints(done, () => undefined, defaultTuning().words);
     const { world, run } = atFight();
     world.enemies.length = 0;
     expect(isLocked(run)).toBe(true);
@@ -272,13 +272,13 @@ describe('the hint of the locked doors', () => {
   });
 
   it('does not come after the general hint, once a room has been cleared', () => {
-    const hints = new Hints([...done, 'aim'], () => undefined);
+    const hints = new Hints([...done, 'aim'], () => undefined, defaultTuning().words);
     const { world } = pushed();
     expect(hints.next(world, names, look, MS)).toBe('');
   });
 
   it('goes when the room is won', () => {
-    const hints = new Hints(done, () => undefined);
+    const hints = new Hints(done, () => undefined, defaultTuning().words);
     const { world } = pushed();
     expect(hints.next(world, names, look, MS)).toBe(LINE);
     win(world);

@@ -3103,7 +3103,7 @@
         {
           "kind": "caption",
           "at": 0.5,
-          "until": 0.9,
+          "until": 0.94,
           "text": "GATEKEEPER",
           "under": "Gate guard. 240 tonnes."
         }
@@ -3868,8 +3868,8 @@
         },
         {
           "kind": "caption",
-          "at": 0.57,
-          "until": 0.88,
+          "at": 0.5,
+          "until": 0.94,
           "text": "DROVER",
           "under": "Long hauler. 190 tonnes."
         }
@@ -4363,7 +4363,7 @@
         {
           "kind": "caption",
           "at": 0.46,
-          "until": 0.88,
+          "until": 0.94,
           "text": "LOOM",
           "under": "Hangs in its hall. 70 tonnes."
         }
@@ -4944,8 +4944,8 @@
         },
         {
           "kind": "caption",
-          "at": 0.54,
-          "until": 0.9,
+          "at": 0.52,
+          "until": 0.94,
           "text": "TURNSTILE",
           "under": "Floor turret. 160 tonnes."
         }
@@ -5407,8 +5407,8 @@
         },
         {
           "kind": "caption",
-          "at": 0.62,
-          "until": 0.92,
+          "at": 0.54,
+          "until": 0.94,
           "text": "PARAGON",
           "under": "Heavy frame. 62 tonnes."
         }
@@ -5881,8 +5881,8 @@
         },
         {
           "kind": "caption",
-          "at": 0.56,
-          "until": 0.9,
+          "at": 0.48,
+          "until": 0.94,
           "text": "TWAIN",
           "under": "Two machines. 38 tonnes each."
         }

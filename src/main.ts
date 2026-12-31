@@ -177,8 +177,10 @@ const menus: Menus = new Menus(byId('menus'), {
   launch: (done) => launch.begin(done),
 });
 // Another tab may have learnt some of its own since.
-const hints = new Hints(settings.read().hints, (learnt) =>
-  settings.write({ hints: [...new Set([...settings.read().hints, ...learnt])] }),
+const hints = new Hints(
+  settings.read().hints,
+  (learnt) => settings.write({ hints: [...new Set([...settings.read().hints, ...learnt])] }),
+  tuning.words,
 );
 const hud = new HudScene(
   () => scene.currentWorld(),
@@ -193,7 +195,7 @@ const hud = new HudScene(
 const audio = new GameAudio(tuning, loadBuiltInMusic(content.sectors));
 // Before the game listens on the window itself, and after the sound does.
 const skipPress = new SkipPress(layers.screen, () => cutscenes.skip());
-const sceneFrame = new SceneFrame(layers.screen, () => game.canvas, tuning.scenes);
+const sceneFrame = new SceneFrame(layers.screen, () => game.canvas, tuning.scenes, tuning.words);
 const cutscenes: Cutscenes = new Cutscenes({
   book: loadBuiltInScenes(),
   tuning,

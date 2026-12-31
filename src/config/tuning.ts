@@ -18,6 +18,7 @@ import { stageSpec } from './stageTuning';
 import { telegraphSpec } from './telegraphTuning';
 import { treadSpec } from './treadTuning';
 import { veilSpec } from './veilTuning';
+import { wordsSpec } from './wordsTuning';
 
 /**
  * Every tunable number in the game lives here (handover working rule 7),
@@ -354,6 +355,7 @@ export const tuningSpec = {
   ...soundSpec,
   ...musicSpec,
   ...launchSpec,
+  ...wordsSpec,
   debug: {
     /** How many recent frames the panel's frame times average over. */
     frameSamples: fixed(120),

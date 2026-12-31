@@ -1,4 +1,5 @@
 import type { Tuning } from '../config/tuning';
+import { wordPx } from '../ui/wordsRule';
 import type { MapPicture } from './runMap';
 
 /** Where things sit in the HUD, in the view's pixels. Free of Phaser, so that the browser tests can use it. */
@@ -42,9 +43,13 @@ export interface Box {
  * The dark backing under the rows shown, which reaches `shadePad` past them,
  * and over them for `notes` lines of notes about the parts.
  */
-export function blockBox({ hud, runHud, view }: Tuning, rows: readonly HudRow[], notes = 0): Box {
+export function blockBox(
+  { hud, runHud, view, words }: Tuning,
+  rows: readonly HudRow[],
+  notes = 0,
+): Box {
   const pad = hud.shadePad;
-  const lifted = notes * (hud.labelSize + runHud.lineGap);
+  const lifted = notes * (wordPx(hud.labelSize, words) + runHud.lineGap);
   return {
     left: hud.margin - pad,
     top: view.height - hud.margin - hud.rowGap * rows.length - lifted - pad,
@@ -101,8 +106,8 @@ export function topSpan(
 }
 
 /** The top of the boss's bar: its name stands over it. */
-export const bossBarY = ({ hud, runHud }: Tuning): number =>
-  hud.margin + runHud.promptSize + runHud.lineGap;
+export const bossBarY = ({ hud, runHud, words }: Tuning): number =>
+  hud.margin + wordPx(runHud.promptSize, words) + runHud.lineGap;
 
 /** A label that stands at a point, `width` across and with its top edge at `y`. */
 export interface Tag {

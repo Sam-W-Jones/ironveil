@@ -11,8 +11,21 @@ describe('the settings', () => {
   });
 
   it('come back from a save as they went in', () => {
-    const changed = { ...usual, volume: 0.4, quality: 'low', assist: 0.85, hudSize: 1.25 };
+    const changed = {
+      ...usual,
+      volume: 0.4,
+      quality: 'low',
+      assist: 0.85,
+      hudSize: 1.25,
+      text: 'large',
+    };
     expect(SettingsSchema.parse(JSON.parse(JSON.stringify(changed)))).toEqual(changed);
+  });
+
+  it('start with the text normal, and a save from before it has that', () => {
+    expect(usual.text).toBe('normal');
+    expect(SettingsSchema.parse({ volume: 0.5 }).text).toBe('normal');
+    expect(SettingsSchema.parse({ text: 'huge' }).text).toBe('normal');
   });
 
   it('lose only what is wrong in them', () => {

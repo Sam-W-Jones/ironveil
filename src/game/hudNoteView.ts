@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { tuning } from '../config/tuning';
 import type { StageView } from '../stage/space';
 import type { World } from '../sim/world';
+import { wordMs } from '../ui/wordsRule';
 import { blockBox, markX, placeLabel, rowY, standLabels, type Box, type HudRow } from './hudLayout';
 import {
   nearPart,
@@ -11,7 +12,7 @@ import {
   type OfflineNote,
   type TraitTag,
 } from './hudNotes';
-import { TextPool, type TextLook } from './hudText';
+import { TextPool, wordSize, type TextLook } from './hudText';
 
 /**
  * The short words by things in the room and in the HUD: the trait of an elite
@@ -28,6 +29,9 @@ export class NoteView {
   private readonly sign: Phaser.GameObjects.Graphics;
   private traitNow: TraitTag[] = [];
   private offlineNow: OfflineNote[] = [];
+  /** The part whose name was last shown, how long it has been up, and the frame's time. */
+  private seen: { near: NonNullable<ReturnType<typeof nearPart>>; age: number } | null = null;
+  private frameMs = 0;
 
   constructor(scene: Phaser.Scene, font: string) {
     this.tags = new TextPool(scene, font);
@@ -42,9 +46,10 @@ export class NoteView {
 
   /** Ages the words by a frame, and says how many notes of parts gone offline stand over the rows. */
   update(world: World, frameMs: number): number {
-    const { runHud: look } = tuning;
-    this.traitNow = this.traits.update(world.enemies, frameMs, look);
-    this.offlineNow = this.offline.update(world, frameMs, look);
+    const { words } = tuning;
+    this.frameMs = frameMs;
+    this.traitNow = this.traits.update(world.enemies, frameMs, words);
+    this.offlineNow = this.offline.update(world, frameMs, words);
     return this.offlineNow.length;
   }
 
@@ -59,8 +64,8 @@ export class NoteView {
   private drawTraits(view: StageView): void {
     const { hud, runHud: look } = tuning;
     const shown: TextLook = {
-      size: hud.labelSize,
-      colour: hud.textColor,
+      size: wordSize(hud.labelSize),
+      colour: tuning.runHud.hereColor,
       ox: 0.5,
       oy: 1,
       outline: true,
@@ -74,7 +79,7 @@ export class NoteView {
       const over = y - (enemy.def.radius * view.zoom + look.tagGap);
       tags.push(this.tags.put(tags.length, text, x, over, { ...shown, alpha }));
     }
-    const places = standLabels(tags, hud.labelSize + 2, view.width, hud.shadePad);
+    const places = standLabels(tags, wordSize(hud.labelSize) + 2, view.width, hud.shadePad);
     places.forEach(({ x, y }, i) => tags[i]!.setPosition(x, y));
     this.tags.hideFrom(tags.length);
   }
@@ -87,15 +92,15 @@ export class NoteView {
     const { hud, runHud: look } = tuning;
     const x = markX(tuning, 0);
     const above = rowY(tuning, rows, 'PARTS') - hud.rowGap / 2 - look.lineGap / 2;
-    const step = hud.labelSize + look.lineGap;
+    const step = wordSize(hud.labelSize) + look.lineGap;
     this.offlineNow.forEach(({ text, alpha }, i) => {
       this.marks.put(i, text, x, above - i * step, {
-        size: hud.labelSize,
-        colour: tuning.mech.hitColor,
+        size: wordSize(hud.labelSize),
+        colour: tuning.words.nameColor,
         ox: 0,
         oy: 1,
         alpha,
-        outline: true,
+        plate: true,
         spacing: 1,
       });
     });
@@ -105,24 +110,39 @@ export class NoteView {
   /** The name of the nearest part on the floor, and its tier under it. */
   private drawPart(world: World, view: StageView, obstacles: readonly Box[]): void {
     const { hud, runHud: look } = tuning;
-    const near = nearPart(world, look.partReach);
-    if (!near || world.refit) {
+    const now = world.refit ? null : nearPart(world, look.partReach);
+    // A name is up for as long as it takes to read, though you walk on, while the part is still on the floor.
+    if (now) {
+      this.seen = {
+        near: now,
+        age: this.seen?.near.item === now.item ? this.seen.age + this.frameMs : 0,
+      };
+    } else if (
+      this.seen &&
+      (world.refit ||
+        !world.floor.items.includes(this.seen.near.item) ||
+        this.seen.age >= wordMs(this.seen.near.name, tuning.words))
+    ) {
+      this.seen = null;
+    } else if (this.seen) this.seen.age += this.frameMs;
+    const near = this.seen?.near;
+    if (!near) {
       this.parts.hideFrom(0);
       this.sign.clear();
       return;
     }
     const p = viewPoint(view, near.item);
-    const high = look.promptSize + look.lineGap / 2 + hud.labelSize;
+    const high = wordSize(look.promptSize) + look.lineGap / 2 + wordSize(hud.labelSize);
     const name = this.parts.put(0, near.name, p.x, 0, {
-      size: look.promptSize,
-      colour: look.hereColor,
+      size: wordSize(look.promptSize),
+      colour: tuning.runHud.hereColor,
       ox: 0.5,
       oy: 0,
       outline: true,
     });
     const tier = this.parts.put(1, near.tier, p.x, 0, {
-      size: hud.labelSize,
-      colour: hud.textColor,
+      size: wordSize(hud.labelSize),
+      colour: tuning.runHud.hereColor,
       ox: 0.5,
       oy: 0,
       outline: true,
@@ -131,7 +151,7 @@ export class NoteView {
     const wide = Math.max(name.width, tier.width);
     const y = placeLabel(p, wide, high, look.partDrop, obstacles);
     name.setY(y);
-    tier.setY(y + look.promptSize + look.lineGap / 2);
+    tier.setY(y + wordSize(look.promptSize) + look.lineGap / 2);
     this.drawSign(near.modified, name);
   }
 

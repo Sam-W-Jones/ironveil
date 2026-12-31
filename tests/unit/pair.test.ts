@@ -173,9 +173,10 @@ describe('a pair in a run', () => {
     const { world } = fight();
     world.tuning.enemies.bossWarmupMs = 1800;
     for (const one of world.enemies) one.age = 0;
-    expect(bossCard(world)).toMatchObject({ name: 'TWAIN', share: 0 });
-    for (const one of world.enemies) one.age = stepsIn(1800);
-    expect(bossCard(world)).toBeNull();
+    expect(bossCard(world, world.tuning.words)).toMatchObject({ name: 'TWAIN', share: 0 });
+    // Awake, it stays until its name has been up as long as the rule asks.
+    for (const one of world.enemies) one.age = stepsIn(world.tuning.words.floorMs);
+    expect(bossCard(world, world.tuning.words)).toBeNull();
   });
 
   it('is named by the last hit, whichever of them it was', () => {

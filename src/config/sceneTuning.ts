@@ -19,10 +19,10 @@ export const sceneSpec = {
   scenes: {
     /** How long each kind of scene usually takes. A scene may ask for a multiple of it. */
     landingMs: num(2600, 500, 8000, 50, 'ms'),
-    entranceMs: num(4500, 500, 12000, 50, 'ms'),
+    entranceMs: num(6800, 500, 12000, 50, 'ms'),
     endMs: num(3000, 500, 10000, 50, 'ms'),
     /** How long is left of an entrance you have seen before. */
-    briefMs: num(2000, 300, 8000, 50, 'ms'),
+    briefMs: num(3400, 300, 8000, 50, 'ms'),
     /** How long an entrance or an end takes no press, as your hands are still in the fight. */
     deafMs: num(500, 0, 3000, 50, 'ms'),
     /** How many of the last landings are not drawn again. There are eight. */

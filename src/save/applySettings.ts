@@ -13,7 +13,7 @@ export function applySettings(change: Partial<Settings>, tuning: Tuning): void {
   const usual = defaultTuning();
   const { volume, effects, music, edge, shake, flashes, bullets, hudSize, assist, aimPull } =
     change;
-  const { plainPhantoms } = change;
+  const { plainPhantoms, text } = change;
   if (volume !== undefined) tuning.sound.volume = usual.sound.volume * volume;
   if (effects !== undefined) tuning.sound.effects = usual.sound.effects * effects;
   if (music !== undefined) tuning.music.volume = usual.music.volume * music;
@@ -50,6 +50,7 @@ export function applySettings(change: Partial<Settings>, tuning: Tuning): void {
     tuning.bullets.enemyColor = enemy;
     tuning.bullets.playerColor = player;
   }
+  if (text !== undefined) tuning.words.scale = text === 'large' ? usual.words.largeScale : 1;
   if (hudSize !== undefined) {
     scaleSizes(tuning.hud, tuningSpec.hud, hudSize);
     scaleSizes(tuning.runHud, tuningSpec.runHud, hudSize);
