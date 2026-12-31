@@ -80,7 +80,7 @@ export const launchShotSpec = {
   /** Over and down: it turns fast, so its armour goes dark again, and its trail has the light. */
   launchDive: levels({
     ...{ sun: 0.28, fill: 0.45, rim: 0, earthshine: 0.6, windows: 1 },
-    ...{ flames: 0.1, glow: 0.6, wings: 1, plume: 1, sparks: 1, streaks: 1 },
+    ...{ flames: 0.1, glow: 0.35, wings: 1, plume: 1, sparks: 1, streaks: 1 },
   }),
 };
 export type ShotLevels = keyof typeof launchShotSpec;

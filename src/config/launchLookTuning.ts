@@ -81,6 +81,8 @@ export const launchLookSpec = {
     /** How many beats after its thrusters open the light begins to come up on the pose, and how many it takes: by then it is still. */
     litAfter: num(0.6, 0, 3, 0.05, ''),
     litOver: num(0.7, 0.1, 3, 0.05, ''),
+    /** How many beats after the dive's cut its armour has gone dark again: it turns slowly at first, and fast from there. */
+    darkBy: num(0.2, 0, 1, 0.05, ''),
     /** How far the flash at the muzzle lights what is round it. */
     muzzle: num(200000, 0, 1000000, 5000, ''),
     /** The exposure of the picture, beside the game's own: in the ship, and outside. */
@@ -108,10 +110,15 @@ export const launchLookSpec = {
     plumeLength: num(46, 5, 200, 1, ''),
     plumeWidth: num(0.065, 0.005, 0.3, 0.005, ''),
     trailWidth: num(0.075, 0.005, 0.3, 0.005, ''),
+    /** ...and how much of that width is left as the picture ends, by when it is far down. */
+    trailEnd: num(0.6, 0.1, 1, 0.05, ''),
     /** The wings of the pose: how far they reach, and how far out the first and the last of their feathers open, in degrees from straight down. */
     wing: num(10.5, 0, 40, 0.5, ''),
     wingFrom: num(46, 0, 180, 1, '°'),
     wingTo: num(124, 0, 180, 1, '°'),
+    /** The faint light between its feathers, which makes one wing of them: how bright it is beside them, and how wide beside its nozzle. */
+    web: num(0.3, 0, 1, 0.01, ''),
+    webWidth: num(3, 0.5, 8, 0.1, ''),
     /** How far round to its place each feather is as it lights: fanned out from shut, it would sweep over the places of all before it. */
     wingLit: num(0.86, 0, 1, 0.01, ''),
   },

@@ -18,7 +18,7 @@ export function between(
   shot: ShotName,
   ms: number,
   { shots, muzzle, open, dive, beat }: Cues,
-  { findAfter, findOver, darkOver, litAfter, litOver }: Tuning['launchLight'],
+  { findAfter, findOver, darkOver, litAfter, litOver, darkBy }: Tuning['launchLight'],
 ): Between {
   const over = (from: number, to: number): number => smooth(span(ms, from, to));
   switch (shot) {
@@ -51,7 +51,7 @@ export function between(
     case 'pose':
     case 'dive':
       if (ms >= dive - beat * TURNS)
-        return at('launchPose', 'launchDive', over(dive - beat * TURNS, dive + beat * 0.1));
+        return at('launchPose', 'launchDive', over(dive - beat * TURNS, dive + beat * darkBy));
       return at(
         'launchOpening',
         'launchPose',

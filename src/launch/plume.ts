@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
 import { flightAt, POSE_AT, type Act } from './acting';
-import { settle, span } from './curve';
+import { mix, settle, span } from './curve';
 import { BARREL } from './railKits';
 import type { Size } from './rider';
 import type { Cues, ShotName } from './timeline';
@@ -62,8 +62,9 @@ export function plumeAt(
     return out.glow > 0 ? out : null;
   }
   if (shot !== 'dive') return null;
-  out.wide = look.trailWidth;
   const gone = span(ms, cues.dive + cues.beat * 0.35, cues.end);
+  // It narrows as it falls away, though not as fast as what is truly so far off.
+  out.wide = look.trailWidth * mix(1, look.trailEnd, gone);
   out.glow = settle(span(gone, 0, 0.3));
   if (gone <= 0) return null;
   at.set(act.x, act.y + middle, act.z);

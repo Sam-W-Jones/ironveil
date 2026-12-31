@@ -31,6 +31,8 @@ export interface Jet {
   readonly size: number;
   /** For a jet of the wings: its side, and how far out it opens, from 0 to 1. */
   readonly wing?: { readonly side: 1 | -1; readonly out: number };
+  /** The faint wide light between two feathers, which makes one wing of them. */
+  readonly web?: boolean;
 }
 
 /** How many feathers of flame each wing has. */
@@ -63,6 +65,17 @@ export function jetsOf({ mech, biped }: Rider): Jet[] {
         wing: { side, out },
       });
     }
+    for (let i = 0; i < FEATHERS - 1; i++) {
+      const out = (i + 0.5) / (FEATHERS - 1);
+      jets.push({
+        on: back,
+        at: new Vector3(side * (0.5 + out * 0.25), 0.1 + out * 0.45, -0.4),
+        way: new Vector3(0, -0.4, -0.9),
+        size: 0.42,
+        wing: { side, out },
+        web: true,
+      });
+    }
   }
   if (biped) {
     for (const side of SIDES) {
@@ -89,9 +102,11 @@ export function jetsOf({ mech, biped }: Rider): Jet[] {
   return jets;
 }
 
-const MOST = 40;
-/** What marks the one long flame among the jets, in place of a jet's own number. */
+/** The most there is room for, the one long flame with them. */
+export const MOST = 40;
+/** What marks the one long flame among the jets, in place of a jet's own number, and what is added to that of the light between two feathers. */
 const PLUME = -1;
+const WEB = 100;
 
 /** How a jet burns at a moment. */
 export interface Burn {
@@ -168,7 +183,7 @@ export class Flames {
     this.jets.forEach((jet, i) => {
       const strength = jet.wing ? wings : thrust;
       if (strength <= 0.01 || count >= MOST) return;
-      const { on, size, wing } = jet;
+      const { on, size, wing, web } = jet;
       at.copy(jet.at).applyMatrix4(on.matrixWorld);
       if (wing) spread(wing, wings, look, way);
       else way.copy(jet.way);
@@ -176,12 +191,15 @@ export class Flames {
       const long = wing
         ? look.wing * (0.45 + 0.55 * Math.sin((0.08 + wing.out * 0.62) * Math.PI)) * strength
         : size * look.length * strength;
-      const wide = size * look.width * (wing ? 1.1 : 0.75 + 0.25 * Math.min(1, strength));
+      const wide =
+        size *
+        look.width *
+        (web ? look.webWidth : wing ? 1.1 : 0.75 + 0.25 * Math.min(1, strength));
       this.root.setXYZ(count, at.x, at.y, at.z);
       way.multiplyScalar(long * breath(time, i, look));
       this.reach.setXYZ(count, way.x, way.y, way.z);
       const glow = Math.min(1.2, 0.35 + strength * 0.75) * (wing ? look.wings : look.jets);
-      this.look.setXYZ(count, wide, glow, i);
+      this.look.setXYZ(count, wide, glow * (web ? look.web : 1), web ? WEB + i : i);
       count += 1;
     });
     this.mesh.geometry.instanceCount = count;
@@ -245,6 +263,7 @@ void main() {
 }`;
 
 const FRAGMENT = `
+#define WEB ${WEB}.
 uniform vec3 uFlame, uHeart;
 uniform float uTime;
 varying vec3 vAt;
@@ -253,12 +272,15 @@ varying float vEnd;
 void main() {
   vec2 at = vAt.xy / vAt.z;
   float y = clamp(at.y, 0., 1.);
-  // A flame is widest a little way out, and comes to a point.
-  float wide = (.42 + .58 * smoothstep(0., .16, y)) * pow(1. - y, .55);
+  // A flame is widest a little way out, and comes to a point. The one long flame is a drop, and runs out into a line.
+  float wide = vLook.y < 0.
+    ? 2.6 * sqrt(y) * (1. - y)
+    : (.42 + .58 * smoothstep(0., .16, y)) * pow(1. - y, .55);
   float ripple = sin(y * 23. - uTime + vLook.y * 4.) * .05 * y;
   float x = abs(at.x + ripple) / max(wide, 1e-3);
   float body = pow(max(0., 1. - x), 1.6);
-  float heart = pow(max(0., 1. - x * 1.9), 2.) * pow(1. - y, 1.8);
+  // The light between two feathers has no heart, or it would be one more feather.
+  float heart = vLook.y < WEB ? pow(max(0., 1. - x * 1.9), 2.) * pow(1. - y, 1.8) : 0.;
   // The bright knots in a jet that is faster than sound.
   float knots = 1. + .35 * sin(y * 46. - vLook.y) * (1. - y) * heart;
   float d = length(vec2(at.x, (y - .5) * 2.));

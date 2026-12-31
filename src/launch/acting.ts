@@ -85,6 +85,9 @@ export function flightAt(beats: number, out: { y: number; z: number }): { y: num
   return out;
 }
 
+/** How far it turns to the camera for the pose, in radians: further when its weapon is on that side, or its other wing would be hidden behind it. */
+const FACES = { near: 0.3, far: 0.1 } as const;
+
 /** How many beats before the dive's cut it begins to turn over. */
 export const TURNS = 0.35;
 /** How far from straight down it dives, in radians, and how far it has gone when the picture ends. */
@@ -219,22 +222,27 @@ function flown(out: Act, ms: number, flow: number, cues: Cues, side: 1 | -1, lea
   stance.rightOut += Math.sin(float * 1.4 + 1) * 1.5;
   // It leans at the lens, toward the arm it holds out, and drifts a little.
   out.pitch = mix(mix(1.05, 0.8, gather), 0.5, opened);
-  out.roll = mix(mix(0.75, 0.32, gather), 0.2 * lead, opened) - float * 0.02;
-  out.yaw = mix(0.1, -0.1, opened) * side;
+  // It comes in leaning the way it left the shot before, which goes by the side the camera stood on.
+  out.roll = mix(mix(0.75, 0.32, gather) * side, 0.2 * lead, opened) - float * 0.02;
+  out.yaw = mix(0.1, lead === side ? -FACES.far : -FACES.near, opened) * side;
   out.thrust = mix(0.5, 1, clamp01(opened));
   out.wings = opened;
-  if (ms > dive - beat * TURNS) over(out, ms, { dive, beat, end, flipped: cues.flipped });
+  if (ms > dive - beat * TURNS) over(out, ms, { dive, beat, end, flipped: cues.flipped }, side);
 }
 
-/** It goes over sideways until its head is down, and falls away from the camera the way its head points. */
+/**
+ * It goes over sideways until its head is down, and falls away from the camera the way its head points.
+ * It goes over the way it was flying, so that its jets stream back along the trail it leaves.
+ */
 function over(
   out: Act,
   ms: number,
   { dive, beat, end, flipped }: Pick<Cues, 'dive' | 'beat' | 'end' | 'flipped'>,
+  side: 1 | -1,
 ): void {
   const turn = smooth(span(ms, dive - beat * TURNS, flipped));
   mixStance(out.stance, { ...out.stance }, DIVING, turn);
-  out.roll = mix(out.roll, Math.PI * 0.97, turn);
+  out.roll = mix(out.roll, side * Math.PI * 0.97, turn);
   out.pitch = mix(out.pitch, STEEP, turn);
   out.yaw *= 1 - turn;
   out.wings *= 1 - settle(span(ms, dive - beat * TURNS, dive + beat * 0.3));

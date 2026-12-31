@@ -188,13 +188,16 @@ describe('the one long flame', () => {
   });
 
   it('lengthens as it dives, from a place that stays where it is', () => {
-    let long = 0;
+    let [long, wide] = [0, 1];
     const tails: Vector3[] = [];
     for (const ms of frames(dive + beat * 0.8, end)) {
       const plume = at(ms);
       if (!plume) throw new Error('no flame');
       expect(plume.way.length()).toBeGreaterThan(long);
       long = plume.way.length();
+      // And it only narrows, as what falls away does.
+      expect(plume.wide).toBeLessThan(wide);
+      wide = plume.wide;
       tails.push(plume.at.clone().add(plume.way));
     }
     for (const tail of tails) expect(tail.distanceTo(tails[0])).toBeLessThan(2.5);

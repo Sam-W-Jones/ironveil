@@ -154,7 +154,9 @@ export function poseAir(air: Air, { ms, time, cues, act, back, size, tuning }: W
     const z = POSE_AT + (spread(i, 85) - 0.6) * 30;
     a.set(x, y, z);
     b.set(x, y - 0.05 - falls * 9, z + falls * 5);
-    air.streak(a, b, 0.018 + falls * 0.02, LOOKS.streak, (0.35 + falls * 0.25) * streaks);
+    // Never thinner than a dot of the picture, which would break it into dashes.
+    const thin = Math.max(0.018 + falls * 0.02, air.off(b) * 0.0008);
+    air.streak(a, b, thin, LOOKS.streak, (0.35 + falls * 0.25) * streaks);
   }
   const gone = span(ms, dive + beat * 0.4, end);
   if (gone <= 0) return;
