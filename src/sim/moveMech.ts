@@ -9,7 +9,6 @@ import { groundUnder, stepLift } from './lift';
 import { stepPlayer, type PlayerInput } from './player';
 import { rampPace } from './ramp';
 import { shieldPace } from './shield';
-import { paySkate } from './skate';
 import { leaveSmoke } from './smoke';
 import { stepStill } from './standQuirks';
 import type { World } from './worldState';
@@ -33,7 +32,6 @@ export function moveMech(world: World, input: PlayerInput, stats: MechStats): vo
   stepKick(world, stats);
   if (player.dash.age === 0) world.tally.dashes += 1;
   stepStill(world);
-  paySkate(world, stats);
   lightFire(world, stats);
   leaveDecoy(world, stats);
   leaveSmoke(world, stats);

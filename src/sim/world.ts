@@ -27,6 +27,7 @@ import { lootKill } from './loot';
 import { moveMech } from './moveMech';
 import { afterKills } from './onKill';
 import { burstOnOverheat, snapHeat } from './heatQuirks';
+import { paySkate } from './skate';
 import { ageSmoke } from './smoke';
 import { createPlayer, isInvulnerable, type PlayerInput } from './player';
 import { phantomsOf } from './phantoms';
@@ -191,7 +192,7 @@ export function step(world: World, input: PlayerInput): void {
   // Off the floor it fires and strikes no more than one that is down.
   const acts = !down && !isLifted(player);
   stepGear(world, input, acts, stats);
-  snapHeat(world, stats, input.fire && acts);
+  snapHeat(world, stats);
   world.tally.shots += fireArms(
     world,
     input.fire && acts,
@@ -199,6 +200,7 @@ export function step(world: World, input: PlayerInput): void {
     stats.held ? { ...stats, heat: heatPaced(player, stats) } : stats,
     world.tally.armShots,
   );
+  paySkate(world, stats);
   world.tally.enemyHits += burstOnOverheat(world, stats);
   const context = enemyContext(world, stats);
   const { tally } = world;

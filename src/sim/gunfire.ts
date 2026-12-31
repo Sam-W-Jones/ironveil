@@ -21,7 +21,7 @@ import type { World } from './world';
 
 /** One gun's shots in a step, and all that comes of them: see arms.ts, which runs every arm. */
 
-/** Three of its volleys in a row, as a snap of the heat gives each arm once: no closer than they can be told apart. */
+/** Three of its volleys in a row, as a core that has cooled right down owes each arm once: no closer than they can be told apart. */
 const tripled = (pattern: PatternDef, gapMs: number): PatternDef => ({
   ...pattern,
   volleys: pattern.volleys * 3,

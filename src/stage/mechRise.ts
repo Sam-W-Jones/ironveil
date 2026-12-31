@@ -2,24 +2,13 @@ import { GEAR_SLOTS } from '../sim/slots';
 import { stepsIn } from '../sim/time';
 import { backAs } from '../sim/worn';
 import { closed } from './footwork';
+import { leapOf } from './leap';
 import type { Moment } from './moment';
 
 /** How long the last of a lift is, in steps, in which the mech comes down. */
 const DESCENT = 9;
 /** How fast the mech goes up and down, in seconds. */
 const LIFT_TIME = 0.06;
-
-/** How far through a jump the mech is, from 0 to 1, or null while its legs do not jump. */
-export function jumpShare({ world, stats, alpha }: Moment): number | null {
-  const { dash } = world.player;
-  if (!stats.dash.aimed || dash.age === null || dash.reach === null) return null;
-  const done = (dash.age + alpha) / Math.max(1, stepsIn(stats.dash.durationMs));
-  return done < 1 ? done : null;
-}
-
-/** How high a jump has the mech now, in pixels. */
-export const jumpHeight = (moment: Moment): number =>
-  moment.tuning.gear.jumpPx * Math.sin(Math.PI * (jumpShare(moment) ?? 0));
 
 /**
  * How high a mech is drawn over the floor, whatever legs it has: for back parts
@@ -44,7 +33,7 @@ export class MechRise {
     }
     const wanted = up ? tuning.together.liftPx : 0;
     this.lifted += (wanted - this.lifted) * closed(dt, LIFT_TIME);
-    this.height = Math.max(this.lifted, jumpHeight(moment));
+    this.height = Math.max(this.lifted, leapOf(moment)?.height ?? 0);
     return this.height;
   }
 
