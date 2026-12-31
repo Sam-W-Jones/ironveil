@@ -38,10 +38,6 @@ function saws(
   );
 }
 
-/** How far a ring throws the filter open, past where the chord then stands, and how much is left between two. */
-const THROWN = 0.34;
-const LEFT = [0.22, 0.5] as const;
-
 /**
  * One chord, and no other. Each ring throws it open, and it falls back to a place a little further
  * up than the last: slow surges at first, and by the end a shiver. `whole` is how long the note
@@ -55,7 +51,7 @@ export const gates =
     [from, whole]: readonly [number, number],
     [shut, open]: readonly [number, number],
   ): Own =>
-  (outlet, at, long, vel) => {
+  (outlet, at, long, vel, { surge, surgeFirst, surgeLast }) => {
     const { context } = outlet;
     const end = at + long;
     const zero = end - (from + whole) / 1000;
@@ -69,23 +65,25 @@ export const gates =
       const loud = 0.3 + 0.7 * share ** 1.5;
       const held = when + Math.min(0.045, (gap / 1000) * 0.3);
       const back = (gap / 1000) * 0.28;
-      mute.frequency.setTargetAtTime(openHz(stands + THROWN * (1 - share / 2)), when, 0.007);
+      mute.frequency.setTargetAtTime(openHz(stands + surge * (1 - share / 2)), when, 0.007);
       mute.frequency.setTargetAtTime(openHz(stands), held, back);
       swell.gain.setTargetAtTime(loud, when, 0.007);
-      swell.gain.setTargetAtTime(loud * (LEFT[0] + (LEFT[1] - LEFT[0]) * share), held, back);
+      swell.gain.setTargetAtTime(
+        loud * (surgeFirst + (surgeLast - surgeFirst) * share),
+        held,
+        back,
+      );
     }
     saws(outlet, mute, pitches, at, end);
   };
 
-/** How much wind there is in a tone from far off, and how far it sags while it lasts, as a share of its pitch. */
-const [WIND, SAG] = [6, 0.994];
-
-/** One tone and the wind round it, that comes from nowhere and goes back there. */
+/** One tone and the wind round it, that comes from nowhere, sags a little and goes back there. */
 export const far =
   (pitch: number, rise = 0.5): Own =>
-  (outlet, at, long, vel) => {
+  (outlet, at, long, vel, look) => {
     const { context } = outlet;
     const end = at + long;
+    const sagged = 2 ** (-look.farSag / 1200);
     const gain = shape(outlet, at, long, vel, long * rise, long * (0.95 - rise));
     const sides = context.createChannelMerger(2);
     sides.connect(gain);
@@ -103,36 +101,34 @@ export const far =
       glide(
         tone(context, level, 'sine', hz + off, at, end).frequency,
         hz + off,
-        hz * SAG + off,
+        hz * sagged + off,
         at,
         end,
       );
     }
-    const wind = filter(context, gainOf(context, gain, WIND), 'bandpass', hz, 14);
-    glide(wind.frequency, hz, hz * SAG, at, end);
+    const wind = filter(context, gainOf(context, gain, look.farWind), 'bandpass', hz, 14);
+    glide(wind.frequency, hz, hz * sagged, at, end);
     hiss(outlet, wind, at, end);
   };
-
-/** How long the call takes to slide from a note to the next, and to open on each, in seconds. */
-const [SLIP, OPENS] = [0.05, 0.11];
 
 /** The call: brass that slides from one note into the next and opens on each. Its line is as a lead's is. */
 export const call =
   (line: readonly (readonly [after: number, pitch: number])[]): Own =>
-  (outlet, at, long, vel) => {
+  (outlet, at, long, vel, look) => {
     const { context } = outlet;
     const end = at + long;
+    const [slip, opens] = [look.callGlideMs / 1000, look.callOpenMs / 1000];
     const gain = shape(outlet, at, long, vel * eased(1.8), 0.03, Math.min(0.9, long * 0.3));
     const mute = filter(context, dirtInto(outlet, gain), 'lowpass', openHz(0.35), 1.2);
     const all = saws(outlet, mute, [line[0]![1], line[0]![1] - 12], at, end);
     line.forEach(([after, pitch], i) => {
       const when = at + after / 1000;
-      mute.frequency.setTargetAtTime(openHz(0.86), when, OPENS);
-      mute.frequency.setTargetAtTime(openHz(0.62), when + OPENS * 3, 0.5);
+      mute.frequency.setTargetAtTime(openHz(0.86), when, opens);
+      mute.frequency.setTargetAtTime(openHz(0.62), when + opens * 3, 0.5);
       if (i === 0) return;
       mute.frequency.setTargetAtTime(openHz(0.4), when - 0.09, 0.03);
       all.forEach(({ frequency }, j) =>
-        frequency.setTargetAtTime(hzOf(pitch - (j > 2 ? 12 : 0)), when, SLIP),
+        frequency.setTargetAtTime(hzOf(pitch - (j > 2 ? 12 : 0)), when, slip),
       );
     });
   };

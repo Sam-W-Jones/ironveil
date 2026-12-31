@@ -1,6 +1,6 @@
 import type { Take } from '../score';
-import { clang, eachRing, every, grow, held } from '../writing';
-import { figure, kick, snare } from './machine/blows';
+import { clang, eachRing, every, grow, held, hit } from '../writing';
+import { figure } from './machine/blows';
 import { klaxon } from './machine/klaxon';
 import { tear } from './machine/tear';
 
@@ -24,26 +24,28 @@ export const machine: Take = ({ cues, beat, rings }) => {
   const { touch, shots, eyes, hush, fire, open, dive, flipped, end } = cues;
   const step = beat / 4;
   const { from: out } = shots.out;
+  const brake = Math.max(dive, flipped - beat * 0.7);
 
   // The alarm goes every other beat, nearer each time, until it jams under the brace.
   const alarm = every(shots.number.from, shots.brace.from, beat * 2, (at, _i, share) =>
     [ALARM, UNDER].map((pitch, i) => {
       const room = grow(0.7, 0.2, share);
-      return klaxon(at + (i * beat) / 2, beat * 0.46, grow(0.35, 0.65, share), [pitch], room);
+      return klaxon(at + (i * beat) / 2, beat * 0.46, grow(0.3, 0.55, share), [pitch], room);
     }),
   );
 
   return {
     mix: { drive: 1.4, room: 1.2, dip: 1.3 },
-    // The wall runs down like a tape as it turns over, and is gone before it lands.
+    // The wall goes over with it at full height, and is braked by hand just before it lands: a long
+    // slide down would sound like something that has failed.
     chokes: [
       { at: out, ms: open - out, left: 0.15 },
-      { at: dive, ms: flipped - dive, slide: (flipped - dive) * 0.8 },
+      { at: brake, ms: flipped - brake, slide: (flipped - brake) * 0.8 },
     ],
     notes: [
       // A hall that hums, and stops as the feet come down.
       held('drone', 0, touch, 0.4, { pitch: D, rough: [0, 0.1], rise: touch * 0.8 }),
-      kick(touch, 0.6, { pitch: LOW_D, ms: 650, click: 0.3 }),
+      hit('kick', touch, 0.6, { pitch: LOW_D, ms: 650, click: 0.3 }),
       clang(touch, 0.5, LOW_D, { ratio: ON_D, ms: 1300, room: 0.6 }),
       // It goes on standing while there are words to read, and something far off goes on working.
       ...every(touch + beat * 2, shots.lockLeft.from, beat * 2, (at) =>
@@ -56,17 +58,17 @@ export const machine: Take = ({ cues, beat, rings }) => {
 
       // The current: on with the eyes, and rougher until it is cut.
       held('drone', eyes, hush - eyes, 0.32, { pitch: D, rough: [0, 1], rise: 60 }),
-      kick(shots.hand.from, 0.45, { ms: 300, click: 0.3 }),
+      hit('kick', shots.hand.from, 0.45, { ms: 300, click: 0.3 }),
       clang(shots.vent.from, 0.4, LOW_D, { pan: 0.5, room: 0.4, ratio: ON_D }),
       ...alarm,
 
-      ...figure(shots.doors.from, shots.rails.from, step, 'K.....K.S...', 0.5),
-      ...figure(shots.rails.from, shots.brace.from, step, 'K...S.k...K.S.KK', 0.55),
+      ...figure(shots.doors.from, shots.rails.from, step, 'K.....K.S...', 0.4),
+      ...figure(shots.rails.from, shots.brace.from, step, 'K...S.k...K.S.KK', 0.42),
       // A great plate on each beat, and small ones that answer each other over it.
       ...eachRing(rings, ({ at, i, ms, share }) => {
         const beats = (at - shots.rails.from) / beat;
         const great = Math.abs(beats - Math.round(beats)) < 0.01;
-        return clang(at, grow(0.45, 0.8, share), great ? D : i % 2 ? ALARM : UNDER, {
+        return clang(at, grow(0.34, 0.68, share), great ? D : i % 2 ? ALARM : UNDER, {
           ...{ pan: great ? 0 : i % 2 ? 0.8 : -0.8, ratio: !great && i % 2 ? ON_E_FLAT : ON_D },
           ...{ index: grow(5, 11, share), ms: great ? 420 : Math.min(300, ms * 2.4) },
           room: grow(0.4, 0, share),
@@ -77,8 +79,8 @@ export const machine: Take = ({ cues, beat, rings }) => {
       klaxon(shots.brace.from, beat, 0.75, [UNDER, ALARM]),
 
       // One blow, and what is left of it.
-      kick(fire, 1, { pitch: LOW_D, ms: 1900, room: 0.6, dip: TOGETHER }),
-      snare(fire, 1, { ms: 300 }),
+      hit('kick', fire, 1, { pitch: LOW_D, ms: 1900, room: 0.6, dip: TOGETHER }),
+      hit('snare', fire, 1, { ms: 300 }),
       clang(fire, 1, LOW_D, { ratio: ON_D, ms: 2400, index: 16, room: 0.4 }),
       held('sub', fire, beat * 2, 0.6, { pitch: LOW_D }),
       held('bass', fire, out - fire, 0.4, { pitch: LOW_D, open: [1, 0.2], drive: [1, 0.2] }),
@@ -99,13 +101,13 @@ export const machine: Take = ({ cues, beat, rings }) => {
       ),
       held('bass', open, flipped - open, 0.5, { pitch: LOW_D, open: 0.7, drive: 0.8 }),
       held('sub', open, flipped - open, 0.3, { pitch: LOW_D }),
-      ...figure(open, flipped, step, '..K.S..K..K.S.S.K.K.S', 0.7),
-      kick(open, 1, { pitch: LOW_D, ms: 700, dip: TOGETHER }),
-      snare(open, 1),
+      ...figure(open, flipped, step, '..K.S..K..K.S.S.K.K.S', 0.7, LOW_D),
+      hit('kick', open, 1, { pitch: LOW_D, ms: 700, dip: TOGETHER }),
+      hit('snare', open, 1),
 
       // It lands on nothing, and the current is all that goes with it.
-      kick(flipped, 0.55, { pitch: LOW_D, ms: 850, room: 0.5 }),
-      snare(flipped, 0.7),
+      hit('kick', flipped, 0.55, { pitch: LOW_D, ms: 850, room: 0.5 }),
+      hit('snare', flipped, 0.7),
       clang(flipped, 0.8, LOW_E_FLAT, { ratio: ON_E_FLAT, ms: 1600, index: 12, room: 0.7 }),
       held('drone', flipped, end - flipped + beat * 2, 0.4, {
         ...{ pitch: D, rough: [0.7, 0], rise: 4 },

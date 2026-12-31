@@ -1,5 +1,5 @@
 import type { Note, Sheet, Take } from '../score';
-import { clang, eachRing, every, grow, held } from '../writing';
+import { clang, eachRing, every, grow, held, hit } from '../writing';
 
 /**
  * Dark synthwave at full power. One engine runs through it, a pulse in sixteenths on D: it starts
@@ -23,17 +23,9 @@ const LEAN = [1, 0.62, 0.8, 0.62];
 const figure = (i: number): number => FIGURE[i % FIGURE.length]!;
 const lean = (i: number): number => LEAN[i % LEAN.length]!;
 
-type Of<V extends Note['voice']> = Partial<Extract<Note, { voice: V }>>;
-/**
- * hit() in writing.ts takes only what every blow has: these take what is a kick's or a snare's own.
- * The kick is on the root, like everything else down there.
- */
-const kick = (at: number, vel: number, more: Of<'kick'> = {}): Note => ({
-  ...{ pitch: D, ...more, voice: 'kick', at, vel },
-});
-const snare = (at: number, vel: number, more: Of<'snare'> = {}): Note => ({
-  ...{ ...more, voice: 'snare', at, vel },
-});
+/** The kick is on the root, like everything else down there. */
+const kick = (at: number, vel: number, more: Parameters<typeof hit<'kick'>>[3] = {}): Note =>
+  hit('kick', at, vel, { pitch: D, ...more });
 
 /**
  * As struck metal dies away, what is left over its note is one and this many times as high. The
@@ -42,8 +34,8 @@ const snare = (at: number, vel: number, more: Of<'snare'> = {}): Note => ({
 const RATIO = 1.38;
 /** A big short snare: a hard one, and one that fills the room that is cut off. */
 const crack = (at: number, vel: number, gate: number): readonly Note[] => [
-  snare(at, vel, { gate: 0 }),
-  snare(at, vel, { gate, ms: 190 }),
+  hit('snare', at, vel, { gate: 0 }),
+  hit('snare', at, vel, { gate, ms: 190 }),
 ];
 
 /** It comes down in the dark, and lands. Only the landing shakes. */
@@ -124,7 +116,9 @@ const charging = ({ cues, beat, rings }: Sheet): readonly Note[] => {
   ];
 };
 
-/** The chord there is all the way through: a root, its fifth and its octave, and no third. */
+type Open = Pick<Extract<Note, { voice: 'brass' }>, 'open' | 'rise' | 'peak'>;
+
+/** The chord there is up to the muzzle: a root, its fifth and its octave, and no third. */
 const wall = (root: number): readonly number[] => [root + 12, root + 12 + FIFTH, root + 24];
 
 /** The shot, and four beats of barrel: the root holds for three of them, and the last one falls. */
@@ -192,8 +186,15 @@ const outside = ({ cues: { muzzle, open }, beat }: Sheet): readonly Note[] => {
 /** Wings open: half the pace, and the engine out to both sides. The tune is four notes, and the last of them is the dive. */
 const flying = ({ cues: { open, dive, end }, beat }: Sheet): readonly Note[] => {
   const step = beat / 4;
-  const wide = (root: number) => ({ pitches: [...wall(root), root + 24 + FIFTH], drive: 0.35 });
   const turn = dive - beat;
+  /**
+   * D minor, with only its roots driven. A root and its fifth driven together make a major third of
+   * themselves, which is what was left ringing at the very end.
+   */
+  const minor = (at: number, ms: number, vel: number, more: Open): readonly Note[] => [
+    held('brass', at, ms, vel, { ...more, pitches: [D + 12, D + 24], drive: 0.35 }),
+    held('brass', at, ms, vel, { ...more, pitches: [D + 12 + FIFTH, F + 24, D + 24 + FIFTH] }),
+  ];
   /** The open fifth again, taken apart: its root is in one ear and its fifth in the other. */
   const apart = (at: number, ms: number, root: number): readonly Note[] =>
     [root + 24, root + 24 + FIFTH].map((pitch, i) =>
@@ -207,8 +208,10 @@ const flying = ({ cues: { open, dive, end }, beat }: Sheet): readonly Note[] => 
     kick(dive, 1, { ms: 800 }),
     held('sub', open, turn - open, 0.4, { pitch: D }),
     held('sub', turn, beat, 0.4, { pitch: E_FLAT }),
-    held('brass', open, turn - open, 0.62, { ...wide(D), open: [0.45, 0.64], rise: 25, peak: 0.9 }),
-    held('brass', turn, beat, 0.62, { ...wide(E_FLAT), open: 0.62, rise: 12 }),
+    ...minor(open, turn - open, 0.55, { open: [0.45, 0.64], rise: 25, peak: 0.9 }),
+    held('brass', turn, beat, 0.62, {
+      ...{ pitches: [...wall(E_FLAT), E_FLAT + 24 + FIFTH], drive: 0.35, open: 0.62, rise: 12 },
+    }),
     ...every(open, dive, step, (at, i) =>
       held('pulse', at, step * 0.9, 0.45, {
         pitch: (at < turn - 1 ? D : E_FLAT) + 12,
@@ -235,7 +238,7 @@ const flying = ({ cues: { open, dive, end }, beat }: Sheet): readonly Note[] => 
     }),
     // It turns over, and the filter shuts on all of it.
     held('bass', dive, end - dive, 0.6, { pitch: D, open: [0.75, 0.05], drive: [0.8, 0.1] }),
-    held('brass', dive, end - dive, 0.55, { ...wide(D), open: [0.66, 0.1], rise: 10, peak: 1 }),
+    ...minor(dive, end - dive, 0.5, { open: [0.66, 0.1], rise: 10, peak: 1 }),
     ...every(dive, end, step, (at, i, share) =>
       held('pulse', at, step * 0.9, grow(0.6, 0.35, share) * lean(i), {
         pitch: D + 12,

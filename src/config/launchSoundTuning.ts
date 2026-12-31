@@ -42,6 +42,10 @@ export const launchSoundSpec = {
     take: choice('drive', TAKE_IDS),
     /** The whole piece, under the music's own volume. */
     volume: num(3, 0, 12, 0.1, ''),
+    /** What each piece is turned to, for all of them to be as loud: they are to be chosen by what they are. */
+    coldLevel: num(1.02, 0, 3, 0.01, ''),
+    driveLevel: num(0.98, 0, 3, 0.01, ''),
+    machineLevel: num(0.87, 0, 3, 0.01, ''),
     /** How far each kick pushes the bass voices down, and what share of that the held ones take... */
     dip: num(0.75, 0, 1, 0.05, ''),
     dipHigh: num(0.6, 0, 1, 0.05, ''),
@@ -51,7 +55,8 @@ export const launchSoundSpec = {
     /** How hard the drums and the bass voices are driven together, each on a bus of their own. */
     driveDrums: num(0.25, 0, 1, 0.05, ''),
     driveLow: num(0.2, 0, 1, 0.05, ''),
-    /** Nothing above these is let out of the bass voices, or of the held ones. */
+    /** Nothing above these is let out of the drums, of the bass voices, or of the held ones. */
+    toneDrums: num(5000, 200, 16000, 100, 'Hz'),
     toneLow: num(3800, 200, 16000, 100, 'Hz'),
     toneHigh: num(5200, 200, 16000, 100, 'Hz'),
     /** The dark room: how much of it is heard, how long it rings, and how bright it is to begin with. */
@@ -128,5 +133,32 @@ export const launchSoundSpec = {
     leadGlideMs: num(70, 1, 600, 1, 'ms'),
     leadSway: num(16, 0, 100, 1, 'cents'),
     sweep: num(0.8, 0, 2, 0.01, ''),
+    /** Only `cold`: how far each ring throws its chord open, and what is left of that between the first ones and the last. */
+    surge: num(0.34, 0, 1, 0.01, ''),
+    surgeFirst: num(0.22, 0, 1, 0.01, ''),
+    surgeLast: num(0.5, 0, 1, 0.01, ''),
+    /** The wind round its far tone, and how far that tone sags. */
+    farWind: num(6, 0, 20, 0.5, ''),
+    farSag: num(10, 0, 100, 1, 'cents'),
+    /** How long its call takes from one note to the next, and to open on each. */
+    callGlideMs: num(50, 1, 600, 1, 'ms'),
+    callOpenMs: num(110, 5, 1000, 5, 'ms'),
+    /** Only `machine`: its horn, how often a second and how deep that is torn, and where its throat is and how narrow. */
+    horn: num(0.75, 0, 2, 0.01, ''),
+    hornTornHz: num(31, 1, 120, 1, 'Hz'),
+    hornTorn: num(0.75, 0, 1, 0.05, ''),
+    hornHz: num(440, 100, 3000, 10, 'Hz'),
+    hornBite: num(2.6, 0.1, 12, 0.1, ''),
+    hornDrive: num(5, 1, 40, 0.5, '×'),
+    /** What is left of its shot: how loud, how deep it is torn, and how much of it is air and how much notes. */
+    tear: num(0.6, 0, 2, 0.01, ''),
+    tearTorn: num(0.9, 0, 1, 0.05, ''),
+    tearAir: num(0.45, 0, 2, 0.05, ''),
+    tearNotes: num(0.5, 0, 2, 0.05, ''),
+    tearDrive: num(7, 1, 40, 0.5, '×'),
+    /** Its filter, at the shot, once that has gone by, and at the muzzle. */
+    tearHz: num(5200, 200, 14000, 100, 'Hz'),
+    tearDullHz: num(1000, 100, 8000, 50, 'Hz'),
+    tearEdgeHz: num(2800, 100, 14000, 100, 'Hz'),
   },
 };

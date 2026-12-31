@@ -130,6 +130,7 @@ export type Own = (
   at: number,
   long: number,
   vel: number,
+  look: Tuning['launchVoices'],
 ) => void;
 
 /** A stretch in which the music is shut, or most of it. */
@@ -188,7 +189,7 @@ export interface Score {
 export function scoreOf(
   id: TakeId,
   cues: Cues,
-  { launchVoices, launchMusic: { hole } }: Pick<Tuning, 'launchVoices' | 'launchMusic'>,
+  { launchVoices, launchMusic }: Pick<Tuning, 'launchVoices' | 'launchMusic'>,
   dark = -1,
 ): Score {
   const { beat, hush, fire } = cues;
@@ -202,7 +203,7 @@ export function scoreOf(
     ...(piece.chokes ?? []),
   ];
   const gap = all[dark];
-  if (gap) chokes.push({ at: gap.at, ms: gap.ms, left: hole });
+  if (gap) chokes.push({ at: gap.at, ms: gap.ms, left: launchMusic.hole });
   const notes = piece.notes
     .map((written) => {
       const note = timed(written, launchVoices);
@@ -211,7 +212,12 @@ export function scoreOf(
     })
     .flatMap((note) => (gap ? roundHole(note, gap, beat) : [note]));
   const inOrder = (a: { at: number }, b: { at: number }): number => a.at - b.at;
-  return { notes: notes.sort(inOrder), chokes: chokes.sort(inOrder), mix: piece.mix ?? {} };
+  const level = launchMusic[`${id}Level`];
+  return {
+    notes: notes.sort(inOrder),
+    chokes: chokes.sort(inOrder),
+    mix: { ...piece.mix, volume: (piece.mix?.volume ?? 1) * level },
+  };
 }
 
 /** A note with its length: a blow that says none rings for as long as the tuning says. */

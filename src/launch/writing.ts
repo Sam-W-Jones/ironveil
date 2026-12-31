@@ -16,12 +16,12 @@ export const held = <V extends Exclude<Voice, Blow>>(
 ): Note => ({ ...more, voice, at, ms, vel }) as unknown as Note;
 
 /** A blow, which rings for as long as the tuning says unless `ms` is among the rest. */
-export const hit = (
-  voice: Exclude<Blow, 'metal'>,
+export const hit = <V extends Exclude<Blow, 'metal'>>(
+  voice: V,
   at: number,
   vel: number,
-  more: Rest<'kick' | 'snare' | 'hat', 'voice' | 'at' | 'vel'> = {},
-): Note => ({ ...more, voice, at, vel });
+  more: Partial<Rest<V, 'voice' | 'at' | 'vel'>> = {},
+): Note => ({ ...more, voice, at, vel }) as unknown as Note;
 
 /** Struck metal, which has a pitch. */
 export const clang = (

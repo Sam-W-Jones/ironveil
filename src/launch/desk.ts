@@ -91,7 +91,7 @@ export function deskOf(context: BaseAudioContext, to: AudioNode, look: Look, mix
     const times = pushOf(drive * (mix.drive ?? 1), MOST);
     return dirt(context, gainOf(context, out, eased(times)), times, true);
   };
-  const drums = driven(tape, look.driveDrums);
+  const drums = driven(filter(context, tape, 'lowpass', look.toneDrums, 0.5), look.driveDrums);
   const duckLow = gainOf(context, driven(lowTone, look.driveLow), 1);
 
   // The room dips with the held voices, or a kick would drown in what it set ringing.

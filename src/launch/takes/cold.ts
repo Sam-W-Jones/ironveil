@@ -17,9 +17,8 @@ export const cold: Take = ({ cues, beat, rings }) => {
   const lone = (at: number, ms: number, vel: number, pitch: number, rise?: number): Note =>
     held('own', at, ms, vel, { pitches: [pitch], make: far(pitch, rise), room: 0.6 });
   /** A blow on the lowest D there is. */
-  const boom = (at: number, vel: number, beats: number, dip = 1): Note => ({
-    ...{ voice: 'kick', at, vel, ms: beats * beat, pitch: 26, dip },
-  });
+  const boom = (at: number, vel: number, beats: number, dip = 1): Note =>
+    hit('kick', at, vel, { ms: beats * beat, pitch: 26, dip });
   /** Struck a long way off: the hall is most of it. */
   const girder = (at: number, vel: number, pitch: number, pan = 0): Note =>
     clang(at, vel, pitch, { ms: beat * 2, index: 3, room: 0.9, pan });
@@ -87,9 +86,9 @@ export const cold: Take = ({ cues, beat, rings }) => {
       ),
       held('sub', ride.from, beat * 2, 0.5, { pitch: 26 }),
       held('sub', out.from - beat, beat * 1.5, 0.5, { pitch: 27 }),
-      hit('kick', ride.from, 0.5),
+      hit('kick', ride.from, 0.5, { pitch: 26 }),
       hit('snare', ride.from + beat, 0.5, { ms: 260, room: 0.4 }),
-      hit('kick', out.from - beat, 0.55),
+      hit('kick', out.from - beat, 0.55, { pitch: 27 }),
       held('brass', ride.from, out.from - ride.from + beat, 0.8, {
         ...{ pitches: [50, 57, 63], open: [0.1, 0.78], peak: 0.75, rise: beat * 3 },
       }),

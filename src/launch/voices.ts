@@ -25,7 +25,7 @@ const PLAY: { readonly [V in Voice]: Play<V> } = {
   ...{ sub, bass, pulse, drone },
   ...{ kick, snare, hat, metal },
   ...{ brass, pad, lead, sweep },
-  own: (place, note, at, long) => note.make(place, at, long, note.vel),
+  own: (place, note, at, long, look) => note.make(place, at, long, note.vel, look),
 };
 
 const BUS: Readonly<Record<Voice, Bus>> = {
