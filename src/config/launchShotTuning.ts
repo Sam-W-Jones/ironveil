@@ -82,7 +82,7 @@ export const launchShotSpec = {
   }),
   /** Out under the cloud, at night: a little from the sky, and a little from the lamps below. */
   launchUnder: levels({
-    ...{ sun: 0, fill: 1.9, rim: 0.4, earthshine: 2, windows: 0 },
+    ...{ sun: 0, fill: 1.7, rim: 0.4, earthshine: 2, windows: 0 },
     ...{ flames: 0.5, glow: 0.7, plume: 1, sparks: 1, vapour: 0.8, streaks: 0.8 },
   }),
   /** Its last burn, which has all of the light. */
