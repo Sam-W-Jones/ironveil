@@ -14,16 +14,85 @@ NVIDIA RTX 3060, where the check needs at least 59 fps with no more than
 in that run. From task 11 on, the software-drawing CI check's numbers on
 this machine are given too.
 
+## Phase 12: strange machines
+
+Built by five helpers side by side on their own branches (arms, melee arms, strange parts, cores and legs, parts that go together), looked at again by two more, joined, gone over by three reviewers and mended, then joined with Phase 11 and mended once more. Nothing here has been played or heard by a person, and the frame rate was never judged: this machine draws WebGL in software.
+
+| Date        | Commit    | Task                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 31 Dec 2026 | latest    | The write-up of this phase.                                                                                                                                                                                                                                                                                                                                                                        |
+| 31 Dec 2026 | `649f02b` | **The last mends** (`0eff22b` to `649f02b`): 16 findings of a review of the joined whole. The launch no longer flashes with odd builds (10 of 14 were over 0.25 of the field, and all are now at 0.155 or under). The bay's camera stands off for a wide mech. A boss's end, a door and a hand away from the mech are mended. The balance pilot strips, upgrades and strikes. `RUN_VERSION` is 12. |
+| 31 Dec 2026 | `5a39377` | **Joined with Phase 11** (`bfe3131`, then `9923315`, `010818f`, `5a39377`). Guns have four places (left, right, neck, rack) and every new part is posed in landings, scenes and the launch. One bad pixel can no longer light the whole picture, and Cold snap shows nothing to a mech that could not fire its volley.                                                                             |
+| 31 Dec 2026 | `ed00798` | The arms' and cores' upgrades as they look in play, joined (`95c2d9a`, `dd900e0`): every upgrade has a mark of its own, burning enemies glow, Cold snap was changed to the plan's words, and a jump is drawn 80 px up.                                                                                                                                                                             |
+| 31 Dec 2026 | `12c5485` | **Mends of three reviews** (`06be3dc`, `b30da04`, `7f0f850`, `00862cd`, `a7e87f4`, `12c5485`): two crashes (the Twain with a scanner head, and Riposte), a pair hurt twice, Cross-cut and scrap re-tuned, guard given a HUD row, long codex pages readable by keys, the bay's words kept off the mech.                                                                                             |
+| 31 Dec 2026 | `a6140e9` | **The last seven couplings** (Reel in, Hard frost, Pendulum, Through-wall, Collapse, Blunderbuss, Relief), and **the pairs test** (`d74002d`): every pair of parts, and 400 whole machines, a minute of play each. One fault, guided bullets that never ended, and it is mended.                                                                                                                   |
+| 31 Dec 2026 | `8314d1d` | The five branches joined, one after another: arms (`e13e3ab`), melee (`a8d7d88`), strange parts (`4ae06de`), cores and legs (`8055785`) and parts that go together (`8314d1d`). Eight mechs of every builder's parts are replayed and saved in the middle of a fight.                                                                                                                              |
+| 31 Dec 2026 | `16f37d5` | **Upgrades for the cores and legs:** 22, with marks in your bullet colour (`54ccf3f`).                                                                                                                                                                                                                                                                                                             |
+| 31 Dec 2026 | `110d164` | **Fourteen rarer Veil-touched parts,** each with its own rule, look and sound, and a core that says what each slot takes (`588a6cc`). Every upgrade and every one of these is played through a fight, a boss and a save (`46d3d17`).                                                                                                                                                               |
+| 30 Dec 2026 | `9133132` | **Guard and five melee arms,** and the Rush pack. Set by the pilot (`5870a67`) so that a melee build lives about as long as a gun build.                                                                                                                                                                                                                                                           |
+| 30 Dec 2026 | `3f156d8` | **Heads and backs for a kind of arm, and the first seven couplings.** The bay names what goes with your build, names the pairs you find, and the offers lean toward them (`8e895cf`).                                                                                                                                                                                                              |
+| 30 Dec 2026 | `3550f1f` | **Upgrades for the arms:** 18 for nine arms, and the abilities they need (`0449b28` was the first, the autocannon's).                                                                                                                                                                                                                                                                              |
+| 30 Dec 2026 | `22d9fd5` | Scrap and upgrades in the refit bay and the codex. Strip parts for scrap in the bay (`a5fef10`).                                                                                                                                                                                                                                                                                                   |
+| 30 Dec 2026 | `5535320` | Upgrades are read from data, and an upgraded part is made when it is asked for.                                                                                                                                                                                                                                                                                                                    |
+
+What was built:
+
+- **Upgrades.** 86, two for each of the 43 parts that are not Veil-touched: 5 cores, 6 legs, 15 arms, 8 heads, 9 backs. They are data in `src/data/upgrades`. An upgraded part is `part^upgrade`, and is made whole from the plain part when asked for. In a run, the bay strips a part lying on the floor for scrap, and spends 10 on one upgrade of a part.
+- **Scrap.** From stripping, from a door's prize (10, 11 or 12 by sector), and from the Prospector's two upgrades. The HUD shows it for a few seconds after it changes.
+- **Blades and guard.** Six melee arms (Arc blade, Wrecking ball, Rip saw, Pile driver, Grapple, Shock maul) and the Rush pack. Each melee hit gives guard, which takes one hit whole, and stops a small enemy for a moment. Guard has a row of its own over ARMOUR in the HUD.
+- **Parts that go together.** Eight heads and backs that work with a kind of arm (every arm has a `family`), and 14 couplings, found by trying and kept in the codex.
+- **Fourteen rarer Veil-touched parts.** Four are cores, two legs, four arms, two heads and two backs. Two of the cores say what each slot takes: the bay, the builds, the loot and the mech's body ask the core.
+- **How they look.** A mark in your bullet colour for every upgrade and coupling, a second mech, a loose hand, burning enemies, plates of guard. Parts a mech carries on its neck or rack are drawn and posed.
+- **Joined with Phase 11:** the body's motion, landings, scenes and the launch pose and move every new part, and the launch no longer flashes with an odd build.
+
+Checks, as the builders and the last mend report them:
+
+- `tsc` is clean, and `npm run lint` and `npm run build` passed on the last mend. The whole unit suite passed: 8,063 tests. After the last tuning number changed, the launch, bay, tuning, panel and landing tests were run again on the final code (3,807 passed).
+- Browser specs, run on a build of the final source: all passed but two. `frame-rate.spec` needs a graphics card, and skips itself on GitHub's settings. `stress.spec` (the game's own work under 8 ms a frame with 2,000 bullets) fails and passes by turns here, as other builders share the machine: this branch 10.0, 9.2 and 7.65 ms; the commit before, 7.96, 11.0 and 10.3 ms; under heavier load this branch 13.8, 14.7, 16.3 and 8.7 ms, and the Phase 11 branch 13.3, 12.8, 7.9 and 11.9 ms. The best runs are level. The branch's average was higher than the other's in the second round, so check it in GitHub's own run. At the first join a step cost about 0.1 ms more with 2,000 bullets than on the base (0.70 to 0.72 ms against 0.57 to 0.64), perhaps from the wider row of numbers for each bullet. It was not profiled.
+- `scars.spec`, "the marks on the floor of halls", changed 109 pixels against a limit of 100 on the commit the join began from as well. It was not changed.
+- Plain play is the same step for step as before the phase, in 32 recorded runs, with the new parts, couplings, guard, stagger and the bay's lean left out. With all of them in, the runs differ, as the plan asks.
+- The pairs test: 1,525 pairs of parts and 400 whole machines, about a minute of play each. No number that was not a number, and none that could not be hurt or could not hurt. A sample of it (36 pairs and 8 machines, `pairs-sample.test.ts`) stays in the unit suite.
+- Flashes in the launch, by the script that follows WCAG 2.3.1 (it needs Python, which the project does not have): 14 odd builds and the start, light, heavy and Paragon builds are all at most 0.155 of the field, from 11.4 s to the end at 480 by 270. Before, 10 of the 14 were over 0.25.
+- The balance pilot (start build, level 0): practised won 48 of 48, newcomer 30 of 48. A melee build lived as long as a gun build or somewhat longer.
+- Most mends have a test that was seen to fail on the old code, and the last mend measured before and after where a picture was the point. No test was skipped, and the ones whose expectation was changed are listed under decisions.
+
+How to run it:
+
+- `npm run dev`, then `?debug=1`. The panel's Build lists take an upgraded part as `part^upgrade` (`missile-rack^ripple`), and its Give scrap button gives enough for one upgrade. In a run, E opens the bay, and in it Z strips, R and T make an upgrade.
+- `/dev/arms.html?arm=missile-pod^painted&scene=paint` shows an arm's upgrade at work, `/dev/gear.html` any part (`?core=fission-core^flashpoint`, `?foes=3`, `?dash=1`) and `/dev/bay.html?scrap=14&fit.leftArm=rip-saw^feeder&ask=0` the bay. [dev-handover.md](dev-handover.md) has the options.
+
+What to playtest is in [playtest.md](playtest.md), under Parts. The values that matter most:
+
+- `scrap.upgradeCost` (10), `scrap.civil`, `military`, `prototype`, `veil` and `backShare`, and the three door prizes in `src/data/sectors.json`.
+- `guard.idleMs` (3000) and `guard.drainMs` (1000), then `guard.hits`, `perArm`, `most` and `stagger.ms`.
+- `loot.strangeShare` and the Veil columns of `src/data/loot.json`; `together.lean`.
+- `src/data/upgrades/*.json` and `src/data/couplings.json`: every number of every upgrade and coupling, all in the debug panel.
+- `launchLight.shine`, `launchLower.shine` and `launchPose.shine`: how much polish the armour keeps in the launch.
+
+Not done:
+
+- Feel, sound and frame rate were not judged. No sound of the phase was heard.
+- The stress spec has not passed on a quiet machine, and `frame-rate.spec` has not run.
+- Hunter, Skate and the pair's second drone were first seen in a fight only at the join with Phase 11. The Leap upgrade was not seen at its moment: the bot cleared the room first.
+- Odd builds were pictured in one landing only, the hard drop. Unit tests put five odd builds through every landing that suits their legs. The launch and the bosses' scenes were not pictured with odd builds.
+- In a rolling landing some weapons still turn sharply in the one frame of the impact, as they did before.
+- Hunter's ring and line were seen, but at the bottom left under the HUD.
+- A second mech's Shock maul shows only its landing ring, with no warning before.
+- Of the launch's flashing, only the slip build was measured at 960 by 540.
+- Left-over scrap has nothing to buy late in a run. What it is for is the owner's to say.
+- A mech carried by its own speed can drift back through a door it has just used (seed 6 of the door script). It did so before the mends.
+- Files a little over 300 lines: `src/stage/bodywork.ts`, `src/stage/fightStage.ts`, `src/sim/run.ts`, `src/sim/player.ts`, `src/sim/world.ts`, `src/models/forms/torso.ts` and `src/models/forms/weaponRight.ts`, as well as those that were over before.
+
 ## Phase 11: arrivals
 
 Built by several helpers side by side on their own branches, then joined
-one after another and gone over by two reviewers. Phase 12's work is on its
-own branch and not in it. Nothing here has been played or heard by a person, and the frame rate was never judged: this
+one after another and gone over by two reviewers. Phase 12's work was on its
+own branch, and was joined to it later: see Phase 12 above. Nothing here has been played or heard by a person, and the frame rate was never judged: this
 machine draws WebGL in software.
 
 | Date        | Commit    | Task                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 31 Dec 2026 | latest    | The write-up of the three below.                                                                                                                                                                                                                                                                                                                                                             |
+| 31 Dec 2026 | `24e5ca0` | The write-up of the three below.                                                                                                                                                                                                                                                                                                                                                             |
 | 31 Dec 2026 | `c1d845c` | **A room with a fight locks as you enter** (`319250a`), asked for by the human. It used to lock 0.7 s later, 36 px from the door you came by. The doors slam, knock if pushed, and say why once. Then gone over by a second pair of eyes: no way out early and none to be shut in for good was found, and the look was made again, as it did not say "shut".                                 |
 | 31 Dec 2026 | `2aef34e` | **Dark synth music for the launch,** asked for by the human in place of a piece that was "too mario-ey and upbeat". New voices, a desk they play into, and three takes: `cold`, `drive` (in use) and `machine`. The launch's own sounds are lower and rougher too.                                                                                                                           |
 | 31 Dec 2026 | `85023c4` | **The launch lit shot by shot.** The pose has its wings and the dive its trail back. The breech, which the first mend had not been measured on at 60 frames a second, stood at 0.40 to 0.43 against a limit of 0.25, and is mended. All of it is now at 0.19 or under.                                                                                                                       |

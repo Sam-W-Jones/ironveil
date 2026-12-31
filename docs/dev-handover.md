@@ -65,7 +65,19 @@ The Pilot is in `tests/balance` (the files that begin with `pilot`, with `skills
 `PILOT_LEVELS`, `PILOT_SEEDS`, `PILOT_FIRST` and `PILOT_OUT` choose what it plays
 and where the figures go. `bossDuel.ts`, `bossOrbit.ts` and `endings.ts` fight one
 boss alone, walk round it, and look for fights that do not end. Teach the
-Pilot each new attack, or its figures for it mean nothing.
+Pilot each new attack, or its figures for it mean nothing. Since Phase 12 the
+Pilot also works in the bay: `pilotParts.ts` fits the parts that gain most, strips
+the rest and then spends scrap on upgrades, and `pilotMelee.ts` says how near it
+fights with a blade. A mech with a gun and a blade fights from blade range out to
+gun range. Its tables show stripped, upgraded and scrap left. Tables made before
+that cannot be compared with those made after.
+
+The pairs test is in `tests/unit`: `pairTable.ts` lists every strange part with
+every other, with every upgrade and with every head, back part and coupling (about
+1,500 pairs) and some whole machines at random, and `pairTrial.ts` plays one for a
+minute, looking for a machine that cannot hurt or be hurt, a step that takes too long, and
+numbers that are not numbers. `pairs-sample.test.ts` plays a few of them, chosen by
+its `SEED` (12); change it to try others. All of them take about half an hour.
 
 The browser tests run one at a time (`workers: 1`) against the production
 build. All of them take about 20 minutes on a machine that draws in software.
@@ -109,9 +121,16 @@ a click pick a slot; left and right browse the parts on the floor that fit
 it; Enter or the Equip button fits the one shown; X takes a part off; and
 Esc leaves. Drag to turn the mech.
 
-Six of the parts are Veil-touched. Each gives the build some exposure, which
-the bay then shows, and exposure brings phantoms: enemy bullets that cannot
-hurt you, drawn as rings with a dark middle.
+Twenty of the 63 parts are Veil-touched: six that were there from Phase 5, and
+fourteen rarer ones (`strange: true` in `parts.json`) from Phase 12. Each gives the
+build some exposure, which the bay then shows, and exposure brings phantoms: enemy
+bullets that cannot hurt you, drawn as rings with a dark middle. Nothing in the game
+marks the rarer ones as different.
+
+In a run, the bay also does two things with scrap: Z (or Backspace, or the left
+trigger) strips the part shown for scrap, and R and T (or `[` and `]`, or the two
+bumpers) make its first or second upgrade for 10. Each needs a second press to be
+sure. Only parts with no Veil touch have upgrades. A sandbox has no scrap.
 
 The codex has a page for every part and enemy: one you have not fitted or
 destroyed yet is a dark shape with no name.
@@ -123,7 +142,8 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
 
 - `?debug=1` opens the debug panel. The backquote key toggles it. Every
   tuning value and content number is editable there, and "Copy changes"
-  gives the edits as JSON.
+  gives the edits as JSON. Its Build lists take a part by id, and an upgraded
+  one as `part^upgrade` (`missile-rack^ripple`). "Give scrap" gives enough for one upgrade.
 - `?mode=sandbox` opens the one room of Phase 1, where Husks keep coming, and E
   works on any part in reach, mid-fight or not. `?stress` implies it.
 - `?seed=N` fixes the seed. The same seed and inputs replay the same run.
@@ -214,6 +234,64 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   room is locked: from the step you enter it until its fight is won. The look
   is in `src/stage/doorBars.ts` and `doorBarForms.ts`, its times in
   `doorTimes.ts`, and the bars on the map in `src/game/runMap.ts`.
+- Upgrades and scrap (Phase 12): `src/data/upgrades/*.json` (read by `upgrades.ts` and
+  checked by `upgradeSchemas.ts`; `upgradeFiles.ts` lists the files) and `src/sim/madeParts.ts`,
+  which says what an id such as `autocannon+twin^flakbelt` is made of. `src/sim/works.ts` is
+  what the bay does besides fitting: strip, upgrade, and the refusals of each. `heaps.ts` is
+  the Prospector's scrap on the floor and its assay. `tests/unit/upgradeGaps.ts` lists
+  parts that lack upgrades and must stay empty.
+- Parts that do something besides shoot: a core's and legs' `quirk` is in `quirks.ts`,
+  `heatQuirks.ts`, `hitQuirks.ts` and `standQuirks.ts`, with what they remember in
+  `frameState.ts` and their rates in `frameRates.ts`. A dash does more in `dashLand.ts`,
+  `dashRam.ts`, `dashSpring.ts`, `skate.ts`, `smoke.ts` and `fold.ts`. How hard you hit,
+  for every arm, is `hitScale.ts`. Everything that moves your mech is `moveMech.ts`, which
+  comes first in a step. A bullet's extra abilities (bounce, burst, eat, return, burn,
+  seek, orbit, begin elsewhere) are `bounce.ts`, `bursts.ts`, `eat.ts`, `comeBack.ts`,
+  `burn.ts`, `hunters.ts`, `orbits.ts` and `bulletTraits.ts`.
+- Melee (Phase 12): `guard.ts` (the armour melee arms give) and `stagger.ts`; each arm in a
+  file of its own (`ball.ts`, `saw.ts`, `pile.ts`, `hook.ts`, `maul.ts`, `rush.ts`, with
+  `blows.ts`, `haul.ts` and `tether.ts`); `meleeHit.ts` is what every blow does besides
+  its damage. The shapes are in `src/data/meleeSchemas.ts`.
+- Heads and backs for a kind of arm: `families.ts` in data names the seven families;
+  `armed.ts` works out what the head and back make of your arms in a step, `gear.ts` and
+  `gearStep.ts` hold what they remember, and each rule has a file (`rack.ts`, `bank.ts`,
+  `cradle.ts`, `paint.ts`, `weakSpot.ts`, `pyrometer.ts`, `riposte.ts`, `discus.ts`, `lift.ts`).
+  `couplings.ts` says which pairs hold and lays their fields over the parts, and
+  `together.ts` which parts go together, for the lean of the offers and the bay's words.
+  The data is `src/data/couplings.json`, read by `couplings.ts` and `couplingSchemas.ts`.
+- The rarer Veil-touched parts: their data is in `parts.json` and `strangeSchemas.ts`,
+  `headSchemas.ts` and `backSchemas.ts`; what each keeps is on the mech in `strange.ts`;
+  `strangeSteps.ts` puts each in its place in a step. One file each for `drift.ts`, `fold.ts`,
+  `orbits.ts`, `sinks.ts`, `hands.ts`, `intake.ts`, `doubles.ts`, `exchange.ts`, `relief.ts`,
+  `stillness.ts` and `sidePace.ts`. A core says what each slot takes in its `takes`
+  (`slots.ts`, and `slotKinds` in `build.ts`, which every rule that asks what fits goes by).
+- Phase 12 in the picture: `src/stage/partsShow.ts` draws what your parts show outside the
+  mech and hides it in a scene; `mechGoing.ts` moves a mech, yours and each second one;
+  `mechRise.ts` raises it for a jump or a lift; `guardMarks.ts`, `meleeMarks.ts`, `armMarks.ts`,
+  `frameMarks.ts`, `legMarks.ts`, `dashMarks.ts`, `familyMarks.ts`, `burnGlow.ts` and
+  `strangeLooks.ts` are the marks, all in your bullet colour. The models are `src/models/meleeForms.ts`,
+  `familyForms.ts`, `strangeForms.ts` and `joints.ts`. `src/bay/worksInfo.ts` and `worksView.ts`
+  say what strip and upgrades cost, `pairsInfo.ts` and `pairsView.ts` what goes with what, and
+  `bayFit.ts` measures a mech for the bay's camera. The codex shows both upgrades of each part
+  and the couplings you have found (`codexModel.ts`), and `codexReader.ts` reads a long page by keys.
+- A gun has four places: left, right, neck and rack (`GUN_PLACES` in `src/models/motion.ts`,
+  `GUN_SLOT` in `src/stage/wear.ts`). `Mech.packs` holds the back parts wherever they are worn,
+  as a core may give an arm's place to a back part. `isBare` in `src/stage/moment.ts` says that a
+  scene has the mech, and then partsShow hides the second mech and all that your parts have
+  thrown out, bringing them back as the scene ends. A new arm that has no line of fire must
+  not count as one that kicks the body: see `hasLine` in `src/stage/gunHold.ts`.
+- **The order of a step** (`src/sim/world.ts`): everything that moves your mech comes first
+  (`moveMech.ts`: ram crates, lift before walk, haul, kick, standing still, skate, fire on
+  the floor, decoys, smoke, spray), so that every shot leaves from where the mech is drawn.
+  Then the enemy side's pace, the rarer parts' movement, shells in the air, echoes, back parts,
+  snap heat, arms and the overheat burst. Then enemies, strikes, enemy fire, and what the
+  kills set off. **The order of a hit taken:** aegis, the weighing-down of a heavy hit, guard,
+  then pips. Against enemy bullets: shields, grinding blades, back parts, guard. Nothing you
+  do acts while you are down or lifted.
+- **Saves.** `RUN_VERSION` is 12: a room's saved state holds its scrap heaps and whether its
+  assay is spent. A saved run from before is dropped, and the record is kept. Every strange part
+  has been saved and taken up again in the middle of what it does, and the fingerprint of the
+  saved shape is in `tests/unit/save.test.ts`: change it only with the shape.
 - Legs: `src/stage/thrusters.ts` is how each kind of legs burns, `mechMotion.ts`
   and `bodywork.ts` the whole body's springs, `dashPoses.ts` a dash for each
   kind of legs, and `src/models/tracks.ts` the crawler's tracks. Where the
@@ -237,8 +315,9 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   leaves), `/dev/foes.html` (enemies: elites, hits
   and a boss's fall, by its options), `/dev/bay.html` (the bay) and
   `/dev/menu.html` (any menu), `/dev/scenes.html` (any scene, stopped at any
-  moment) and `/dev/launch.html` (any moment of the launch). They are not in
-  the build.
+  moment), `/dev/launch.html` (any moment of the launch), `/dev/arms.html` (an arm
+  and its upgrade at work) and `/dev/gear.html` (any of your parts at work). They are not
+  in the build.
 - `src/data`: content as JSON, checked by the Zod schemas in `schemas.ts`.
   New content should not need new code.
 - `src/menu`: the title, pause, settings, new-run and summary screens, all HTML.
@@ -311,6 +390,70 @@ you have just walked in.
   also needs a stance for it if it is not a two-legged kind, in `STANCES` in
   `sceneSchemas.ts`.
 
+## Adding to the parts
+
+Parts, upgrades and couplings are data, and most new ones need no code. The data is
+checked when the game loads, and a field with a wrong name fails there. Every number
+in it shows in the debug panel.
+
+- **An upgrade.** Add an entry to the file in `src/data/upgrades` that suits the part
+  (`cores`, `legs`, `guns`, `other-arms`, `melee`, `heads` or `backs`). It has an `id`
+  (lower-case letters only, and unique across all the files, as `part^id` is the made
+  part's id), the plain `part` it is for, a `name` (at most 18 characters) and a `line`
+  (at most 90, shown in the bay and the codex, and its numbers must be true). `set` lays
+  fields over the part, as deep as they go, and a null takes one away. `pattern` does the
+  same to the pattern the part fires. It may not set the tier or what a slot takes. The
+  made part must pass the same schema as any part, and `readUpgrades` refuses a part with
+  more than two or one that is Veil-touched. To try one: `/dev/gear.html?leftArm=autocannon^flakbelt`,
+  or `?with.legs={"dash":{"springs":2}}` for an ability no part has yet.
+  `every-upgrade.test.ts` makes every one, and a part's own test file (`upgraded-*.test.ts`)
+  says what it does. If it needs an ability no field gives, add the field to the schema that
+  fits (`armSchemas`, `patternSchemas`, `dashSchemas`, `quirkSchemas`, `headSchemas`,
+  `backSchemas` or `meleeSchemas`), what it does in `src/sim`, a mark in `src/stage` in your
+  bullet colour, and a test.
+- **A part that may have upgrades.** A part that is not Veil-touched needs two. The list of
+  those that lack them, `STILL_LACKING` in `tests/unit/upgradeGaps.ts`, must stay empty.
+- **A coupling.** Add an entry to `src/data/couplings.json`: an `id`, a `name`, a `line` (at
+  most 110) and two sides. A side is one of `part` (a plain part, or anything made of it),
+  `family` (any arm of that kind) or `bursts: true` (any part whose shots burst), and `set`,
+  the fields laid over each while both are fitted and working. One side at least must set
+  something. `readCouplings` checks that every part a side may be still makes a whole part,
+  and leaves nothing to a default. If it needs behaviour, give the field a place in
+  `pairSchemas.ts`, which only a coupling may set. The bay and the codex find it by the two
+  parts. They say nothing of how many there are, and the bay tells of one only once you
+  hold it.
+- **A strange part.** Add it to `parts.json` with `tier: veil`, `strange: true` and an
+  `exposure` from 2 to 4 (`loot.strangeShare` and the Veil columns of `loot.json` say how
+  often it comes up), and add its id to `STRANGE` in `tests/unit/pairTable.ts` so that
+  the pairs test tries it. A part built of the abilities that exist needs data only. A new
+  ability is a field (`strangeSchemas.ts`, or the arm's, head's or back's schema), what it
+  keeps on the mech in `src/sim/strange.ts` (so that a run is saved with it), its rule in a
+  file of its own that `strangeSteps.ts` calls from the place in the step where it belongs,
+  its drawing in `src/stage` and `src/models/forms`, and a test that a run with it is
+  replayed and saved in the middle of what it does. Whatever a part leaves outside the
+  mech must go through `src/stage/partsShow.ts`, so that a scene can hide it. A part that
+  changes what a slot takes does so as the core's `takes`: never ask for a slot's kind
+  without going through the core. A part says nothing in the game of being rarer, and its
+  codex page must say only what its card does.
+- **A blade, or any melee arm.** An arm with `family: melee` and a `sweep` is a blade, as
+  the Arc blade is: radius, arc and damage in data, a `model.form` from `FORM_IDS` in
+  `src/data/modelIds.ts` and a shape for it in `src/models`, and a `sound`. The other uses
+  (`ball`, `saw`, `pile`, `hook`, `maul`, `hand`) have their own fields in `meleeSchemas.ts`
+  and `armSchemas.ts`, and their rules in `src/sim`. What every melee hit does besides damage
+  (guard and stagger) is in `meleeHit.ts`, so a new one gets both by calling it. Guard and
+  stagger are `guard.*` and `stagger.ms` in the panel. An arm with no line of fire
+  (a blade, a shield, a hand, or one that finds its own targets) is held on no line by the
+  body and gives it no recoil: `hasLine` in `src/stage/gunHold.ts` says which, and a new
+  kind must be added to it, or the body will kick for what is not a shot.
+- **Any new arm.** It needs a `family` (`gun`, `beam`, `missile`, `shell`, `melee`, `drone`
+  or `shield`), as heads, backs and couplings choose arms by it. Whatever it does to an
+  enemy must multiply by `hitScale` exactly once, and `tests/unit/hit-scale.test.ts`
+  checks that. The exceptions are fire left on the floor, enemy bullets turned or given
+  back, and shares of a hit already scaled. Parts are drawn without passing through each
+  other: `models-clear.test.ts` tries every pair, and a back part needs nozzles (the
+  missile rack has muzzles instead). The balance pilot reads a part's worth from its
+  numbers (`pilotWorth.ts`), so a new one needs no code there.
+
 ## How the work runs
 
 These are the working agreements so far. Most are in `CLAUDE.md`. The rest
@@ -364,6 +507,8 @@ as a run artifact for 14 days.
 - **Phase 9 (places):** built. The plan is `docs/plans/phase-9.md`.
 - **Phase 10 (reasons to return):** built. The plan is `docs/plans/phase-10.md`.
 - **Phase 11 (arrivals):** built. The plan is `docs/plans/phase-11.md`.
+- **Phase 12 (strange machines):** built, and joined with Phase 11 on `wip/p12-join`.
+  The plan is `docs/plans/phase-12.md`, with its "As built" at the end. `RUN_VERSION` is 12.
 
 Phases 2b to 6 were built in one long unattended run: see
 `docs/plans/roadmap.md`. Phase 7 began a second one, after five reviews of the
@@ -372,14 +517,38 @@ a person yet. [playtest.md](playtest.md) lists what to try.
 
 ## Open questions and known issues
 
+- **Nobody has played or heard Phase 12.** The 86 upgrades, scrap, guard, the melee
+  arms, the couplings and the fourteen rarer Veil-touched parts were checked by tests,
+  by a pilot that plays, and by pictures. Nothing was judged for feel, sound or frame
+  rate, and no new sound was heard. `stress.spec` is over its 8 ms on this machine,
+  on the commit before as well, so it needs a run on a quiet machine or on GitHub.
+- **Scrap has little to buy late in a run.** In runs the pilot won, the median left
+  was about 35 (1 to 75) after 5 or 6 upgrades, as each worn part takes one. What the
+  rest is for is open.
+- **Some of Phase 12 was seen in one place only.** Odd builds were pictured in a landing
+  once, the hard drop; in a rolling landing some weapons still turn sharply in the one frame
+  of the impact; the Leap upgrade was not seen at its moment; and a second mech's Shock
+  maul shows no warning before its ring. A mech carried by its own speed can drift back
+  through a door it has just used.
 - **Nobody has seen or heard the arrivals.** The launch, the landings, the
   bosses' scenes and the sounds of thrusters, tracks and scenes were checked
   by tests, by pictures and by levels. Their frame rate is unknown, as they
   were drawn in software.
-- **The launch's ride and the muzzle are lit low on purpose,** to keep under
-  the rule on flashing pictures. The heavy build has the least room, 0.19
-  against 0.25. Raising a light brings the flicker back, so film and measure it
-  again.
+- **The launch is lit low on purpose,** to keep under the rule on flashing
+  pictures. Raising a light brings the flicker back, so film and measure it
+  again, and with odd builds, not only the starting ones. At 480 by 270, seed 1,
+  from 11.4 s to the end, the start build stood at 0.148 and 14 odd builds at 0.174
+  to 0.434 (slip legs the worst; 10 were over 0.25). There were four causes: the
+  muzzle's glow crossing the picture as the camera turned, back parts glowing hot,
+  polished plates glinting as they turned, and wide mechs filling the cut to the
+  pose. Now all of them, and the start, light, heavy and Paragon builds, are at
+  most 0.155. The slip build is the worst, so measure it first. The launch's
+  camera stands off by how far the mech's limbs reach (`Rider.reachIn`). Each
+  shot has a `shine` level (`launchShotTuning.ts`), and `dull()` in
+  `src/models/skinShader.ts` dulls every skin's polish while it is drawn and puts it
+  back after, so the bay and the codex keep theirs. The 14 builds were made by scripts
+  that are not in the project: make each kind of legs and each strange part into
+  one. At 960 by 540 only the slip build was measured (0.180 at the muzzle and pose).
 - **A block of cover left out of a scene leaves its faint shade** on the
   floor, and in one Loom room a machine frame stands at the picture's edge.
   `scenes.coverNear` above 1 takes it out.
@@ -388,9 +557,11 @@ a person yet. [playtest.md](playtest.md) lists what to try.
   break-up shot.
 - **The setting named "Screen shake"** also calms the mech's sway and removes
   dash spins. The words for the walk ("WASD to walk", "Legs walk at") are old.
-- **Files over about 300 lines:** `skeleton.ts`, `machine.ts`, `pictures.ts`,
-  `enemyActor.ts`, `fightStage.ts`, `mechActor.ts` and `bodywork.ts`, as well
-  as the dozen before.
+- **Files over about 300 lines:** `fightStage.ts`, `bodywork.ts`, `run.ts`,
+  `player.ts` and `world.ts`, `torso.ts`, `weaponRight.ts`, `shots.ts` and `codexModel.ts`
+  by a few lines, and `machine.ts`, `pictures.ts`, `scars.ts`, `bayView.ts`, `bayInfo.ts`,
+  `controls.ts`, `testHook.ts`, `map.ts` and `enemy.ts`, with `main.ts`, `GameScene.ts` and
+  `tuning.ts`, by more. `enemyActor.ts` has been split.
 - **A mech that stands still in a scene** has nothing of its own movement added
   to its pose: this was measured joint by joint. If a pose seems to
   move, suspect the body's own work (`rest` in `mechMotion.ts`) first.

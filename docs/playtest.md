@@ -1,6 +1,6 @@
 # Playtest list
 
-Everything built from Phase 2b to Phase 11, in the order you meet it. Tests
+Everything built from Phase 2b to Phase 12, in the order you meet it. Tests
 show that it works; only you can say whether it feels right. Values in
 `this type` are in the debug panel: add `?debug=1` to the address, and use
 "Copy changes" to send back what you settled on.
@@ -166,6 +166,13 @@ The launch:
       `launchWorld.streaks`. A light raised brings the flicker back.
 - [ ] **The pose over the planet.** Is it held for the right time, and do the
       wings read as thrusters? `launch.poseBeats`, `launchPose.*`.
+- [ ] **With a polished Veil build, and a wide one** (siege or crawler legs with long
+      arms). Is the armour still bright enough in the pose, and is the mech large
+      enough in the picture? Does the muzzle's glow, now spent sooner, still read?
+      `launchLight.shine` (1), `launchLower.shine` (0.35), `launchPose.shine` (0.4);
+      the muzzle, by, opening and dive are 0. Raise them for brighter armour, then film
+      and measure the flashing again, the slip build first. `launchFlame.jets` and each
+      shot's flames share set the glow of back parts.
 - [ ] **From the muzzle to the dive.** Can you follow the mech all the way? It
       should fly one way, on one long flame, and fall as one burning trail.
 - [ ] **The words.** Do lines like "Hatch in five..." and "Releasing." read
@@ -256,10 +263,136 @@ How your mech moves:
 - [ ] **No flame, glow or dust taken for a bullet or a warning** in a busy
       fight.
 
+## Strange machines
+
+Phase 12: upgrades for every part, scrap, melee arms and guard, parts that go
+together, and fourteen rarer Veil-touched parts. Nobody has played any of it or
+heard its sounds. Open `?debug=1`: "Give scrap" in the panel gives enough for one
+upgrade, and its Build lists take a part as `part^upgrade`, for example
+`missile-rack^ripple`. In the bay, Z strips the part shown, R and T make its first
+or second upgrade, each with a second press to be sure.
+
+The most important first.
+
+Scrap and upgrades:
+
+- [ ] **Is an upgrade a choice?** Over a whole run, spending scrap as it comes:
+      do you ever hold back for a better part, or strip one you liked? Does a part
+      you like become something that plays differently, and could you say how
+      without a number? `scrap.upgradeCost` (10), `scrap.civil`, `military`,
+      `prototype`, `veil` (1, 2, 3, 5) and `scrap.backShare` (0.5).
+- [ ] **What is left over.** In the pilot's won runs about 35 scrap was left, from
+      1 to 75, after 5 or 6 upgrades, as each worn part takes one. Is there
+      anything you want to buy late in a run? Nothing was changed, and what it is for
+      is yours to say.
+- [ ] **A door that offers scrap.** Is it ever worth taking over a part? 10, 11 and
+      12 by sector, in `src/data/sectors.json`.
+- [ ] **Stripping.** Is it clear what is stripped and what it gives, and that a
+      part on the mech must come off first? Does the second press feel safe or in the
+      way? A Prospector's Assay and Grave goods (every tenth kill, and where the scrap
+      lies) are the other ways in.
+- [ ] **The bay with nothing on the floor.** It opens on the first part that has an
+      upgrade to make. Is that found, or missed?
+
+Close fighting:
+
+- [ ] **Guard.** Do you see it come, go and break without looking at the HUD row,
+      and does the hint come at a good moment? Is a melee mech too safe, or too
+      short-lived, at higher threat? `guard.idleMs` (3000) and `guard.drainMs` (1000)
+      decide most; then `guard.hits` (4), `guard.perArm` (2), `guard.most` (4),
+      `guard.graceMs` (100) and `stagger.ms` (550).
+- [ ] **Each of the six melee arms and the Rush pack,** beside a gun. Is the Wrecking
+      ball too hot beside an autocannon (`heatPerShot` 4, `upMs` 1100)? Do the Rip saw,
+      Grapple and Rush pack carry you where you meant to go? Is the Pile driver's
+      wait (`charge.fullMs` 850) and the Shock maul's fall (`maul.fallMs` 520) too long?
+- [ ] **Near sight** with a Shock maul, a Wrecking ball and an Opposite number: do you
+      know when your arms will strike, and which mech struck?
+- [ ] **A Bulwark shield with a Pile driver.** Is it plain that letting go throws the
+      shield, and that you are open until it is back? `together.discBack` (1.25).
+
+The upgrades:
+
+- [ ] **The ones the pilot found out of line.** Cross-cut (two Beam cutters) now burns
+      1.5 times as hot (`crosses.times` in `src/data/couplings.json`): is moving the point
+      still worth it? Long edge (Charge lance with Arc blade) sends its wave only on a full
+      charge: is letting go early unfair? Cluster, Painted, Thunderhead and Swarm were
+      made stronger: are they now worth more than the plain part? (`src/data/upgrades`.)
+- [ ] **Kick-off and Cutting pass.** They win a charge back over part of the usual
+      recharge (`backShare` 0.5 and 0.25 in `src/data/upgrades/legs.json`). Along a wall
+      and through a boss, is that enough, too little or too much?
+- [ ] **Stopping where you mean to.** Weightless, Fold legs, Skate and Leap: can you
+      stop where you want, and do you remember where the mark is? Skate costs 55 heat a
+      second and Leap lands at most 300 px off (`dash` in each upgrade).
+- [ ] **Hunter and Skate at their moment.** They were first seen in a fight only at the
+      last join, and Hunter's ring and line only at the bottom left, under the HUD. Are
+      they readable where you look?
+- [ ] **Updraft and Leap with guard up.** Do the plates rising with the mech read well?
+      Let Updraft run out over cover: is it clear why you are carried off?
+      `together.carryOff` (600), `gear.leapRise` (80), `together.liftPx` (64).
+- [ ] **Cold snap with only blades** shows nothing, as it has nothing to fire. Is that
+      plain, or does it look broken?
+- [ ] **Any upgrade you would never take, or always take.** The bay's line should say
+      how you would play differently. `src/data/upgrades/*.json` has every number.
+
+Parts that go together:
+
+- [ ] **Finding one.** Fit two parts that work together. In the bay at 1280 by 720 and
+      at 960 by 540, do you notice its name, the line between the two parts and FOUND? Is
+      it too easy to miss, or too much?
+- [ ] **Do the offers lean enough?** Do the parts that suit your build show up
+      noticeably without feeling given? `together.lean` (2).
+- [ ] **A missile rack with a missile pod,** a laser sight with two beams and a capacitor
+      bank: is it clear when to hold fire? `together.rackSpread`, `together.mostBeams`.
+- [ ] **The codex with a controller:** open a part with upgrades and a found coupling, press
+      A, and read to the end.
+
+The rarer Veil-touched parts:
+
+- [ ] **How often.** About one run in two that goes into every room should find one, mostly
+      from elites, bosses and the Deep Floor's bay. Does it feel rare and welcome, or
+      absent? `loot.strangeShare` (0.6) and the Veil columns in `src/data/loot.json`.
+- [ ] **What each does, in ten seconds.** Without reading the card: Held breath, Lean core,
+      Sinkhole and Intake first. Then Orrery, Homecoming, Afterthought, Weightless and
+      Fold legs.
+- [ ] **Open frame.** Four different arms on one trigger: can you tell what each is doing?
+      Is it too weak, with one pip, or too strong?
+- [ ] **Unison frame.** Do you know what Q will do with three back parts, and can you read the
+      three bars?
+- [ ] **Opposite number and Exchange.** Is the second mech and which of you was hit
+      plain at a glance? Does the arrow to it at the screen's edge help?
+      `opposite-number` `damageShare` 0.6, `exchange` `cooldownMs` 5000.
+- [ ] **Held breath.** With enemies at 5% pace while you stand still, can anything hit you
+      while you fire? `held.share` (0.05) and `held.easeMs` (180) in `parts.json`. It was
+      left as the part's own rule.
+- [ ] **Two of them together,** or one with an upgrade and a modifier. Is there a machine
+      too strong, or one that is a bore? The pairs test found none that could not be hurt or
+      could not hurt, but only the owner can say.
+- [ ] **Borrowed hand and the shots that come back.** Easy enough to see? Is its 7 damage
+      at 1.4 a second right?
+
+Seeing and hearing:
+
+- [ ] **Marks.** Is each upgrade's mark readable, in your bullet colour, and never taken for
+      an enemy warning? Grinder's is the weakest, a small ring and sparks.
+      `gear.markRadius` (50), `guardLook.*`, `meleeLook.*` and `strangeLook.*`.
+- [ ] **Burning enemies.** Do the lit seams and flames read as a burn?
+      `enemies.burnGapMs` (300), `enemies.burnMost` (8).
+- [ ] **The sounds.** None has been heard: `src/config/meleeSounds.ts`,
+      `gearSoundTuning.ts` (`salvoSound`, the sound of a rack launching), `strangeSoundTuning.ts`
+      and `soundTuning.ts`. Is any too loud, harsh or missing?
+- [ ] **In the bay.** Open it in a small window with long arms or shoulder parts, and turn
+      the mech right round: do the words stay clear of it, and is the mech whole?
+- [ ] **A part your core has no slot for.** Fit an Open frame or a Unison frame with parts
+      of other kinds on the floor. Are they listed under their usual slot, with "Your core has
+      no slot for it.", and is it plain that they can be stripped?
+- [ ] **Hands and drones.** Send a hand or a drone out, then go through a door: does it
+      come with you? Kill a boss in the middle of a leap or a dash, and just after being hit:
+      is the mech whole and on the floor?
+
 ## Parts
 
-- [ ] **Any part you never want, or always want.** There are 34, and the bay
-      shows what each changes.
+- [ ] **Any part you never want, or always want.** There are 63, and the bay
+      shows what each changes. Phase 12's are under Strange machines.
 - [ ] **The two later builds,** Skimmer and Breaker. Beating the first and
       the second boss opens them. Both weigh more than their legs carry.
       `weight.slowPerUnit`.

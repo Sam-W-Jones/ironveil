@@ -7,8 +7,8 @@ Asked for by the human on 30 Dec 2026, and approved under the standing approval 
 ## 1. Upgrades
 
 - **Every part that is not Veil-touched has two upgrades, and may have one of them.** Each changes what the part does, not how much of it there is. The rule for writing one: you must be able to say how you would play differently, without a number.
-- **They cost scrap.** Any part on the floor can be stripped in the bay for it: 1 for civil, 2 for military, 3 for prototype, 5 for Veil-touched. An upgrade costs 4. An upgraded part keeps its upgrade on the floor, and gives half its cost back when stripped.
-- **So a part you do not want is worth something,** and finding the same gun again is good news. A door can also offer scrap as its prize.
+- **They cost scrap.** Any part on the floor can be stripped in the bay for it: 1 for civil, 2 for military, 3 for prototype, 5 for Veil-touched. An upgrade costs 10. An upgraded part keeps its upgrade on the floor, and gives half its cost back when stripped.
+- **So a part you do not want is worth something,** and finding the same gun again is good news. A door can also offer scrap as its prize: 10, 11 or 12 by sector.
 - **The bay opens in any quiet room,** with or without a part on the floor, since there may be an upgrade to make.
 - An upgraded part is made whole from its plain or modified one, as in Phase 10, so the simulation reads it like any other. A modifier and an upgrade can both be on one part.
 - Veil-touched parts cannot be upgraded.
@@ -25,14 +25,14 @@ Asked for by the human on 30 Dec 2026, and approved under the standing approval 
 
 ### Legs
 
-| Part    | One                                                                                         | Or the other                                                                            |
-| ------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Biped   | **Stomp.** A dash ends in a stamp that clears bullets and shoves enemies back               | **Kick-off.** A dash that meets a wall or cover springs off it, and costs nothing       |
-| Hover   | **Wake.** A dash leaves the floor burning behind it                                         | **Skate.** Hold dash and it does not end: it runs on heat instead of charges            |
-| Siege   | **Planted.** Stand still and your arms fire much faster, until you move                     | **Breaker.** A dash goes through crates, and hits what it runs into                     |
-| Sprint  | **Afterimage.** Each dash leaves a mech of light behind, which enemies shoot at for a while | **Cutting pass.** A dash through an enemy hurts it, and gives its charge back           |
-| Quad    | **Leap.** The dash becomes a jump, over cover and bullets, that lands where you point       | **Turntable.** Every volley is fired behind you as well                                 |
-| Crawler | **Grinder.** You drive over small enemies, and hurt what is under your tracks               | **Smoke screen.** A dash leaves smoke behind it, and enemies shoot at where you went in |
+| Part    | One                                                                                         | Or the other                                                                                        |
+| ------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Biped   | **Stomp.** A dash ends in a stamp that clears bullets and shoves enemies back               | **Kick-off.** A dash that meets a wall or cover springs off it, and is ready again in half the time |
+| Hover   | **Wake.** A dash leaves the floor burning behind it                                         | **Skate.** Hold dash and it does not end: it runs on heat instead of charges                        |
+| Siege   | **Planted.** Stand still and your arms fire much faster, until you move                     | **Breaker.** A dash goes through crates, and hits what it runs into                                 |
+| Sprint  | **Afterimage.** Each dash leaves a mech of light behind, which enemies shoot at for a while | **Cutting pass.** A dash through an enemy hurts it, and wins part of its charge back                |
+| Quad    | **Leap.** The dash becomes a jump, over cover and bullets, that lands where you point       | **Turntable.** Every volley is fired behind you as well                                             |
+| Crawler | **Grinder.** You drive over small enemies, and hurt what is under your tracks               | **Smoke screen.** A dash leaves smoke behind it, and enemies shoot at where you went in             |
 
 ### Arms
 
@@ -96,10 +96,10 @@ Added by the human on 30 Dec 2026: there should be more melee weapons, and they 
 
 - **Guard is armour that only melee arms give,** and only to those who use them. It lies over your pips, in segments, and one segment takes one hit whole: no pip lost, no part lost.
 - **You begin each fight with one segment for each melee arm fitted,** which is what gets you across the room.
-- **Every melee hit that lands gives some back:** about three hits to a segment (a saw's bite counts by time), up to two segments for each melee arm. So two melee arms hold four at most.
-- **It does not last without them.** Four seconds with nothing hit, and it drains, a segment every two seconds. Standing off with a blade in your hand protects nobody.
+- **Every melee hit that lands gives some back:** four hits to a segment (a saw's bite counts by time), up to two segments for each melee arm. So two melee arms hold four at most.
+- **It does not last without them.** Three seconds with nothing hit, and it drains, a segment a second. Standing off with a blade in your hand protects nobody.
 - **Small enemies stagger** when a melee hit lands, and lose what they were about to do. Elites and bosses do not.
-- It is drawn as plates of light that close round the mech, one for each segment, and as segments over the pips on the HUD. Each has a sound as it comes and as it breaks.
+- It is drawn as plates of light that close round the mech, one for each segment, and as a labelled row over the armour on the HUD, there while a melee arm works. Each has a sound as it comes and as it breaks.
 - Whatever goes through an Aegis goes through guard too.
 
 ### Melee arms
@@ -169,7 +169,7 @@ Asked for by the human on 30 Dec 2026: combinations of parts that make something
 | Charge lance and Arc blade        | **Long edge**    | The charge goes into the blade. A full one leaves it as a wave across the room        |
 | Spotter drone and Siege mortar    | **Forward post** | The drone calls the shells. They land on what it shoots at, wherever you are          |
 | Bulwark and any other melee arm   | **Discus**       | Strike with the shield raised, and it is thrown, and comes back                       |
-| Two Beam cutters                  | **Cross-cut**    | Where the two beams cross, they burn three times as hot, and the point can be moved   |
+| Two Beam cutters                  | **Cross-cut**    | Where the two beams cross, they burn half as hot again, and the point can be moved    |
 | Rotary cannon and Razor fins      | **Hot start**    | Venting brings the barrels up to full speed at once                                   |
 | Grapple and Scattergun            | **Reel in**      | What you pull in is met by a blast, without a press                                   |
 | Echo carbine and Vector jets      | **Roll call**    | Its second volley comes from every place you have dashed from in the last few seconds |
@@ -200,7 +200,7 @@ Upgrades and strange parts share one set of new abilities, each a field a part o
 
 ## 6. In the bay
 
-The bay shows, for the part picked: what it is, its two upgrades in words, what one costs and the scrap you have. One key strips the part shown, and one makes an upgrade, with a second press to be sure. The mech in the bay shows the change at once. The codex lists both upgrades of every part you have fitted.
+The bay shows, for the part picked: what it is, its two upgrades in words, what one costs and the scrap you have. One key strips the part shown, and two make the first or second upgrade, each with a second press to be sure. The mech in the bay shows the change at once. The codex lists both upgrades of every part you have fitted.
 
 ## 7. How it is tested
 
@@ -208,3 +208,16 @@ The bay shows, for the part picked: what it is, its two upgrades in words, what 
 - **Pairs:** every strange part with every other, with every upgrade, and with every head, back and coupling of section 4, for a minute each, watching for a machine that cannot hurt anything, one that cannot be hurt, a frame that takes too long, and numbers that are not numbers.
 - The pilot of Phase 16 plays with each upgrade against its plain part. An upgrade that is worse in every fight, or better in all of them by more than a third, is changed.
 - A run is saved and taken up again with each strange part fitted, in the middle of what it does.
+
+## As built
+
+Built on 30 and 31 Dec 2026, by five helpers on their own branches, and joined with Phase 11 on `wip/p12-join`. How it was made is in [log.md](../log.md), and the choices nobody had planned are in [decisions.md](../decisions.md). Where it differs from the plan:
+
+- **Section 1 is as planned, with these numbers changed.** There are 86 upgrades, two for each of the 43 parts that are not Veil-touched, in `src/data/upgrades`. An upgrade costs **10** scrap (the plan said 4), and a door's scrap prize is 10, 11 or 12 by sector. Stripping gives 1, 2, 3 or 5 by tier, and an upgraded part gives half of 10 more. Z strips and R or T make an upgrade, each with a second press; a controller uses the left trigger and the bumpers. The upgrade's words are the table's, but for: Kick-off (a wall's spring is ready again in half the time, not free), Cutting pass (wins part of its charge back, a quarter of the recharge), Cold snap (cooling right down from over half heat, without letting go of the trigger), Stomp (its dash recharges in 1250 ms) and Cross-cut (half as hot again, not three times).
+- **Section 2 is as planned.** The fourteen are `strange: true` in `parts.json`, which only a Veil-touched part may be. A core says what each slot takes as data (`takes`). The rate was measured with a bot that visits every room: 52.2% of 1,000 seeds found at least one, with `loot.strangeShare` 0.6 and higher Veil odds from elites, bosses and the Deep Floor's bay. A test holds it between 35% and 65% over 120 seeds.
+- **Section 3 is as planned, with guard made quicker.** It drains after 3 s, not 4, at a segment a second, not every two, and a segment takes four hits, not about three, as with the plan's times the pilot's melee builds won nearly every run. Guard has its own HUD row. There are five new melee arms and the Rush pack, each with two upgrades; the Borrowed hand counts as melee. A small enemy staggers for 550 ms (`stagger.ms`).
+- **Section 4 is as planned.** Eight heads and backs (`serves` and `alone` in their data) and 14 couplings (`src/data/couplings.json`) are in, each with a mark and a line. The lean is `together.lean`, 2. A shell a drone calls down lands on what it shoots at, wherever that is. Discus throws the shield only when a strike hits with the shield up.
+- **Section 5 is as planned.** A gun has four places: left, right, neck and rack. Every arm has a `family`, every shot, blow, blast and beam is multiplied by one `hitScale`, and one column, `seeks`, says how a bullet finds a target.
+- **Section 6 is as planned,** with the bay listing a part that no slot of your core takes under its usual slot, so that it can be stripped. The codex lists both upgrades on the page of each part, and the couplings you have found on the pages of their two parts, saying nothing of how many there are. A page too long for the window is read by keys or a controller.
+- **Section 7.** Unit tests are there for each new ability, upgrade and strange part. The pairs table was run once in full (1,525 pairs and 400 machines drawn at random, about a minute of play each): it found one fault, guided bullets that never ended, and it is mended. A sample of it, chosen by a seed, stays in the unit suite. A run is saved and taken up again with each strange part fitted, and eight mechs made of every builder's parts are replayed and saved in the middle of a fight. The balance pilot strips, upgrades and strikes; it was not made to play each upgrade against its plain part, and the upgrades that were compared (Cross-cut, Kick-off, Cutting pass, Long edge) were by reviewers' trials.
+- **Not done:** how any of it feels or sounds, the frame rate, and a run on a quiet machine of the stress spec. What scrap is for late in a run is open. What is left is in [log.md](../log.md) and in `docs/dev-handover.md`, under known issues.

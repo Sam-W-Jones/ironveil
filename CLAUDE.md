@@ -35,10 +35,12 @@ Read docs/handover.md and docs/design.md before large changes.
   but must never state either. (The handover and design docs are local only.)
 
 ## Current phase
-- Phase 12, strange machines (docs/plans/phase-12.md), started 30 Dec 2026, with parts of 13
-  and 14 beside it. docs/plans/roadmap-2.md has the order. Update this line when a phase starts.
+- Phase 13, the turn (docs/plans/phase-13.md), and Phase 14, three acts and giants
+  (docs/plans/phase-14.md), are being built. docs/plans/roadmap-2.md has the order. Update
+  this line when a phase starts.
 - Phases 7 to 10 (fights you can read, choices, places, reasons to return) were finished on
-  30 Dec 2026, and Phase 11, arrivals, on 31 Dec 2026. All wait for a playtest.
+  30 Dec 2026, and Phase 11, arrivals, and Phase 12, strange machines, on 31 Dec 2026. All
+  wait for a playtest. Phases 11 and 12 are joined on wip/p12-join.
 - Phase 2b, the 3D look, and Phase 3, a run, were finished on 29 Dec 2026. Phase 4, loot
   and enemies, Phase 5, the veil, the codex and saves, and Phase 6, menus, settings, a
   controller and music, were finished on 30 Dec 2026. All wait for a playtest.
