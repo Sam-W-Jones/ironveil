@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../../src/config/tuning';
-import { loadBuiltInContent } from '../../src/data/content';
+import { loadBuiltInContent, type Content } from '../../src/data/content';
+import { isSound } from '../../src/data/couplings';
 import {
   contentChanges,
   describeChanges,
@@ -87,6 +88,29 @@ describe('threat changes', () => {
     resetContent(current, original);
     expect(current.threats[4]).toBe(level);
     expect(contentChanges(current, original)).toEqual({});
+  });
+});
+
+describe('coupling changes', () => {
+  const reachOf = (content: Content): { reach: number } =>
+    (content.couplings.get('longedge')!.parts[1].set as { edge: { reach: number } }).edge;
+
+  it('give couplings.json whole, and are put back in place', () => {
+    const [current, original] = [loadBuiltInContent(), loadBuiltInContent()];
+    reachOf(current).reach = 2;
+    expect(contentChanges(current, original)).toEqual({
+      'couplings.json': [...current.couplings.values()],
+    });
+    resetContent(current, original);
+    expect(contentChanges(current, original)).toEqual({});
+  });
+
+  it('are refused when they would make no part', () => {
+    const content = loadBuiltInContent();
+    const edge = content.couplings.get('longedge')!;
+    expect(isSound(edge, content.parts)).toBe(true);
+    reachOf(content).reach = -1;
+    expect(isSound(edge, content.parts)).toBe(false);
   });
 });
 

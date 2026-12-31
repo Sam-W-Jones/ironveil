@@ -3,8 +3,11 @@ import { STEPS_PER_SECOND } from '../../src/sim/time';
 import { statsOf, step, type World } from '../../src/sim/world';
 import { DashMarks } from '../../src/stage/dashMarks';
 import { EnemyActors } from '../../src/stage/enemyActor';
+import { FamilyMarks } from '../../src/stage/familyMarks';
+import { FieldMarks } from '../../src/stage/fieldMarks';
 import { FightMarks } from '../../src/stage/fightMarks';
 import { spaceOf } from '../../src/stage/fightStage';
+import { GearFlares } from '../../src/stage/gearFlares';
 import { GearMarks } from '../../src/stage/gearMarks';
 import type { MarkLook } from '../../src/stage/marks';
 import { MechActor } from '../../src/stage/mechActor';
@@ -22,6 +25,9 @@ export function show(world: World) {
   const enemies = new EnemyActors();
   const dash = new DashMarks();
   const gear = new GearMarks();
+  const family = new FamilyMarks();
+  const field = new FieldMarks();
+  const flares = new GearFlares();
   const shells = new ShellActors(enemies.telegraphs);
   const salvage = new SalvageActors();
   /** Shows the world as it is now, or another in its place. */
@@ -41,6 +47,9 @@ export function show(world: World) {
     mech.draw(moment);
     dash.draw(moment);
     gear.draw(mech.x, mech.y, moment);
+    family.draw(mech.worn, mech.x, mech.y, moment);
+    field.draw(mech.x, mech.y, moment);
+    flares.draw(mech.x, mech.y, moment);
     enemies.draw(moment);
     shells.draw(moment);
     salvage.draw(moment);

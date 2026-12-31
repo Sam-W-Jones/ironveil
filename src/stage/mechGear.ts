@@ -27,8 +27,8 @@ const DRONE_TIME = 0.09;
  * it, send its drones ahead of it or away, throw its shield, and light up.
  */
 export class MechGear {
-  /** The shield while it flies. */
-  readonly root = new Group();
+  /** The shield while it flies. It is nowhere else. */
+  private readonly thrown = new Group();
   private flying: { readonly form: PartId; readonly part: Part } | null = null;
   /** How high the mech is drawn over the floor, in pixels. */
   height = 0;
@@ -51,8 +51,8 @@ export class MechGear {
     return this.height;
   }
 
-  /** Draws it all on a mech that has been posed and painted. */
-  draw(mech: Mech, moment: Moment): void {
+  /** Draws it all on a mech that has been posed and painted, and stands in `root`. */
+  draw(mech: Mech, root: Group, moment: Moment): void {
     const { world, stats } = moment;
     const { player } = world;
     const screen = screenNow(world, stats);
@@ -65,7 +65,7 @@ export class MechGear {
       this.drone(slot, part, screen?.spots[nth] ?? null, moment);
       nth += 1;
     }
-    this.shield(mech, moment);
+    this.shield(mech, root, moment);
     this.light(mech, moment);
   }
 
@@ -89,25 +89,29 @@ export class MechGear {
   }
 
   /** The thrown shield, flat and turning, where its bullet is. */
-  private shield(mech: Mech, { world, space, tuning, alpha, time, mesh }: Moment): void {
-    const i = discIn(world);
+  private shield(mech: Mech, root: Group, moment: Moment): void {
+    const { world, space, tuning, alpha, time, mesh } = moment;
     const { disc } = world.player.gear;
-    this.root.visible = i >= 0;
-    if (i < 0) return;
+    const i = discIn(world);
+    if (i < 0) {
+      this.thrown.removeFromParent();
+      return;
+    }
+    root.add(this.thrown);
     const worn = disc === 'leftArm' ? mech.choice.left : mech.choice.right;
     const form = worn?.form ?? 'bulwark-shield';
     if (this.flying?.form !== form) {
       this.flying?.part.dispose();
       const part = new Part(PART_FORMS[form].model, mesh);
-      this.root.add(part.root);
+      this.thrown.add(part.root);
       this.flying = { form, part };
     }
     const { x, y, prevX, prevY } = world.playerBullets;
     const atX = prevX[i] + (x[i] - prevX[i]) * alpha;
     const atY = prevY[i] + (y[i] - prevY[i]) * alpha;
-    place(this.root.position, space, atX, atY, space.plane);
-    this.root.scale.setScalar(tuning.stage.modelScale);
-    this.root.rotation.set(Math.PI / 2, 0, time * 20, 'YXZ');
+    place(this.thrown.position, space, atX, atY, space.plane);
+    this.thrown.scale.setScalar(tuning.stage.modelScale);
+    this.thrown.rotation.set(Math.PI / 2, 0, time * 20, 'YXZ');
     this.flying.part.skin.glow = 1;
   }
 
@@ -131,6 +135,6 @@ export class MechGear {
 
   dispose(): void {
     this.flying?.part.dispose();
-    this.root.removeFromParent();
+    this.thrown.removeFromParent();
   }
 }

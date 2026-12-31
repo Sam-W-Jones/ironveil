@@ -107,15 +107,21 @@ export class FieldMarks {
     }
   }
 
-  /** A star where two beams cross. */
+  /** A star where two beams cross, and the beams to it. */
   private cross(moment: Moment): void {
     const { world, stats, marks, tuning, space, time } = moment;
     const point = crossing(world, stats);
     if (!point) return;
     const { x, y } = point.at;
-    const { edge, core, glow, pool } = this.looks(tuning);
+    const { edge, core, glow, pool, line, heart } = this.looks(tuning);
     const radius = stats.guns[point.slots[0]]?.crosses?.radius ?? 0;
     const beat = 0.85 + 0.15 * Math.sin(time * 60);
+    for (const from of point.from) {
+      const angle = Math.atan2(y - from.y, x - from.x);
+      const length = Math.hypot(x - from.x, y - from.y);
+      marks.band(from.x, from.y, angle, length, 7 * beat, line, 0.6);
+      marks.band(from.x, from.y, angle, length, 2, heart, 0.8);
+    }
     marks.light(x, y, radius * 3, pool, 1);
     marks.onPlane(x, y, radius, ringOf(edge, 2.5, radius), 0.9);
     place(at, space, x, y, space.plane);

@@ -31,6 +31,17 @@ export function readCouplings(
   return defs;
 }
 
+/** Whether each side still makes a part of every part it may be, once a number has been changed in the panel. */
+export const isSound = (
+  { parts: sides }: CouplingDef,
+  parts: ReadonlyMap<string, PartDef>,
+): boolean =>
+  sides.every((side) =>
+    [...parts.values()]
+      .filter((part) => isPlain(part) && isSide(side, part))
+      .every((part) => PartDefSchema.safeParse(withSide(part, side)).success),
+  );
+
 /** The same fields in one order, however deep, so that two can be compared. */
 const sorted = (value: unknown): unknown =>
   typeof value !== 'object' || value === null || Array.isArray(value)

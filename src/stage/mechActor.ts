@@ -79,7 +79,7 @@ export class MechActor {
     this.move(mech, moment);
     this.fight(mech, moment);
     this.paint(mech, moment);
-    this.gear.draw(mech, moment);
+    this.gear.draw(mech, this.root, moment);
     this.fall(mech, moment);
   }
 
@@ -99,7 +99,7 @@ export class MechActor {
     this.breakup.reset();
     this.shadow = shadow;
     this.mech = new Mech(choice, mesh);
-    this.root.add(this.mech.rig.root, this.gear.root);
+    this.root.add(this.mech.rig.root);
     return this.mech;
   }
 

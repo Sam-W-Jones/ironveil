@@ -12,11 +12,18 @@ import type { World } from './world';
 /** Steps since a shot for which its beam is still there. */
 const FRESH = 7;
 
+interface Crossing {
+  readonly at: Point;
+  readonly slots: readonly [GearSlot, GearSlot];
+  /** Where the two beams start. */
+  readonly from: readonly [Point, Point];
+}
+
 /** The two arms whose beams cross now, and where, or null. */
 export function crossing(
   { player, content, tuning }: Pick<World, 'player' | 'content' | 'tuning'>,
   stats: MechStats,
-): { readonly at: Point; readonly slots: readonly [GearSlot, GearSlot] } | null {
+): Crossing | null {
   const slots = GEAR_SLOTS.filter((slot) => {
     const since = player.weapon.guns[slot].sinceShot;
     return stats.guns[slot]?.crosses !== undefined && since !== null && since < FRESH;
@@ -35,7 +42,7 @@ export function crossing(
   const along = ((b.x - a.x) * by - (b.y - a.y) * bx) / turn;
   const across = ((b.x - a.x) * ay - (b.y - a.y) * ax) / turn;
   if (along <= 0 || across <= 0 || along > a.reach || across > b.reach) return null;
-  return { at: { x: a.x + ax * along, y: a.y + ay * along }, slots: [one, two] };
+  return { at: { x: a.x + ax * along, y: a.y + ay * along }, slots: [one, two], from: [a, b] };
 }
 
 /** Burns what stands where the beams cross, with every shot of the first of them. Returns the hits. */
