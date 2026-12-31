@@ -84,14 +84,17 @@ export class Studio {
   /**
    * Places the camera, tipped down by `tilt` radians, so that something as
    * large as a mech fills `box` on a page of this size, with `lookAt` in the
-   * middle of it.
+   * middle of it. Of something `tall` times as high it stands that much farther
+   * off, so that it still fits.
    */
-  aim(box: Box, width: number, height: number, tilt: number, lookAt = LOOK_AT): void {
+  aim(box: Box, width: number, height: number, tilt: number, lookAt = LOOK_AT, tall = 1): void {
     const { camera } = this;
-    const visible = Math.max(
-      (FIT_HEIGHT * height) / Math.max(1, box.height),
-      (FIT_WIDTH * height) / Math.max(1, box.width),
-    );
+    const visible =
+      tall *
+      Math.max(
+        (FIT_HEIGHT * height) / Math.max(1, box.height),
+        (FIT_WIDTH * height) / Math.max(1, box.width),
+      );
     const distance = visible / 2 / Math.tan((FOV * Math.PI) / 360);
     camera.aspect = width / height;
     camera.setViewOffset(

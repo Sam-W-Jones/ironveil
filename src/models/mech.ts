@@ -3,7 +3,7 @@ import type { MeshOptions } from './bake';
 import { Dress } from './dress';
 import { FRAMES, type BodyChoice } from './frame';
 import { CROUCH_DEPTH, Machine } from './machine';
-import { REST_CARRY, SIDES, type Side } from './motion';
+import { REST_CARRY, SIDE_SIGN, SIDES, type Side } from './motion';
 import { Part } from './part';
 import { PART_FORMS, type PartId } from './partForms';
 import { MechRig } from './rig';
@@ -62,6 +62,12 @@ const TIPPED = 0.07;
 
 /** How big a part is on the neck or the rack, against the same one in a hand. */
 const STAND_SIZE = 0.85;
+/** The same for a back part anywhere but on the back, which it was made as wide as. */
+const BACK_ELSEWHERE = 0.7;
+/** How far out a shoulder holds one, clear of the neck. */
+const SHOULDER_OUT = 0.5;
+/** How far up a weapon is held over what is wider than two legs, 1 being level. Six have their hips where an elbow is, so there even an empty hand is held up. */
+const HELD_UP = { quad: 0.7, six: 1, tracks: 0.7 };
 
 /** The slots a part is hung in. A head is one of the body's own pieces, unless something stands in its place. */
 export type HungSlot = 'left' | 'right' | 'back' | 'head';
@@ -92,13 +98,19 @@ export class Mech {
       const held = worn.mount === 'hand';
       const place = held ? 'Grip' : 'Shoulder';
       part.root.position.set(...info.fitted);
+      if (info.mount === 'back') {
+        part.root.position.x += SIDE_SIGN[side] * SHOULDER_OUT;
+        part.root.scale.setScalar(BACK_ELSEWHERE);
+      }
       rig.mounts[`${side}${place}`].add(part.root);
       return part;
     };
     const hang = (form: PartId | null | undefined, mount: Mount): Part | null => {
       if (!form) return null;
-      const part = new Part(PART_FORMS[form].model, options);
-      if (mount === 'neck' || mount === 'rack') part.root.scale.setScalar(STAND_SIZE);
+      const info = PART_FORMS[form];
+      const part = new Part(info.model, options);
+      if (mount === 'neck' || mount === 'rack')
+        part.root.scale.setScalar(info.mount === 'back' ? BACK_ELSEWHERE : STAND_SIZE);
       rig.mounts[mount].add(part.root);
       return part;
     };
@@ -192,6 +204,8 @@ export class Mech {
     arm.carry = carry ? this.rig.carryAngle(carry.reach) : REST_CARRY;
     arm.droop = carry?.droop ?? 0;
     arm.roll = carry?.roll ?? 1;
+    const { under } = this.choice.body;
+    arm.rest = under && (carry || under === 'six') ? HELD_UP[under] : 0;
   }
 
   dispose(): void {

@@ -7,8 +7,8 @@ import { tryOut } from './pairTrial';
 /**
  * A few machines of the pairs test, which is every strange part with every
  * other one, with every upgrade and with every head, back part and coupling.
- * The whole table is a minute each of some 1500 machines, which is for a night;
- * this is a sample of it that takes half a minute. Another seed draws another.
+ * The whole table is some 1500 machines and takes half an hour, so this is a
+ * sample of it that takes half a minute. Another seed draws another.
  */
 const SEED = 12;
 const PAIRS = 36;

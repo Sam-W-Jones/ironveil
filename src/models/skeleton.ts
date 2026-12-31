@@ -75,7 +75,7 @@ interface Arm {
 const UP = new Vector3(0, 1, 0);
 /** How far over the neck, and over the back's own mount, the middle of an arm there is. */
 const NECK_RISE = 0.7;
-const RACK_RISE = 2.9;
+const RACK_RISE = 3.3;
 
 // Reused by every pose: ten mechs are posed each frame, and none may leave garbage behind.
 const hip = new Vector3();
@@ -239,7 +239,8 @@ export class Skeleton {
   private poseArm(side: Side, breath: number): void {
     const arm = this.motion.arms[side];
     const { shoulder, upper, fore, grip } = this.armJoints[side];
-    const { aim, guard, swing, kick, carry, droop } = arm;
+    const { guard, swing, kick, carry, droop } = arm;
+    const aim = Math.max(arm.aim, arm.rest);
     const w = SIDE_SIGN[side];
     // A hanging arm swings against the leg on its own side.
     const march = w * this.strideSwing() * 0.22 * (1 - aim) * (1 - guard);
@@ -261,7 +262,7 @@ export class Skeleton {
       0,
       -w * 0.95 * (1 - aim) * free * arm.roll,
     );
-    if (aim * free > 0) this.levelGrip(arm.aim * free, shoulder, upper, fore, grip);
+    if (aim * free > 0) this.levelGrip(aim * free, shoulder, upper, fore, grip);
   }
 
   /**

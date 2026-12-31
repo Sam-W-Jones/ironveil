@@ -65,8 +65,8 @@ export const leanFins = (k: Kit): void => {
 /** Open frame: a bare tower of struts to carry a gun over the back, and a socket where the head was. */
 export const gunTower = (k: Kit): void => {
   k.both(() => {
-    k.cyl('steel', [1.15, 1.7, -0.5], [0.42, 4.15, -1.1], 0.085, 0.085, 12);
-    k.cyl('steel', [0.95, 1.5, -1.25], [0.36, 4.15, -1.35], 0.085, 0.085, 12);
+    k.cyl('steel', [1.15, 1.7, -0.5], [0.42, 4.55, -1.1], 0.085, 0.085, 12);
+    k.cyl('steel', [0.95, 1.5, -1.25], [0.36, 4.55, -1.35], 0.085, 0.085, 12);
     k.cyl('steel', [1.15, 1.7, -0.5], [0.66, 2.85, -1.3], 0.055, 0.055, 10);
     k.cyl('steel', [0.95, 1.5, -1.25], [0.78, 2.9, -0.8], 0.055, 0.055, 10);
     k.joint([1.0, 1.62, -0.5], [1.32, 1.62, -0.5], 0.2);
@@ -77,8 +77,11 @@ export const gunTower = (k: Kit): void => {
   });
   k.cyl('steel', [-0.78, 2.9, -0.8], [0.78, 2.9, -0.8], 0.06, 0.06, 10);
   k.cyl('steel', [-0.66, 2.85, -1.3], [0.66, 2.85, -1.3], 0.06, 0.06, 10);
-  k.hull('light', B(1.15, 0.16, 0.62, { y: 4.1, z: -1.2, tw: 0.9, td: 0.9 }), 0.04);
-  k.at([0, 4.2, -1.2], 0, () => hoop(k, 'glow', 0.3, 0.03));
+  k.hull('light', B(1.15, 0.16, 0.62, { y: 4.5, z: -1.2, tw: 0.9, td: 0.9 }), 0.04);
+  k.at([0, 4.6, -1.2], 0, () => hoop(k, 'glow', 0.3, 0.03));
+  // The pins the two guns turn on: one made for a shoulder has its foot level with the top of them.
+  k.cyl('steel', [0, 4.5, -1.18], [0, 5.06, -1.18], 0.2, 0.15, 16);
+  k.cyl('steel', [0, 2.4, 0.1], [0, 3.13, 0.1], 0.24, 0.16, 16);
   k.at([0, 2.62, 0.1], 0, () => {
     hoop(k, 'accent', 0.5, 0.09);
     hoop(k, 'glow', 0.36, 0.025);
@@ -199,8 +202,8 @@ export const duct = (k: Kit): void => {
     k.lathe(
       'light',
       [
-        [0.94, -0.95], [1.1, -0.8], [1.2, -0.1], [1.26, 0.62], [1.16, 0.86], [1.04, 0.8],
-        [0.98, 0.3], [0.9, -0.6], [0.94, -0.95],
+        [0.96, -0.6], [1.12, -0.46], [1.2, -0.1], [1.26, 0.62], [1.16, 0.86], [1.04, 0.8],
+        [0.98, 0.3], [0.92, -0.36], [0.96, -0.6],
       ],
       32,
     );
@@ -249,11 +252,11 @@ export const ductFan = (k: Kit): void => {
 
 /** Afterthought: a long bar across the head with an eye at each end, as a gun-layer's range finder has. */
 export const rangeBar = (k: Kit): void => {
-  k.cyl('dark', [0, 0.6, -0.05], [0, 1.4, -0.05], 0.16, 0.14, 16);
-  k.hull('light', B(4.1, 0.26, 0.34, { y: 1.32, z: -0.05, tw: 0.94, td: 0.7 }), 0.04);
-  k.hull('accent', B(0.62, 0.3, 0.5, { y: 1.3, z: -0.05, tw: 0.8, td: 0.8 }), 0.04, { a: 0 });
+  k.cyl('dark', [0, 0.6, -0.05], [0, 1.6, -0.05], 0.16, 0.14, 16);
+  k.hull('light', B(2.9, 0.26, 0.34, { y: 1.52, z: -0.05, tw: 0.94, td: 0.7 }), 0.04);
+  k.hull('accent', B(0.62, 0.3, 0.5, { y: 1.5, z: -0.05, tw: 0.8, td: 0.8 }), 0.04, { a: 0 });
   k.both(() =>
-    k.along([2.02, 1.45, -0.3], [2.02, 1.45, 1], () => {
+    k.along([1.42, 1.65, -0.3], [1.42, 1.65, 1], () => {
       k.lathe(
         'light',
         [

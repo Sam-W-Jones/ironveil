@@ -57,9 +57,10 @@ export const exchange: PartForm = (k, sub) => {
     0.05,
   );
   jets(k);
-  k.cyl('dark', [0, 0.4, -0.3], [0, 1.5, -0.5], 0.2, 0.15, 18);
-  k.both(() => k.piston([0.26, 0.4, -0.3], [0.12, 1.4, -0.48], 0.05));
-  sub('spin', [0, 1.72, -0.5], (k) => {
+  // It leans back, so that the beam turns clear of the head and of what is on the shoulders.
+  k.cyl('dark', [0, 0.4, -0.3], [0, 1.5, -1.35], 0.2, 0.15, 18);
+  k.both(() => k.piston([0.26, 0.4, -0.3], [0.12, 1.4, -1.27], 0.05));
+  sub('spin', [0, 1.72, -1.4], (k) => {
     k.lathe(
       'light',
       [
@@ -68,14 +69,14 @@ export const exchange: PartForm = (k, sub) => {
       10,
       { flat: true },
     );
-    k.hull('dark', B(3.0, 0.14, 0.2, { tw: 0.96, td: 0.6 }), 0.03, { a: 0 });
-    k.at([1.75, 0, 0], 0, () => {
-      ball(k, 'light', 0.42);
-      hoop(k, 'glow', 0.44, 0.025);
+    k.hull('dark', B(1.9, 0.14, 0.2, { tw: 0.96, td: 0.6 }), 0.03, { a: 0 });
+    k.at([1.1, 0, 0], 0, () => {
+      ball(k, 'light', 0.38);
+      hoop(k, 'glow', 0.4, 0.025);
     });
-    k.at([-1.75, 0, 0], [0, 0.5, 0], () => {
-      k.hull('accent', B(0.66, 0.66, 0.66), 0.05, { a: 0 });
-      k.hull('glow', B(0.7, 0.06, 0.7), 0.006, { a: 0 });
+    k.at([-1.1, 0, 0], [0, 0.5, 0], () => {
+      k.hull('accent', B(0.58, 0.58, 0.58), 0.05, { a: 0 });
+      k.hull('glow', B(0.62, 0.06, 0.62), 0.006, { a: 0 });
     });
   });
 };

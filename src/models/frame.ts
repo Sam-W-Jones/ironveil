@@ -125,7 +125,7 @@ export const FRAMES: Readonly<Record<FrameFamily, FrameSpec>> = {
       guarded: false,
       splay: 0.2,
       back: [0, 1.55, -0.82],
-      shoulderMount: [0.5, 0.62, 0],
+      shoulderMount: [0.72, 0.62, 0],
     },
     legs: {
       number: '03',

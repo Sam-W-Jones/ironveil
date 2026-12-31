@@ -20,6 +20,8 @@ export interface ArmMotion {
   kick: number;
   /** How far the elbow bends while the weapon hangs. See `carryAngle` for a long one. */
   carry: number;
+  /** The least `aim` it has: a mech that stands on something wide carries its weapons clear of it. */
+  rest: number;
   /** How far the weapon tips out of line with the forearm while it hangs. */
   droop: number;
   /** How much of the usual inward turn a hanging weapon has. */
@@ -86,6 +88,7 @@ const restingArm = (): ArmMotion => ({
   swing: 0,
   kick: 0,
   carry: REST_CARRY,
+  rest: 0,
   droop: 0,
   roll: 1,
 });
