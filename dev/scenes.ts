@@ -118,11 +118,15 @@ function playTo(share: number): void {
     playOn(share - 1);
     return;
   }
-  picture.draw = () => undefined;
+  let drawn: typeof draws = draws;
+  picture.draw = () => {
+    // The last picture drawn is an old one: nothing of it lingers in the next.
+    drawn = (shot, finish, dt) => draws(shot, { ...finish, linger: 0 }, dt);
+  };
   while (running.share < share - 1e-6 && !running.done) {
     const left = (share - running.share) * running.seconds;
     running.advance(Math.min(PACE, left));
-    if (left <= PACE + 1e-9) picture.draw = draws;
+    if (left <= PACE + 1e-9) picture.draw = drawn;
     stage.draw(world, 1, view, running);
   }
   picture.draw = draws;
