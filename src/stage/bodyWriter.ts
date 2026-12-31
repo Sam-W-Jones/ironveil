@@ -17,7 +17,7 @@ const MOST = {
   cant: 0.6,
   chest: 0.95,
   /** The chest of one on the floor, as what carries it goes over with it. */
-  carried: 0.55,
+  bowed: 0.55,
   look: 1.25,
   ahead: 1.5,
   out: 1.2,
@@ -79,7 +79,7 @@ function writeTrunk(state: BodyState, motion: Motion, causes: Causes, look: Body
   // The way it turns is a way to lean, as on a bicycle.
   const turns = within(state.facing.speed / FULL_TURN, 1.5);
   const swerve = turns * look.turning.leanDeg * RADIANS * share;
-  const most = flies ? MOST.chest : MOST.carried;
+  const most = flies ? MOST.chest : MOST.bowed;
   const forward = within(forwardOf(bendX, bendZ), most);
   const side = within(leftOf(bendX, bendZ) - swerve - idle.side * share * 1.6, most);
   // All of that is in the directions of a mech that is not spun: a spin turns them under it.

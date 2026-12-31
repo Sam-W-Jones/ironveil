@@ -24,6 +24,8 @@ export const bodySpec = {
     /** How much harder it is thrown by stopping than by setting off: it swings its legs forward and lies back on them. */
     brake: num(1.55, 0.5, 4, 0.05, '×'),
     mostDeg: num(66, 10, 85, 1, '°'),
+    /** How much of `runDeg` is left as it backs away from what it aims at. */
+    backShare: num(0.4, 0, 1, 0.05, ''),
     /** What a change of speed does to it at once, so that it moves on the first frame, in radians a second. */
     startKick: num(8, 0, 20, 0.5, '/s'),
     /** The most speed any blow can leave it with: what keeps a mech that is hit often from shivering. */

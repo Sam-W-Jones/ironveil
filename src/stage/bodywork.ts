@@ -218,7 +218,10 @@ export class Bodywork {
     const { wayX, wayZ, aim, dashX, dashZ } = causes;
     const { pose, hips, chest } = state;
     const stands = onFloor(causes.carriage);
-    const run = (stands ? heavy.runDeg : body.runDeg) * RADIANS;
+    // Lying right back from what it aims at, it would hide its own gun behind its knees.
+    const retreats = Math.max(0, -(wayX * Math.sin(aim) + wayZ * Math.cos(aim)));
+    const own = 1 - Math.min(1, retreats) * (1 - body.backShare);
+    const run = (stands ? heavy.runDeg : body.runDeg) * RADIANS * own;
     const thrown = (stands ? -heavy.throwDeg : body.throwDeg) * RADIANS;
     let toX = wayX * run + state.throwX * thrown + Math.sin(aim) * leans;
     let toZ = wayZ * run + state.throwZ * thrown + Math.cos(aim) * leans;

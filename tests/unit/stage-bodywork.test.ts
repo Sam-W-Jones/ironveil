@@ -77,6 +77,17 @@ describe('a body in motion', () => {
     expect(legs).toBeLessThan(-25 * RADIANS);
   });
 
+  it('lies back less from what it aims at than it leans toward it', () => {
+    const leans = (wayZ: number): number => {
+      const it = body();
+      it.causes.wayZ = wayZ;
+      it.play(2);
+      return it.motion.body.tipForward;
+    };
+    expect(leans(-1)).toBeLessThan(-6 * RADIANS);
+    expect(-leans(-1)).toBeLessThan(leans(1) * 0.6);
+  });
+
   it('turns its eyes to a new aim first, then its chest, then its guns, which go past it', () => {
     const it = body();
     Object.assign(it.causes.holds, { left: true, right: true });

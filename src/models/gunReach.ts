@@ -180,6 +180,9 @@ function liftInReach(
   hand.addScaledVector(seen, by);
 }
 
+/** How far along a line a point is that is `far` away, on a line whose nearest is the root of `aside` away. */
+const reaches = (far: number, aside: number): number => Math.sqrt(Math.max(0, far * far - aside));
+
 /**
  * Moves `hand` along `line` until it is `held` from the shoulder, less what a
  * shot has pushed it `back`, as far as it may be pushed for that, or further
@@ -198,9 +201,8 @@ function slideInReach(
   gap.copy(hand).sub(shoulder);
   const ahead = gap.dot(line);
   const aside = gap.lengthSq() - ahead * ahead;
-  const reaches = (far: number): number => Math.sqrt(Math.max(0, far * far - aside));
-  const out = Math.max(ahead, Math.min(ahead + PUSHED, reaches(held) - back));
-  const to = Math.max(reaches(least), Math.min(reaches(most), out));
+  const out = Math.max(ahead, Math.min(ahead + PUSHED, reaches(held, aside) - back));
+  const to = Math.max(reaches(least, aside), Math.min(reaches(most, aside), out));
   hand.addScaledVector(line, to - ahead);
 }
 
