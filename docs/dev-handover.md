@@ -143,6 +143,7 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
 - `?launch=N` fixes the draw of the launch's words and its odd moments by a
   seed. `?launchstep=N` makes each frame of the launch count for N
   milliseconds, so that a test or a film does not depend on the frame rate.
+  `?score=ID` picks its music: `cold`, `drive` or `machine`.
 
 ## Where things are
 
@@ -201,8 +202,18 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   `tunnel.ts` and `sky.ts` are what it passes through. The flames are in
   `flames.ts`, in `jetsOf`. `draw.ts` chooses the words and an odd launch,
   `memory.ts` remembers what was heard, and `words.ts` and `radio.ts` say
-  them. Its sound and music are in `launchAudio.ts`, `voices.ts` and
-  `score.ts`. The words are in `src/data/launches.json`.
+  them. The words are in `src/data/launches.json`. How bright each shot is, as
+  a share of the whole, is in `src/config/launchShotTuning.ts`, and `levels.ts`
+  reads it.
+- The launch's music: a take is a file in `src/launch/takes` that gives its
+  notes for the launch's cues, with `writing.ts` to help. `score.ts` holds it to
+  the breath and the dark ring, `voicesLow.ts`, `voicesHard.ts` and
+  `voicesHeld.ts` play it, and `desk.ts` is the mix. `launchAudio.ts` puts it
+  and the effects on the clock.
+- Doors: `src/sim/doors.ts`. `isLocked` is the one place that says whether a
+  room is locked: from the step you enter it until its fight is won. The look
+  is in `src/stage/doorBars.ts` and `doorBarForms.ts`, its times in
+  `doorTimes.ts`, and the bars on the map in `src/game/runMap.ts`.
 - Legs: `src/stage/thrusters.ts` is how each kind of legs burns, `mechMotion.ts`
   and `bodywork.ts` the whole body's springs, `dashPoses.ts` a dash for each
   kind of legs, and `src/models/tracks.ts` the crawler's tracks. Where the
@@ -287,9 +298,13 @@ you have just walked in.
 - **A launch shot.** Add it to `SHOTS` and give it its beats in
   `timeline.ts`, its camera in `shots.ts` and its pose in `acting.ts`. Cuts
   fall on the beat. After a change, film it and measure it against the rule on
-  flashing pictures: the limit is 0.25 of the screen (WCAG 2.3.1), and the
-  launch stood at 0.16 to 0.17. The measuring script needs Python and is
-  not in the project.
+  flashing pictures: the limit is 0.25 of the field (WCAG 2.3.1), and the
+  launch stands at 0.13 to 0.19. Film it at 60 frames a second and from the
+  start: at 30 its opening passed when it should not have. The measuring script
+  needs Python and is not in the project.
+- **A take of the launch's music.** Add a file to `src/launch/takes` and its id
+  to `takes.ts`. `launch-takes.test.ts` holds it to the beat, the silence before
+  the shot, how much may play at once, and what the human did not want.
 - **A kind of legs.** Add the part to `parts.json` with a gait: `fly`,
   `hover`, `dart` or `slip` for one that flies, `quad`, `six` or `tracks` for
   one on the floor. Its flames are in `legJets.ts` and `thrusters.ts`. A scene
@@ -361,9 +376,10 @@ a person yet. [playtest.md](playtest.md) lists what to try.
   bosses' scenes and the sounds of thrusters, tracks and scenes were checked
   by tests, by pictures and by levels. Their frame rate is unknown, as they
   were drawn in software.
-- **The launch is lit low on purpose.** It was brought under the rule on
-  flashing pictures, and some force was lost. Raising a light brings the
-  flicker back, so film and measure it again.
+- **The launch's ride and the muzzle are lit low on purpose,** to keep under
+  the rule on flashing pictures. The heavy build has the least room, 0.19
+  against 0.25. Raising a light brings the flicker back, so film and measure it
+  again.
 - **A block of cover left out of a scene leaves its faint shade** on the
   floor, and in one Loom room a machine frame stands at the picture's edge.
   `scenes.coverNear` above 1 takes it out.

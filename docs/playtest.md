@@ -132,10 +132,15 @@ arrival, and Settings has `Cutscenes`. Nobody has heard or seen any of this.
 
 The sounds first, with headphones and then speakers:
 
-- [ ] **The launch's music and effects.** Is the shot too loud beside a
-      fight? Does the music fit, and is it still welcome on the tenth run?
-      `launchSound.volume`, `launchSound.crack`, `launchSound.ride`,
-      `launchMusic.volume`, `launchMusic.theme`.
+- [ ] **The launch's music: which of the three?** `?score=cold`,
+      `?score=drive` (in use) or `?score=machine`, or `launchMusic.take`. Is it
+      dark enough, does it drive, is anything harsh, and is it still welcome on
+      the tenth run? `launchMusic.volume`, `launchMusic.toneDrums`.
+- [ ] **The launch's effects.** Is the shot too loud beside a fight? Are the
+      rings metal and low, and not a tune? `launchSound.volume`,
+      `launchSound.crack`, `launchSound.ride`.
+- [ ] **The doors as they lock.** Heavy enough, and is the knock of a locked one
+      dull and not a scolding? `lockSound`, `knockSound`.
 - [ ] **The words under it.** Are the radio's click and hiss clear, and can
       you read each line before the next? `launch.lineBaseMs`,
       `launch.lineLetterMs`, `launchSound.hush`.
@@ -160,7 +165,9 @@ The launch:
       calmed to keep under the rule on flashing pictures. `launchWorld.rideSpeed`,
       `launchWorld.streaks`. A light raised brings the flicker back.
 - [ ] **The pose over the planet.** Is it held for the right time, and do the
-      wings read as thrusters? `launch.poseBeats`, `launchFlame.*`.
+      wings read as thrusters? `launch.poseBeats`, `launchPose.*`.
+- [ ] **From the muzzle to the dive.** Can you follow the mech all the way? It
+      should fly one way, on one long flame, and fall as one burning trail.
 - [ ] **The words.** Do lines like "Hatch in five..." and "Releasing." read
       right, after a first run, a lost one, one you ended and a won one? Four
       odd sets of words (`odd-voice`, `odd-hand`, `odd-count`, `odd-back`)
@@ -173,6 +180,18 @@ The launch:
 - [ ] **One press ends one thing.** Press a key in the launch, then another
       in the landing. Each press should end only that. A key held through one
       should not end the next, or dash or fire. `launch.armMs`.
+
+Doors that lock:
+
+- [ ] **Going into a fight.** Do you see and hear that the doors have locked,
+      behind you first? Can you ever slip back out? `fixtures.slamGapMs`,
+      `fixtures.barDamping`, `fixtures.slamShake`.
+- [ ] **In the fight.** Does a locked door look locked on all four walls, and
+      in the Deep Floor's dark? Is it ever taken for a warning, or in the way
+      of the bullets? `fixtures.lockedLight`, `fixtures.lockedNearLight`.
+- [ ] **On the map.** With no door in view, do the small bars on it say that
+      you are locked in? `runHud.lockedBar`.
+- [ ] **When it is won,** is it plain at once that they are open?
 
 Landings and bosses:
 

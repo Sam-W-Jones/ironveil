@@ -1110,4 +1110,29 @@ The launch, and pictures that flash:
 
 - **It was measured against the published rule for flashing pictures** (WCAG 2.3.1, general and red flashes) on films of it at 60 frames a second, with a margin kept under the limit. It had been over it for much of the ride, with flashes off as well.
 - **What flickered was fast movement over fine, bright detail,** not the great flashes. Those, the cuts and the beat are as they were. The barrel is hazed with distance, the camera shivers more slowly and does not roll, and the sun, the flames and what flies past are dimmer.
+- **Its light goes by shot, and not by one level for all of it** (`src/config/launchShotTuning.ts`). The first mend turned everything down for the sake of a few shots in which the picture moves fast, and the pose lost its wings. A picture that holds still may be as bright as it likes: the pose opens dark, the light comes up on it once, and it stays.
+- **Where the mech moves fast it has one long flame that keeps its place,** not many thin ones that cross the picture, and it spins less. In the dive one trail only grows longer.
+- **The quick looks in the breech open dark,** and the light comes up once in each. They failed the rule at 60 frames a second and passed at 30, so a film to measure is made at 60, from the very start.
+- **The mech's turns go by the camera's side,** so that it flies one way from the muzzle to the dive. There is a faint web of light between the feathers of each wing, as five thin flames read as spikes.
+- **The launch leaves its canvas black.** Its last picture came back for one frame after the fade.
 - **`launch-flashes.test.ts` holds the numbers that keep it calm,** but it sees no picture. The measure needs Python, which the project does not have. Whoever makes the launch brighter should film and measure it again.
+
+The launch's music (the human found the first "too mario-ey and upbeat", and asked for dark cyberpunk or synth):
+
+- **What made it so was written, and not only its sound.** Its chords rose by a flat sixth and a flat seventh to a major one, which is the best known fanfare in games, over a skipping tune in the major, and the rings played a plucked run that climbed. `launch-takes.test.ts` keeps all of these out of every take, as far as notes can show them.
+- **There are three takes,** one a file in `src/launch/takes`, so that the human can choose by ear: `cold`, `drive` and `machine`. `drive` plays until they have. `launchMusic.take` in the debug panel or `?score=` changes it.
+- **The three are equally loud,** each by a level of its own, so that the loudest is not chosen for that.
+- **The rings do not climb a scale any more in the effects either.** They are one low hum that opens, and metal.
+- **The breath before the shot is made by the frame and not by a take:** whatever is written, it is silent. The ring that stays dark in an odd launch leaves a hole in the music in the same way.
+- **A tuning value can now be a choice from a list** (`choice` in `src/config/spec.ts`), which the debug panel draws as one.
+
+Doors that lock (asked for by the human):
+
+- **A room whose fight is not won is locked from the step you enter it** (`isLocked` in `src/sim/doors.ts`), and everything that asks uses that. The fight still begins 0.7 s later. A room without a fight, or one you have won, stays open.
+- **You see them stand open, and then slam,** the one behind you first. If they were shut as the room lit up, nothing would say that they had locked.
+- **A locked door is a grey gate with one line of cold blue light across it,** the same on every wall, as only the door in the north wall shows its face. It has no orange on it: that is the colour of warnings, and an open door's light is warm.
+- **The map in the corner puts a bar across each locked door of the room you are in,** as rooms are larger than the view and most of their doors are out of it.
+- **With flashes off, a push at a locked door rattles it and does not flare.**
+- **Pushing at one knocks, at most twice a second.** The simulation counts it, so the picture, the sound and the hint all see the same push.
+- **The hint about locked doors stands in for the one about the aim,** so that they do not follow one another.
+- **`RUN_VERSION` is 10,** as a run now keeps when you came in and last knocked. A run saved by the version before is not taken up.

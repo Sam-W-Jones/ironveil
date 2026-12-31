@@ -23,9 +23,14 @@ machine draws WebGL in software.
 
 | Date        | Commit    | Task                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 31 Dec 2026 | latest    | The write-up: decisions, this entry, the developer handover, the playtest list and the plan.                                                                                                                                                                                                                                                                                                 |
+| 31 Dec 2026 | latest    | The write-up of the three below.                                                                                                                                                                                                                                                                                                                                                             |
+| 31 Dec 2026 | `c1d845c` | **A room with a fight locks as you enter** (`319250a`), asked for by the human. It used to lock 0.7 s later, 36 px from the door you came by. The doors slam, knock if pushed, and say why once. Then gone over by a second pair of eyes: no way out early and none to be shut in for good was found, and the look was made again, as it did not say "shut".                                 |
+| 31 Dec 2026 | `2aef34e` | **Dark synth music for the launch,** asked for by the human in place of a piece that was "too mario-ey and upbeat". New voices, a desk they play into, and three takes: `cold`, `drive` (in use) and `machine`. The launch's own sounds are lower and rougher too.                                                                                                                           |
+| 31 Dec 2026 | `85023c4` | **The launch lit shot by shot.** The pose has its wings and the dive its trail back. The breech, which the first mend had not been measured on at 60 frames a second, stood at 0.40 to 0.43 against a limit of 0.25, and is mended. All of it is now at 0.19 or under.                                                                                                                       |
+| 31 Dec 2026 | `3422cf7` | A browser test waits for a boss's scene to take a press, not for a time: it failed on GitHub's slower machine.                                                                                                                                                                                                                                                                               |
+| 31 Dec 2026 | `b60d2b3` | The write-up: decisions, this entry, the developer handover, the playtest list and the plan.                                                                                                                                                                                                                                                                                                 |
 | 31 Dec 2026 | `b84f155` | **The reviews' mends.** A landing plays only in a sector new to the run. A boss's end keeps its blade, shield and shot light out until the camera is nearly home. A press that ends a scene is spent, and what you held as a boss came goes on. Feet and heads stay between the bars on every kind of legs. The window's focus listeners no longer hear the buttons that take or lose focus. |
-| 31 Dec 2026 | `1b57f2d` | The launch, mended for the published rule on flashing pictures (`3fcee52`). Measured at 0.16 of the screen against a limit of 0.25.                                                                                                                                                                                                                                                          |
+| 31 Dec 2026 | `1b57f2d` | The launch, mended for the published rule on flashing pictures (`3fcee52`). Measured at 0.16 of the field against a limit of 0.25, but only from the rings on: see `85023c4`.                                                                                                                                                                                                                |
 | 31 Dec 2026 | `d04530c` | The whole body's motion, joined with the scenes. No pose of a scene, the launch, the bay or the title moved by more than 0.001, over 1,956 and 417 poses.                                                                                                                                                                                                                                    |
 | 31 Dec 2026 | `32fa953` | The landings and the bosses' scenes, joined with flying, six legs, tracks and the launch. Cover in the way of a scene is left out.                                                                                                                                                                                                                                                           |
 | 31 Dec 2026 | `e3eb68b` | An entrance and an end for each of the six bosses.                                                                                                                                                                                                                                                                                                                                           |
@@ -79,9 +84,14 @@ Checks, on the code as it stands:
   code: dash, backs, legs, picture, stress and the rest.
 - `src/sim` is not changed by the scenes or the body. Three recorded runs
   (seeds 11, 2027 and 90210) give the same hashes before and after.
-- Flashes, by a script that follows WCAG 2.3.1: worst 0.160 (start build),
-  0.166 (light), 0.171 (heavy), against 0.25. Red is 0.000. The measure needs
-  Python, which the project does not have.
+- Flashes, by a script that follows WCAG 2.3.1, on films of the whole launch at
+  60 frames a second: worst 0.170 (start build), 0.163 (light), 0.192 (heavy),
+  0.173 (the Paragon's), against 0.25. Red is 0.011 or less. The measure needs
+  Python, which the project does not have. Two seeds were filmed, and four odd
+  launches but for the one without a hiss.
+- After the last three were joined: the unit tests of the launch, and the
+  launch, boss-scenes, music, sound, doors, run and saves browser specs. The
+  counts above are from before them.
 - Several of the mends were taken back out one at a time, and a test failed
   each time.
 - Cost: the body adds about 0.01 ms of script a frame. Six legs draw about
@@ -113,8 +123,10 @@ that matter most:
 
 Not done:
 
-- Feel, sound and frame rate were not judged. The sounds were checked by
-  their levels and counts.
+- Feel, sound and frame rate were not judged. The sounds and the launch's music
+  were checked by their levels, pitches and pictures, and not by ear.
+- Which of the launch's three takes stays is for the human to say. The other
+  two go then.
 - A faint shade stays on the floor where a block of cover was left out. In
   one Loom room a machine frame stands at the picture's edge, as it is no
   nearer than the Loom.
