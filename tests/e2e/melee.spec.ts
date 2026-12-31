@@ -16,7 +16,7 @@ import {
 
 /** Guard, the melee arms and the Rush pack, through the real page (plan, Phase 12). */
 
-test('a weight that swings hurts what is near and gives guard, a strip over the pips', async ({
+test('a weight that swings hurts what is near and gives guard, a row over the armour', async ({
   page,
 }) => {
   test.slow();

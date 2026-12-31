@@ -25,6 +25,7 @@ export class CodexReader {
     for (const what of ['scroll', 'focus', 'blur']) {
       page.addEventListener(what, () => this.look(), { signal, passive: true });
     }
+    window.addEventListener('resize', () => this.look(), { signal });
   }
 
   /** What to call the keys from now on. */
@@ -48,7 +49,8 @@ export class CodexReader {
     const { page } = this;
     const { clientHeight: height, scrollHeight } = page;
     if (document.activeElement !== page || scrollHeight <= height + 1) return false;
-    if (Number.isFinite(by)) page.scrollTop += Math.sign(by) * height * (by ** 2 > 1 ? LEAP : STEP);
+    if (Number.isFinite(by))
+      page.scrollTop += Math.sign(by) * height * (Math.abs(by) > 1 ? LEAP : STEP);
     else page.scrollTop = by > 0 ? scrollHeight : 0;
     return true;
   }
