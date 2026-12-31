@@ -2,7 +2,7 @@ import { Group, Vector3, type PerspectiveCamera } from 'three';
 import type { Tuning } from '../config/tuning';
 import type { MeshOptions } from '../models/bake';
 import type { MechChoice } from '../models/mech';
-import { actAt, createAct, POSE_AT, trembling } from './acting';
+import { actAt, createAct, POSE_AT, POSES, trembling } from './acting';
 import { Air } from './air';
 import { MOUTH, ringsAt } from './barrel';
 import { Breech } from './breech';
@@ -106,6 +106,7 @@ export class LaunchScene {
       arm: [mix(elbow[0], hand[0], 0.5) + armSide * 0.3, elbow[1] + 0.5, elbow[2] + 1.4],
       armSide,
       driven: [driven.x, driven.y + 0.3, driven.z + 0.8],
+      reach: this.rider.reachIn(POSES[armSide]),
     };
   }
 
@@ -137,7 +138,7 @@ export class LaunchScene {
     // It turns about its middle, not its feet.
     if (!inside) this.turnAboutMiddle();
     rider.pose(act.stance, time, dt, { still, fast: act.thrust > 0.6 });
-    this.light(act.eyes, act.thrust);
+    this.light(act.eyes, act.thrust, tuning.launchFlame.jets);
     const open = smooth(span(ms, cues.doors, cues.doors + cues.beat * DOORS));
     breech.pose(act, open, still ? 0 : trembling(ms, cues), time, tuning.launchLight);
     const dead = plan.quirk === 'ring-out' ? plan.look.ring : -1;
@@ -221,8 +222,8 @@ export class LaunchScene {
     ship.stand(mix(-1000, -800, away), mix(-160, 40, away), POSE_AT - mix(5200, 10500, away));
   }
 
-  /** Its eyes and its glow, as awake as it is. */
-  private light(eyes: number, thrust: number): void {
+  /** Its eyes and its glow, as awake as it is. What burns on its back is as low as its jets are while it turns. */
+  private light(eyes: number, thrust: number, jets: number): void {
     const { mech } = this.rider;
     // Whatever it has for a head.
     const head = mech.skinOf('head');
@@ -231,8 +232,8 @@ export class LaunchScene {
       head.heat = 1 + 0.6 * eyes;
     }
     for (const { skin } of mech.packs) {
-      skin.glow = Math.min(1, thrust * 1.4);
-      skin.heat = 1 + thrust;
+      skin.glow = Math.min(1, thrust * 1.4 * jets);
+      skin.heat = 1 + thrust * jets;
     }
   }
 

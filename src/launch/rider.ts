@@ -70,6 +70,23 @@ export class Rider {
     };
   }
 
+  /** How far it is from its middle to its farthest point in a stance. */
+  reachIn(stance: Stance): number {
+    this.pose(stance, 0, 0, { still: true });
+    this.root.updateMatrixWorld(true);
+    const at = new Vector3();
+    let far = 0;
+    this.root.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      const places = node.geometry.getAttribute('position');
+      for (let i = 0; i < places.count; i++) {
+        at.fromBufferAttribute(places, i).applyMatrix4(node.matrixWorld);
+        far = Math.max(far, Math.hypot(at.x, at.y - this.size.top * 0.5, at.z));
+      }
+    });
+    return far;
+  }
+
   private held(node: Object3D): boolean {
     const { left, right } = this.mech.parts;
     for (let at: Object3D | null = node; at; at = at.parent) {

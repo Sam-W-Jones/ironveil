@@ -64,6 +64,7 @@ const finishUniforms = {
   uFinish: perRole((f) => [f.metalness, f.roughness]),
   uCreep: { value: 0 },
   uVeilRim: { value: 0 },
+  uMatte: { value: 0 },
 };
 
 /** Lets the veins of every veiled skin creep on. Call it once a frame. */
@@ -78,6 +79,17 @@ export function creep(dt: number): void {
  */
 export function veilRim(light: number): void {
   finishUniforms.uVeilRim.value = light;
+}
+
+/** The roughest a plate is made to be, for one that must not glint. */
+const MATTE = 0.85;
+
+/**
+ * How dull every plate is made, from 0 for as polished as it is to 1. A plate that turns fast
+ * under a strong light flashes as it does. A stage that sets it puts it back after it has drawn.
+ */
+export function dull(share: number): void {
+  finishUniforms.uMatte.value = share * MATTE;
 }
 
 /**
@@ -176,7 +188,7 @@ flat varying vec3 vTint;
 flat varying vec3 vLight;
 flat varying vec2 vFinish;
 flat varying float vTrim;
-uniform float uHeat, uCut, uDir, uScan, uScanA, uLift, uFlash, uOffline, uOpacity, uVeil, uCreep, uVeilRim;
+uniform float uHeat, uCut, uDir, uScan, uScanA, uLift, uFlash, uOffline, uOpacity, uVeil, uCreep, uVeilRim, uMatte;
 uniform float uStruck, uSeams, uOwn, uGloss, uLights;
 uniform vec2 uLit;
 uniform vec3 uFlashColour, uStruckFrom, uSeamColour, uOwnColour;
@@ -200,7 +212,7 @@ float g1 = ns(vOP * 3.1), g2 = ns(vOP * vec3(38., 9., 38.)), g3 = ns(vOP * 55.);
 diffuseColor.rgb *= vTint * vShade * (.78 + .3 * g1 + .16 * g2);`;
 
 const ROUGHNESS = `#include <roughnessmap_fragment>
-roughnessFactor = clamp(vFinish.y + (g1 - .5) * .3 + (g3 - .5) * .16 - uVeil * .22 - uGloss * .3, .14, 1.);`;
+roughnessFactor = clamp(vFinish.y + (g1 - .5) * .3 + (g3 - .5) * .16 - uVeil * .22 - uGloss * .3, max(.14, uMatte), 1.);`;
 
 const METALNESS = `#include <metalnessmap_fragment>
 metalnessFactor = mix(vFinish.x, .92, uGloss);`;

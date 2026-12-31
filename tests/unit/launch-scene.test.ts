@@ -60,6 +60,18 @@ arms.forEach((id, i) =>
 );
 builds.push(['no arms', { ...start, leftArm: null, rightArm: null }]);
 
+/** Those that reach farthest from their middle. */
+const WIDE: Readonly<Record<string, Partial<Build>>> = {
+  'long arms on six legs': {
+    ...{ core: 'overclocked-core', legs: 'siege-legs' },
+    ...{ leftArm: 'shock-maul', rightArm: 'charge-lance', back: 'missile-rack' },
+  },
+  'long guns on tracks': {
+    ...{ core: 'overclocked-core', legs: 'crawler-legs' },
+    ...{ leftArm: 'rotary-cannon', rightArm: 'siege-mortar', back: 'capacitor-bank' },
+  },
+};
+
 afterEach(() => {
   for (const scene of made.splice(0)) scene.dispose();
 });
@@ -118,6 +130,27 @@ describe('the pose', () => {
         for (const hand of [nodes.leftForeArm, nodes.rightForeArm]) {
           expect(Math.abs(placeOf(hand).x), `${id} hand ${share}`).toBeLessThan(0.95);
         }
+      }
+    }
+  });
+
+  it.each(Object.entries(WIDE))('has the tips of the widest in it too: %s', (id, slots) => {
+    for (const side of [1, -1] as const) {
+      const scene = sceneFor({ ...start, ...slots }, null, side);
+      const at = new Vector3();
+      for (const share of [0.45, 0.6, 0.75]) {
+        show(scene, 'pose', share);
+        let [across, up] = [0, 0];
+        scene.rider.mech.rig.root.traverseVisible((node) => {
+          if (!(node instanceof Mesh)) return;
+          const places = (node as Mesh).geometry.getAttribute('position');
+          for (let i = 0; i < places.count; i += 3) {
+            at.fromBufferAttribute(places, i).applyMatrix4(node.matrixWorld).project(camera);
+            [across, up] = [Math.max(across, Math.abs(at.x)), Math.max(up, Math.abs(at.y))];
+          }
+        });
+        expect(across, `${id} ${side} ${share}`).toBeLessThan(1);
+        expect(up, `${id} ${side} ${share}`).toBeLessThan(1);
       }
     }
   });

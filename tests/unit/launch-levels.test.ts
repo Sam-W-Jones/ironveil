@@ -4,11 +4,14 @@ import type { Level } from '../../src/config/launchShotTuning';
 import { launchShotSpec } from '../../src/config/launchShotTuning';
 import { defaultTuning } from '../../src/config/tuning';
 import { actAt, createAct } from '../../src/launch/acting';
+import { LOOKS, type Air } from '../../src/launch/air';
+import { outsideAir } from '../../src/launch/airOutside';
 import { breath, featherAt } from '../../src/launch/flames';
 import { between, levelAt, levelled } from '../../src/launch/levels';
 import { createPlume, plumeAt } from '../../src/launch/plume';
 import { flowAt } from '../../src/launch/tempo';
 import { cuesOf, shotAt, SHOTS, stillAt } from '../../src/launch/timeline';
+import type { Weather } from '../../src/launch/weather';
 
 // The light of each shot, held without a picture. A flicker is light that goes up and down
 // more than three times a second: so each light may turn round only so often, and what turns
@@ -19,11 +22,15 @@ const { beat, muzzle, open, dive, end } = cues;
 const FRAME = 1000 / 60;
 const LEVELS: readonly Level[] = [
   ...(['sun', 'fill', 'rim', 'earthshine', 'lamp', 'work', 'ring'] as const),
-  ...(['windows', 'flames', 'glow', 'wings'] as const),
+  ...(['windows', 'flames', 'glow', 'wings', 'shine'] as const),
   ...(['plume', 'sparks', 'vapour', 'streaks', 'shutter'] as const),
 ];
 const level = (name: Level, ms: number): number =>
   levelAt(tuning, between(shotAt(ms, cues), ms, cues, tuning.launchLight), name);
+/** Takes any call to what is not there, and does nothing. */
+const ANY: ProxyHandler<object> = {
+  get: (target, name) => Reflect.get(target, name) ?? (() => undefined),
+};
 const frames = (from: number, to: number): number[] =>
   Array.from({ length: Math.floor((to - from) / FRAME) }, (_, i) => from + i * FRAME);
 
@@ -134,6 +141,36 @@ describe('the levels of the light, by shot', () => {
     // And its armour comes up into the light only once it is still.
     expect(level('sun', open + beat * 0.5)).toBeLessThanOrEqual(0.25);
     expect(level('sun', dive + beat * 0.5)).toBeLessThanOrEqual(0.3);
+  });
+
+  it('dull its armour wherever it turns, so that no plate of a polished one flashes', () => {
+    for (const ms of frames(muzzle, open + beat * 0.5)) expect(level('shine', ms)).toBe(0);
+    for (const ms of frames(open + beat * 0.5, dive))
+      expect(level('shine', ms)).toBeLessThanOrEqual(0.4);
+    for (const ms of frames(dive + beat * 0.6, end)) expect(level('shine', ms)).toBe(0);
+    // It stands still in the ship, and there it is as polished as it is.
+    expect(level('shine', cues.shots.stand.from + beat)).toBe(1);
+  });
+});
+
+describe('the flash at the muzzle', () => {
+  it('is spent before the camera turns, and does not cross the picture', () => {
+    const size = { top: 10.1 } as Weather['size'];
+    /** How bright the glows in the mouth are, all together. */
+    const glows = (ms: number): number => {
+      let bright = 0;
+      const puff: Air['puff'] = (x, _y, _z, _r, how, share) => {
+        if (x === 0 && (how === LOOKS.coldGlow || how === LOOKS.white)) bright += share;
+      };
+      const air = { puff, streak: () => undefined, spark: () => undefined };
+      const act = actAt(createAct(), ms, flowAt(ms, cues), cues);
+      const weather = { ms, cues, act, size, tuning, shot: 'out', dt: FRAME / 1000, side: 1 };
+      outsideAir(new Proxy(air, ANY) as unknown as Air, weather as unknown as Weather);
+      return bright;
+    };
+    expect(glows(muzzle + 40)).toBeGreaterThan(0.6);
+    // The camera is quick by 0.6 of a beat after it.
+    for (const ms of frames(muzzle + beat * 0.5, cues.shots.pose.from)) expect(glows(ms)).toBe(0);
   });
 });
 

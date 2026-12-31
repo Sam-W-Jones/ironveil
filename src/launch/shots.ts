@@ -25,6 +25,8 @@ export interface Spots {
   readonly armSide: 1 | -1;
   /** Its head on the ride, bent low as it is. */
   readonly driven: Point;
+  /** How far it reaches from its middle in the pose, arms out. */
+  readonly reach: number;
 }
 
 /** What a shot needs to know. */
@@ -58,6 +60,11 @@ const snap = (t: number): number => 0.86 * settle(t / 0.42, 3) + 0.14 * t;
 
 /** Its size beside the usual one's, for how far off the camera stands. */
 const bulk = ({ size }: Scene): number => Math.max(0.92, Math.min(1.3, size.top / 11.6));
+
+/** How far the usual mech reaches in the pose. */
+const REACH = 8.4;
+/** How much farther than it one with long arms or wide legs reaches: the camera stands off as far again. */
+const wide = ({ spots }: Scene): number => Math.max(1, spots.reach / REACH);
 
 /** How far down the camera looks after the dive, in radians. */
 const BOWS = 0.2;
@@ -208,10 +215,15 @@ const SHOTS: Readonly<Record<ShotName, Framing>> = {
       roll: side * mix(-15, 9, smooth(t)),
     };
   },
-  out: ({ side, act, size, ms, cues }, t) => {
+  out: (scene, t) => {
+    const { side, act, size, ms, cues } = scene;
     const since = (ms - cues.muzzle) / cues.beat;
     // It is face to face with what is coming, and rises out of its way at the last moment.
-    const at: Point = [side * 6.2, mix(2.6, 13.5, smooth(span(since, 0.42, 1))), PASS_AT];
+    const at: Point = [
+      side * 6.2 * wide(scene),
+      mix(2.6, 13.5, smooth(span(since, 0.42, 1))),
+      PASS_AT,
+    ];
     // On the muzzle, until what came out of it is large enough to follow; then it cannot quite keep up.
     const caught = smooth(span(since, 0.12, 0.6));
     const gone = smooth(span(since, 1.1, 1.7));
@@ -234,7 +246,9 @@ const SHOTS: Readonly<Record<ShotName, Framing>> = {
     // It goes on round the held pose, and the sun and the ship slide by behind.
     const turned = mix(-0.6, -0.2, mix(t, settle(t, 1.6), 0.4)) * side;
     const high = span(spots.head[1] / size.top, 0.82, 0.87);
-    const far = mix(9, 18, settle(t / 0.4, 2.4)) * bulk(scene) * mix(1, 0.86, span(t, 0.3, 1));
+    // A long limb that comes toward the lens looks longer still.
+    const off = Math.max(bulk(scene), 0.92 * wide(scene) ** 1.25);
+    const far = mix(9, 18, settle(t / 0.4, 2.4)) * off * mix(1, 0.86, span(t, 0.3, 1));
     return {
       at: [
         Math.sin(turned) * far,

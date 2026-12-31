@@ -71,6 +71,7 @@ const SCALES = {
   work: ['launchLight', 'work'],
   ring: ['launchLight', 'ringOnMech'],
   rim: ['launchLight', 'rim'],
+  shine: ['launchLight', 'shine'],
   windows: ['launchLight', 'windows'],
   flames: ['launchFlame', 'jets'],
   glow: ['launchFlame', 'light'],

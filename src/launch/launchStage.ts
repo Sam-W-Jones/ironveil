@@ -3,6 +3,7 @@ import { FOV, type Studio } from '../bay/studio';
 import type { Tuning } from '../config/tuning';
 import type { Smear } from '../models/glow';
 import type { MechChoice } from '../models/mech';
+import { dull } from '../models/skinShader';
 import type { Plan } from './draw';
 import { FAR, LaunchScene } from './launchScene';
 import { levelled } from './levels';
@@ -86,11 +87,13 @@ export class LaunchStage {
     const smear = still ? NONE : this.smearOf(camera, shot, view, ms, tuning);
     scene.pose({ shot, ms, dt: moment.dt, still }, camera, tuning);
     const light = tuning.launchLight;
+    dull(1 - light.shine);
     studio.draw(tuning, moment.dt, {
       exposure: tuning.stage.exposure * (outside ? light.exposureOut : light.exposureIn),
       cold: light.coldGlow,
       smear,
     });
+    dull(0);
   }
 
   /** The studio's own lamps and reflections, turned down for this set. */

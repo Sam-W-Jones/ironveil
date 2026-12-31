@@ -96,7 +96,7 @@ const FALLS = 1300;
 
 const scratch: Stance = { ...STANDING };
 /** The pose for one whose weapon is on its left, and on its right. */
-const POSES = { 1: POSED, [-1]: mirrored(POSED) } as const;
+export const POSES = { 1: POSED, [-1]: mirrored(POSED) } as const;
 const flexed: Stance = { ...STANDING };
 
 /**

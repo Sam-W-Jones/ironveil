@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { flightAt, PASS_AT, POSE_AT, type Act } from './acting';
 import { LOOKS, type Air } from './air';
-import { lateGo, settle, shock, span, spread } from './curve';
+import { lateGo, settle, shock, smooth, span, spread } from './curve';
 import { BARREL } from './railKits';
 import type { Weather } from './weather';
 
@@ -22,6 +22,8 @@ const TAU = Math.PI * 2;
 export function outsideAir(air: Air, { ms, cues, act, size, tuning }: Weather): void {
   const { vapour, sparks, blast, streaks } = tuning.launchWorld;
   const t = ms - cues.muzzle;
+  // Spent before the camera turns: a glow that it carried across the picture would be one flicker more.
+  const spent = smooth(span(ms, cues.muzzle + cues.beat * 0.12, cues.muzzle + cues.beat * 0.5));
   // Light gathers in the mouth just before.
   air.puff(
     0,
@@ -29,11 +31,11 @@ export function outsideAir(air: Air, { ms, cues, act, size, tuning }: Weather): 
     14,
     20,
     LOOKS.coldGlow,
-    0.32 * lateGo(span(ms, cues.shots.out.from, cues.muzzle), 2),
+    0.32 * lateGo(span(ms, cues.shots.out.from, cues.muzzle), 2) * (1 - spent),
   );
   if (t < 0) return;
   const s = t / 1000;
-  const flash = tuning.launchLight.flash * shock(ms, cues.muzzle, 460, 16);
+  const flash = tuning.launchLight.flash * shock(ms, cues.muzzle, 460, 16) * (1 - spent);
   air.puff(0, 0, 26, 46 + s * 60, LOOKS.white, 0.85 * flash);
   air.puff(0, 0, 30, 130, LOOKS.coldGlow, 0.3 * flash);
   for (let i = 0; i < 64; i++) {

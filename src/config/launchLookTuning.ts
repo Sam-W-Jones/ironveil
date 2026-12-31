@@ -73,6 +73,8 @@ export const launchLookSpec = {
     fill: num(3000, 0, 20000, 20, ''),
     /** The sun's edge along its far side as it goes by: it lights nothing but the mech, and always the same side of it. */
     rim: num(1400, 0, 10000, 50, ''),
+    /** How much of the shine of its armour it keeps. */
+    shine: num(1, 0, 1, 0.05, ''),
     /** When the light begins to come up on each of the six quick looks at the clamps and the mech, and how long it takes, as shares of a look. */
     findAfter: num(0.28, 0, 0.9, 0.01, ''),
     findOver: num(0.32, 0.01, 0.9, 0.01, ''),
