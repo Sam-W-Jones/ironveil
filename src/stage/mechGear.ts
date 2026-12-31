@@ -111,7 +111,8 @@ export class MechGear {
     const atY = prevY[i] + (y[i] - prevY[i]) * alpha;
     place(this.thrown.position, space, atX, atY, space.plane);
     this.thrown.scale.setScalar(tuning.stage.modelScale);
-    this.thrown.rotation.set(Math.PI / 2, 0, time * 20, 'YXZ');
+    // Its face is along x: laid flat first, and then turned.
+    this.thrown.rotation.set(0, time * 20, Math.PI / 2, 'YXZ');
     this.flying.part.skin.glow = 1;
   }
 

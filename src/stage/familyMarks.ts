@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import type { Mech } from '../models/mech';
 import { placeOutlet } from '../models/part';
 import { reachOf } from '../sim/armed';
-import { aimTargets, markFor, type Aimed } from '../sim/aiming';
+import { aimTargets, droneOf, markFor, type Aimed } from '../sim/aiming';
 import { armMount } from '../sim/arms';
 import { isDown } from '../sim/armour';
 import { fillOf } from '../sim/bank';
@@ -42,6 +42,7 @@ export class FamilyMarks {
     if (!mech || isDown(world.player.armour)) return;
     if (headAs(stats, 'laser') && !isLifted(world.player)) this.lines(x, y, moment);
     if (headAs(stats, 'near')) this.reach(x, y, moment);
+    this.called(x, y, moment);
     for (const slot of GEAR_SLOTS) {
       this.rack(slot, mech, moment);
       this.bank(slot, x, y, moment);
@@ -79,6 +80,25 @@ export class FamilyMarks {
     }
     // Four corners that close on what it has picked.
     for (const target of seen) this.corners(target, 24, 0.95, time * 0.6, moment);
+  }
+
+  /** What a drone calls the shells down on: its corners, and a broken line from the drone that runs to it. */
+  private called(x: number, y: number, moment: Moment): void {
+    const { world, stats, marks, tuning, time } = moment;
+    const drone = droneOf(stats);
+    if (drone === undefined || !GEAR_SLOTS.some((slot) => stats.guns[slot]?.calledIn)) return;
+    const target = aimTargets(world, stats)[drone];
+    if (!target) return;
+    const { player } = world;
+    const mount = armMount(player, drone, tuning.arms);
+    const [fromX, fromY] = [mount.x - player.x + x, mount.y - player.y + y];
+    const [dx, dy] = [target.x - fromX, target.y - fromY];
+    const [angle, length] = [Math.atan2(dy, dx), Math.hypot(dx, dy)];
+    for (let far = (time * 90) % 22; far < length - 10; far += 22) {
+      const [cos, sin] = [Math.cos(angle) * far, Math.sin(angle) * far];
+      marks.band(fromX + cos, fromY + sin, angle, 10, 2.4, this.looks(tuning).line, 0.8);
+    }
+    this.corners(target, 26, 0.95, 0, moment);
   }
 
   /** With a near sight, the edge of where an arm will strike by itself, on the side something is coming from. */

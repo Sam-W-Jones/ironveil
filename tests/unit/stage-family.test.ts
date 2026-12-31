@@ -1,5 +1,7 @@
+import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Build } from '../../src/sim/build';
+import { discIn } from '../../src/sim/discus';
 import type { World } from '../../src/sim/world';
 import { noteMarks, show } from './stages';
 import { makeWorld } from './worlds';
@@ -48,6 +50,44 @@ describe('what the heads and back parts for a kind of arm show', () => {
       if (thrown) away += 1;
     }
     expect(away).toBeGreaterThan(10);
+  });
+
+  it('a shield in the air drawn as wide as what it hurts, and turning flat', () => {
+    const world = fight({ leftArm: 'arc-blade', rightArm: 'bulwark-shield' });
+    const stage = show(world);
+    while (world.enemies.length === 0) stage.play(1);
+    Object.assign(world.enemies[0]!, { x: world.player.x + 50, y: world.player.y });
+    for (let i = 0; i < 90 && world.player.gear.disc === null; i++) {
+      stage.play(1, { fire: true, aimAt: world.enemies[0]! });
+    }
+    stage.play(6);
+    const i = discIn(world);
+    const laid = noteMarks(stage.marks);
+    stage.draw();
+    const { x, y, radius } = world.playerBullets;
+    const rim = laid.filter((mark) => mark.kind === 'arc' && mark.x === x[i] && mark.y === y[i]);
+    expect(rim).toHaveLength(3);
+    for (const { reach } of rim) expect(reach / radius[i]!).toBeCloseTo(1.15, 1);
+    const size = new Box3().setFromObject(stage.mech.root.children[1]!).getSize(new Vector3());
+    expect(size.y).toBeLessThan(Math.max(size.x, size.z) / 2);
+  });
+
+  it('what a drone calls the shells down on', () => {
+    const world = fight({ leftArm: 'siege-mortar', rightArm: 'spotter-drone' });
+    const stage = show(world);
+    while (world.enemies.length === 0) stage.play(1);
+    const [enemy] = world.enemies;
+    Object.assign(enemy!, { x: world.player.x + 120, y: world.player.y });
+    stage.play(1);
+    const corners = (): number => {
+      const laid = noteMarks(stage.marks);
+      stage.draw();
+      return laid.filter(({ kind, x }) => kind === 'arc' && x === enemy!.x).length;
+    };
+    expect(corners()).toBe(4);
+    // Without the drone the shells go where you point, and nothing is picked out.
+    world.player.build.rightArm = null;
+    expect(corners()).toBe(0);
   });
 
   it('nothing of yours in the enemy’s colours, and no more lights than leave room for theirs', () => {

@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { crossing } from '../sim/crossing';
+import { discIn } from '../sim/discus';
 import type { Beam, Ward } from '../sim/gear';
 import { makerOf } from '../sim/makers';
 import { stepsIn } from '../sim/time';
@@ -27,6 +28,7 @@ export class FieldMarks {
     for (const ward of wards) this.ward(ward, moment);
     for (const beam of beams) this.beam(beam, x, y, moment);
     this.waves(moment);
+    this.disc(moment);
     this.cross(moment);
     this.heaps(moment);
     this.places(moment);
@@ -105,6 +107,26 @@ export class FieldMarks {
       marks.arc(backX, backY, angle, 0.5, reach * 0.86, fill, 0.2 * fade);
       marks.light(x, y, radius * 2.2, pool, fade);
     }
+  }
+
+  /** Round a thrown shield, as wide as what it hurts: a turning rim, and the light it draws behind it. */
+  private disc({ world, marks, tuning, space, alpha, time }: Moment): void {
+    const { playerBullets: store } = world;
+    const i = discIn(world);
+    if (i < 0) return;
+    const { edge, line, glow, pool } = this.looks(tuning);
+    const [dx, dy] = [store.x[i] - store.prevX[i], store.y[i] - store.prevY[i]];
+    const [x, y] = [store.prevX[i] + dx * alpha, store.prevY[i] + dy * alpha];
+    const radius = store.radius[i] * 1.15;
+    for (const turn of [0, 1, 2]) {
+      const angle = time * 22 + (turn * 2 * Math.PI) / 3;
+      marks.arc(x, y, angle, 0.8, radius, ringOf(edge, 4, radius), 1);
+    }
+    const tail = Math.min(90, Math.hypot(dx, dy) * 9);
+    marks.band(x, y, Math.atan2(-dy, -dx), tail, radius * 1.1, line, 0.45);
+    marks.light(x, y, radius * 3.2, pool, 1);
+    place(at, space, x, y, space.plane);
+    marks.inAir(at, radius * 1.2, glow, 0.35);
   }
 
   /** A star where two beams cross, and the beams to it. */
