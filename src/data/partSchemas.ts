@@ -228,6 +228,22 @@ export const BackPartSchema = z.discriminatedUnion('behaviour', [
     /** From one use to the earliest next one. */
     cooldownMs: z.number().min(0),
   }),
+  z.strictObject({
+    ...backBase,
+    /** Added in Phase 12: Q throws you at the enemy you point at, and your melee arms strike as you arrive: see rush.ts. */
+    behaviour: z.literal('rush'),
+    /** How far off that enemy may be, to its edge. */
+    range: z.number().positive(),
+    /** In pixels a second. */
+    speed: z.number().positive(),
+    /** How long nothing can hit you after you arrive. Nothing can on the way. */
+    graceMs: z.number().min(0),
+    cooldownMs: z.number().min(0),
+    /** You come out on its far side, if there is room there. */
+    behind: z.boolean().default(false),
+    /** It is ready at once if what you were thrown at is destroyed this soon after. */
+    againMs: z.number().positive().optional(),
+  }),
 ]);
 
 /** Any part. */

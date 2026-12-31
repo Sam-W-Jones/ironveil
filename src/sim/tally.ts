@@ -50,13 +50,29 @@ export interface Tally {
   aegisRaised: number;
   /** ...and times a hit broke it. */
   aegisBroken: number;
+  /** Times your back part has thrown you at an enemy, and times a kill has given that straight back. */
+  rushes: number;
+  rushesBack: number;
+  /** Segments of guard your hits have made, and those that hits on you have broken: see guard.ts. */
+  guardGained: number;
+  guardBroken: number;
   /** Times your back part has slowed the enemies' bullets. */
   stills: number;
   /** Sweeps your blades have begun... */
   sweeps: number;
   /** ...and the enemy bullets they destroyed. */
   cuts: number;
-  /** Enemy bullets your shields have stopped. */
+  /** Blows of your pile drivers that landed, and enemies thrown against something solid. */
+  pileHits: number;
+  slams: number;
+  /** Rings your mauls have brought down, and thrown weights that have burst. */
+  maulLandings: number;
+  ballBursts: number;
+  /** Times a hook has caught on something, struck what it brought together, and let you fly on. */
+  hookBites: number;
+  hookStrikes: number;
+  slings: number;
+  /** Enemy bullets your shields have stopped, and enemies held before you. */
   blocks: number;
   /** Enemy bullets that have become yours, and those that bullets of yours have eaten. */
   turned: number;
@@ -116,9 +132,20 @@ export function createTally(): Tally {
     vents: 0,
     aegisRaised: 0,
     aegisBroken: 0,
+    rushes: 0,
+    rushesBack: 0,
+    guardGained: 0,
+    guardBroken: 0,
     stills: 0,
     sweeps: 0,
     cuts: 0,
+    pileHits: 0,
+    slams: 0,
+    maulLandings: 0,
+    ballBursts: 0,
+    hookBites: 0,
+    hookStrikes: 0,
+    slings: 0,
     blocks: 0,
     turned: 0,
     eaten: 0,

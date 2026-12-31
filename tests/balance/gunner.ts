@@ -5,6 +5,7 @@ import { chargeShare, ARM_SLOTS } from '../../src/sim/weapon';
 import { heatShare, isOverheated } from '../../src/sim/heat';
 import type { World } from '../../src/sim/world';
 import { isPlated, isScreened, offFront } from './plates';
+import { meleeRange } from './pilotMelee';
 import { inSight } from './runWalk';
 import { viewAt } from './seen';
 import type { Skill } from './skills';
@@ -20,6 +21,8 @@ export interface Profile {
   /** Whether a shot needs a clear line: a shell, or a bullet that passes through cover, does not. */
   readonly needsLine: boolean;
   readonly charged: boolean;
+  /** Whether it fights with melee arms: its range is then to the edge of an enemy, not its middle. */
+  readonly melee?: boolean;
 }
 
 /** What the mech fires, averaged over the arms that fire bullets. */
@@ -45,6 +48,9 @@ export function profileOf(world: World, stats: MechStats): Profile {
     if (pattern.lob || pattern.hollow) line = false;
     if (gun.charge) charged = true;
   }
+  // Melee arms come first: guard is for what they hit, whatever else the mech carries.
+  const close = meleeRange(stats);
+  if (close) return { speed: 2400, ...close, needsLine: true, charged: false, melee: true };
   if (n === 0) return { speed: 600, lo: 150, hi: 260, needsLine: true, charged: false };
   return { speed: sum.speed / n, lo: sum.lo / n, hi: sum.hi / n, needsLine: line, charged };
 }

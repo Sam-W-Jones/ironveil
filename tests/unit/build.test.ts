@@ -19,7 +19,7 @@ const content = loadBuiltInContent();
 const startBuild = (): Build => ({ ...content.builds.get(DEFAULT_BUILD_ID)!.slots });
 
 /** What a slot without a back part gives. */
-const none = { pulse: null, vent: null, aegis: null, stillness: null };
+const none = { pulse: null, vent: null, aegis: null, stillness: null, rush: null };
 
 describe('the starting build', () => {
   it('is the fission core, biped legs and an autocannon in the left arm', () => {
@@ -63,6 +63,8 @@ describe('the starting build', () => {
       exposure: 0,
       ...{ scanner: null, homing: 0, luck: null, heatPerKill: 0, sight: null, held: null },
       backs: { leftArm: none, rightArm: none, head: none, back: none },
+      // Only a melee arm gives any.
+      guard: { arms: 0, most: 0, rules: defaultTuning().guard },
     });
   });
 });

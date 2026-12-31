@@ -49,7 +49,8 @@ export const isSweeping = (sweep: Sweep, settings: SweepSettings): boolean =>
 /**
  * Hurts every enemy in the arc that is not in `struck`, and adds it there. It
  * must be able to be hurt, and not be behind cover. A plate that faces the
- * middle of the arc stops it, as it would a bullet. Returns how many it hurt.
+ * middle of the arc stops it, as it would a bullet. `lands` is told of each it
+ * hurts. Returns how many.
  * The dead are taken away by takePlayerFire, later in the same step.
  */
 export function strikeArc(
@@ -59,6 +60,7 @@ export function strikeArc(
   struck: number[],
   arena: Arena,
   settings: Tuning['enemies'],
+  lands: (enemy: Enemy) => void = () => undefined,
 ): number {
   let hits = 0;
   for (const enemy of enemies) {
@@ -71,6 +73,7 @@ export function strikeArc(
       continue;
     }
     harm(enemy, damage, false, enemies);
+    lands(enemy);
     hits += 1;
   }
   return hits;

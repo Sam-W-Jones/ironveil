@@ -10,6 +10,8 @@ import { stepBossPhases } from './bossPhases';
 import { stepEnemies, takePlayerFire, type EnemyContext } from './enemies';
 import { createFlow } from './flow';
 import { ageCrates, cratesOf, settleCrates } from './crates';
+import { ageBlows } from './blows';
+import { isHauled, stepHaul } from './haul';
 import { ageImpacts } from './impacts';
 import { ramCrates } from './dashRam';
 import { ageDecoys, leaveDecoy, quarryOf } from './decoys';
@@ -78,6 +80,7 @@ export function createWorld({
     grazes: [],
     crates: cratesOf(arena, []),
     impacts: [],
+    blows: [],
     enemies: [],
     spawner: createSpawner(),
     flow: createFlow(),
@@ -166,8 +169,11 @@ export function step(world: World, input: PlayerInput): void {
   } else {
     ramCrates(world, stats);
     const { weapon } = player;
-    const pace = Math.min(shieldPace(weapon, stats.guns), rampPace(weapon, stats.guns));
+    const slowed = Math.min(shieldPace(weapon, stats.guns), rampPace(weapon, stats.guns));
+    // Its legs do nothing while something carries it.
+    const pace = isHauled(player.haul) ? 0 : slowed;
     stepPlayer(player, input, world.arena, stats, pace);
+    stepHaul(world, stats);
     stepKick(world, stats);
     if (player.dash.age === 0) world.tally.dashes += 1;
     lightFire(world, stats);
@@ -191,7 +197,7 @@ export function step(world: World, input: PlayerInput): void {
   tally.enemyVolleys += stepEnemies(world.enemies, world.enemyBullets, context, act);
   // What a charge broke is open to everything after it in this step.
   settleCrates(world);
-  strike(world, input.ability, !down, stats);
+  strike(world, input.ability, !down, input.aimAt, stats);
   const { dead, floor, content, rng } = world;
   const { salvage, enemies: rules } = world.tuning;
   dead.length = 0;
@@ -244,6 +250,7 @@ export function step(world: World, input: PlayerInput): void {
   settleCrates(world);
   ageCrates(world);
   ageImpacts(world);
+  ageBlows(world);
   ageDecoys(world);
   // Once this step is over, a run's doors, lift and bench work, and E on a
   // part opens the refit bay, unless the mech went down.

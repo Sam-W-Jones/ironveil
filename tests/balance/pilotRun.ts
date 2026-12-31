@@ -1,4 +1,4 @@
-import { defaultTuning } from '../../src/config/tuning';
+import { defaultTuning, type Tuning } from '../../src/config/tuning';
 import type { Content } from '../../src/data/content';
 import type { Build } from '../../src/sim/build';
 import { isOverheated } from '../../src/sim/heat';
@@ -6,6 +6,7 @@ import { STEPS_PER_SECOND } from '../../src/sim/time';
 import { createWorld, step, type World } from '../../src/sim/world';
 import { Pilot } from './pilot';
 import { SKILLS, type SkillId } from './skills';
+import { BUILDS } from './pilotBuilds';
 import { attackLabel, nearBullets } from './pilotLabel';
 
 /** One run played by the pilot, and what to keep of it. */
@@ -41,6 +42,8 @@ export interface RunRecord {
   readonly burns: number;
   readonly dashes: number;
   readonly grazes: number;
+  /** Hits a guard took whole. */
+  readonly guarded: number;
   /** The build worn when the last sector's boss fight began, if it got there. */
   readonly lastBoss: Build | null;
 }
@@ -51,23 +54,39 @@ export interface Job {
   readonly level: number;
   readonly straight: boolean;
   readonly seed: number;
+  /** Whether it keeps the parts it began with. */
+  readonly fixed?: boolean;
+  /** Numbers of the tuning to try, as `guard.hits=4,guard.idleMs=3000`. */
+  readonly tuning?: string;
+}
+
+/** The tuning with some of its numbers changed. */
+function tuningWith(changes = ''): Tuning {
+  const tuning = defaultTuning();
+  for (const change of changes.split(',').filter((word) => word !== '')) {
+    const [group, key, value] = change.split(/[.=]/);
+    const numbers = (tuning as unknown as Record<string, Record<string, number>>)[group];
+    if (typeof numbers?.[key] !== 'number') throw new Error(`no number ${group}.${key}`);
+    numbers[key] = Number(value);
+  }
+  return tuning;
 }
 
 /** A fight that goes on this long, in seconds, ends the run as stuck. */
 const STUCK = 240;
 
 export function playJob(content: Content, job: Job, maxMinutes = 60, onHit?: HitWatch): RunRecord {
-  const { slots } = content.builds.get(job.build)!;
+  const slots = content.builds.get(job.build)?.slots ?? BUILDS[job.build];
   const world = createWorld({
     seed: job.seed,
-    tuning: defaultTuning(),
+    tuning: tuningWith(job.tuning),
     content,
     mode: 'run',
     build: { ...slots },
-    buildId: job.build,
+    buildId: content.builds.has(job.build) ? job.build : 'start',
     level: job.level,
   });
-  const pilot = new Pilot(world, SKILLS[job.skill], job.seed, job.straight);
+  const pilot = new Pilot(world, SKILLS[job.skill], job.seed, job.straight, job.fixed);
   return play(world, pilot, job, maxMinutes, onHit);
 }
 
@@ -177,6 +196,7 @@ function play(
     burns: tally.burns,
     dashes: tally.dashes,
     grazes: tally.grazes,
+    guarded: tally.guardBroken,
     lastBoss,
   };
 }

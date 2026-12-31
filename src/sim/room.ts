@@ -2,6 +2,7 @@ import { layOut } from './crates';
 import { clearStore, type BulletStore } from './bullets';
 import { buildBulletGrid, createBulletGrid } from './grid';
 import { MAX_ENEMY_BULLETS } from './limits';
+import { restMelee } from './melee';
 import { clearSpawner } from './spawning';
 import type { World } from './world';
 
@@ -32,6 +33,7 @@ export function emptyRoom(world: World): void {
   clearSpawner(world.spawner);
   world.fires.length = 0;
   world.decoys.length = 0;
+  restMelee(world.player);
   clearAllBullets(world);
 }
 
@@ -43,6 +45,7 @@ export function clearAllBullets(world: World): void {
   world.echoes.length = 0;
   world.grazes.length = 0;
   world.impacts.length = 0;
+  world.blows.length = 0;
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
 }
 

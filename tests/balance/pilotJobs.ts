@@ -12,6 +12,8 @@ import { playJob, type Job, type RunRecord } from './pilotRun';
  *   PILOT_SEEDS    how many seeds each (20)
  *   PILOT_FIRST    the first seed (1)
  *   PILOT_MODE     rooms (every room) or bosses (straight for the bosses): rooms
+ *   PILOT_GEAR     fixed keeps the parts a build begins with: pilotBuilds.ts has some to compare
+ *   PILOT_TUNING   numbers of the tuning to try: guard.hits=4,guard.idleMs=3000
  *   PILOT_OUT      the JSON file (/tmp/balance-pilot.json)
  * A run that was played already, by the same settings, is read back, not played again.
  */
@@ -31,11 +33,23 @@ export function wanted(): Job[] {
   const seeds = Number(process.env.PILOT_SEEDS ?? 20);
   const first = Number(process.env.PILOT_FIRST ?? 1);
   const straight = (process.env.PILOT_MODE ?? 'rooms') === 'bosses';
+  const fixed = process.env.PILOT_GEAR === 'fixed';
+  const tuning = process.env.PILOT_TUNING;
   const jobs: Job[] = [];
   for (let seed = first; seed < first + seeds; seed++) {
     for (const level of levels) {
       for (const build of builds) {
-        for (const skill of skills) jobs.push({ build, skill, level, straight, seed });
+        for (const skill of skills) {
+          jobs.push({
+            build,
+            skill,
+            level,
+            straight,
+            seed,
+            ...(fixed && { fixed }),
+            ...(tuning && { tuning }),
+          });
+        }
       }
     }
   }
@@ -43,7 +57,7 @@ export function wanted(): Job[] {
 }
 
 export const keyOf = (j: Job): string =>
-  `${j.build} ${j.skill} ${j.level} ${j.straight ? 'bosses' : 'rooms'} ${j.seed}`;
+  `${j.build} ${j.skill} ${j.level} ${j.straight ? 'bosses' : 'rooms'} ${j.seed}${j.fixed ? ' fixed' : ''} ${j.tuning ?? ''}`.trimEnd();
 
 export const partFile = (shard: number): string => `${OUT}.part${shard}`;
 

@@ -15,12 +15,16 @@ const positions = (model: PartModel): Float32Array[] => {
 };
 
 const GRIPS = ['leftGrip', 'rightGrip'];
+/** The reference page's own fifteen, and those made since. */
+const REFERENCE = PART_IDS.slice(0, 15);
+/** Weapons that let nothing fly out of a barrel. */
+const NO_MUZZLE = ['arc-blade', 'bulwark-shield', 'wrecking-ball', 'rip-saw', 'shock-maul'];
 
 describe('part forms', () => {
-  test('there are fifteen, each with a name, a mount and one tier of three', () => {
-    expect(PART_IDS).toHaveLength(15);
+  test('the reference has fifteen, each with a name, a mount and one tier of three', () => {
+    expect(new Set(PART_IDS).size).toBe(PART_IDS.length);
     for (const mount of ['back', 'leftShoulder', 'rightShoulder', 'leftGrip', 'rightGrip']) {
-      const tiers = PART_IDS.filter((id) => PART_FORMS[id].mount === mount).map(
+      const tiers = REFERENCE.filter((id) => PART_FORMS[id].mount === mount).map(
         (id) => PART_FORMS[id].tier,
       );
       expect(tiers).toEqual([0, 1, 2]);
@@ -49,10 +53,10 @@ describe('part forms', () => {
     expect(Object.keys(build(id).moving).sort()).toEqual([...PART_FORMS[id].moving].sort());
   });
 
-  test('every weapon but the blade and the shield has a muzzle', () => {
+  test('every weapon that fires has a muzzle', () => {
     for (const id of PART_IDS) {
       const info = PART_FORMS[id];
-      if (!GRIPS.includes(info.mount) || id === 'arc-blade' || id === 'bulwark-shield') continue;
+      if (!GRIPS.includes(info.mount) || NO_MUZZLE.includes(id)) continue;
       expect(build(id).muzzles.length, id).toBeGreaterThan(0);
     }
   });

@@ -13,7 +13,29 @@ const numbers = entries.flatMap(({ name, spec }) =>
 );
 const colors = entries.flatMap(({ name, spec }) => (spec.kind === 'color' ? [{ name, spec }] : []));
 
+/** Not groups of their own: the spec itself, and some numbers of its group for offline parts. */
+const NO_GROUPS = ['tuningSpec', 'offlinePartSpec'];
+
+/** Every group each file in src/config sets out for the spec, by the file's own name for them. */
+const groupsOf = Object.values(
+  import.meta.glob<Record<string, unknown>>('../../src/config/*.ts', { eager: true }),
+).flatMap((module) =>
+  Object.entries(module).flatMap(([name, groups]) =>
+    /(Spec|Sounds)$/.test(name) && !NO_GROUPS.includes(name)
+      ? Object.entries(groups as object).map(([group, specs]) => ({ name, group, specs }))
+      : [],
+  ),
+);
+
 describe('tuning spec', () => {
+  it('has no two groups of one name, where the later would quietly take the place of the first', () => {
+    expect(groupsOf.length).toBeGreaterThan(60);
+    const lost = groupsOf.filter(
+      ({ group, specs }) => (tuningSpec as Record<string, unknown>)[group] !== specs,
+    );
+    expect(lost.map(({ name, group }) => `${name}.${group}`)).toEqual([]);
+  });
+
   it.each(numbers)('$name starts inside its slider range', ({ spec }) => {
     expect(spec.step).toBeGreaterThan(0);
     expect(spec.min).toBeLessThan(spec.max);

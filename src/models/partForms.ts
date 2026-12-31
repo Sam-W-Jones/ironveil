@@ -2,11 +2,14 @@ import { arcBlade, bulwarkShield, plasmaCaster } from './forms/weaponLeft';
 import { needleCarbine, railRifle, rotaryCannon } from './forms/weaponRight';
 import { atlasBoosters, razorFins, vectorJets } from './forms/back';
 import { aegisProjector, flakBattery, spotterDrone } from './forms/shoulderLeft';
+import { grapple, pileDriver } from './forms/meleeStruck';
+import { ripSaw, shockMaul, wreckingBall } from './forms/meleeSwung';
+import { rushPack } from './forms/rushPack';
 import { missilePod, sensorMast, siegeMortar } from './forms/shoulderRight';
 import { referenceSeeds, type PartForm, type PartModel, type SubName } from './part';
 import type { Mount } from './skeleton';
 
-/** The fifteen parts, in the order of the reference's slots and tiers. */
+/** The reference's fifteen parts, in the order of its slots and tiers, and then those made since. */
 export const PART_IDS = [
   'razor-fins',
   'vector-jets',
@@ -23,6 +26,12 @@ export const PART_IDS = [
   'needle-carbine',
   'rail-rifle',
   'rotary-cannon',
+  'wrecking-ball',
+  'rip-saw',
+  'pile-driver',
+  'grapple',
+  'shock-maul',
+  'rush-pack',
 ] as const;
 
 export type PartId = (typeof PART_IDS)[number];
@@ -273,5 +282,57 @@ export const PART_FORMS: Readonly<Record<PartId, PartInfo>> = {
     form: rotaryCannon,
     moving: ['barrels'],
     carry: { droop: 0.4, reach: 4.4 },
+  }),
+  'wrecking-ball': describe({
+    name: 'Wrecking Ball',
+    mount: 'leftGrip',
+    slot: 'wpL',
+    tier: 0,
+    form: wreckingBall,
+    moving: ['load'],
+    carry: { droop: 0.3, reach: 3.4 },
+  }),
+  'rip-saw': describe({
+    name: 'Rip Saw',
+    mount: 'leftGrip',
+    slot: 'wpL',
+    tier: 1,
+    form: ripSaw,
+    moving: ['spin'],
+    carry: { droop: 0.36, reach: 3.2 },
+    display: { tilt: 0.5 },
+  }),
+  'pile-driver': describe({
+    name: 'Pile Driver',
+    mount: 'rightGrip',
+    slot: 'wpR',
+    tier: 1,
+    form: pileDriver,
+    moving: ['aim', 'recoil'],
+    carry: { droop: 0.36, reach: 3.6 },
+  }),
+  grapple: describe({
+    name: 'Grapple',
+    mount: 'rightGrip',
+    slot: 'wpR',
+    tier: 2,
+    form: grapple,
+    moving: ['load'],
+    carry: { droop: 0.36, reach: 3 },
+  }),
+  'shock-maul': describe({
+    name: 'Shock Maul',
+    mount: 'rightGrip',
+    slot: 'wpR',
+    tier: 2,
+    form: shockMaul,
+    carry: { droop: 0.2, reach: 4.2 },
+  }),
+  'rush-pack': describe({
+    name: 'Rush Pack',
+    mount: 'back',
+    slot: 'back',
+    tier: 1,
+    form: rushPack,
   }),
 };

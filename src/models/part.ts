@@ -12,11 +12,12 @@ import { finish, type InSteps } from './steps';
  * animates parts needs to know nothing else about one: `aim` tips up and
  * down, `recoil` slides back along it, `barrels` turn about z and `spin`
  * about y, `counter` turns against `spin`, `dish` pans from side to side,
- * `float` hangs in the air, and `shield` stands still but has a skin of its
- * own, so that it can flash without the rest.
+ * `float` hangs in the air, `load` is what the arm lets fly and is not there
+ * while it is out, and `shield` stands still but has a skin of its own, so that
+ * it can flash without the rest.
  */
 export type SubName =
-  'aim' | 'recoil' | 'barrels' | 'spin' | 'counter' | 'dish' | 'float' | 'shield';
+  'aim' | 'recoil' | 'barrels' | 'spin' | 'counter' | 'dish' | 'float' | 'load' | 'shield';
 
 /** Adds the moving pieces of a part. */
 export interface SubMaker {

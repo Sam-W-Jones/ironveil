@@ -4,7 +4,7 @@ import { isMade, isPlain, plainId } from '../../src/data/mods';
 import type { ModDef, PartDef } from '../../src/data/schemas';
 import { budgetOf, powerLeft } from '../../src/sim/budget';
 import { fitRefusal, fittedParts, mechStats, putPart, type Build } from '../../src/sim/build';
-import { NO_INPUT } from '../../src/sim/player';
+import { isMelee } from '../../src/sim/meleeStats';
 import { statsOf, step } from '../../src/sim/world';
 import { defaultTuning } from '../../src/config/tuning';
 import { ModFiles } from './modFiles';
@@ -135,13 +135,15 @@ describe('every modified part', () => {
     const world = fitted({ core: 'overclocked-core' }, 3);
     putPart(world.player.build, slot, part.id);
     world.enemies.length = 0;
-    const target = addTarget(world, 150, 1e6);
+    // A melee arm has to be near what it strikes.
+    const melee = part.slot === 'arm' && isMelee(part);
+    const target = addTarget(world, melee ? 60 : 150, 1e6);
     const stats = statsOf(world);
     if (part.slot === 'arm') {
       // A charged arm fires when the trigger is let go.
       for (let i = 0; i < 90; i++) step(world, right(world, triggerHeld(world)));
-      expect(world.tally.shots, part.id).toBeGreaterThan(0);
-      if (part.patternId !== undefined) expect(target.harm, part.id).toBeGreaterThan(0);
+      expect(world.tally.armShots.leftArm, part.id).toBeGreaterThan(0);
+      if (part.patternId !== undefined || melee) expect(target.harm, part.id).toBeGreaterThan(0);
     } else if (part.slot === 'legs') {
       step(world, { ...right(world, false), dash: true, moveX: 1 });
       expect(world.tally.dashes, part.id).toBe(1);
@@ -149,9 +151,10 @@ describe('every modified part', () => {
     } else if (part.slot === 'back') {
       // A vent has heat to shed.
       world.player.weapon.heat.value = 60;
-      step(world, { ...NO_INPUT, ability: true });
-      const used =
-        world.tally.pulses + world.tally.vents + world.tally.aegisRaised + world.tally.stills;
+      // A rush has an enemy to go for.
+      step(world, { ...right(world, false), ability: true });
+      const { pulses, vents, aegisRaised, stills, rushes } = world.tally;
+      const used = pulses + vents + aegisRaised + stills + rushes;
       expect(used, part.id).toBe(1);
     } else if (part.slot === 'core') {
       expect(stats.armour.pips).toBe(part.pips);

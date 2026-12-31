@@ -20,8 +20,11 @@ import { Fixtures, type FixtureReport } from './fixtures';
 import { GearMarks } from './gearMarks';
 import { Glows } from './glows';
 import { floorLook } from './floorLook';
+import { GuardMarks } from './guardMarks';
 import { MechActor, type MechReport } from './mechActor';
 import type { MechNoise } from './mechNoise';
+import { MeleeActors } from './meleeActors';
+import { MeleeMarks } from './meleeMarks';
 import type { Moment } from './moment';
 import type { Finish, Picture } from './picture';
 import { shapesToBuild, workFor } from './prepare';
@@ -72,6 +75,9 @@ export class FightStage {
   private readonly dash = new DashMarks();
   private readonly arms = new ArmMarks();
   private readonly drones = new DroneActors();
+  private readonly guard = new GuardMarks();
+  private readonly melee = new MeleeActors();
+  private readonly blows = new MeleeMarks();
   private readonly enemies = new EnemyActors();
   private readonly shells = new ShellActors(this.enemies.telegraphs);
   private readonly salvage = new SalvageActors();
@@ -105,6 +111,7 @@ export class FightStage {
       this.marks.root,
       this.mech.root,
       this.drones.root,
+      this.melee.root,
       this.enemies.root,
       this.shells.root,
       this.salvage.root,
@@ -181,6 +188,9 @@ export class FightStage {
     this.gear.draw(this.mech.x, this.mech.y, moment);
     this.arms.draw(moment, this.mech.x, this.mech.y);
     this.drones.draw(moment);
+    this.melee.draw(this.mech.model, moment);
+    this.blows.draw(this.mech.x, this.mech.y, moment);
+    this.guard.draw(this.mech.x, this.mech.y, moment);
     this.glows.carry(this.mech.x, this.mech.y, sectorLight(world), moment);
     this.enemies.draw(moment);
     this.shells.draw(moment);
@@ -259,6 +269,7 @@ export class FightStage {
     this.fixtures?.dispose();
     this.mech.dispose();
     this.drones.dispose();
+    this.melee.dispose();
     this.enemies.dispose();
     this.shells.dispose();
     this.salvage.dispose();

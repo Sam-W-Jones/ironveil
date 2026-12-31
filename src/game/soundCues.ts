@@ -1,3 +1,4 @@
+import type { meleeSounds } from '../config/meleeSounds';
 import type { Tuning } from '../config/tuning';
 import type { Tally } from '../sim/tally';
 import type { ArmSlot } from '../sim/weapon';
@@ -43,7 +44,8 @@ type SoundGroup =
   | 'lockSound'
   | 'clearSound'
   | 'repairSound'
-  | 'liftSound';
+  | 'liftSound'
+  | keyof typeof meleeSounds;
 
 /** A sound tuned in soundTuning.ts, with its waveform: the one choice that is not a number. */
 const tuned =
@@ -125,6 +127,17 @@ export const CUES = {
   clear: { count: (t: Tally) => t.roomsCleared, sound: tuned('clearSound', 'triangle') },
   repair: { count: (t: Tally) => t.repairs, sound: tuned('repairSound', 'triangle') },
   lift: { count: (t: Tally) => t.liftRides, sound: tuned('liftSound', 'sine') },
+  guard: { count: (t: Tally) => t.guardGained, sound: tuned('guardSound', 'triangle') },
+  guardBreak: { count: (t: Tally) => t.guardBroken, sound: tuned('guardBreakSound', 'triangle') },
+  pile: { count: (t: Tally) => t.pileHits, sound: tuned('pileSound', 'sine') },
+  slam: { count: (t: Tally) => t.slams, sound: tuned('slamSound', 'sine') },
+  maul: { count: (t: Tally) => t.maulLandings, sound: tuned('maulSound', 'sine') },
+  ballBurst: { count: (t: Tally) => t.ballBursts, sound: tuned('burstSound', 'sine') },
+  hookBite: { count: (t: Tally) => t.hookBites, sound: tuned('biteSound', 'square') },
+  hookStrike: { count: (t: Tally) => t.hookStrikes, sound: tuned('strikeSound', 'triangle') },
+  sling: { count: (t: Tally) => t.slings, sound: tuned('slingSound', 'sine') },
+  rush: { count: (t: Tally) => t.rushes, sound: tuned('packRushSound', 'sawtooth') },
+  rushBack: { count: (t: Tally) => t.rushesBack, sound: tuned('rushBackSound', 'triangle') },
 } as const satisfies Record<
   string,
   {

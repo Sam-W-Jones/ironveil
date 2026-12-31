@@ -90,7 +90,7 @@ export function hurtNear(
 
 /**
  * Takes off an enemy's health, or the share of it a Warden's shield lets
- * through. A boss's harm stops at its next phase, so one great shot can
+ * through, and more from one that some melee arm holds staggered. A boss's harm stops at its next phase, so one great shot can
  * never skip any of it. A pair has one health, so what one loses its partner
  * among `enemies` loses too.
  */
@@ -108,7 +108,7 @@ export function harm(
 }
 
 function hurt(enemy: Enemy, damage: number, pierces: boolean): void {
-  enemy.harm += pierces ? damage : damage * enemy.damageShare;
+  enemy.harm += (pierces ? damage : damage * enemy.damageShare) * enemy.frail;
   enemy.sinceHit = 0;
   const later = enemy.def.phases[enemy.phase];
   if (!later) return;

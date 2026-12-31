@@ -7,6 +7,7 @@ import { GEAR_SLOTS } from '../../src/sim/slots';
 import type { World } from '../../src/sim/world';
 import type { Verdict } from './check';
 import type { Hazards } from './hazards';
+import { rushWanted } from './pilotMelee';
 import type { Skill } from './skills';
 
 /**
@@ -37,6 +38,7 @@ export function backWanted(
     }
     if (has.aegis) return bad && back.aegis.up === null && aegisCharge(back.aegis, has.aegis) >= 1;
     if (has.stillness) return bad && hz.n > 6 && pulseCharge(back.still, has.stillness) >= 1;
+    if (has.rush) return rushWanted(world, stats, bad);
     if (has.vent) {
       const { radius } = has.vent;
       const near = enemies.some((e) => Math.hypot(e.x - player.x, e.y - player.y) < radius);

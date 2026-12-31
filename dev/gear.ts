@@ -22,7 +22,9 @@ import { qualityFromQuery } from '../src/stage/quality';
  * ?with.legs={"dash":{"springs":2}} changes fields of the part in a slot, as
  * src/data/upgrades does, and ?pattern.autocannon={"bounces":2} those of a pattern:
  * the way to look at an ability no part has yet. ?dash=1 dashes at step 25, the
- * way of ?go= in degrees, and ?foes=3 puts that many Husks ahead of you.
+ * way of ?go= in degrees, and ?foes=3 puts that many of ?foe=husk ahead of you,
+ * the nearest ?near= pixels off. ?let=60 lets go of the trigger at that step.
+ * `onward(10)` in the console takes it ten steps further.
  */
 const query = new URLSearchParams(location.search);
 const number = (name: string, usual: number): number => Number(query.get(name) ?? usual);
@@ -76,10 +78,10 @@ player.y = player.prevY = world.arena.height / 2;
 const heat = number('heat', 0);
 const angle = (number('aim', 60) * Math.PI) / 180;
 stage.build(world);
-const husk = content.enemies.get('husk')!;
+const kind = content.enemies.get(query.get('foe') ?? 'husk')!;
 for (let i = 0; i < number('foes', 0); i++) {
-  const at = { x: player.x + 110 + 40 * i, y: player.y - 40 + 50 * (i % 3) };
-  const foe = createEnemy(900 + i, husk, at, Math.PI, world.rng);
+  const at = { x: player.x + number('near', 110) + 40 * i, y: player.y - 40 + 50 * (i % 3) };
+  const foe = createEnemy(900 + i, kind, at, Math.PI, world.rng);
   foe.age = 10_000;
   world.enemies.push(foe);
 }
@@ -87,17 +89,24 @@ const go = (number('go', 0) * Math.PI) / 180;
 
 const zoom = number('zoom', 3);
 const view = { x: player.x, y: player.y, width: innerWidth, height: innerHeight, zoom };
-for (let i = 0; i < number('steps', 40); i++) {
+const turn = (i: number, show: boolean): void => {
   if (i === 24) player.weapon.heat.value = heat * 100;
   const dash = query.get('dash') === '1' && i === 25;
   step(world, {
     ...NO_INPUT,
     ...(dash && { dash, moveX: Math.cos(go), moveY: Math.sin(go) }),
     aimAt: { x: player.x + Math.cos(angle) * 200, y: player.y + Math.sin(angle) * 200 },
-    fire: i >= 20,
+    fire: i >= 20 && i < number('let', Infinity),
     ability: query.get('q') === '1' && i === 25,
   });
-  stage.draw(world, 1, view);
-}
+  if (show) stage.draw(world, 1, view);
+};
+let done = 0;
+const onward = (steps: number): void => {
+  // Every step near the end, and before that only as many as keep the lights and sparks going.
+  for (const end = done + steps; done < end; done++) turn(done, end - done < 9 || done % 6 === 0);
+};
+onward(number('steps', 40));
+Object.assign(window, { onward, world });
 console.log('cost', JSON.stringify(picture.cost()));
 document.body.dataset.ready = '1';

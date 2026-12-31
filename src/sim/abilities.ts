@@ -1,4 +1,5 @@
 import { aegisCharge, stepAegis } from './aegis';
+import type { Point } from '../data/schemas';
 import type { Back } from './backs';
 import type { MechStats } from './build';
 import { landDash } from './dashLand';
@@ -6,6 +7,10 @@ import { ramThrough } from './dashRam';
 import { burn } from './fires';
 import { grindBullets } from './grind';
 import { ramWithShield } from './shieldRam';
+import { stepGuard } from './guard';
+import { stepMelee } from './melee';
+import { guardOnce, landed } from './meleeHit';
+import type { Enemy } from './enemy';
 import type { Player } from './player';
 import type { BackStats } from './partStats';
 import { clearBullets, pulseCharge, stepPulse } from './pulse';
@@ -25,20 +30,32 @@ import type { World } from './world';
  */
 
 /**
- * What hurts enemies up close: blades, the vent, what a dash does to them, and
- * the floor it has left burning. It runs before your
+ * What hurts enemies up close: blades and the other melee arms, the vent, what a
+ * dash does to them, and the floor it has left burning. It runs before your
  * bullets hit, so whatever dies of either is counted and pays out together.
  */
-export function strike(world: World, ability: boolean, up: boolean, stats: MechStats): void {
+export function strike(
+  world: World,
+  ability: boolean,
+  up: boolean,
+  aimAt: Point | null,
+  stats: MechStats,
+): void {
   const { player, enemies, arena, tally, tuning } = world;
+  // First, since a rush that arrives sets the blades off too.
+  stepMelee(world, ability, up, aimAt, stats);
   for (const slot of GEAR_SLOTS) {
-    const settings = stats.guns[slot]?.sweep;
+    const arm = stats.guns[slot];
+    const settings = arm?.sweep;
     const { sweep } = player.weapon.guns[slot];
     if (!up || !settings || !isSweeping(sweep, settings)) continue;
     const { x, y } = player;
     const arc = { x, y, reach: settings.radius, heading: sweep.angle, half: settings.half };
     const { damage, cuts, turns } = settings;
-    tally.enemyHits += strikeArc(enemies, arc, damage, sweep.struck, arena, tuning.enemies);
+    const { struck } = sweep;
+    const lands = (enemy: Enemy): void =>
+      landed(world, arm, enemy, stats, guardOnce(struck.length === 1));
+    tally.enemyHits += strikeArc(enemies, arc, damage, struck, arena, tuning.enemies, lands);
     const turn = turns ? (i: number): void => turnBack(world, i) : undefined;
     if (cuts) tally.cuts += cutBullets(world.enemyBullets, arc, turn);
   }
@@ -71,13 +88,14 @@ export function guard(world: World, ability: boolean, up: boolean, stats: MechSt
   }
   if (up) stepShields(world, stats);
   if (up) grindBullets(world, stats);
+  stepGuard(world, up, stats);
 }
 
 /** What Q does now, and how ready it is, for the HUD. */
 export interface AbilityState {
   /** The slot of the part that does it. */
   readonly slot: GearSlot;
-  readonly kind: 'pulse' | 'vent' | 'aegis' | 'stillness';
+  readonly kind: 'pulse' | 'vent' | 'aegis' | 'stillness' | 'rush';
   /** How far it has recharged, from 0 to 1: at 1 a press works in the next step. */
   readonly charge: number;
   /** Whether it is at work now, as a raised aegis is, or a stillness that slows bullets. */
@@ -93,7 +111,8 @@ export const abilitiesOf = (player: Player, stats: MechStats): AbilityState[] =>
 
 /** The ability of one back part, or null without one. */
 function abilityOf(back: Back, stats: BackStats): Omit<AbilityState, 'slot'> | null {
-  const { pulse, vent, aegis, stillness } = stats;
+  const { pulse, vent, aegis, stillness, rush } = stats;
+  if (rush) return { kind: 'rush', charge: pulseCharge(back.rush, rush), active: false };
   if (pulse) return { kind: 'pulse', charge: pulseCharge(back.pulse, pulse), active: false };
   if (vent) return { kind: 'vent', charge: pulseCharge(back.vent, vent), active: false };
   if (stillness) {

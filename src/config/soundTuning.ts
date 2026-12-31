@@ -10,7 +10,7 @@ import { num, type SpecGroups } from './spec';
  * One synthesised sound: a tone that slides in pitch, with some hiss mixed
  * in, fading out over its length. The game picks each one's waveform.
  */
-const sound = (volume: number, hz: number, ms: number, drop: number, noise: number) => ({
+export const sound = (volume: number, hz: number, ms: number, drop: number, noise: number) => ({
   volume: num(volume, 0, 1, 0.01, ''),
   /** The pitch it starts at. */
   hz: num(hz, 20, 4000, 10, 'Hz'),

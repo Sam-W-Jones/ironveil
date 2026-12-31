@@ -208,6 +208,11 @@ export class FightMarks {
     this.air.add(at, across, along, look, share);
   }
 
+  /** A flat pane anywhere on the stage, reaching `wide` to either side of its middle and `tall` up and down. */
+  pane(middle: Vector3, wide: Vector3, tall: Vector3, look: MarkLook, share?: number): void {
+    this.air.add(middle, wide, tall, look, share);
+  }
+
   /** Throws sparks from a point of the stage. */
   throw(point: Vector3, burst: SparkBurst): void {
     this.sparks.throw(point, burst);

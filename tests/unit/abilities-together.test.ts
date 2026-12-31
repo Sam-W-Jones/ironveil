@@ -58,6 +58,7 @@ const PARTS: [string, Record<string, unknown>][] = [
   ['charge-lance', { id: 'odd-lance', patternId: 'far', onDash: 'charge', kick: 60 }],
   ['scattergun', { id: 'odd-halo', patternId: 'halo', every: { shots: 2, patternId: 'far' } }],
   ['fission-core', { id: 'odd-core', held: { share: 0.1, easeMs: 200 }, powerSupply: 30 }],
+  ['fission-core', { id: 'four-core', takes: { head: 'arm' }, powerSupply: 40 }],
   [
     'sprint-legs',
     {
@@ -142,6 +143,13 @@ const MECHS: [string, Partial<Build>][] = [
     {
       ...{ core: 'null-core', legs: 'odd-ghost', back: 'stillness', head: 'tracker' },
       ...{ leftArm: 'odd-halo', rightArm: 'odd-gun' },
+    },
+  ],
+  [
+    'a brawler with a hook, a weight and a rush',
+    {
+      ...{ core: 'four-core', legs: 'odd-legs', back: 'rush-pack^chain' },
+      ...{ leftArm: 'grapple^tether', rightArm: 'odd-gun', head: 'wrecking-ball^weights' },
     },
   ],
 ];

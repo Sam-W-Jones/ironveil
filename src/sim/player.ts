@@ -15,6 +15,8 @@ import {
 } from './dash';
 import { springOff } from './dashSpring';
 import { steerVelocity, stopAgainstBlocks, type GlideSettings } from './glide';
+import { createGuard, isGuardGrace, type Guard, type GuardSettings } from './guard';
+import { isHauledSafe, type Haul } from './haul';
 import type { BackStats } from './partStats';
 import { isUntouched } from './untouched';
 import { createShove, type Shove } from './shove';
@@ -39,12 +41,16 @@ export interface Player {
   readonly dash: Dash;
   /** What is left of its arms' kicks: see kick.ts. */
   readonly kick: Shove;
+  /** What is carrying it along now, as a hook's line or a rush does: see haul.ts. */
+  haul: Haul | null;
   readonly weapon: Weapon;
   /** What the back part in each slot that may hold one is doing: see backs.ts. */
   readonly backs: PerSlot<Back>;
   /** How fast the enemies' side of the room goes, which some cores set: see sidePace.ts. */
   readonly side: SidePace;
   readonly armour: Armour;
+  /** The armour its melee arms give, over its own: see guard.ts. */
+  readonly guard: Guard;
   /** The parts fitted now. The debug panel can change them. */
   readonly build: Build;
 }
@@ -117,10 +123,12 @@ export interface PlayerSettings {
   };
   readonly dash: DashSettings;
   readonly armour: ArmourSettings;
-  /** The back parts' aegis. Left out where there is none to ask about. */
-  readonly backs?: PerSlot<Pick<BackStats, 'aegis'>>;
   /** The arms: any that leave you untouchable. Left out where there are none to ask about. */
   readonly guns?: PerSlot<Pick<GunSettings, 'untouchedMs'> | null>;
+  /** The back parts' aegis and rush. Left out where there is none to ask about. */
+  readonly backs?: PerSlot<Pick<BackStats, 'aegis' | 'rush'>>;
+  /** The guard. Left out in the same way. */
+  readonly guard?: GuardSettings;
 }
 
 /** Aims up the screen until the pointer first moves. */
@@ -138,10 +146,12 @@ export function createPlayer(start: Point, build: Build): Player {
     vy: 0,
     dash: createDash(),
     kick: createShove(),
+    haul: null,
     weapon: createWeapon(),
     backs: createBacks(),
     side: createSidePace(),
     armour: createArmour(),
+    guard: createGuard(),
     build: { ...build },
   };
 }
@@ -218,13 +228,15 @@ export function stepPlayer(
 
 /**
  * Whether bullets pass through the mech in the current step: early in a
- * dash, for a while after a hit or after an aegis took one, and while it is
- * down.
+ * dash, for a while after a hit or after an aegis or its guard took one, on a
+ * rush and just after it, and while it is down.
  */
 export function isInvulnerable(player: Player, settings: PlayerSettings): boolean {
   return (
     isDashInvulnerable(player.dash, settings.dash) ||
     isArmourInvulnerable(player.armour, settings.armour) ||
+    isHauledSafe(player.haul) ||
+    isGuardGrace(player.guard, settings.guard) ||
     (settings.backs !== undefined && isBackGrace(player.backs, settings.backs)) ||
     (settings.guns !== undefined && isUntouched(player.weapon, settings.guns))
   );
