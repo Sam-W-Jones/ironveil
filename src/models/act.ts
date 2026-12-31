@@ -1,5 +1,5 @@
 import { Matrix4, Quaternion, Vector3, type Object3D } from 'three';
-import type { LegsSpec, TorsoSpec } from './frame';
+import { handScale, type LegsSpec, type TorsoSpec } from './frame';
 import { SIDE_SIGN, SIDES, type Side } from './motion';
 
 /**
@@ -20,11 +20,12 @@ export interface Act {
     turn: number;
   };
   readonly chest: { nod: number; tip: number; turn: number };
-  readonly head: { nod: number; turn: number };
+  readonly head: { nod: number; tip: number; turn: number };
   readonly leftArm: ArmAct;
   readonly rightArm: ArmAct;
   readonly leftLeg: LegAct;
   readonly rightLeg: LegAct;
+  readonly base: BaseAct;
 }
 
 export interface ArmAct {
@@ -50,6 +51,19 @@ export interface LegAct {
   up: number;
   /** Raises the heel, or below 0 the toes. */
   toe: number;
+  /** Turns the toes and the knee out, away from the body. */
+  turn: number;
+}
+
+/** What it stands on, for one on more than two legs or on tracks, and the whole of it with that. */
+export interface BaseAct {
+  /** How much farther out than usual its feet are planted, as a share of that. */
+  spread: number;
+  /** 0 to 1: how far they have stepped back in, one set after the other. */
+  gather: number;
+  /** Tips all of it back on its heels, nose up, and raises it by so many model units. */
+  nose: number;
+  up: number;
 }
 
 export type ActPart = keyof Act;
@@ -58,17 +72,18 @@ const arm = (): ArmAct => ({
   ...{ aim: 1, raise: 0, out: 0, turn: 0, bend: 0 },
   ...{ plant: 0, spotOut: 2.4, spotUp: 0.5, spotAhead: 2.4 },
 });
-const leg = (): LegAct => ({ ahead: 0, out: 0, up: 0, toe: 0 });
+const leg = (): LegAct => ({ ahead: 0, out: 0, up: 0, toe: 0, turn: 0 });
 
 /** A body that stands as in a fight. */
 export const createAct = (): Act => ({
   hips: { down: 0, ahead: 0, side: 0, nod: 0, tip: 0, turn: 0 },
   chest: { nod: 0, tip: 0, turn: 0 },
-  head: { nod: 0, turn: 0 },
+  head: { nod: 0, tip: 0, turn: 0 },
   leftArm: arm(),
   rightArm: arm(),
   leftLeg: leg(),
   rightLeg: leg(),
+  base: { spread: 0, gather: 0, nose: 0, up: 0 },
 });
 
 export const ACT_PARTS = Object.keys(createAct()) as ActPart[];
@@ -95,8 +110,12 @@ export function actTrunk(
   torso.rotation.z -= chest.tip * RAD;
   nodes.head.rotation.x += head.nod * RAD;
   nodes.head.rotation.y += head.turn * RAD;
+  nodes.head.rotation.z -= head.tip * RAD;
   lean(act, arms, nodes);
 }
+
+/** How much higher than a middling one the middle of this body's fist is when it rests on the floor: a pose is made for that. */
+const fistHigh = (torso: TorsoSpec): number => (handScale(torso) - 1.1) * 0.45;
 
 /** How far the chest may lean after a planted hand, in turns of so many degrees. */
 const LEAN = { turns: 24, nod: 1.7, tip: 0.5 };
@@ -121,7 +140,8 @@ function lean(
       chest.updateMatrix();
       into.copy(pelvis.matrix).multiply(chest.matrix);
       elbow.set(w * torso.shoulder[0], torso.shoulder[1], 0).applyMatrix4(into);
-      if (elbow.distanceTo(spot.set(w * spotOut, spotUp, spotAhead)) <= longest) break;
+      spot.set(w * spotOut, spotUp + fistHigh(torso), spotAhead);
+      if (elbow.distanceTo(spot) <= longest) break;
       chest.rotation.x += LEAN.nod * RAD * plant;
       chest.rotation.z -= w * LEAN.tip * RAD * plant;
     }
@@ -137,6 +157,7 @@ export function actFoot(side: Side, { ahead, out, up }: LegAct, legs: LegsSpec, 
 }
 
 export const toePitch = ({ toe }: LegAct): number => toe * RAD;
+export const toeTurn = ({ turn }: LegAct): number => turn * RAD;
 
 /** The joints of one arm that turn, from the shoulder down. */
 export interface ArmJoints {
@@ -162,7 +183,7 @@ export function actArm(
   // The spot is given from the ground under the mech, and an arm turns on its shoulder.
   for (const node of [pelvis, chest, shoulder]) node.updateMatrix();
   into.copy(pelvis.matrix).multiply(chest.matrix).multiply(shoulder.matrix).invert();
-  spot.set(w * act.spotOut, act.spotUp, act.spotAhead).applyMatrix4(into);
+  spot.set(w * act.spotOut, act.spotUp + fistHigh(torso), act.spotAhead).applyMatrix4(into);
   reach(spot, w, torso, Math.min(1, act.plant), upper, fore);
 }
 
@@ -177,6 +198,9 @@ const zAxis = new Vector3();
 const basis = new Matrix4();
 const wanted = new Quaternion();
 const lower = new Quaternion();
+
+/** The way a bone points that hangs. */
+const HANGS = new Vector3(0, -1, 0);
 
 /** How far the middle of a fist is past the wrist. */
 const FIST = 0.45;
@@ -203,8 +227,9 @@ function reach(
   boneTurn(wanted, elbow);
   upper.quaternion.slerp(wanted, share);
   lower.copy(wanted).invert();
-  way.multiplyScalar(far).sub(elbow).applyQuaternion(lower);
-  boneTurn(wanted, way);
+  way.multiplyScalar(far).sub(elbow).applyQuaternion(lower).normalize();
+  // It only bends at the elbow, and never turns about itself there, however far it bends.
+  wanted.setFromUnitVectors(HANGS, way);
   fore.quaternion.slerp(wanted, share);
 }
 

@@ -19,6 +19,7 @@ import type { PlaceId } from '../data/modelIds';
 import type { Rect } from '../data/schemas';
 import type { Arena } from '../sim/arena';
 import { FLOOR_KINDS, MOST_BLOCKS } from './floorKinds';
+import type { FloorPicture } from './scenes/slabs';
 import { depthOf, viewDirection, type Space } from './space';
 
 const VERTEX = `
@@ -136,6 +137,12 @@ export class Floor {
     renderer.toneMapping = tone;
     material.dispose();
     plane.dispose();
+  }
+
+  /** The picture it is, and how large that lies on the stage. */
+  get picture(): FloorPicture {
+    const { width, height } = this.mesh.geometry.parameters;
+    return { picture: this.target.texture, width, depth: height };
   }
 
   dispose(): void {

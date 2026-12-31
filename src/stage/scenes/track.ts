@@ -131,15 +131,16 @@ function put(act: Act, change: PoseChange): void {
 
 /** The same pose with its left and its right swapped. What turns to a side turns to the other. */
 export function mirror(act: Act): Act {
-  const { hips, chest, head, leftArm, rightArm, leftLeg, rightLeg } = act;
+  const { hips, chest, head, leftArm, rightArm, leftLeg, rightLeg, base } = act;
   return {
     hips: { ...hips, side: -hips.side, tip: -hips.tip, turn: -hips.turn },
     chest: { ...chest, tip: -chest.tip, turn: -chest.turn },
-    head: { ...head, turn: -head.turn },
+    head: { ...head, tip: -head.tip, turn: -head.turn },
     leftArm: rightArm,
     rightArm: leftArm,
     leftLeg: rightLeg,
     rightLeg: leftLeg,
+    base,
   };
 }
 

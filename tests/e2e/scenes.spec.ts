@@ -153,6 +153,9 @@ test('there is one in each sector, never the one before, and none in other rooms
   await goTo(page, 2, 'start');
   await skip();
   expect(new Set(seen).size).toBe(3);
+  // A run always begins with the same one, and one too much like it does not come after it.
+  expect(seen[0]).toBe('first-landing');
+  expect(seen[1]).not.toBe('hard-drop');
   // The browser remembers them, beside the settings.
   const kept = await page.evaluate(
     () =>
@@ -167,7 +170,7 @@ test('a run begun from the title has one, and one taken up again has none', asyn
   expect((await scene(page))!.playing).toBeNull();
   await choose(page, 'New run');
   await choose(page, 'Standard');
-  await expect.poll(async () => (await scene(page))?.playing ?? null).not.toBeNull();
+  await playing(page, 'first-landing');
   await page.keyboard.press('KeyG');
   await waitSteps(page, 10);
   await page.keyboard.press('Escape');

@@ -2,10 +2,13 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import type { Actor, LookDef, ShotDef } from '../../data/sceneSchemas';
 import { isHome } from '../../data/sceneContent';
 import { depthOf, viewDirection, type Space, type StageView } from '../space';
+import type { Smear } from '../../models/glow';
 import type { Blocking } from './blocking';
+import { CameraSmear } from './smear';
 import { eased } from './track';
 import { wayAt } from './ways';
 
+const NO_SMEAR: Smear = [0, 0, 0, 0];
 const RADIANS = Math.PI / 180;
 /** The lens on the way home, at its end: so long that the picture has hardly any depth, as the fight's has none. */
 const HOME_LENS = 1.6;
@@ -58,6 +61,10 @@ export class SceneCamera {
   private readonly to = createView();
   private readonly now = createView();
   private readonly shaken = new Vector3();
+  private readonly drag = new CameraSmear();
+  /** What the shot goes by: on the way home, the place it left. */
+  private readonly goesBy = new Vector3();
+  private shown = -1;
 
   constructor(
     private readonly shots: readonly ShotDef[],
@@ -88,14 +95,24 @@ export class SceneCamera {
     return eased(last.ease, (time - last.at) / Math.max(1e-6, 1 - last.at));
   }
 
+  /** How far the camera's own movement drags the picture: see smear.ts. `open` is for how many frames the lens is. */
+  smear(open: number, most: number): Smear {
+    if (this.still) return NO_SMEAR;
+    return this.drag.take(this.camera, this.goesBy, this.now.tall, open, most);
+  }
+
   /** Aims it for `time`, a share of the scene. `shake` throws it off by so many stage pixels. With `cut` over 0, the way home begins with a cut to that share of it. */
   aim(time: number, place: CameraPlace, shake: { x: number; y: number }, cut = 0): void {
     const { shots, now, from, to } = this;
     const i = Math.max(0, shots.filter(({ at }) => at <= time).length - 1);
     const shot = shots[i];
     if (!shot) return;
+    const before = shots[i - 1];
+    this.goBy(shot, before, time, place);
+    // Into the way home there is no cut, but where it is asked for.
+    if (i !== this.shown && !(isHome(shot) && cut === 0)) this.drag.forget();
+    this.shown = i;
     if (isHome(shot)) {
-      const before = shots[i - 1];
       if (before && !isHome(before))
         this.shotView(before, 1, this.still ? shot.at : time, place, from);
       this.playView(place, to);
@@ -109,6 +126,16 @@ export class SceneCamera {
       this.shotView(shot, share, this.still ? end - LAST : time, place, now);
     }
     this.point(now, place.play, shake);
+  }
+
+  private goBy(shot: ShotDef, before: ShotDef | undefined, time: number, place: CameraPlace): void {
+    const { goesBy, drag } = this;
+    if (!isHome(shot)) {
+      goesBy.copy(place.along(shot.who, shot.follow, time));
+    } else if (before && !isHome(before) && this.shown !== this.shots.length - 1) {
+      goesBy.copy(place.along(before.who, 0, time));
+      drag.regard(goesBy);
+    }
   }
 
   private shotView(

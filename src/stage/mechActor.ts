@@ -228,7 +228,7 @@ export class MechActor {
   }
 
   /** The skins: what is offline, what is hot, the flash of a hit and the shimmer of a dash. */
-  private paint(mech: Mech, { world, tuning, stats }: Moment): void {
+  private paint(mech: Mech, { world, tuning, stats, staging }: Moment): void {
     const { player } = world;
     const flash = flashStrength(player.armour.sinceHit, tuning.mech.hitFlashMs);
     const faded = isInvulnerable(player, stats) ? tuning.mech.invulnerableAlpha : 1;
@@ -241,7 +241,10 @@ export class MechActor {
       skin.flash = flash * 0.85;
       skin.setFlashColour(tuning.mech.hitColor, 1.6);
       skin.opacity = faded;
+      skin.lights = staging?.mech?.lights ?? 1;
     }
+    const legs = mech.skinOf('legs');
+    if (legs) legs.glow = staging?.mech?.glow ?? 0;
     // A head nobody fitted is part of the core: only its eye is dark.
     if (player.build.head === null)
       mech.rig.skins.head.offline = player.armour.offline.core ? 1 : 0.6;

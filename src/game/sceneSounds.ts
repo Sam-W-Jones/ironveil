@@ -13,6 +13,8 @@ export const SCENE_SOUND_LOOKS = {
   bolts: { group: 'sceneBolts', wave: 'square' },
   rubble: { group: 'sceneRubble', wave: 'triangle' },
   servo: { group: 'sceneServo', wave: 'sawtooth' },
+  hum: { group: 'sceneHum', wave: 'sawtooth' },
+  settle: { group: 'sceneSettle', wave: 'triangle' },
   gate: { group: 'sceneGate', wave: 'sawtooth' },
   engine: { group: 'sceneEngine', wave: 'square' },
   wires: { group: 'sceneWires', wave: 'triangle' },

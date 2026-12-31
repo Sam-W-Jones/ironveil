@@ -1,6 +1,6 @@
 import { tuning } from '../src/config/tuning';
 import { loadBuiltInContent } from '../src/data/content';
-import { PathKeySchema, type PoseDef } from '../src/data/sceneSchemas';
+import { SceneSchema, type PoseDef } from '../src/data/sceneSchemas';
 import { loadBuiltInScenes, type SceneBook } from '../src/data/sceneContent';
 import type { Build } from '../src/sim/build';
 import { NO_INPUT } from '../src/sim/player';
@@ -22,7 +22,7 @@ import { destroy, runThatMeets } from './bossRoom';
  * in the first run from ?seed= on that meets that boss, ?wait= seconds
  * after the doors lock, and with ?door=1 you have just walked in. ?pose= holds one pose instead, with ?round=, ?over=
  * and ?frame= for the camera, and ?strip= goes round it. ?poses= gives a
- * pose more numbers, as JSON.
+ * pose more numbers, as JSON. `sceneTo(seconds)` in the console plays on to a moment.
  */
 const query = new URLSearchParams(location.search);
 const number = (name: string, usual: number): number => Number(query.get(name) ?? usual);
@@ -80,32 +80,16 @@ function posed(pose: string, round = number('round', 30)): SceneBook {
       tilt: 0,
     },
   };
-  return {
-    poses,
-    scenes: new Map([
-      [
-        'pose',
-        {
-          ...{ id: 'pose', name: 'One pose', kind: 'landing', length: 1, brief: 0, forward: 180 },
-          unfit: [],
-          vary: { forward: 0, round: 0, pace: 0, mirror: query.has('mirror') },
-          cast: {
-            mech: {
-              path: [PathKeySchema.parse({ at: 0, up: number('up', 0), along: 1 })],
-              pose: [{ at: 0, pose, ease: 'line' }],
-              machine: [],
-            },
-          },
-          props: [],
-          shots: [
-            { at: 0, from, ease: 'line', follow: 0, who: 'mech', still: true },
-            { at: 0.99, home: true, ease: 'line' },
-          ],
-          cues: [],
-        },
-      ],
-    ]),
-  };
+  const scene = SceneSchema.parse({
+    ...{ id: 'pose', name: 'One pose', kind: 'landing', forward: 180, hand: 'left' },
+    vary: { mirror: query.has('mirror') },
+    cast: { mech: { path: [{ at: 0, up: number('up', 0), along: 1 }], pose: [{ at: 0, pose }] } },
+    shots: [
+      { at: 0, from },
+      { at: 0.99, home: true },
+    ],
+  });
+  return { poses, scenes: new Map([['pose', scene]]) };
 }
 
 const book = pose ? posed(pose) : loadBuiltInScenes();
@@ -137,7 +121,7 @@ function playTo(share: number): void {
   while (running.share < share - 1e-6 && !running.done) {
     const left = (share - running.share) * running.seconds;
     running.advance(Math.min(PACE, left));
-    if (left <= PACE) picture.draw = draws;
+    if (left <= PACE + 1e-9) picture.draw = draws;
     stage.draw(world, 1, view, running);
   }
   picture.draw = draws;
@@ -193,4 +177,9 @@ if (strip) {
 } else {
   playTo(number('t', 0.5));
 }
+/** For filming it: on to a moment, in seconds from its start, and how long it lasts. */
+Object.assign(window, {
+  sceneTo: (seconds: number) => playTo(seconds / running.seconds),
+  sceneSeconds: running.seconds,
+});
 document.body.dataset.ready = '1';

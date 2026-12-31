@@ -40,6 +40,10 @@ export interface Blocking {
   readonly aside: number;
   /** For one that stands across a door until it cuts to its own place: the way it runs until then. */
   readonly before: Before | null;
+  /** Whether it is seen the other way, in the shots that have one. */
+  readonly other: boolean;
+  /** Whether there is a hand to plant on the floor: not if both have a blade or a shield. */
+  readonly plants: boolean;
   /** How long this showing takes, against the scene's usual. */
   readonly pace: number;
 }
@@ -74,7 +78,11 @@ export function blockingOf(
 ): Blocking {
   const pace = 1 + (random() * 2 - 1) * scene.vary.pace;
   const free = freeHand(scene, place);
+  const plants = !(place.full?.left && place.full.right);
   const first = random() < 0.5;
+  const two = scene.shots.some((shot) => !isHome(shot) && shot.or);
+  const before = beforeOf(scene, place);
+  const other = two && random() < 0.5;
   let best: Blocking | null = null;
   let least = Infinity;
   // From the wall behind it if it can, and now and then from one beside it.
@@ -86,8 +94,9 @@ export function blockingOf(
     const mirrored = free === null ? scene.vary.mirror && first !== i % 2 > 0 : free !== scene.hand;
     const way = wayOf(scene, place, { mirrored, swing, nth: Math.floor(i / 8), swapped });
     const { forward } = way;
-    const before = beforeOf(scene, place);
-    const tried = { mirrored, forward, round, ...roomOf(scene, place, way), before, pace };
+    const room = roomOf(scene, place, way);
+    const seen = other !== (two && Math.floor(i / 2) % 2 > 0);
+    const tried = { mirrored, forward, round, ...room, before, other: seen, plants, pace };
     const strayed = Math.max(0, Math.abs(round) - scene.vary.round);
     let cost = faults(scene, place, tried) + way.worse;
     if (leadOf(scene) === 'boss') cost += STRAY * strayed;
@@ -95,14 +104,17 @@ export function blockingOf(
     if (cost < least) [best, least] = [tried, cost];
     if (cost === 0) break;
   }
-  const none = { round: 0, reach: 1, onward: 0, aside: 0, before: null };
+  const none = { round: 0, reach: 1, onward: 0, aside: 0, before: null, other, plants };
   return best ?? { mirrored: false, forward: place.yaw, ...none, pace };
 }
 
-/** The one hand with no gun in it, or null if both or neither is free, or the scene does not care. */
-function freeHand({ hand }: SceneDef, { holds }: Place): 'left' | 'right' | null {
-  if (!hand || holds.left === holds.right) return null;
-  return holds.left ? 'right' : 'left';
+/** The hand that is freer to do the scene's work, or null if either will do, or the scene does not care. An empty one is best, and one with a gun can still be planted. */
+function freeHand({ hand }: SceneDef, { holds, full }: Place): 'left' | 'right' | null {
+  const load = (side: 'left' | 'right'): number =>
+    Number(holds[side]) + Number(full?.[side] ?? false);
+  const [left, right] = [load('left'), load('right')];
+  if (!hand || left === right) return null;
+  return left > right ? 'right' : 'left';
 }
 
 /** How badly a showing fits the room: 0 is well. */

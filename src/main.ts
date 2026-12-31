@@ -205,6 +205,7 @@ const cutscenes: Cutscenes = new Cutscenes({
   hold: (on) => scene.hold(cutscenes, on),
   stage: () => scene.currentPictures() ?? null,
   heard: (sound) => audio.scene(sound),
+  launched: () => launch.takeWatched(),
   landings: () => settings.read().landings,
   keepLandings: (landings) => settings.write({ landings }),
   entrances: () => settings.read().entrances,

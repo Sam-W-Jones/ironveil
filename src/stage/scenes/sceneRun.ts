@@ -4,16 +4,19 @@ import type { Rect } from '../../data/schemas';
 import type { CueDef, SceneDef, SceneSound } from '../../data/sceneSchemas';
 import type { Mech } from '../../models/mech';
 import type { Enemy } from '../../sim/enemies';
+import type { Smear } from '../../models/glow';
 import type { Dust } from '../dust';
 import type { Moment } from '../moment';
-import { sectorLight } from '../sectorLight';
 import type { StageView } from '../space';
-import type { StagedEnemy, StagedMech, Staging } from '../staging';
+import type { Jolt, StagedEnemy, StagedMech, Staging } from '../staging';
+import { airLight, putOut } from './airLight';
 import type { Cast } from './cast';
 import { CuePlayer, type CueStage } from './cuePlayer';
+import { joltOf, type Blow } from './jolt';
 import { castOf, leftOutOf, markOf, type Blocked, type LeftOut } from './leftOut';
 import { Lines, type Strung } from './lines';
 import { SceneCamera } from './sceneCamera';
+import { touchesOf } from './onFloor';
 import { Scenery } from './scenery';
 
 /** Everything a showing of a scene is made from. */
@@ -21,8 +24,15 @@ export interface Showing extends Blocked {
   readonly dust: Dust;
   /** Its lines of light, and what each is strung to in a room without some of its blocks. */
   readonly strung: (out: ReadonlySet<Rect>) => readonly Strung[];
-  /** Called with each sound as it comes. */
+  /** Called with each sound as it comes, and with how hard the scene's blow is as it lands. */
   readonly heard: (sound: SceneSound) => void;
+  readonly struck: (strength: number) => void;
+  /** Whether it follows straight on from the launch, and so begins later. */
+  readonly joins: boolean;
+  /** How much of the room's light is taken from all of it, from 0 to 1, until it is back at the fight. */
+  readonly dusk: number;
+  /** Which of its many ways it goes. */
+  readonly seed: number;
 }
 
 /** How long a showing takes from its beginning to its end, in seconds, had it not been cut short. */
@@ -48,6 +58,7 @@ export class SceneRun implements Staging {
   readonly root: Group;
   readonly seconds: number;
   dt = 0;
+  smear: Smear = [0, 0, 0, 0];
   private time: number;
   private readonly eye: SceneCamera;
   private readonly left: LeftOut;
@@ -58,23 +69,38 @@ export class SceneRun implements Staging {
   private readonly lines: Lines;
   private readonly cast: Cast;
   private readonly unit: number;
-  /** When the last blow came, in seconds, and how hard it was. */
-  private blow = { at: -100, strength: 0 };
+  /** Where it begins, as a share of itself. */
+  private readonly from: number;
+  /** When the picture was last shaken, in seconds, and how hard. */
+  private shaken = { at: -100, strength: 0 };
+  /** The scene's own blow, once it has landed. */
+  private blow: Blow | null = null;
   private drawnMech: Mech | null = null;
 
   constructor(private readonly show: Showing) {
     const { scene, blocking, tuning, homes, still, brief } = show;
     this.seconds = secondsOf(scene, tuning, blocking.pace, brief);
-    this.time = brief ? scene.brief * this.seconds : 0;
+    this.from = brief ? scene.brief : show.joins ? scene.joins : 0;
+    this.time = this.from * this.seconds;
     this.unit = tuning.stage.modelScale;
     const markAt = markOf(show);
     this.cast = castOf(show);
     this.eye = new SceneCamera(show.shots, blocking, still);
     const meets = homes.mech?.cushioned ? 'cushioned' : 'touching';
     this.played = scene.cues.filter(({ legs }) => !legs || legs === meets);
-    this.cues = new CuePlayer(this.played, tuning.mech.hitFlashMs > 0, brief ? scene.brief : -1);
-    const roofs = this.played.filter((cue) => cue.kind === 'roof');
-    this.scenery = new Scenery(scene.props, roofs, markAt, this.cast.placed, this.eye.homeAt);
+    this.cues = new CuePlayer(
+      this.played,
+      tuning.mech.hitFlashMs > 0,
+      this.from > 0 ? this.from : -1,
+    );
+    this.scenery = new Scenery(
+      scene.props,
+      this.played,
+      markAt,
+      this.cast.placed,
+      this.eye.homeAt,
+      show.seed,
+    );
     this.root = this.scenery.root;
     this.left = leftOutOf(show);
     this.lines = new Lines(show.strung(this.left.blocks), markAt);
@@ -127,16 +153,10 @@ export class SceneRun implements Staging {
 
   /** How much of the room's light is gone: it goes and comes back softly. */
   get dark(): number {
-    const fade = this.show.tuning.scenes.darkMs / 1000 / this.seconds;
-    let dark = 0;
-    for (const cue of this.played) {
-      if (cue.kind !== 'dark') continue;
-      const { at, until, depth } = cue;
-      // One that is there from the first moment does not have to come.
-      const come = at === 0 ? 1 : (this.share - at) / fade;
-      dark = Math.max(dark, depth * smooth(Math.min(come, (until + fade - this.share) / fade)));
-    }
-    return dark;
+    const { show, played, share, home } = this;
+    const fade = show.tuning.scenes.darkMs / 1000 / this.seconds;
+    // From above it is as light as the fight.
+    return Math.max(putOut(played, share, fade), show.dusk * (1 - smooth(home * 1.5 - 0.5)));
   }
 
   /** How far the camera is on its way back to the fight, from 0 to 1. */
@@ -151,8 +171,7 @@ export class SceneRun implements Staging {
 
   /** How long it has played, in seconds. */
   get shownFor(): number {
-    const { scene, brief } = this.show;
-    return this.time - (brief ? scene.brief * this.seconds : 0);
+    return this.time - this.from * this.seconds;
   }
 
   /** How far the picture has come up out of the dark. */
@@ -184,10 +203,18 @@ export class SceneRun implements Staging {
     const place = { space: this.show.space, unit, along: cast.along.bind(cast), play };
     left.follow(this.share, play);
     this.eye.aim(this.share, place, this.shaking(), left.cut);
+    const { shutterMs, mostSmear } = this.show.tuning.scenes;
+    const open = this.dt > 0 ? shutterMs / 1000 / this.dt : 0;
+    this.smear = this.eye.smear(open, mostSmear);
   }
 
   leavesOut(rect: Rect): boolean {
     return this.left.has(rect);
+  }
+
+  jolt(rect: Rect): Jolt | null {
+    const { blow, time, unit, show } = this;
+    return blow && joltOf(blow, rect, time, show.space, unit, show.tuning.sceneFloor);
   }
 
   draw(moment: Moment, mech: Mech | null, lamp: PointLight): void {
@@ -195,9 +222,9 @@ export class SceneRun implements Staging {
     const { dust } = this.show;
     this.drawnMech = mech;
     const stage = this.cueStage();
-    this.scenery.pose(this.share, stage, moment);
     this.lines.draw(this.share, stage, moment);
     this.cues.play(this.share, this.dt, stage, moment, mech);
+    this.scenery.pose(this.share, stage, moment);
     this.cues.lend(lamp, tuning);
     airLight(moment, colour, shade);
     this.cues.light(tuning, dust, colour, shade);
@@ -212,15 +239,15 @@ export class SceneRun implements Staging {
   private shaking(): { x: number; y: number } {
     const { tuning, still } = this.show;
     const { shakePx, shakeMs, shakeHz, shakeLagMs } = tuning.scenes;
-    const since = this.time - this.blow.at - shakeLagMs / 1000;
+    const since = this.time - this.shaken.at - shakeLagMs / 1000;
     const share = since / (shakeMs / 1000);
     // The setting that stops the fight's shaking stops this too.
     if (still || share < 0 || share >= 1 || tuning.camera.shake <= 0) return STILL;
-    const far = shakePx * this.blow.strength * (1 - share) ** 2.2 * (1 - this.home);
+    const far = shakePx * this.shaken.strength * (1 - share) ** 2.2 * (1 - this.home);
     const turn = since * shakeHz * Math.PI * 2;
-    shaken.x = Math.sin(turn * 0.83 + 1) * far * 0.6;
-    shaken.y = Math.cos(turn) * far;
-    return shaken;
+    thrown.x = Math.sin(turn * 0.83 + 1) * far * 0.6;
+    thrown.y = Math.cos(turn) * far;
+    return thrown;
   }
 
   private cueStage(): CueStage {
@@ -239,15 +266,24 @@ export class SceneRun implements Staging {
       play: show.heard,
       shake: (strength) => {
         // A little one does not cut a great one short.
-        const left = 1 - (this.time - this.blow.at) / (show.tuning.scenes.shakeMs / 1000);
-        if (strength < this.blow.strength * left ** 2) return;
-        this.blow = { at: this.time, strength };
+        const left = 1 - (this.time - this.shaken.at) / (show.tuning.scenes.shakeMs / 1000);
+        if (strength < this.shaken.strength * left ** 2) return;
+        this.shaken = { at: this.time, strength };
       },
+      strike: (at, strength, reach) => {
+        this.blow = { at, when: this.time, strength, reach };
+        show.struck(strength);
+      },
+      looks: this.eye.ahead,
+      touches: () => (this.drawnMech ? touchesOf(this.drawnMech, unit) : []),
+      blow: this.blow,
+      lit: (at) => this.cues.lit(at, show.tuning),
     };
   }
 
   dispose(): void {
     this.scenery.dispose();
+    this.show.dust.solid = [];
   }
 }
 
@@ -259,18 +295,5 @@ const smooth = (t: number): number => {
 
 const colour = new Color();
 const shade = new Color();
-const lampColour = new Color();
 const STILL = { x: 0, y: 0 };
-const shaken = { x: 0, y: 0 };
-
-/** What dust looks like in the sector's light: from above, and in its own shade. */
-function airLight({ world, tuning }: Moment, top: Color, under: Color): void {
-  const { sceneDust, light } = tuning;
-  const { key, keyColor, lamp } = sectorLight(world);
-  // It hangs in the light of the whole room, so it takes only some of the key's colour, and is never quite dark.
-  top.set('#ffffff').lerp(lampColour.set(keyColor), sceneDust.tint);
-  top.multiplyScalar(key * sceneDust.keyLight + sceneDust.least);
-  lampColour.set(light.lampColor).multiplyScalar(lamp * sceneDust.lampLight);
-  top.add(lampColour).multiply(lampColour.set(sceneDust.color));
-  under.copy(top).multiplyScalar(sceneDust.shade);
-}
+const thrown = { x: 0, y: 0 };

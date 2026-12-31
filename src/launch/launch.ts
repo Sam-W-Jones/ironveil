@@ -87,6 +87,8 @@ export class Launch {
     last: number | null;
     line: number;
   } | null = null;
+  /** Whether the last one was watched to its end, until that is asked. */
+  private watched = false;
   /** Keys that skipped it and are still down: the run must not see them either. */
   private readonly swallow = new Set<string>();
   private studio: Parameters<StudioScreen['draw']>[0] | null = null;
@@ -106,12 +108,20 @@ export class Launch {
     return this.visit !== null;
   }
 
+  /** Whether one has just been watched to its end, for whatever goes straight on from it: true once for each. */
+  takeWatched(): boolean {
+    const { watched } = this;
+    this.watched = false;
+    return watched;
+  }
+
   /**
    * Begins a launch, and gives back true, or does nothing and gives back false when no cutscene
    * is wanted. `done` is called once, when it ends or is skipped.
    */
   begin(done: () => void): boolean {
     const { game } = this;
+    this.watched = false;
     if (this.visit || !game.wanted()) return false;
     const time = game.tuning().launch;
     const { plan, memory } = drawLaunch(
@@ -269,6 +279,7 @@ export class Launch {
     const { visit, game } = this;
     if (!visit) return;
     this.visit = null;
+    this.watched = !skipped;
     visit.radio.hushed();
     visit.audio.stop(skipped);
     visit.words.dispose();

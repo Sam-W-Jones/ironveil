@@ -14,6 +14,7 @@ import { lookMaker } from './looks';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
 import { place, type Space } from './space';
+import type { Jolt } from './staging';
 
 /** How fast a hit crate shakes, in radians a second. */
 const SHAKES = 90;
@@ -52,6 +53,8 @@ export interface CrateReport {
 const at = new Vector3();
 const pose = new Matrix4();
 const whole = new Matrix4();
+const jumped = new Matrix4();
+const tipped = new Vector3();
 
 /**
  * The crates of a room (plan, Phase 9): cover that gives way. One shakes as
@@ -115,10 +118,13 @@ export class CrateActors {
   }
 
   /** One that stands, as its damage has left it, shaking if it was just hit. */
-  private stand(mesh: CrateMesh, crate: Crate, i: number, { tuning, alpha, time }: Moment): void {
+  private stand(mesh: CrateMesh, crate: Crate, i: number, moment: Moment): void {
+    const { tuning, alpha, time, staging } = moment;
     const step = damageStep(crate.damage, this.health);
     const sway = swayOf(crate, tuning.crateLook, alpha, time);
-    mesh.write(i, `${step} ${sway}`, 1, (piece) => {
+    const jolt = staging?.jolt(crate.rect);
+    if (jolt) whole.premultiply(joltOf(jolt, i));
+    mesh.write(i, `${step} ${sway} ${jolt?.up} ${jolt?.tip}`, 1, (piece) => {
       const dented = piece.poses[step];
       return dented && pose.copy(whole).multiply(dented);
     });
@@ -157,6 +163,12 @@ export class CrateActors {
     this.made = '';
     this.root.removeFromParent();
   }
+}
+
+/** How a blow of a scripted scene has made one jump: each tips its own way. */
+function joltOf({ up, tip }: Jolt, i: number): Matrix4 {
+  tipped.set(Math.cos(i * 2.4), 0, Math.sin(i * 2.4));
+  return jumped.makeRotationAxis(tipped, tip).setPosition(0, up / BLOCK_SCALE, 0);
 }
 
 /** Puts into `whole` how a hit crate shakes: a little to and fro, dying away. Returns how far, to tell one frame's from another's. */

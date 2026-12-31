@@ -178,7 +178,10 @@ export class FightStage {
     const { space, marks } = this;
     const mesh = { shadow: this.picture.level.shadowMap > 0, decals: false };
     const stats = statsOf(world);
-    const moment: Moment = { world, stats, tuning, space, marks, alpha, time, dt, mesh, staging };
+    const moment: Moment = {
+      ...{ world, stats, tuning, space, marks, alpha, time, dt, mesh, staging },
+      floor: staging && this.room?.floorPicture,
+    };
     staging?.aim(view);
     if (staging) marks.face(staging.ahead, staging.up);
     else marks.aim(space);
@@ -213,7 +216,8 @@ export class FightStage {
     const { rimLight, rimBelow } = tuning.veil;
     veilRim(veilRimOf(rimLight, rimBelow, sectorLight(world).key));
     const { scene } = this;
-    this.picture.draw({ scene, camera }, { exposure, bloom, ...this.edge(moment) }, dt);
+    const finish = { exposure, bloom, ...this.edge(moment), smear: staging?.smear };
+    this.picture.draw({ scene, camera }, finish, dt);
     veilRim(0);
   }
 

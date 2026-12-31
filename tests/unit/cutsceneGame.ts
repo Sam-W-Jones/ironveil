@@ -28,7 +28,7 @@ export function game(change: Partial<CutsceneGame> = {}) {
     wanted: true,
   };
   const cutscenes = new Cutscenes({
-    ...{ book, tuning, always: null, heard: () => undefined },
+    ...{ book, tuning, always: null, heard: () => undefined, launched: () => false },
     wanted: () => log.wanted,
     still: () => false,
     held: () => log.busy || log.held,

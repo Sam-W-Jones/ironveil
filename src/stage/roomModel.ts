@@ -89,6 +89,11 @@ export class RoomModel {
     };
   }
 
+  /** The floor's own picture. */
+  get floorPicture() {
+    return this.floor.picture;
+  }
+
   /** Draws the room without the blocks that `leaves` names. */
   show(leaves: ((rect: Rect) => boolean) | null): void {
     this.cover?.show(leaves);
