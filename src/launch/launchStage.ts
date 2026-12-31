@@ -156,8 +156,13 @@ export class LaunchStage {
     return [before.x * drag, before.y * drag, rush, view.follows ?? 0];
   }
 
-  /** Takes everything away and gives the studio back as it was. */
-  clear(studio: Studio): void {
+  /**
+   * Takes everything away and gives the studio back as it was. The canvas is left black: the shade
+   * the words lay over it goes now, and the run is drawn a frame later, so whatever was left would flash up.
+   */
+  clear(studio: Studio, tuning: Tuning): void {
+    if (this.scene) this.scene.root.visible = false;
+    studio.draw(tuning, 0, { exposure: 0 });
     this.scene?.dispose();
     this.scene = null;
     studio.dim(1, 1);
