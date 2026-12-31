@@ -14,6 +14,7 @@ import type { Staging } from '../../src/stage/staging';
 import { Telegraphs } from '../../src/stage/telegraphs';
 import { makeRun, press, startFight } from './runWorlds';
 import { book, content, stageScene } from './sceneStage';
+import { show } from './stages';
 
 /** What shows how a fight stands is held as it was all through a scene, so it stays out of the picture. */
 
@@ -119,6 +120,53 @@ describe('what a scene holds as it was', () => {
     expect(run.back).toBe(1);
     expect(seen(null)).toEqual({ shield: false, out: true });
   });
+
+  it.each(['gatekeeper', 'drover', 'twain', 'paragon', 'loom', 'turnstile'])(
+    'shows your mech whole and in its own colours at the end of the %s, hit or not, and as it was after',
+    (boss) => {
+      const { world } = busyEnd();
+      const { player } = world;
+      player.armour.sinceHit = 2;
+      const scene = sceneFor(book, 'end', boss)!;
+      const { mech, draw, playTo } = stageScene(world, { scene, seed: 2, fell: [] });
+      playTo(1, () => expect(mech.report()).toMatchObject({ flash: 0, opacity: 1 }));
+      draw(false);
+      expect(mech.report().flash).toBeGreaterThan(0);
+      expect(mech.report().opacity).toBe(world.tuning.mech.invulnerableAlpha);
+    },
+  );
+
+  it.each([
+    ['a jump', { legs: 'quad-legs^leap' }, { dash: true, moveX: 1 }, 8],
+    ['a lift', { back: 'vector-jets^updraft' }, { ability: true }, 25],
+  ] as const)(
+    'brings a mech in %s down for a scene, and up again after it',
+    (_, parts, keys, n) => {
+      const { world, fell } = busyEnd();
+      const { player } = world;
+      Object.assign(player.build, parts);
+      const { arena } = world;
+      world.arena = { ...arena, cover: [] };
+      const { mech, enemies, draw, play } = show(world);
+      play(1, keys);
+      play(n);
+      const { height } = mech;
+      const scene = sceneFor(book, 'end', 'gatekeeper')!;
+      const { run, playTo } = stageScene(world, { scene, seed: 2, fell }, { mech, enemies });
+      let last = height;
+      playTo(1, () => {
+        expect(run.mech).toBeNull();
+        // Eased, not dropped.
+        expect(mech.height).toBeLessThanOrEqual(last);
+        expect(last - mech.height).toBeLessThan(height * 0.7);
+        if (run.share > 0.15) expect(mech.height).toBeLessThan(1);
+        last = mech.height;
+      });
+      for (let i = 0; i < 60; i++) draw();
+      expect(mech.height).toBeCloseTo(height, 0);
+      expect(height).toBeGreaterThan(20);
+    },
+  );
 
   it('is drawn as faint as it is asked to be, and no more after that', () => {
     const { world } = busyEnd();

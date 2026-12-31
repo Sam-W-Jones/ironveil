@@ -111,11 +111,15 @@ export class MechActor {
     marks.throw(from, hurtSparks(tuning.sparks));
   }
 
-  /** The skins: what is offline, what is hot, the flash of a hit and the shimmer of a dash. */
-  private paint(mech: Mech, { world, tuning, stats }: Moment): void {
+  /**
+   * The skins: what is offline, what is hot, the flash of a hit and the shimmer
+   * of a dash. The simulation holds those two through a scripted scene, so they
+   * are left out of it.
+   */
+  private paint(mech: Mech, { world, tuning, stats, staging }: Moment): void {
     const { player } = world;
-    const flash = flashStrength(player.armour.sinceHit, tuning.mech.hitFlashMs);
-    const faded = isInvulnerable(player, stats) ? tuning.mech.invulnerableAlpha : 1;
+    const flash = staging ? 0 : flashStrength(player.armour.sinceHit, tuning.mech.hitFlashMs);
+    const faded = !staging && isInvulnerable(player, stats) ? tuning.mech.invulnerableAlpha : 1;
     const charge = chargeShares(player.weapon, stats.guns);
     for (const slot of SLOT_NAMES) {
       const skin = mech.skinOf(MODEL_SLOT[slot]);
