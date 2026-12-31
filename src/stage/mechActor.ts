@@ -116,7 +116,7 @@ export class MechActor {
     this.root.add(this.mech.rig.root);
     // One built behind the refit bay stands there, and lifts off when that closes.
     this.legs.settle(this.mech, !world.refit, moment);
-    this.body.wear(this.mech);
+    this.body.wear(this.mech, world.refit !== null);
     return this.mech;
   }
 

@@ -75,9 +75,9 @@ export class MechMotion {
     return this.guns[side].firm;
   }
 
-  /** Takes on a mech that has just been built: at rest, as it may stand behind the refit bay. */
-  wear(mech: Mech): void {
-    this.letGo();
+  /** Takes on a mech that has just been built: as the last one was thrown, unless it `stands` behind the refit bay. */
+  wear(mech: Mech, stands: boolean): void {
+    if (stands) this.letGo();
     for (const side of SIDES) this.guns[side].measure(mech, side);
     this.causes.carriage = carriageOf(mech);
   }

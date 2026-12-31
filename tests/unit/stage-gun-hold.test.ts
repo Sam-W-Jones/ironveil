@@ -146,23 +146,23 @@ describe('a body that is thrown about', () => {
     expect(most).toBeLessThan(HEAVY.includes(legs) ? 13 : 7);
   });
 
-  it('starts at rest in a mech that has just been built, however the last one was thrown', () => {
-    const world = makeWorld(5, 0);
-    const stage = show(world);
-    const mechOf = (): Mech => (stage.mech as unknown as { mech: Mech }).mech;
-    const tip = (): number => {
+  it('starts at rest in a mech built behind the refit bay, and goes on in one built in a fight', () => {
+    const thrown = (bay: boolean): number => {
+      const world = makeWorld(5, 0);
+      const stage = show(world);
+      const mechOf = (): Mech => (stage.mech as unknown as { mech: Mech }).mech;
+      stage.play(8, { moveX: 1 });
+      const worn = mechOf();
+      world.player.build.legs = 'sprint-legs';
+      if (bay) world.refit = { salvageId: 0, selected: 'core', closing: null } as never;
+      stage.draw();
+      expect(mechOf()).not.toBe(worn);
       const { tipForward, tipSide } = mechOf().rig.motion.body;
       return Math.hypot(tipForward, tipSide);
     };
-    stage.play(8, { moveX: 1 });
-    const thrown = tip();
-    expect(thrown).toBeGreaterThan(0.2);
-    const worn = mechOf();
-    world.player.build.legs = 'sprint-legs';
-    stage.draw();
-    expect(mechOf()).not.toBe(worn);
-    // It is still on its way, and so already off again.
-    expect(tip()).toBeLessThan(thrown / 2);
+    expect(thrown(false)).toBeGreaterThan(0.2);
+    // The helper lets a moment pass, so it is already off again.
+    expect(thrown(true)).toBeLessThan(thrown(false) / 2);
   });
 
   it('gives way to a scene that poses the mech itself', () => {
