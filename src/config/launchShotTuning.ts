@@ -72,7 +72,7 @@ export const launchShotSpec = {
   }),
   /** Over the edge: the sun lies along its plates as it goes over, and the planet is under it. */
   launchOver: levels({
-    ...{ sun: 0.5, fill: 0.12, rim: 0.5, earthshine: 1, windows: 0.2 },
+    ...{ sun: 0.5, fill: 0.12, rim: 0.3, earthshine: 1, windows: 0.2 },
     ...{ flames: 0.6, glow: 0.5, plume: 1, sparks: 1, streaks: 0.9 },
   }),
   /** Down through the air: what burns round it has the light. */

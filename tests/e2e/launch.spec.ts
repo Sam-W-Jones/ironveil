@@ -2,7 +2,7 @@ import { expect, test, type Page } from 'playwright/test';
 import { defaultTuning } from '../../src/config/tuning';
 import { drawLaunch } from '../../src/launch/draw';
 import launchesFile from '../../src/data/launches.json' with { type: 'json' };
-import { firstLanding, loadBuiltInScenes } from '../../src/data/sceneContent';
+import scenesFile from '../../src/data/scenes.json' with { type: 'json' };
 import { noMemory } from '../../src/launch/memory';
 import { parseLaunches } from '../../src/launch/schema';
 import { state, waitSteps } from './game';
@@ -379,7 +379,7 @@ test('watched to its end, it goes straight on into the landing, with no dark bet
   const log = await page.evaluate(
     () => (window as unknown as { log: { share: number; up: number; music: number }[] }).log,
   );
-  const scene = firstLanding(loadBuiltInScenes())!;
+  const scene = scenesFile.scenes.find(({ id }) => id === 'first-landing')!;
   expect(log[0]!.share).toBeGreaterThanOrEqual(scene.joins! - 0.001);
   expect(log[0]!.share).toBeLessThan(0.3);
   expect(Math.min(...log.map(({ up }) => up))).toBe(1);
