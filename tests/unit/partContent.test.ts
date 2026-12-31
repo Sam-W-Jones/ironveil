@@ -85,7 +85,12 @@ describe('the checks on load refuse', () => {
   const pay = (changes: object) => ({ ...loot[0]!.enemy, ...changes });
   it.each<[string, string | null, Record<string, unknown>, RegExp]>([
     ['an arm that does nothing', 'autocannon', { patternId: undefined }, /patternId/],
-    ['a gun with a blade', 'autocannon', { sweep }, /one of patternId, sweep or shield/],
+    [
+      'a gun with a blade',
+      'autocannon',
+      { sweep },
+      /one of patternId, sweep, shield, sink or hand/,
+    ],
     ['a blade that spins up', 'arc-blade', { spinUpMs: 100 }, /only a gun may have/],
     ['a gun with two twists', 'charge-lance', { spinUpMs: 100 }, /at most one of/],
     ['a gun that never fires', 'autocannon', { fireRate: 0 }, /fireRate/],

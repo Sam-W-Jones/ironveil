@@ -46,6 +46,10 @@ const COLUMNS = [
   'returns',
   'hang',
   'eats',
+  'orbit',
+  'centre',
+  'phase',
+  'round',
 ] as const;
 type Column = (typeof COLUMNS)[number];
 
@@ -90,7 +94,8 @@ export type BulletStore = {
    * more times it springs off what stops it. returns: the range it turns
    * round with, or 0 for one that does not, or has. hang: how many more steps
    * it takes to slow to rest, or 0 for one that does not, or has. eats: how
-   * many more enemy bullets it takes out.
+   * many more enemy bullets it takes out. orbit, centre, phase and round: for
+   * a shot that circles you, see orbits.ts. orbit is 0 for one that does not.
    */
   readonly [C in Column]: Float64Array;
 };
@@ -208,6 +213,7 @@ export function spawnBullet(
   store.returns[i] = traits.returns ? traits.range : 0;
   store.hang[i] = traits.hang ?? 0;
   store.eats[i] = traits.eats ?? 0;
+  store.orbit[i] = 0;
   return true;
 }
 

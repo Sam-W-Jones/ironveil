@@ -2,15 +2,20 @@ import type { Tuning } from '../config/tuning';
 import type { PatternDef, Point } from '../data/schemas';
 import { isDown } from './armour';
 import type { MechStats } from './build';
+import { fireDoubles } from './doubles';
+import { hitScale } from './drift';
 import { addEcho } from './echoes';
 import { patternOf } from './everyNth';
 import type { Enemy } from './enemies';
+import { startBlow } from './hands';
 import { kickBack } from './kick';
 import { dashNow } from './onDash';
+import { joinOrbit } from './orbits';
 import { singleShot, startPattern, stepEmitter, type Muzzle } from './patterns';
 import type { Player } from './player';
 import type { Sky } from './shells';
 import { nearestInSight } from './sight';
+import { throwSink } from './sinks';
 import { perSlot } from './slots';
 import { startSweep } from './sweep';
 import {
@@ -29,6 +34,9 @@ import type { World } from './world';
  * the aim point, so the streams meet where you point.
  */
 
+/** What of a mech says where its arms are: a double of yours has it too. */
+type Bearing = Pick<Player, 'x' | 'y' | 'aim'>;
+
 /** How far from the mech's centre the arms are, in each of the slots one may be in. */
 export type ArmPlaces = Pick<Tuning['arms'], 'spread' | 'headAhead' | 'backBehind'>;
 
@@ -38,7 +46,7 @@ export type ArmPlaces = Pick<Tuning['arms'], 'spread' | 'headAhead' | 'backBehin
  * the back. With y pointing down, the left arm is the one on the left when
  * looking along the aim.
  */
-export function armMount(player: Player, slot: ArmSlot, places: ArmPlaces): Point {
+export function armMount(player: Bearing, slot: ArmSlot, places: ArmPlaces): Point {
   const side = slot === 'leftArm' ? -places.spread : slot === 'rightArm' ? places.spread : 0;
   const ahead = slot === 'head' ? places.headAhead : slot === 'back' ? -places.backBehind : 0;
   const cos = Math.cos(player.aim);
@@ -52,7 +60,7 @@ export function armMount(player: Player, slot: ArmSlot, places: ArmPlaces): Poin
  * mech's centre than `convergeMin`, they go straight along the aim.
  */
 export function armMuzzle(
-  player: Player,
+  player: Bearing,
   slot: ArmSlot,
   aimAt: Point | null,
   gun: GunSettings,
@@ -116,6 +124,7 @@ export function fireArms(
   const targets = perSlot((slot) => targetOf(world, slot, stats.guns[slot]));
   const found = perSlot((slot) => targets[slot] !== null);
   const dash = dashNow(player.dash, stats.dash);
+  const scale = hitScale(player, stats);
   const shots = pullTriggers(weapon, trigger, stats.guns, stats.heat, found, dash);
   let fired = 0;
   for (const slot of ARM_SLOTS) {
@@ -126,12 +135,20 @@ export function fireArms(
     if (settings?.patternId === undefined) gun.emitter.pattern = null;
     if (!settings) continue;
     let count = 0;
-    if (settings.sweep) {
+    if (settings.sweep || settings.sink || settings.hand) {
       if (shots[slot] === 0) continue;
-      startSweep(gun.sweep, player.aim);
+      if (settings.sweep) startSweep(gun.sweep, player.aim);
+      if (settings.hand) startBlow(player.strange.hands[slot]);
+      if (settings.sink) {
+        throwSink(
+          world,
+          armMuzzle(player, slot, aimAt, settings, world.tuning.arms),
+          settings.sink,
+          scale,
+        );
+      } else world.tally.sweeps += 1;
       gun.shotAngle = player.aim;
       kickBack(world, player.aim, settings.kick ?? 0);
-      world.tally.sweeps += 1;
       count = 1;
     } else if (settings.patternId !== undefined) {
       const muzzle = settings.auto
@@ -139,13 +156,29 @@ export function fireArms(
         : armMuzzle(player, slot, aimAt, settings, world.tuning.arms);
       if (shots[slot] > 0) {
         const shot = shotOf(world, gun, settings, stats.homing);
-        startPattern(gun.emitter, shot, shotDamage(settings, shot.damage, shots[slot]));
+        startPattern(gun.emitter, shot, shotDamage(settings, shot.damage, shots[slot]) * scale);
         kickBack(world, muzzle.facing, (settings.kick ?? 0) * shots[slot]);
       }
       const { playerBullets, arena, rng, shells } = world;
       const sky: Sky = { shells, side: 'player' };
       const { pattern, fired: first, damage } = gun.emitter;
+      const newest = playerBullets.count;
       count = stepEmitter(gun.emitter, muzzle, playerBullets, arena, rng, sky);
+      const { orbit } = settings;
+      if (orbit) joinOrbit(world, orbit, 0, newest, aimAt);
+      for (let volley = first; pattern && volley < first + count; volley++) {
+        fireDoubles(
+          world,
+          stats,
+          slot,
+          { pattern, volley, damage },
+          settings,
+          aimAt,
+          (who, from) => {
+            if (orbit) joinOrbit(world, orbit, who, from, aimAt);
+          },
+        );
+      }
       if (count > 0) gun.shotAngle = muzzle.facing;
       if (pattern && settings.echoMs !== undefined) {
         for (let volley = first; volley < first + count; volley++) {

@@ -34,7 +34,16 @@ export function compare(now: number, after: number, higherIsBetter: boolean): Ch
 /** What gunDps reads of a gun. */
 type Weapon = Pick<
   GunSettings,
-  'patternId' | 'fireRate' | 'charge' | 'single' | 'sweep' | 'echoMs' | 'every' | 'ramp'
+  | 'patternId'
+  | 'fireRate'
+  | 'charge'
+  | 'single'
+  | 'sweep'
+  | 'echoMs'
+  | 'every'
+  | 'ramp'
+  | 'hand'
+  | 'sink'
 >;
 
 /**
@@ -47,7 +56,8 @@ type Weapon = Pick<
  */
 export function gunDps(gun: Weapon, content: Content): number {
   const rate = gun.fireRate * (gun.ramp?.rate ?? 1);
-  if (gun.sweep) return rate * gun.sweep.damage;
+  const blow = gun.sweep ?? gun.hand ?? gun.sink?.letGo;
+  if (blow) return rate * blow.damage;
   const own = shotDamage(gun, gun.patternId, content);
   if (!gun.every) return rate * own;
   const { shots, patternId } = gun.every;
@@ -74,8 +84,9 @@ function bulletDamage(pattern: PatternDef, charged: number | undefined, content:
 
 /** The damage a second of an arm from parts.json, working. */
 export function armDps(arm: ArmPart, content: Content): number {
-  const { sweep, fireRate, patternId, echoMs, every, ramp, charge = null } = arm;
-  if (sweep) return fireRate * (ramp?.rate ?? 1) * sweep.damage;
+  const { sweep, hand, sink, fireRate, patternId, echoMs, every, ramp, charge = null } = arm;
+  const blow = sweep ?? hand ?? sink?.letGo;
+  if (blow) return fireRate * (ramp?.rate ?? 1) * blow.damage;
   return gunDps({ patternId, fireRate, charge, echoMs, every, ramp, single: false }, content);
 }
 
@@ -153,6 +164,9 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
   core: [
     stat('core', 'Armour pips', true, (p) => p.pips),
     stat('core', 'Power supply', true, (p) => p.powerSupply),
+    // What only some strange cores have, so it comes before what all do.
+    stat('core', 'Held to, %', false, (p) => percent(p.held?.share)),
+    stat('core', 'Heat a miss', true, (p) => p.coolsByGraze?.heat),
     stat('core', 'Heat limit', true, (p) => p.heatCapacity),
     stat('core', 'Heat a pip', true, (p) => p.heatPerPip),
     stat('core', 'Cooling / s', true, (p) => p.coolRate),
@@ -163,6 +177,8 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
   ],
   legs: [
     stat('legs', 'Speed', true, (p) => p.moveSpeed),
+    stat('legs', 'Top speed', true, (p) => p.drift?.topSpeed),
+    stat('legs', 'Ram damage', true, (p) => p.drift?.ram.damage),
     stat('legs', 'Dash, px', true, (p) => p.dash.distance),
     // One is what legs have, and goes without saying.
     {
@@ -184,7 +200,12 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     stat('arm', 'Spin-up, s', false, (p) => seconds(p.spinUpMs)),
     stat('arm', 'Echo, s', false, (p) => seconds(p.echoMs)),
     stat('arm', 'Homing, °/s', true, (p, content) => patternOf(p, content)?.homing || null),
-    stat('arm', 'Blast, px', true, (p, content) => patternOf(p, content)?.lob?.landRadius),
+    stat('arm', 'Blast, px', true, (p, content) => {
+      return patternOf(p, content)?.lob?.landRadius ?? p.hand?.radius ?? p.sink?.letGo.radius;
+    }),
+    stat('arm', 'Circling', true, (p) => p.orbit?.most),
+    stat('arm', 'Draws in, px', true, (p) => p.sink?.radius),
+    stat('arm', 'Holds, s', true, (p) => seconds(p.sink?.holdMs)),
     stat('arm', 'Reach, px', true, (p) => p.sweep?.radius),
     stat('arm', 'Sight, px', true, (p) => p.auto?.range),
     stat('arm', 'Shield arc, °', true, (p) => p.shield?.arcDeg),
@@ -204,6 +225,9 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     stat('head', 'Tier odds, ×', true, (p) => (p.behaviour === 'prospector' ? p.tierScale : null)),
     stat('head', 'Heat a kill', true, (p) => (p.behaviour === 'coolant' ? p.heatPerKill : null)),
     stat('head', 'Path, s', true, (p) => (p.behaviour === 'sight' ? p.pathMs / 1000 : null)),
+    stat('head', 'Turn, °/s', true, (p) => (p.behaviour === 'guide' ? p.turnDeg : null)),
+    stat('head', 'Holds', true, (p) => (p.behaviour === 'intake' ? p.holds : null)),
+    stat('head', 'Reach, px', true, (p) => (p.behaviour === 'intake' ? p.radius : null)),
     POWER_DRAW,
     WEIGHT,
     EXPOSURE,
@@ -213,6 +237,9 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     stat('back', 'Reach, px', true, (p) => ('radius' in p ? p.radius : null)),
     stat('back', 'Damage', true, (p) => (p.behaviour === 'vent' ? p.fullDamage : null)),
     stat('back', 'Extra dashes', true, (p) => (p.behaviour === 'jets' ? p.dashCharges : null)),
+    stat('back', 'Its damage, %', true, (p) =>
+      p.behaviour === 'opposite' ? percent(p.damageShare) : null,
+    ),
     stat('back', 'Slows to, %', false, (p) =>
       p.behaviour === 'stillness' ? percent(p.slowShare) : null,
     ),

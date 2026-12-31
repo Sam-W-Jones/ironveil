@@ -1,5 +1,6 @@
 import { Box3, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
+import { loadBuiltInContent } from '../../src/data/content';
 import { animateParts } from '../../src/models/motion';
 import { Part, partShapes, type PartModel } from '../../src/models/part';
 import { PART_FORMS, PART_IDS, type PartId } from '../../src/models/partForms';
@@ -17,12 +18,16 @@ const positions = (model: PartModel): Float32Array[] => {
 const GRIPS = ['leftGrip', 'rightGrip'];
 
 describe('part forms', () => {
-  test('there are fifteen, each with a name, a mount and one tier of three', () => {
-    expect(PART_IDS).toHaveLength(15);
+  test('there are fifteen of the reference, each with a name, a mount and one tier of three, and then the strange ones', () => {
+    const plain = PART_IDS.slice(0, 15);
+    const strange = new Set<string>();
+    for (const { strange: odd, model } of loadBuiltInContent().parts.values())
+      if (odd && 'form' in model) strange.add(model.form);
+    expect(new Set(PART_IDS.slice(15))).toEqual(strange);
     for (const mount of ['back', 'leftShoulder', 'rightShoulder', 'leftGrip', 'rightGrip']) {
-      const tiers = PART_IDS.filter((id) => PART_FORMS[id].mount === mount).map(
-        (id) => PART_FORMS[id].tier,
-      );
+      const tiers = plain
+        .filter((id) => PART_FORMS[id].mount === mount)
+        .map((id) => PART_FORMS[id].tier);
       expect(tiers).toEqual([0, 1, 2]);
     }
   });

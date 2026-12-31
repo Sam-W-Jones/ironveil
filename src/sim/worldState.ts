@@ -19,6 +19,7 @@ import type { Rng } from './rng';
 import type { Run } from './runState';
 import type { Floor } from './salvage';
 import type { Shell } from './shells';
+import type { Sink } from './sinks';
 import type { Spawner } from './spawning';
 import type { Tally } from './tally';
 
@@ -57,6 +58,8 @@ export interface World {
   /** Floor that burns and mechs of light that your dashes have left, oldest first: see fires.ts and decoys.ts. */
   readonly fires: Fire[];
   readonly decoys: Decoy[];
+  /** Points your arms have thrown that draw things in, oldest first: see sinks.ts. */
+  readonly sinks: Sink[];
   /** The latest near misses, oldest first: see graze.ts. */
   readonly grazes: Graze[];
   /** The crates of this room, broken ones too: see crates.ts. */

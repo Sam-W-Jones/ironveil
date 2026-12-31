@@ -5,6 +5,9 @@ import { halfArc } from './arc';
 import type { LootLuck } from './loot';
 import type { PulseSettings } from './pulse';
 import type { StillnessSettings } from './stillness';
+import type { OppositeSettings } from './doubles';
+import type { ExchangeSettings } from './exchange';
+import { intakeOf, type IntakeSettings } from './intake';
 import type { VentSettings } from './vent';
 import type { GunSettings } from './weapon';
 
@@ -26,7 +29,9 @@ export type PartRules = Pick<Tuning, 'parts' | 'offline'>;
  *   spinning up and with no echo;
  * - a blade does 1 damage and no longer cuts bullets;
  * - a shield covers a share of its arc, and turns nothing;
- * - none of them kicks, climbs, changes pattern or goes by your dash.
+ * - none of them kicks, climbs, changes pattern or goes by your dash;
+ * - a hand of its own does 1 damage, a point that draws things in only does
+ *   that, for no harm, and no shot circles you.
  *
  * None of them is faster or hotter to fire than the `offline` tuning allows.
  */
@@ -36,7 +41,7 @@ export function gunOf(
   { parts, offline: weak }: PartRules,
 ): GunSettings {
   const { patternId, barrelLength, charge, spinUpMs, auto, echoMs, sweep, shield } = arm;
-  const { kick, every, ramp, onDash } = arm;
+  const { kick, every, ramp, onDash, orbit, sink, hand } = arm;
   return {
     ...(patternId !== undefined && { patternId }),
     fireRate: offline ? Math.min(arm.fireRate, weak.armFireRate) : arm.fireRate,
@@ -74,7 +79,12 @@ export function gunOf(
       ...(every && { every }),
       ...(ramp && { ramp }),
       ...(onDash && { onDash }),
+      ...(orbit && { orbit }),
     }),
+    ...(sink && {
+      sink: offline ? { ...sink, holds: 0, letGo: { ...sink.letGo, damage: 0 } } : sink,
+    }),
+    ...(hand && { hand: offline ? { ...hand, damage: 1, shove: 0 } : hand }),
   };
 }
 
@@ -90,11 +100,15 @@ export interface HeadStats {
   readonly heatPerKill: number;
   /** For the drawing: phantoms are shown plainly, and where each bullet goes in this long. Null without a head that does so. */
   readonly sight: { readonly pathMs: number } | null;
+  /** How far each of your bullets may turn toward the aim point, in degrees a second: see guide.ts. 0 without such a head. */
+  readonly turnDeg: number;
+  /** What it does with the bullets in front of you, or null: see intake.ts. */
+  readonly intake: IntakeSettings | null;
 }
 
 const NO_HEAD: HeadStats = {
   ...{ scanner: null, homing: 0, luck: null },
-  ...{ heatPerKill: 0, sight: null },
+  ...{ heatPerKill: 0, sight: null, turnDeg: 0, intake: null },
 };
 
 /** What the part in the head slot gives as a head. An arm or a back part there is no head. */
@@ -111,6 +125,10 @@ export function headStats(head: PartDef | null): HeadStats {
       return { ...NO_HEAD, heatPerKill: head.heatPerKill };
     case 'sight':
       return { ...NO_HEAD, sight: { pathMs: head.pathMs } };
+    case 'guide':
+      return { ...NO_HEAD, turnDeg: head.turnDeg };
+    case 'intake':
+      return { ...NO_HEAD, intake: intakeOf(head) };
   }
 }
 
@@ -124,9 +142,16 @@ export interface BackStats {
   readonly aegis: AegisSettings | null;
   /** Q's stillness, or null without one. */
   readonly stillness: StillnessSettings | null;
+  /** The mech it puts across the room, or null without one: see doubles.ts. */
+  readonly opposite: OppositeSettings | null;
+  /** How Q changes places with an enemy, or null without one: see exchange.ts. */
+  readonly exchange: ExchangeSettings | null;
 }
 
-const NO_BACK: BackStats = { pulse: null, vent: null, aegis: null, stillness: null };
+const NO_BACK: BackStats = {
+  ...{ pulse: null, vent: null, aegis: null, stillness: null },
+  ...{ opposite: null, exchange: null },
+};
 
 export function backStats(back: PartDef | null): BackStats {
   if (back?.slot !== 'back') return NO_BACK;
@@ -150,6 +175,12 @@ export function backStats(back: PartDef | null): BackStats {
     case 'stillness': {
       const { slowShare, slowMs, easeMs, cooldownMs } = back;
       return { ...NO_BACK, stillness: { slowShare, slowMs, easeMs, cooldownMs } };
+    }
+    case 'opposite':
+      return { ...NO_BACK, opposite: { damageShare: back.damageShare } };
+    case 'exchange': {
+      const { reachPx, graceMs, stunMs, cooldownMs } = back;
+      return { ...NO_BACK, exchange: { reachPx, graceMs, stunMs, cooldownMs } };
     }
   }
 }

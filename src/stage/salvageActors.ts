@@ -1,7 +1,6 @@
 import { Group } from 'three';
 import type { PartDef, Point } from '../data/schemas';
 import { LoosePart, type LooseChoice } from '../models/loosePart';
-import { animateParts } from '../models/motion';
 import { isVeilTouched } from '../sim/build';
 import { salvageInReach, type Salvage } from '../sim/salvage';
 import { BLOCK_SCALE } from './blocks';
@@ -29,10 +28,10 @@ function shapeOf(part: PartDef): LooseChoice {
       return { form: part.model.form };
     case 'legs':
       if (part.model.gait === 'quad') return { four: true };
-      return { piece: 'legs', frame: part.model.frame };
+      return { piece: 'legs', frame: part.model.frame, dress: part.model.dress };
     case 'core':
     case 'head':
-      return { piece: part.slot, frame: part.model.frame };
+      return { piece: part.slot, frame: part.model.frame, dress: part.model.dress };
   }
 }
 
@@ -136,7 +135,7 @@ export class SalvageActors {
       );
       skin.offline = item.offline ? 1 : 0;
       skin.selected = item.offline ? 0 : 0.55 + 0.45 * awake;
-      if (loose.part) animateParts(loose.part, time, dt, awake);
+      loose.animate(time, dt, awake);
       marks.onFloor(
         x,
         y,

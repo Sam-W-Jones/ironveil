@@ -6,6 +6,7 @@ import { SLOT_NAMES } from '../sim/build';
 import { dashesLeft, nextCharge } from '../sim/dash';
 import { floorShare, heatShare, isOverheated } from '../sim/heat';
 import { statsOf, type World } from '../sim/world';
+import type { Point } from '../data/schemas';
 import { flashStrength } from '../stage/effects';
 import type { StageView } from '../stage/space';
 import { toColor } from './color';
@@ -177,15 +178,14 @@ export class HudScene extends Phaser.Scene {
   private point(g: Phaser.GameObjects.Graphics, world: World, panels: readonly Box[]): void {
     const { edgeColor, edgeSize } = tuning.runHud;
     const view = this.view();
-    for (const enemy of world.enemies) {
-      const first = edgeMark(enemy, enemy.def.radius, view, tuning);
-      if (!first) continue;
-      const size = edgeSize * (enemy.def.rank === 'boss' ? 2 : 1);
+    const arrow = (at: Point, radius: number, size: number, colour: string): void => {
+      const first = edgeMark(at, radius, view, tuning);
+      if (!first) return;
       // Out from under the status panel and the map, where it could hardly be seen.
       const { x, y, angle, strength } = clearOf(first, panels, size, view, tuning.runHud.edgeInset);
       const cos = Math.cos(angle) * size;
       const sin = Math.sin(angle) * size;
-      g.fillStyle(toColor(edgeColor), strength);
+      g.fillStyle(toColor(colour), strength);
       g.fillTriangle(
         x + cos,
         y + sin,
@@ -194,6 +194,14 @@ export class HudScene extends Phaser.Scene {
         x - cos * 0.6 + sin * 0.8,
         y - sin * 0.6 - cos * 0.8,
       );
+    };
+    for (const enemy of world.enemies) {
+      const size = edgeSize * (enemy.def.rank === 'boss' ? 2 : 1);
+      arrow(enemy, enemy.def.radius, size, edgeColor);
+    }
+    // A mech of yours across the room can be hit too, so you should know where it is.
+    for (const double of world.player.strange.doubles) {
+      arrow(double, tuning.player.bodyRadius, edgeSize, tuning.bullets.playerColor);
     }
   }
 
@@ -221,4 +229,5 @@ const abilityColour = (kind: AbilityState['kind']): string =>
     vent: tuning.gear.ventColor,
     aegis: tuning.bullets.playerColor,
     stillness: tuning.pulse.color,
+    exchange: tuning.bullets.playerColor,
   })[kind];

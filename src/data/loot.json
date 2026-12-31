@@ -24,7 +24,7 @@
         "civil": 0,
         "military": 90,
         "prototype": 10,
-        "veil": 3
+        "veil": 4
       }
     },
     "boss": {
@@ -33,7 +33,7 @@
         "civil": 0,
         "military": 85,
         "prototype": 15,
-        "veil": 6
+        "veil": 8
       },
       "first": "prototype"
     },
@@ -72,7 +72,7 @@
         "civil": 0,
         "military": 80,
         "prototype": 20,
-        "veil": 6
+        "veil": 8
       }
     },
     "boss": {
@@ -81,7 +81,7 @@
         "civil": 0,
         "military": 75,
         "prototype": 25,
-        "veil": 12
+        "veil": 16
       },
       "first": "prototype"
     },
@@ -120,7 +120,7 @@
         "civil": 0,
         "military": 70,
         "prototype": 30,
-        "veil": 10
+        "veil": 13
       }
     },
     "boss": {
@@ -129,7 +129,7 @@
         "civil": 0,
         "military": 65,
         "prototype": 35,
-        "veil": 18
+        "veil": 24
       },
       "first": "prototype"
     },
@@ -139,7 +139,7 @@
         "civil": 10,
         "military": 65,
         "prototype": 25,
-        "veil": 8
+        "veil": 12
       }
     }
   }

@@ -32,6 +32,8 @@ export interface DashSettings {
     (FireSettings & { readonly what: 'fire' }) | { readonly what: 'decoy'; readonly ms: number };
   /** How many times it springs off what it meets: see dashSpring.ts. None when left out. */
   readonly springs?: number;
+  /** Whether each second one goes back to where the first began: see fold.ts. */
+  readonly folds?: boolean;
 }
 
 /**

@@ -14,10 +14,14 @@ import {
   type DashSettings,
 } from './dash';
 import { springOff } from './dashSpring';
+import { dashDrift, steerDrift, type DriftSettings } from './drift';
+import { isExchangeGrace } from './exchange';
+import { foldDash } from './fold';
 import { steerVelocity, stopAgainstBlocks, type GlideSettings } from './glide';
 import type { BackStats } from './partStats';
 import { createShove, type Shove } from './shove';
 import { createSidePace, type SidePace } from './sidePace';
+import { createStrange, type Strange } from './strange';
 import type { PerSlot } from './slots';
 import { STEPS_PER_SECOND } from './time';
 import { createWeapon, type Weapon } from './weapon';
@@ -43,6 +47,8 @@ export interface Player {
   readonly backs: PerSlot<Back>;
   /** How fast the enemies' side of the room goes, which some cores set: see sidePace.ts. */
   readonly side: SidePace;
+  /** What the strange parts keep: see strange.ts. */
+  readonly strange: Strange;
   readonly armour: Armour;
   /** The parts fitted now. The debug panel can change them. */
   readonly build: Build;
@@ -109,6 +115,8 @@ export interface PlayerSettings {
     readonly moveSpeed: number;
     /** How gliding legs speed up and slow down. Null for legs that start and stop at once. */
     readonly glide: GlideSettings | null;
+    /** How legs that nothing slows gather speed, or null for any other: see drift.ts. */
+    readonly drift?: DriftSettings | null;
     /** The size of the mech's body against walls and cover. */
     readonly bodyRadius: number;
     /** The cockpit, the only part of the mech that bullets can hit. */
@@ -117,7 +125,7 @@ export interface PlayerSettings {
   readonly dash: DashSettings;
   readonly armour: ArmourSettings;
   /** The back parts' aegis. Left out where there is none to ask about. */
-  readonly backs?: PerSlot<Pick<BackStats, 'aegis'>>;
+  readonly backs?: PerSlot<Pick<BackStats, 'aegis' | 'exchange'>>;
 }
 
 /** Aims up the screen until the pointer first moves. */
@@ -138,6 +146,7 @@ export function createPlayer(start: Point, build: Build): Player {
     weapon: createWeapon(),
     backs: createBacks(),
     side: createSidePace(),
+    strange: createStrange(),
     armour: createArmour(),
     build: { ...build },
   };
@@ -166,15 +175,18 @@ export function stepPlayer(
   }
 
   const { dash } = player;
+  const { drift } = settings.player;
   if (startDashStep(dash, input.dash, settings.dash)) {
     // In the direction of movement, or toward the aim when standing still.
     // The direction holds for the whole dash.
     const aim = length > 0 ? Math.atan2(moveY, moveX) : aimFor(player, input);
     dash.dirX = Math.cos(aim);
     dash.dirY = Math.sin(aim);
-    const { slips, distance } = settings.dash;
+    const { slips, distance, folds } = settings.dash;
     const way = { x: dash.dirX, y: dash.dirY };
     dash.reach = slips ? slipReach(player, way, distance, settings.player.bodyRadius, arena) : null;
+    if (folds) foldDash(player, dash);
+    if (drift) dashDrift(player, dash, drift);
   }
   // A dash replaces walking. Its last step may be only partly dash, and the
   // rest of that step walks. Gliding legs come out of a dash at walking
@@ -185,6 +197,8 @@ export function stepPlayer(
   if (share > 0 && legs.glide) {
     player.vx = dash.dirX * legs.moveSpeed;
     player.vy = dash.dirY * legs.moveSpeed;
+  } else if (drift) {
+    if (share === 0) steerDrift(player, moveX, moveY, legs.moveSpeed, drift);
   } else {
     steerVelocity(player, moveX, moveY, legs.moveSpeed * pace, legs.glide);
   }
@@ -204,7 +218,7 @@ export function stepPlayer(
   if (springs !== undefined && share === 1 && !slips) {
     springOff(dash, springs, dx, dy, player.x - player.prevX, player.y - player.prevY);
   }
-  if (legs.glide && share === 0) {
+  if ((legs.glide || drift) && share === 0) {
     const movedX = player.x - player.prevX;
     const movedY = player.y - player.prevY;
     stopAgainstBlocks(player, dx, dy, movedX, movedY, STEPS_PER_SECOND);
@@ -222,7 +236,9 @@ export function isInvulnerable(player: Player, settings: PlayerSettings): boolea
   return (
     isDashInvulnerable(player.dash, settings.dash) ||
     isArmourInvulnerable(player.armour, settings.armour) ||
-    (settings.backs !== undefined && isBackGrace(player.backs, settings.backs))
+    (settings.backs !== undefined &&
+      (isBackGrace(player.backs, settings.backs) ||
+        isExchangeGrace(player.strange.exchanges, settings.backs)))
   );
 }
 

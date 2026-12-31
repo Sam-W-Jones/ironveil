@@ -87,13 +87,17 @@ export function lastBurst(
   setMaker(enemyBullets, null);
 }
 
-/** An enemy shell landing on you in this step, or undefined. `radius` is your hitbox's. */
-export function shellOnPlayer({ shells, player }: World, radius: number): Shell | undefined {
+/** An enemy shell landing on you, or `at` a mech of yours, in this step, or undefined. `radius` is your hitbox's. */
+export function shellOnPlayer(
+  { shells, player }: World,
+  radius: number,
+  at: Point = player,
+): Shell | undefined {
   return shells.find(
     (shell) =>
       shell.side === 'enemy' &&
       shell.damage > 0 &&
       isLanding(shell) &&
-      Math.hypot(shell.x1 - player.x, shell.y1 - player.y) < shell.radius + radius,
+      Math.hypot(shell.x1 - at.x, shell.y1 - at.y) < shell.radius + radius,
   );
 }

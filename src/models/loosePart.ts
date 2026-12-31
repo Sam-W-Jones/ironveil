@@ -1,7 +1,9 @@
 import { Box3, Group, Vector3 } from 'three';
-import type { FormId, FrameId } from '../data/modelIds';
+import type { DressId, FormId, FrameId } from '../data/modelIds';
 import { addMeshes, type MeshOptions } from './bake';
 import { bodyShapes } from './body';
+import { Dress } from './dress';
+import { animateParts } from './motion';
 import { Part } from './part';
 import { Machine } from './machine';
 import { PART_FORMS } from './partForms';
@@ -14,7 +16,12 @@ export type LooseChoice = (
   | { readonly form: FormId }
   /** The four legs a mech can stand on. */
   | { readonly four: true }
-  | { readonly piece: 'core' | 'legs' | 'head'; readonly frame: FrameId }
+  | {
+      readonly piece: 'core' | 'legs' | 'head';
+      readonly frame: FrameId;
+      /** What it wears over that frame. */
+      readonly dress?: DressId;
+    }
 ) & {
   /** Whether it has the Veil's finish. */
   readonly veiled?: boolean;
@@ -53,6 +60,7 @@ export class LoosePart {
   /** The part, if it is one with moving pieces. */
   readonly part: Part | null = null;
   private readonly legs: Machine | null = null;
+  private readonly dress: Dress | null = null;
 
   constructor(
     readonly choice: LooseChoice,
@@ -71,12 +79,15 @@ export class LoosePart {
     } else {
       this.skin = new Skin();
       const shapes = bodyShapes(choice.frame);
+      const nodes: Partial<Record<BodyPiece, Group>> = {};
       for (const [piece, x, y, z] of PIECES[choice.piece]) {
         const node = new Group();
         node.position.set(x, y, z);
         addMeshes(shapes[piece], this.skin, node, options);
         inner.add(node);
+        nodes[piece] = node;
       }
+      if (choice.dress) this.dress = new Dress(choice.dress, this.skin, nodes, options);
     }
     if (choice.veiled) this.skin.veil = 1;
     box.setFromObject(inner);
@@ -85,6 +96,12 @@ export class LoosePart {
     const { x, y, z } = box.getSize(middle);
     this.size = Math.max(x, y, z);
     this.root.add(inner);
+  }
+
+  /** Moves what moves on it by `dt` seconds: see `animateParts` for `activity`. */
+  animate(time: number, dt: number, activity: number): void {
+    this.dress?.pose(dt);
+    if (this.part) animateParts(this.part, time, dt, activity);
   }
 
   dispose(): void {

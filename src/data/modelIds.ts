@@ -25,8 +25,27 @@ export const FORM_IDS = [
   'needle-carbine',
   'rail-rifle',
   'rotary-cannon',
+  'orrery',
+  'homecoming',
+  'sinkhole',
+  'borrowed-hand',
+  'opposite-number',
+  'exchange',
 ] as const;
 export type FormId = (typeof FORM_IDS)[number];
+
+/** What a core, a pair of legs or a head can wear over its plain frame, to have an outline of its own. */
+export const DRESS_IDS = [
+  'balance-wheel',
+  'lean-fins',
+  'gun-tower',
+  'relays',
+  'folded-legs',
+  'runners',
+  'duct',
+  'range-bar',
+] as const;
+export type DressId = (typeof DRESS_IDS)[number];
 
 /** What a sector is built of: its floor, its walls, and what stands about in it as cover. */
 export const PLACE_IDS = ['yards', 'halls', 'deep'] as const;

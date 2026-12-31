@@ -62,6 +62,11 @@ export class MechActor {
   x = 0;
   y = 0;
 
+  /** The mech as it is built now, or null before the first draw. */
+  get shown(): Mech | null {
+    return this.mech;
+  }
+
   draw(moment: Moment): void {
     const { world, alpha } = moment;
     const { player } = world;
@@ -149,7 +154,8 @@ export class MechActor {
     rig.root.rotation.y = this.feet.yaw;
     place(rig.root.position, space, this.x, this.y, 0);
     const depth = depthOf(space, this.y) / scale;
-    mech.pose(time, dt, { x: this.x / scale, z: depth, yaw: this.feet.yaw });
+    const ground = { x: this.x / scale, z: depth, yaw: this.feet.yaw };
+    mech.pose(time, dt, ground, player.side.now);
   }
 
   /** Shots, flames and sparks. */

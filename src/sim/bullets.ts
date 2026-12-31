@@ -90,6 +90,11 @@ export function stepBullets(
 ): void {
   let i = 0;
   while (i < store.count) {
+    // One that circles you has been carried round already: see orbits.ts.
+    if (store.orbit[i] > 0) {
+      i += 1;
+      continue;
+    }
     // Spent before it moves, so it was there to hit something for its last step.
     if (store.life[i] <= 0 || (store.range[i] <= 0 && !comeBack(store, i))) {
       endBullet(store, i, false);

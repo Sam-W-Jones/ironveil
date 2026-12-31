@@ -1,4 +1,4 @@
-import { isPhantom, removeBullet, spawnBullet } from './bullets';
+import { isPhantom, removeBullet, spawnBullet, type BulletStore } from './bullets';
 import { STEPS_PER_SECOND } from './time';
 import type { World } from './world';
 
@@ -13,23 +13,44 @@ import type { World } from './world';
 
 /** Takes enemy bullet i out of their store, as removeBullet does, and sends it off as yours at `angle`. */
 export function turnBullet(world: World, i: number, angle: number): void {
-  const { enemyBullets: theirs, playerBullets: yours, tuning, tally } = world;
+  const { enemyBullets: theirs } = world;
   if (!isPhantom(theirs, i)) {
-    const { damage, speedScale, minSpeed } = tuning.turned;
-    const speed = Math.hypot(theirs.vx[i], theirs.vy[i]) * STEPS_PER_SECOND * speedScale;
-    const traits = {
-      damage: damage * theirs.damage[i],
-      range: Infinity,
-      pierce: 0,
-      hollow: theirs.hollow[i] === 1,
-    };
-    const { x, y, radius } = theirs;
-    // With no room left among yours it is only stopped.
-    if (spawnBullet(yours, x[i], y[i], angle, Math.max(minSpeed, speed), radius[i], traits)) {
-      tally.turned += 1;
-    }
+    const { x, y } = theirs;
+    giveBack(world, takeIn(theirs, i), x[i], y[i], angle);
   }
   removeBullet(theirs, i);
+}
+
+/** What is kept of an enemy bullet by a part that holds it before it gives it back. */
+export interface Taken {
+  readonly damage: number;
+  readonly radius: number;
+  /** In pixels a second. */
+  readonly speed: number;
+  readonly hollow: boolean;
+}
+
+/** What to keep of bullet i. It stays in its store: the caller takes it out. */
+export const takeIn = (store: BulletStore, i: number): Taken => ({
+  damage: store.damage[i],
+  radius: store.radius[i],
+  speed: Math.hypot(store.vx[i], store.vy[i]) * STEPS_PER_SECOND,
+  hollow: store.hollow[i] === 1,
+});
+
+/** Sends one that was kept off as yours, from (x, y) at `angle`. */
+export function giveBack(world: World, taken: Taken, x: number, y: number, angle: number): void {
+  const { playerBullets: yours, tuning, tally } = world;
+  const { damage, speedScale, minSpeed } = tuning.turned;
+  const speed = Math.max(minSpeed, taken.speed * speedScale);
+  const traits = {
+    damage: damage * taken.damage,
+    range: Infinity,
+    pierce: 0,
+    hollow: taken.hollow,
+  };
+  // With no room left among yours it is only stopped.
+  if (spawnBullet(yours, x, y, angle, speed, taken.radius, traits)) tally.turned += 1;
 }
 
 /** Sends it back the way it came, or straight away from you if it lay still. */

@@ -43,6 +43,8 @@ export const dashAbilities = {
       z.strictObject({ what: z.literal('decoy'), ms: z.number().positive() }),
     ])
     .optional(),
+  /** One dash marks where it began, and the next goes back there, through anything. See fold.ts. */
+  folds: z.literal(true).optional(),
   /** How many times it springs off a wall or cover it runs into, as a new dash that costs nothing. */
   springs: z.int().min(1).max(MAX_SPRINGS).optional(),
 };

@@ -12,6 +12,8 @@ import { scarSpec } from './scarTuning';
 import { soundSpec } from './soundTuning';
 import { color, fixed, num, valuesOf, type SpecGroups, type Values } from './spec';
 import { stageSpec } from './stageTuning';
+import { strangeSoundSpec } from './strangeSoundTuning';
+import { strangeSpec } from './strangeTuning';
 import { telegraphSpec } from './telegraphTuning';
 import { veilSpec } from './veilTuning';
 
@@ -346,6 +348,8 @@ export const tuningSpec = {
   ...runSpec,
   ...runHudSpec,
   ...partSpec,
+  ...strangeSpec,
+  ...strangeSoundSpec,
   ...veilSpec,
   ...soundSpec,
   ...musicSpec,

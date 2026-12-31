@@ -54,6 +54,8 @@ export interface CodexPage extends CodexEntry {
   /** A part's tier, or an enemy's rank. */
   readonly tier: string;
   readonly description: string;
+  /** What a report on it says, or '' for none. */
+  readonly note: string;
   readonly rows: readonly CodexRow[];
   /** What its tier means, for a part. */
   readonly tierLine: string;
@@ -215,17 +217,18 @@ export function codexPage(
     position: `${two(at + 1)} / ${two(total)}`,
     count: timesText(kind, counts[kind][id] ?? 0),
   };
-  const bare = { tierLine: '', traits: [], traitsNote: '', upgrades: [], mods: [] };
+  const bare = { note: '', tierLine: '', traits: [], traitsNote: '', upgrades: [], mods: [] };
   if (!place.known) return { ...place, ...bare, tier: UNKNOWN, description: UNKNOWN, rows: [] };
   const part = kind === 'parts' ? content.parts.get(id) : undefined;
   if (part) {
-    const { tier, description } = part;
+    const { tier, description, note = '' } = part;
     const rows = partRows(part, null, content, Infinity);
     return {
       ...place,
       ...bare,
       tier: tierLabel(tier),
       description,
+      note,
       rows,
       tierLine: tierLine(tier),
       upgrades: (content.upgradesOf.get(id) ?? []).map(noteOf),

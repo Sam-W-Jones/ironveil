@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { FORM_IDS } from './modelIds';
 import { partBase, powerDraw, weight } from './partBase';
+import { handOf, orbitOf, sinkOf } from './strangeSchemas';
 
 /** The shape of an arm in parts.json, and of the sound it makes. partSchemas.ts passes these on. */
 
@@ -132,12 +133,25 @@ export const ArmPartSchema = z
      * charged arm has its full charge for as long as the dash lasts.
      */
     onDash: z.enum(['fire', 'charge']).optional(),
+    /** Added in Phase 12: the shots circle you until the trigger is let go. */
+    orbit: orbitOf.optional(),
+    /** Added in Phase 12, each in place of a pattern: it throws a point that draws things in... */
+    sink: sinkOf.optional(),
+    /** ...or it is a hand of its own, which strikes at the aim point. */
+    hand: handOf.optional(),
   })
   .superRefine((arm, ctx) => {
     const refuse = (path: string, message: string): void =>
       ctx.addIssue({ code: 'custom', path: [path], message });
-    const uses = [arm.patternId, arm.sweep, arm.shield].filter((use) => use !== undefined);
-    if (uses.length !== 1) refuse('patternId', 'an arm needs one of patternId, sweep or shield');
+    const uses = [arm.patternId, arm.sweep, arm.shield, arm.sink, arm.hand].filter(
+      (use) => use !== undefined,
+    );
+    if (uses.length !== 1) {
+      refuse('patternId', 'an arm needs one of patternId, sweep, shield, sink or hand');
+    }
+    if (arm.orbit && arm.patternId === undefined) {
+      refuse('orbit', 'only a gun has shots that could circle you');
+    }
     const { charge, spinUpMs, auto, echoMs } = arm;
     const twists = [charge, spinUpMs, auto, echoMs].filter((twist) => twist !== undefined);
     if (twists.length > 1) {

@@ -73,8 +73,9 @@ export function triggerHeld(world: World): boolean {
 export function timeToKill(arm: string, health: number, distance: number): number {
   const world = fitted({ leftArm: arm });
   const target = addTarget(world, distance, health);
-  const aimAt = { x: target.x, y: target.y };
   for (let i = 1; i <= 60 * STEPS_PER_SECOND; i++) {
+    // At where it is now: some weapons knock it back.
+    const aimAt = { x: target.x, y: target.y };
     step(world, { ...NO_INPUT, aimAt, fire: triggerHeld(world) });
     if (world.tally.kills > 0) return i / STEPS_PER_SECOND;
   }

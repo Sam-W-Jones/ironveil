@@ -8,6 +8,9 @@ import {
 } from './heat';
 import { createEmitter, isFiring, type Emitter } from './patterns';
 import type { EveryNth } from './everyNth';
+import type { HandSettings } from './hands';
+import type { OrbitSettings } from './orbits';
+import type { SinkSettings } from './sinks';
 import { NO_DASH, type DashNow, type OnDash } from './onDash';
 import { climbed, rampRate, type RampSettings } from './ramp';
 import type { ShieldSettings } from './shield';
@@ -67,6 +70,10 @@ export interface GunSettings {
   readonly ramp?: RampSettings;
   /** For an arm that does something as you dash: see onDash.ts. */
   readonly onDash?: OnDash;
+  /** For a gun whose shots circle you, an arm that throws a point that draws things in, and one that is a hand of its own: see orbits.ts, sinks.ts and hands.ts. */
+  readonly orbit?: OrbitSettings;
+  readonly sink?: SinkSettings;
+  readonly hand?: HandSettings;
 }
 
 /** One arm's trigger: when it may fire next, and the emitter its shots fire through. */

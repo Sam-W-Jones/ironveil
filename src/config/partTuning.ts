@@ -38,7 +38,7 @@ export const partSpec = {
     /** The same for a prototype part. */
     modPrototype: num(0.5, 0, 1, 0.05, ''),
     /** A strange part is this many times as likely as another Veil-touched one, once a pick has come to that tier. */
-    strangeShare: num(0.5, 0, 2, 0.05, ''),
+    strangeShare: num(0.6, 0, 2, 0.05, ''),
   },
 };
 

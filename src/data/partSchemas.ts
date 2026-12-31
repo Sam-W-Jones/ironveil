@@ -1,9 +1,16 @@
 import * as z from 'zod';
 import { MAX_DASH_CHARGES } from '../sim/limits';
 import { ArmPartSchema } from './armSchemas';
-import { FORM_IDS, FRAME_IDS } from './modelIds';
+import { DRESS_IDS, FORM_IDS, FRAME_IDS } from './modelIds';
 import { dashAbilities } from './dashSchemas';
 import { partBase, powerDraw, weight } from './partBase';
+import {
+  coolsByGraze,
+  driftOf,
+  exchangeFields,
+  intakeFields,
+  oppositeFields,
+} from './strangeSchemas';
 
 /**
  * The shapes of parts.json and builds.json. schemas.ts passes these on, so
@@ -16,6 +23,9 @@ export { TierSchema, type Tier } from './partBase';
 
 /** The kinds of part a core may put in another's place. */
 const GearKindSchema = z.enum(['arm', 'back']);
+
+/** What a part wears over its frame, if anything: see src/models/dress.ts. */
+const dress = z.enum(DRESS_IDS).optional();
 
 /** A core: armour pips, heat capacity and cooling. */
 export const CorePartSchema = z.strictObject({
@@ -40,10 +50,19 @@ export const CorePartSchema = z.strictObject({
   /**
    * Added in Phase 12: the enemies' whole side of the room goes at its full
    * pace only while you move. While you stand still it keeps this share of it,
-   * and it takes this long to go from the one to the other. Offline, it does
-   * nothing.
+   * and it takes this long to go from the one to the other. Your heat goes by
+   * the same pace if it is held too, so it does not fall while you stand.
+   * Offline, it does nothing.
    */
-  held: z.strictObject({ share: z.number().min(0).max(1), easeMs: z.number().min(0) }).optional(),
+  held: z
+    .strictObject({
+      share: z.number().min(0).max(1),
+      easeMs: z.number().min(0),
+      heat: z.boolean().optional(),
+    })
+    .optional(),
+  /** Added in Phase 12: near misses are what cools it. */
+  coolsByGraze: coolsByGraze.optional(),
   /**
    * Added in Phase 12: what a slot takes in place of its usual kind. Left out,
    * each takes that. Only the head ever takes a head, and nothing else may
@@ -58,7 +77,7 @@ export const CorePartSchema = z.strictObject({
     })
     .optional(),
   /** The torso and arms it is drawn as. */
-  model: z.strictObject({ frame: z.enum(FRAME_IDS) }),
+  model: z.strictObject({ frame: z.enum(FRAME_IDS), dress }),
 });
 
 /** How legs move. The four legs of `quad` have a shape of their own, whatever their frame. */
@@ -87,8 +106,10 @@ export const LegsPartSchema = z.strictObject({
       slowDownMs: z.number().min(0),
     })
     .optional(),
+  /** Added in Phase 12: nothing slows them but walls, and speed makes you hit harder. */
+  drift: driftOf.optional(),
   /** The legs they are drawn as, and whether they step or float. */
-  model: z.strictObject({ frame: z.enum(FRAME_IDS), gait: GaitSchema }),
+  model: z.strictObject({ frame: z.enum(FRAME_IDS), gait: GaitSchema, dress }),
   dash: z
     .strictObject({
       /** How far a dash goes, in pixels. */
@@ -120,7 +141,7 @@ const headBase = {
   powerDraw,
   weight,
   /** The head it is drawn as. */
-  model: z.strictObject({ frame: z.enum(FRAME_IDS) }),
+  model: z.strictObject({ frame: z.enum(FRAME_IDS), dress }),
 };
 
 /** A head: it shows you something, or changes how a fight pays. */
@@ -160,6 +181,19 @@ export const HeadPartSchema = z.discriminatedUnion('behaviour', [
     behaviour: z.literal('sight'),
     /** How much of each bullet's way is drawn: where it goes in this long. */
     pathMs: z.number().positive(),
+  }),
+  z.strictObject({
+    ...headBase,
+    /** Your bullets go where you point for as long as they fly. */
+    behaviour: z.literal('guide'),
+    /** How far each may turn, in degrees a second. */
+    turnDeg: z.number().positive(),
+  }),
+  z.strictObject({
+    ...headBase,
+    /** Takes in the bullets before you while the trigger is free, and gives them back as yours. */
+    behaviour: z.literal('intake'),
+    ...intakeFields,
   }),
 ]);
 
@@ -227,6 +261,18 @@ export const BackPartSchema = z.discriminatedUnion('behaviour', [
     /** From one use to the earliest next one. */
     cooldownMs: z.number().min(0),
   }),
+  z.strictObject({
+    ...backBase,
+    /** Another mech stands across the room and does what yours does. */
+    behaviour: z.literal('opposite'),
+    ...oppositeFields,
+  }),
+  z.strictObject({
+    ...backBase,
+    /** Q changes places with the enemy you point at. */
+    behaviour: z.literal('exchange'),
+    ...exchangeFields,
+  }),
 ]);
 
 /** Any part. */
@@ -241,6 +287,10 @@ export const PartDefSchema = z
   .refine(({ tier, exposure }) => (tier === 'veil') === exposure > 0, {
     path: ['exposure'],
     message: 'a part adds exposure if it is of the veil tier, and only then',
+  })
+  .refine((part) => part.slot !== 'legs' || !part.glide || !part.drift, {
+    path: ['drift'],
+    message: 'legs that nothing slows have no glide to slow down by',
   })
   .refine(({ tier, strange }) => !strange || tier === 'veil', {
     path: ['strange'],

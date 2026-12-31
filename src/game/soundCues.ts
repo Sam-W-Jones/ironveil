@@ -1,7 +1,8 @@
 import type { Tuning } from '../config/tuning';
 import type { Tally } from '../sim/tally';
-import type { ArmSlot } from '../sim/weapon';
+import type { GearSlot } from '../sim/slots';
 import type { World } from '../sim/world';
+import { STRANGE_CUES } from './strangeCues';
 import type { SoundLook } from './synth';
 
 /** What a cue plays: a sound's numbers and its waveform. */
@@ -53,7 +54,7 @@ const tuned =
  * an empty arm.
  */
 const armShot =
-  (slot: ArmSlot) =>
+  (slot: GearSlot) =>
   (_tuning: Tuning, world: World): CueSound | null => {
     const id = world.player.build[slot];
     const part = id === null ? undefined : world.content.parts.get(id);
@@ -68,6 +69,10 @@ const armShot =
 export const CUES = {
   leftShot: { count: (t: Tally) => t.armShots.leftArm, sound: armShot('leftArm') },
   rightShot: { count: (t: Tally) => t.armShots.rightArm, sound: armShot('rightArm') },
+  // For a core that takes an arm in either place.
+  headShot: { count: (t: Tally) => t.armShots.head, sound: armShot('head') },
+  backShot: { count: (t: Tally) => t.armShots.back, sound: armShot('back') },
+  ...STRANGE_CUES,
   enemyShot: { count: (t: Tally) => t.enemyVolleys, sound: tuned('enemyShotSound', 'triangle') },
   hit: { count: (t: Tally) => t.enemyHits, sound: tuned('hitSound', 'sine') },
   hurt: { count: (t: Tally) => t.playerHits, sound: tuned('hurtSound', 'sawtooth') },

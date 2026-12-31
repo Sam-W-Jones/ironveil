@@ -30,6 +30,8 @@ export const partBase = {
    * rarer it is than the rest of the tier.
    */
   strange: z.boolean().optional(),
+  /** Added in Phase 12: what a report on it says, in the codex once the part has been fitted. A plain observation, with no reason given. */
+  note: z.string().min(1).optional(),
   /**
    * Added in Phase 10: the modifier a part was made with, from mods.json, and
    * the plain part it was made from. In Phase 12: the upgrade, from

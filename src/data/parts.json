@@ -727,5 +727,394 @@
     "model": {
       "form": "atlas-boosters"
     }
+  },
+  {
+    "id": "held-breath",
+    "name": "Held breath",
+    "slot": "core",
+    "tier": "veil",
+    "strange": true,
+    "description": "The room moves when you do. Stand still, and enemies and their bullets all but stop.",
+    "note": "It ticks at its pilot's pulse. Taken out and put on a shelf, it did not slow.",
+    "exposure": 4,
+    "powerSupply": 11,
+    "weight": 4,
+    "heatLoad": 0,
+    "pips": 2,
+    "heatCapacity": 120,
+    "coolRate": 30,
+    "coolDelayMs": 400,
+    "held": {
+      "share": 0.05,
+      "easeMs": 180,
+      "heat": true
+    },
+    "model": {
+      "frame": "swift",
+      "dress": "balance-wheel"
+    }
+  },
+  {
+    "id": "lean-core",
+    "name": "Lean core",
+    "slot": "core",
+    "tier": "veil",
+    "strange": true,
+    "description": "Your heat never falls by itself. Enemy bullets that pass close to you take it away.",
+    "note": "Weighed before a run and after it. It gains 2 g for each shot that misses.",
+    "exposure": 3,
+    "powerSupply": 12,
+    "weight": 2,
+    "heatLoad": 0,
+    "pips": 3,
+    "heatCapacity": 160,
+    "coolRate": 0,
+    "coolDelayMs": 0,
+    "coolsByGraze": {
+      "heat": 20,
+      "reachScale": 1.7,
+      "lockScale": 2.2
+    },
+    "model": {
+      "frame": "swift",
+      "dress": "lean-fins"
+    }
+  },
+  {
+    "id": "open-frame",
+    "name": "Open frame",
+    "slot": "core",
+    "tier": "veil",
+    "strange": true,
+    "description": "The head and back carry arms instead. All four fire together. Little armour.",
+    "note": "The drawing shows four arms. Each of the four is marked LEFT.",
+    "exposure": 4,
+    "powerSupply": 20,
+    "weight": 4,
+    "heatLoad": 0,
+    "pips": 1,
+    "heatCapacity": 150,
+    "coolRate": 34,
+    "coolDelayMs": 400,
+    "takes": {
+      "head": "arm",
+      "back": "arm"
+    },
+    "model": {
+      "frame": "kestrel",
+      "dress": "gun-tower"
+    }
+  },
+  {
+    "id": "unison-frame",
+    "name": "Unison frame",
+    "slot": "core",
+    "tier": "veil",
+    "strange": true,
+    "description": "The right arm and the head carry back parts instead. Press Q to use all three.",
+    "note": "Its three relays close one after another. There is a gap left at the end, long enough for one more.",
+    "exposure": 3,
+    "powerSupply": 15,
+    "weight": 5,
+    "heatLoad": 0,
+    "pips": 3,
+    "heatCapacity": 100,
+    "coolRate": 30,
+    "coolDelayMs": 400,
+    "takes": {
+      "rightArm": "back",
+      "head": "back"
+    },
+    "model": {
+      "frame": "condor",
+      "dress": "relays"
+    }
+  },
+  {
+    "id": "fold-legs",
+    "name": "Fold legs",
+    "slot": "legs",
+    "tier": "veil",
+    "strange": true,
+    "description": "The first dash marks where you stand. The second puts you back there, through anything.",
+    "note": "The floor was chalked for a test. The soles had chalk on them when the case was opened.",
+    "exposure": 2,
+    "powerDraw": 3,
+    "carry": 12,
+    "heatLoad": 2,
+    "moveSpeed": 220,
+    "dash": {
+      "distance": 170,
+      "durationMs": 160,
+      "invulnMs": 200,
+      "cooldownMs": 1000,
+      "charges": 2,
+      "folds": true
+    },
+    "model": {
+      "frame": "kestrel",
+      "gait": "walk",
+      "dress": "folded-legs"
+    }
+  },
+  {
+    "id": "weightless",
+    "name": "Weightless",
+    "slot": "legs",
+    "tier": "veil",
+    "strange": true,
+    "description": "Nothing slows you but walls. The faster you go, the harder you and your shots hit.",
+    "note": "It reads 0 kg on the scale. The deck under the scale has bowed upward.",
+    "exposure": 3,
+    "powerDraw": 3,
+    "carry": 12,
+    "steady": true,
+    "heatLoad": 2,
+    "moveSpeed": 230,
+    "drift": {
+      "topSpeed": 520,
+      "speedUpMs": 420,
+      "dashAdds": 190,
+      "slowShare": 0.7,
+      "fastShare": 2.2,
+      "ram": {
+        "damage": 6,
+        "fromShare": 0.55,
+        "everyMs": 500
+      }
+    },
+    "dash": {
+      "distance": 130,
+      "durationMs": 160,
+      "invulnMs": 170,
+      "cooldownMs": 900
+    },
+    "model": {
+      "frame": "swift",
+      "gait": "hover",
+      "dress": "runners"
+    }
+  },
+  {
+    "id": "orrery",
+    "name": "Orrery",
+    "slot": "arm",
+    "tier": "veil",
+    "strange": true,
+    "description": "Your shots circle you, cutting what they touch. Let go, and all of them fly where you point.",
+    "note": "Twelve shots were marked with paint and set going. There was paint on the thirteenth as well.",
+    "exposure": 3,
+    "powerDraw": 4,
+    "weight": 4,
+    "heatLoad": 3,
+    "patternId": "orrery",
+    "fireRate": 5,
+    "heatPerShot": 4,
+    "barrelLength": 20,
+    "orbit": {
+      "radius": 54,
+      "ringGap": 20,
+      "perRing": 7,
+      "most": 21,
+      "speed": 300,
+      "againMs": 450
+    },
+    "sound": {
+      "wave": "triangle",
+      "volume": 0.2,
+      "hz": 1180,
+      "ms": 170,
+      "drop": 0.8,
+      "noise": 0
+    },
+    "model": {
+      "form": "orrery",
+      "mount": "hand"
+    }
+  },
+  {
+    "id": "homecoming",
+    "name": "Homecoming",
+    "slot": "arm",
+    "tier": "veil",
+    "strange": true,
+    "description": "Your shots begin at the far wall and come back to you, through everything on the way.",
+    "note": "The breech is empty before it is fired. Afterwards it is loaded.",
+    "exposure": 3,
+    "powerDraw": 4,
+    "weight": 5,
+    "heatLoad": 3,
+    "patternId": "homecoming",
+    "fireRate": 2.4,
+    "heatPerShot": 11,
+    "barrelLength": 22,
+    "sound": {
+      "wave": "sine",
+      "volume": 0.3,
+      "hz": 150,
+      "ms": 260,
+      "drop": 1.9,
+      "noise": 0.15
+    },
+    "model": {
+      "form": "homecoming",
+      "mount": "hand"
+    }
+  },
+  {
+    "id": "sinkhole",
+    "name": "Sinkhole",
+    "slot": "arm",
+    "tier": "veil",
+    "strange": true,
+    "description": "Throws a point that draws in enemies and bullets, holds them, and lets them all go at once.",
+    "note": "A bucket of sand was put through it. The sand came back sorted, by the size of the grain.",
+    "exposure": 3,
+    "powerDraw": 4,
+    "weight": 6,
+    "heatLoad": 3,
+    "fireRate": 0.3,
+    "heatPerShot": 32,
+    "barrelLength": 16,
+    "sink": {
+      "range": 460,
+      "speed": 620,
+      "radius": 165,
+      "holdMs": 1900,
+      "pull": 130,
+      "holds": 40,
+      "letGo": {
+        "radius": 90,
+        "damage": 12,
+        "shove": 130
+      }
+    },
+    "sound": {
+      "wave": "sine",
+      "volume": 0.4,
+      "hz": 90,
+      "ms": 480,
+      "drop": 0.35,
+      "noise": 0.1
+    },
+    "model": {
+      "form": "sinkhole",
+      "mount": "shoulder"
+    }
+  },
+  {
+    "id": "borrowed-hand",
+    "name": "Borrowed hand",
+    "slot": "arm",
+    "tier": "veil",
+    "strange": true,
+    "description": "A hand that is not attached to you strikes where you point, anywhere in the room. Melee.",
+    "note": "Prints were taken from it. All five are of the same finger.",
+    "exposure": 4,
+    "powerDraw": 3,
+    "weight": 2,
+    "heatLoad": 2,
+    "fireRate": 1.4,
+    "heatPerShot": 11,
+    "barrelLength": 0,
+    "hand": {
+      "radius": 36,
+      "damage": 7,
+      "landMs": 150,
+      "shove": 26
+    },
+    "sound": {
+      "wave": "triangle",
+      "volume": 0.24,
+      "hz": 210,
+      "ms": 130,
+      "drop": 0.6,
+      "noise": 0.45
+    },
+    "model": {
+      "form": "borrowed-hand",
+      "mount": "hand"
+    }
+  },
+  {
+    "id": "intake",
+    "name": "Intake",
+    "slot": "head",
+    "tier": "veil",
+    "strange": true,
+    "description": "Hold your fire to take in the bullets in front of you. Fire, and they come back out.",
+    "note": "A lit lamp was lowered in. It could be seen getting smaller for most of an hour.",
+    "exposure": 3,
+    "powerDraw": 2,
+    "weight": 2,
+    "heatLoad": 2,
+    "behaviour": "intake",
+    "radius": 92,
+    "arcDeg": 100,
+    "holds": 16,
+    "outPerSecond": 40,
+    "scatterDeg": 16,
+    "model": {
+      "frame": "condor",
+      "dress": "duct"
+    }
+  },
+  {
+    "id": "afterthought",
+    "name": "Afterthought",
+    "slot": "head",
+    "tier": "veil",
+    "strange": true,
+    "description": "Your bullets go where you point for as long as they are in the air.",
+    "note": "The tester was blindfolded. The shots went where she looked when it came off.",
+    "exposure": 2,
+    "powerDraw": 2,
+    "weight": 1,
+    "heatLoad": 2,
+    "behaviour": "guide",
+    "turnDeg": 420,
+    "model": {
+      "frame": "swift",
+      "dress": "range-bar"
+    }
+  },
+  {
+    "id": "opposite-number",
+    "name": "Opposite number",
+    "slot": "back",
+    "tier": "veil",
+    "strange": true,
+    "description": "A second mech stands across the room and does what yours does. Hits on it come off your armour.",
+    "note": "One was signed out of stores. Two were signed back in. Stores can find one.",
+    "exposure": 4,
+    "powerDraw": 3,
+    "weight": 4,
+    "heatLoad": 3,
+    "behaviour": "opposite",
+    "damageShare": 0.6,
+    "model": {
+      "form": "opposite-number"
+    }
+  },
+  {
+    "id": "exchange",
+    "name": "Exchange",
+    "slot": "back",
+    "tier": "veil",
+    "strange": true,
+    "description": "Press Q to change places with the enemy you point at.",
+    "note": "After each test the tester's watch was on the other wrist.",
+    "exposure": 2,
+    "powerDraw": 2,
+    "weight": 2,
+    "heatLoad": 2,
+    "behaviour": "exchange",
+    "reachPx": 90,
+    "graceMs": 500,
+    "stunMs": 700,
+    "cooldownMs": 5000,
+    "model": {
+      "form": "exchange"
+    }
   }
 ]

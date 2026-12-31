@@ -2,6 +2,7 @@ import type { Content } from '../data/content';
 import type { MechChoice, MechSlot } from '../models/mech';
 import type { ArmChoice } from '../models/mech';
 import type { PartId } from '../models/partForms';
+import type { DressId } from '../data/modelIds';
 import { isVeilTouched, partOf, SLOT_NAMES, type Build, type SlotName } from '../sim/build';
 
 /** The model's name for each of the game's slots. */
@@ -38,6 +39,11 @@ export function wearOf(build: Build, content: Content): MechChoice {
   const head = partIn('head');
   const back = partIn('back');
   const [neck, rack] = [stand('head'), stand('back')];
+  const dress: Partial<Record<'core' | 'legs' | 'head', DressId>> = {};
+  for (const slot of ['core', 'legs', 'head'] as const) {
+    const model = partIn(slot)?.model;
+    if (model && 'dress' in model && model.dress) dress[slot] = model.dress;
+  }
   return {
     body: {
       core,
@@ -52,6 +58,7 @@ export function wearOf(build: Build, content: Content): MechChoice {
     back: back?.slot === 'back' ? back.model.form : null,
     ...(neck && { neck }),
     ...(rack && { rack }),
+    ...(Object.keys(dress).length > 0 && { dress }),
     veiled: SLOT_NAMES.filter((slot) => {
       const part = partIn(slot);
       return part !== undefined && isVeilTouched(part);

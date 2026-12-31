@@ -557,5 +557,34 @@
     "volleyIntervalMs": 0,
     "aim": "fixed",
     "bulletRadius": 6
+  },
+  {
+    "id": "orrery",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 640,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 3.5,
+    "damage": 2,
+    "eats": 2
+  },
+  {
+    "id": "homecoming",
+    "bulletsPerVolley": 3,
+    "spreadDeg": 34,
+    "speed": 760,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 3.5,
+    "damage": 2,
+    "pierce": 31,
+    "piercesShields": true,
+    "hollow": true,
+    "begins": {
+      "at": "wall"
+    }
   }
 ]

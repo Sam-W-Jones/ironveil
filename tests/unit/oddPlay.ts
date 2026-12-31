@@ -23,6 +23,7 @@ export function checkSound({
   enemyBullets,
   arena,
   fires,
+  sinks,
 }: World): void {
   const finite = (value: number) => Number.isFinite(value);
   const { side, kick, dash } = player;
@@ -40,4 +41,10 @@ export function checkSound({
       if (lost(store, i)) throw new Error('a bullet is nowhere');
   }
   if (fires.some(({ x, y }) => !finite(x) || !finite(y))) throw new Error('a fire is nowhere');
+  const { doubles, hands } = player.strange;
+  const inside = ({ x, y }: { x: number; y: number }): boolean =>
+    x >= -arena.width && x <= 2 * arena.width && y >= -arena.height && y <= 2 * arena.height;
+  if (![...sinks, ...doubles, ...Object.values(hands)].every(inside)) {
+    throw new Error('what a strange part made is nowhere');
+  }
 }

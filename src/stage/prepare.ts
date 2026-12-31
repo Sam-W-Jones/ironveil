@@ -3,6 +3,7 @@ import { PART_FORMS } from '../models';
 import { buildingBody } from '../models/body';
 import { buildingMachine } from '../models/machine';
 import { machineOf, MACHINES } from '../models/machines';
+import { buildingDress } from '../models/dress';
 import { buildingPart } from '../models/part';
 import { FOUR_LEGS } from '../models/quadLegs';
 import { breaking } from '../models/shards';
@@ -26,6 +27,7 @@ export function* shapesToBuild(content: Content, pieces: number): InSteps<void> 
     if ('gait' in model && model.gait === 'quad') yield* buildingMachine(FOUR_LEGS);
     else if ('frame' in model) yield* buildingBody(model.frame);
     else yield* buildingPart(PART_FORMS[model.form].model);
+    if ('dress' in model && model.dress) yield* buildingDress(model.dress);
   }
   for (const def of content.enemies.values()) {
     if (def.rank !== 'boss') continue;

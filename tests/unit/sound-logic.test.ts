@@ -48,6 +48,8 @@ describe('the sound cues', () => {
   it('each have a sound, with every number a sound needs', () => {
     const world = makeWorld(1, 0);
     world.player.build.rightArm = 'scattergun';
+    // As with a core that takes arms there.
+    Object.assign(world.player.build, { head: 'scattergun', back: 'autocannon' });
     for (const cue of CUE_NAMES) {
       const made = CUES[cue].sound(tuning, world);
       expect(made, cue).not.toBeNull();

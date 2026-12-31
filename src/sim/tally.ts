@@ -1,4 +1,5 @@
 import { perSlot, type GearSlot } from './slots';
+import { createStrangeTally, type StrangeTally } from './strangeTally';
 
 /**
  * Running counts of what has happened in the world, for the game's sound
@@ -86,6 +87,8 @@ export interface Tally {
   repairs: number;
   /** Rides on a lift, the one that wins the run included. */
   liftRides: number;
+  /** What the strange parts of Phase 12 have done. */
+  readonly strange: StrangeTally;
 }
 
 export function createTally(): Tally {
@@ -131,6 +134,7 @@ export function createTally(): Tally {
     roomsCleared: 0,
     repairs: 0,
     liftRides: 0,
+    strange: createStrangeTally(),
   };
 }
 

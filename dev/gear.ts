@@ -7,6 +7,7 @@ import {
   type PatternDef,
 } from '../src/data/schemas';
 import { SLOT_NAMES, type SlotName } from '../src/sim/build';
+import { spawnBullet } from '../src/sim/bullets';
 import { createEnemy } from '../src/sim/enemies';
 import { NO_INPUT } from '../src/sim/player';
 import { createWorld, step } from '../src/sim/world';
@@ -23,6 +24,9 @@ import { qualityFromQuery } from '../src/stage/quality';
  * src/data/upgrades does, and ?pattern.autocannon={"bounces":2} those of a pattern:
  * the way to look at an ability no part has yet. ?dash=1 dashes at step 25, the
  * way of ?go= in degrees, and ?foes=3 puts that many Husks ahead of you.
+ * ?letGo=60 lets go of the trigger then, ?reach=200 is how far off you point,
+ * ?walk=30 walks that way from the start, ?again=60 dashes a second time then,
+ * and ?theirs=20 sends that many enemy bullets at you.
  */
 const query = new URLSearchParams(location.search);
 const number = (name: string, usual: number): number => Number(query.get(name) ?? usual);
@@ -85,16 +89,29 @@ for (let i = 0; i < number('foes', 0); i++) {
 }
 const go = (number('go', 0) * Math.PI) / 180;
 
+for (let i = 0; i < number('theirs', 0); i++) {
+  const turn = (i * 2.4) % 1.6;
+  const far = 150 + 14 * i;
+  const from = {
+    x: player.x + Math.cos(angle + turn - 0.8) * far,
+    y: player.y + Math.sin(angle + turn - 0.8) * far,
+  };
+  spawnBullet(world.enemyBullets, from.x, from.y, angle + turn - 0.8 + Math.PI, 150, 6);
+}
+
 const zoom = number('zoom', 3);
+const reach = number('reach', 200);
+const walk = query.has('walk') ? (number('walk', 0) * Math.PI) / 180 : null;
 const view = { x: player.x, y: player.y, width: innerWidth, height: innerHeight, zoom };
 for (let i = 0; i < number('steps', 40); i++) {
   if (i === 24) player.weapon.heat.value = heat * 100;
-  const dash = query.get('dash') === '1' && i === 25;
+  const dash = (query.get('dash') === '1' && i === 25) || i === number('again', -1);
   step(world, {
     ...NO_INPUT,
+    ...(walk !== null && { moveX: Math.cos(walk), moveY: Math.sin(walk) }),
     ...(dash && { dash, moveX: Math.cos(go), moveY: Math.sin(go) }),
-    aimAt: { x: player.x + Math.cos(angle) * 200, y: player.y + Math.sin(angle) * 200 },
-    fire: i >= 20,
+    aimAt: { x: player.x + Math.cos(angle) * reach, y: player.y + Math.sin(angle) * reach },
+    fire: i >= 20 && i < number('letGo', Infinity),
     ability: query.get('q') === '1' && i === 25,
   });
   stage.draw(world, 1, view);
