@@ -932,6 +932,12 @@
     font-size: 12px;
   }
 
+  /* The upgrades come down to the couplings' line, so it keeps between them and the part. */
+  .bay-pairs {
+    left: 306px;
+    right: 310px;
+  }
+
   .bay-head {
     top: 26px;
   }
