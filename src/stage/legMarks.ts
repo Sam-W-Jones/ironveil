@@ -45,7 +45,8 @@ export class LegMarks {
   private readonly kicks: Kick[] = [];
   private readonly trail: { readonly x: number; readonly y: number }[] = [];
   private cut: Cut | null = null;
-  private sprung = 0;
+  /** How many times this dash had sprung when it last drew, or null before it has. */
+  private sprung: number | null = null;
 
   draw(moment: Moment): void {
     if (!isDown(moment.world.player.armour)) {
@@ -135,7 +136,7 @@ export class LegMarks {
   /** What a dash sprang off, as an arc thrown out from it the way you go now. */
   private kick({ world, marks, tuning, dt }: Moment): void {
     const { dash, x, y } = world.player;
-    if (dash.sprung > this.sprung) {
+    if (this.sprung !== null && dash.sprung > this.sprung) {
       this.kicks.push({ x, y, angle: Math.atan2(dash.dirY, dash.dirX), age: 0 });
     }
     this.sprung = dash.sprung;
@@ -167,10 +168,10 @@ export class LegMarks {
       for (let k = 0; k < PUFFS; k++) {
         // Spread evenly over the cloud, each wandering a little at its own pace.
         const turn = k * 2.4 + time * 0.2 + n;
-        const reach = radius * 0.8 * Math.sqrt((k + 0.5) / PUFFS) + 4 * Math.sin(time + k * 1.7);
+        const reach = radius * 0.72 * Math.sqrt((k + 0.5) / PUFFS) + 4 * Math.sin(time + k * 1.7);
         const height = space.plane + 8 * Math.sin(time * 1.1 + k);
         place(at, space, x + Math.cos(turn) * reach, y + Math.sin(turn) * reach, height);
-        marks.inAir(at, radius * (0.36 + 0.08 * Math.sin(k * 3.1)), haze, strength * 0.6);
+        marks.inAir(at, radius * (0.5 + 0.08 * Math.sin(k * 3.1)), haze, strength * 0.45);
       }
     });
   }

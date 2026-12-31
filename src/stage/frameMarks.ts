@@ -165,8 +165,9 @@ export class FrameMarks {
       const atY = bullets.prevY[i] + dy * alpha;
       if ((dx === 0 && dy === 0) || Math.hypot(atX - x, atY - y) >= field.radius) continue;
       marked += 1;
-      const radius = bullets.radius[i] + 6;
-      marks.arc(atX, atY, Math.atan2(dy, dx), 0.9, radius, ringOf(edge, 2, radius), 0.8);
+      // Clear of the bullet's own glow, which is drawn over all of this.
+      const radius = bullets.radius[i] * 2 + 4;
+      marks.arc(atX, atY, Math.atan2(dy, dx), 0.8, radius, ringOf(edge, 2.5, radius), 0.9);
     }
   }
 
@@ -208,7 +209,7 @@ export class FrameMarks {
       const dx = x[i] - prevX[i];
       const dy = y[i] - prevY[i];
       const across = Math.atan2(dy, dx) + Math.PI / 2 + 0.4 * Math.sin(time * 14 + i);
-      const long = radius[i] * 3.2;
+      const long = radius[i] * 4;
       const atX = prevX[i] + dx * alpha - (Math.cos(across) * long) / 2;
       const atY = prevY[i] + dy * alpha - (Math.sin(across) * long) / 2;
       marks.band(atX, atY, across, long, radius[i], slab, 1);

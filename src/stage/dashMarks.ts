@@ -10,12 +10,17 @@ import { place } from './space';
 
 const at = new Vector3();
 
-/** A decoy's shape, from the feet up: how high the middle of each glow is, and how big, in pixels. */
+/** A decoy's shape, from the feet up: how far to the side and how high the middle of each glow is, and how big, in pixels. */
 const FIGURE = [
-  { height: 10, radius: 11 },
-  { height: 30, radius: 14 },
-  { height: 52, radius: 17 },
-  { height: 72, radius: 9 },
+  { side: -10, height: 8, radius: 7 },
+  { side: 10, height: 8, radius: 7 },
+  { side: -8, height: 24, radius: 8 },
+  { side: 8, height: 24, radius: 8 },
+  { side: 0, height: 42, radius: 13 },
+  { side: -15, height: 58, radius: 9 },
+  { side: 15, height: 58, radius: 9 },
+  { side: 0, height: 62, radius: 12 },
+  { side: 0, height: 80, radius: 7 },
 ] as const;
 
 /** Where a dash came down, a moment ago. */
@@ -70,7 +75,7 @@ export class DashMarks {
     }
     // The same light stands where enemies look for you while smoke hides you.
     const entry = world.decoys.length === 0 && hiddenAt(world);
-    if (entry) this.figure(entry.x, entry.y, world.player.aim, 0.55, moment);
+    if (entry) this.figure(entry.x, entry.y, world.player.aim, 0.8, moment);
   }
 
   /** A mech of light, at what they aim at in your place. */
@@ -81,8 +86,8 @@ export class DashMarks {
     const flicker = strength * (0.75 + 0.25 * Math.sin(time * 31 + x));
     marks.light(x, y, 60, light, strength * 0.8);
     marks.onFloor(x, y, 17, ringOf(edge, 1.5, 17), strength);
-    for (const { height, radius } of FIGURE) {
-      place(at, space, x, y, height);
+    for (const { side, height, radius } of FIGURE) {
+      place(at, space, x + side, y, height);
       marks.inAir(at, radius, flame, flicker * 0.7);
     }
     // Its gun arm, the way the mech was aiming.
