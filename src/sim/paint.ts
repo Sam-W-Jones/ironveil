@@ -4,8 +4,8 @@ import type { MechStats } from './build';
 import { isTarget, type Enemy } from './enemy';
 import { fireDoubles } from './doubles';
 import { addShotHeat, isOverheated } from './heat';
-import { hitScale } from './hitScale';
-import { armMount } from './mounts';
+import type { Order } from './gunfire';
+import { armMount, bothWays } from './mounts';
 import { hurtId } from './pair';
 import { fireVolley, type Muzzle } from './patterns';
 import { isClear } from './sight';
@@ -63,9 +63,8 @@ export function paintShots(
   world: World,
   slot: ArmSlot,
   paint: PaintSettings,
-  held: boolean,
+  { trigger: held, aimAt, hard }: Pick<Order, 'trigger' | 'aimAt' | 'hard'>,
   mount: Point,
-  aimAt: Point | null,
   shot: PatternDef,
   stats: MechStats,
 ): number {
@@ -92,7 +91,6 @@ export function paintShots(
     return 0;
   }
   gun.markWait = 0;
-  const hard = hitScale(player, stats);
   let fired = 0;
   for (const id of gun.marks) {
     const enemy = markedOn(enemies, id);
@@ -103,9 +101,11 @@ export function paintShots(
     };
     const from = playerBullets.count;
     const { damage } = shot;
-    fireVolley(shot, 0, damage, at(mount), playerBullets, arena, rng, null);
+    for (const muzzle of bothWays(at(mount), player, settings)) {
+      fireVolley(shot, 0, damage, muzzle, playerBullets, arena, rng, null);
+    }
     fireDoubles(world, stats, { pattern: shot, volley: 0, damage, hard }, (double) =>
-      at(armMount(double, slot, world.tuning.arms)),
+      bothWays(at(armMount(double, slot, world.tuning.arms)), double, settings),
     );
     // Each missile keeps to the enemy it was fired at, whatever comes nearer.
     for (let i = from; i < playerBullets.count; i++) playerBullets.lock[i] = id + 1;

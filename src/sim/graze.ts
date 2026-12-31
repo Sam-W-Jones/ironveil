@@ -1,6 +1,7 @@
 import type { MechStats } from './build';
 import { closestSquared } from './hits';
 import { shedHeat } from './heat';
+import { noteMiss } from './hitQuirks';
 import { queryBulletGrid } from './grid';
 import { isAegisUp, type Back } from './backs';
 import type { BackStats } from './partStats';
@@ -94,6 +95,7 @@ export function stepGrazes(world: World, stats: MechStats, open: boolean): void 
 function pay(world: World, stats: MechStats, x: number, y: number): void {
   const { player, tally, run, tuning } = world;
   shedHeat(player.weapon.heat, tuning.graze.heat + (stats.coolsByGraze?.heat ?? 0), stats.heat);
+  noteMiss(world, stats);
   const steps = stepsIn(tuning.graze.rechargeMs);
   for (const slot of GEAR_SLOTS) rechargeBack(player.backs[slot], stats.backs[slot], steps);
   world.grazes.push({ x, y, age: 0 });

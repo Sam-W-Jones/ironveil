@@ -1,1 +1,136 @@
-[]
+[
+  {
+    "id": "flashpoint",
+    "part": "fission-core",
+    "name": "Flashpoint",
+    "line": "Overheating bursts: it clears the bullets near you and hurts what is near, then locks.",
+    "set": {
+      "quirk": {
+        "overheatBurst": {
+          "radius": 130,
+          "damage": 5,
+          "shove": 120
+        }
+      }
+    }
+  },
+  {
+    "id": "slowburn",
+    "part": "fission-core",
+    "name": "Slow burn",
+    "line": "Your arms hit harder the hotter you run, but cooling starts later.",
+    "set": {
+      "coolDelayMs": 1000,
+      "quirk": {
+        "heatDamage": 0.8
+      }
+    }
+  },
+  {
+    "id": "redline",
+    "part": "overclocked-core",
+    "name": "Redline",
+    "line": "At the limit your arms fire at half rate, where they would have locked.",
+    "set": {
+      "quirk": {
+        "redline": 0.5
+      }
+    }
+  },
+  {
+    "id": "dumpvalve",
+    "part": "overclocked-core",
+    "name": "Dump valve",
+    "line": "A dash throws off heat as a spray of shots behind you.",
+    "set": {
+      "quirk": {
+        "dashSpray": {
+          "patternId": "dump-spray",
+          "shed": 0.7,
+          "minShare": 0.25
+        }
+      }
+    }
+  },
+  {
+    "id": "coldsnap",
+    "part": "cold-core",
+    "name": "Cold snap",
+    "line": "Let go when hot and the heat goes at once. The next volley of each arm is three.",
+    "set": {
+      "quirk": {
+        "snap": {
+          "above": 0.5,
+          "cooldownMs": 1500,
+          "gapMs": 70
+        }
+      }
+    }
+  },
+  {
+    "id": "stillair",
+    "part": "cold-core",
+    "name": "Still air",
+    "line": "While you run cool, enemy bullets close to you fly slower.",
+    "set": {
+      "quirk": {
+        "stillAir": {
+          "below": 0.5,
+          "radius": 130,
+          "pace": 0.55
+        }
+      }
+    }
+  },
+  {
+    "id": "shedplate",
+    "part": "bastion-core",
+    "name": "Shed plate",
+    "line": "Losing a pip throws its plate outward, clearing bullets and hurting what it meets.",
+    "set": {
+      "quirk": {
+        "shedPlate": {
+          "patternId": "plate-throw"
+        }
+      }
+    }
+  },
+  {
+    "id": "rebuild",
+    "part": "bastion-core",
+    "name": "Rebuild",
+    "line": "Six kills without being hit put back a pip.",
+    "set": {
+      "quirk": {
+        "rebuild": {
+          "kills": 6
+        }
+      }
+    }
+  },
+  {
+    "id": "hunter",
+    "part": "skirmish-core",
+    "name": "Hunter",
+    "line": "A kill gives back every dash.",
+    "set": {
+      "quirk": {
+        "killDashes": true
+      }
+    }
+  },
+  {
+    "id": "wager",
+    "part": "skirmish-core",
+    "name": "Wager",
+    "line": "Each near miss makes your arms hit harder, until something hits you.",
+    "set": {
+      "quirk": {
+        "wager": {
+          "perMiss": 0.15,
+          "most": 6
+        }
+      }
+    }
+  }
+]

@@ -58,3 +58,14 @@ export function autoMuzzle(
   if (!target) return muzzle;
   return { ...muzzle, facing: Math.atan2(target.y - muzzle.y, target.x - muzzle.x) };
 }
+
+/** The same volley, faced the other way and aimed at the other side of the mech, for legs that fire both ways. */
+export const behindOf = (muzzle: Muzzle, { x, y }: Point): Muzzle => ({
+  ...muzzle,
+  facing: muzzle.facing + Math.PI,
+  target: muzzle.target && { x: 2 * x - muzzle.target.x, y: 2 * y - muzzle.target.y },
+});
+
+/** A volley's muzzles: its own, and for an arm that fires behind the mech too, that one after it. */
+export const bothWays = (muzzle: Muzzle, mech: Point, gun: GunSettings): readonly Muzzle[] =>
+  gun.behind ? [muzzle, behindOf(muzzle, mech)] : [muzzle];

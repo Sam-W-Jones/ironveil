@@ -17,12 +17,14 @@ import { springOff } from './dashSpring';
 import { dashDrift, steerDrift, type DriftSettings } from './drift';
 import { isExchangeGrace } from './exchange';
 import { foldDash } from './fold';
+import { createFrame, type Frame } from './frameState';
 import { steerVelocity, stopAgainstBlocks, type GlideSettings } from './glide';
 import { createGuard, isGuardGrace, type Guard, type GuardSettings } from './guard';
 import { isHauledSafe, type Haul } from './haul';
 import type { BackStats } from './partStats';
 import { isUntouched } from './untouched';
 import { createShove, type Shove } from './shove';
+import { isSkating, skateSpeed } from './skate';
 import { createSidePace, type SidePace } from './sidePace';
 import { createStrange, type Strange } from './strange';
 import type { PerSlot } from './slots';
@@ -57,6 +59,8 @@ export interface Player {
   readonly armour: Armour;
   /** The armour its melee arms give, over its own: see guard.ts. */
   readonly guard: Guard;
+  /** What the core and legs keep count of: see frameState.ts. */
+  readonly frame: Frame;
   /** The parts fitted now. The debug panel can change them. */
   readonly build: Build;
 }
@@ -73,6 +77,8 @@ export interface PlayerInput {
   readonly aimAt: Point | null;
   /** Whether the dash was pressed since the last step. */
   readonly dash: boolean;
+  /** Whether the dash button is held, for a dash that skates: see skate.ts. Left out, it is not. */
+  readonly dashHeld?: boolean;
   /** Whether the trigger is held, or was pressed since the last step. */
   readonly fire: boolean;
   /** Whether the back part's ability (Q) was pressed since the last step. */
@@ -161,6 +167,7 @@ export function createPlayer(start: Point, build: Build): Player {
     strange: createStrange(),
     armour: createArmour(),
     guard: createGuard(),
+    frame: createFrame(),
     build: { ...build },
   };
 }
@@ -192,20 +199,31 @@ export function stepPlayer(
   if (startDashStep(dash, input.dash, settings.dash)) {
     // In the direction of movement, or toward the aim when standing still.
     // The direction holds for the whole dash.
-    const aim = length > 0 ? Math.atan2(moveY, moveX) : aimFor(player, input);
+    // A jump goes where you aim, however you move.
+    const { slips, aimed, folds } = settings.dash;
+    const aim = length > 0 && !aimed ? Math.atan2(moveY, moveX) : aimFor(player, input);
     dash.dirX = Math.cos(aim);
     dash.dirY = Math.sin(aim);
-    const { slips, distance, folds } = settings.dash;
     const way = { x: dash.dirX, y: dash.dirY };
+    const distance = aimed
+      ? jumpOf(player, input, settings.dash, aimed.least)
+      : settings.dash.distance;
     dash.reach = slips ? slipReach(player, way, distance, settings.player.bodyRadius, arena) : null;
     if (folds) foldDash(player, dash);
     if (drift) dashDrift(player, dash, drift);
   }
+  dash.skating = isSkating(player, input.dashHeld === true, settings.dash);
+  // Skating steers with the keys, where a dash goes as it began.
+  if (dash.skating && length > 0) {
+    dash.dirX = moveX / length;
+    dash.dirY = moveY / length;
+  }
   // A dash replaces walking. Its last step may be only partly dash, and the
   // rest of that step walks. Gliding legs come out of a dash at walking
   // speed in its direction, and glide on from there.
-  const share = dashShare(dash, settings.dash);
-  const burst = share > 0 ? dashStepDistance(dash, settings.dash) * share : 0;
+  const share = dash.skating ? 1 : dashShare(dash, settings.dash);
+  const burst =
+    share > 0 ? dashStepDistance(dash, settings.dash) * share * skateSpeed(dash, settings.dash) : 0;
   const legs = settings.player;
   if (share > 0 && legs.glide) {
     player.vx = dash.dirX * legs.moveSpeed;
@@ -238,6 +256,13 @@ export function stepPlayer(
   }
 
   player.aim = aimFor(player, input);
+}
+
+/** How far a dash that goes where you aim goes: to the aim point, between its least and its distance. */
+function jumpOf(player: Player, input: PlayerInput, { distance }: DashSettings, least: number) {
+  if (!input.aimAt) return distance;
+  const far = Math.hypot(input.aimAt.x - player.x, input.aimAt.y - player.y);
+  return Math.min(distance, Math.max(least, far));
 }
 
 /**

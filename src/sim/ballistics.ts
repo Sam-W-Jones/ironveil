@@ -6,6 +6,7 @@ import { fireBurst, fireBursts } from './bursts';
 import { hurtCrate, settleCrates, smashNear } from './crates';
 import { isTarget, type Enemy } from './enemy';
 import { hurtNear } from './enemyHits';
+import { stillAir } from './heatQuirks';
 import { noteImpact } from './impacts';
 import { phantomsOf } from './phantoms';
 import { airPace } from './sidePace';
@@ -31,10 +32,18 @@ export function stepBallistics(world: World, stats: MechStats): void {
     noteImpact(world, 'player', store, i);
     hurtWith(world, store, i, at, store.damage[i]);
   });
-  stepBullets(enemyBullets, world.arena, you, pace, (store, i, at) => {
-    noteImpact(world, 'enemy', store, i);
-    hurtWith(world, store, i, at, store.damage[i] * tuning.crates.pipDamage);
-  });
+  const air = stillAir(world, stats) ?? undefined;
+  stepBullets(
+    enemyBullets,
+    world.arena,
+    you,
+    pace,
+    (store, i, at) => {
+      noteImpact(world, 'enemy', store, i);
+      hurtWith(world, store, i, at, store.damage[i] * tuning.crates.pipDamage);
+    },
+    air,
+  );
   // Before the bursts, so they fly through what has just broken.
   settleCrates(world);
   fireBursts(playerBullets, foes, world.arena, rng, null, yourSky);

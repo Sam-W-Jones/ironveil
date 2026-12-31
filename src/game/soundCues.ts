@@ -38,6 +38,9 @@ type SoundGroup =
   | 'warningSound'
   | 'chargeSound'
   | 'landingSound'
+  | 'blastSound'
+  | 'ringSound'
+  | 'spraySound'
   | 'summonSound'
   | 'phaseSound'
   | 'partLostSound'
@@ -122,6 +125,12 @@ export const CUES = {
   plate: { count: (t: Tally) => t.plateHits, sound: tuned('plateSound', 'square') },
   warning: { count: (t: Tally) => t.warnings, sound: tuned('warningSound', 'triangle') },
   charge: { count: (t: Tally) => t.charges, sound: tuned('chargeSound', 'sawtooth') },
+  blast: { count: (t: Tally) => t.blasts, sound: tuned('blastSound', 'sawtooth') },
+  ring: {
+    count: (t: Tally) => t.rings,
+    sound: (tuning) => ({ look: tuning.ringSound, wave: 'sine', gapMs: tuning.sound.grazeGapMs }),
+  },
+  spray: { count: (t: Tally) => t.sprays, sound: tuned('spraySound', 'triangle') },
   landing: { count: (t: Tally) => t.shellLandings, sound: tuned('landingSound', 'sine') },
   summon: { count: (t: Tally) => t.summons, sound: tuned('summonSound', 'triangle') },
   phase: { count: (t: Tally) => t.bossPhases, sound: tuned('phaseSound', 'sawtooth') },

@@ -24,10 +24,12 @@ import { qualityFromQuery } from '../src/stage/quality';
  * src/data/upgrades does, and ?pattern.autocannon={"bounces":2} those of a pattern:
  * the way to look at an ability no part has yet. ?dash=1 dashes at step 25, the
  * way of ?go= in degrees, and ?foes=3 puts that many of ?foe=husk ahead of you,
- * the nearest ?near= pixels off. ?let=60 lets go of the trigger at that step.
+ * the nearest ?near= pixels off. ?let=60 lets go of the trigger at that step,
+ * ?fire=0 never holds it, and ?hold=1 keeps dash held, for a skate.
  * `onward(10)` in the console takes it ten steps further. ?reach=200 is how far
  * off you point, ?walk=30 walks that way from the start, ?again=60 dashes a
  * second time then, and ?theirs=20 sends that many enemy bullets at you.
+ * Upgraded parts are named as in the bay: ?core=fission-core^flashpoint.
  */
 const query = new URLSearchParams(location.search);
 const number = (name: string, usual: number): number => Number(query.get(name) ?? usual);
@@ -112,7 +114,8 @@ const turn = (i: number, show: boolean): void => {
     ...(walk !== null && { moveX: Math.cos(walk), moveY: Math.sin(walk) }),
     ...(dash && { dash, moveX: Math.cos(go), moveY: Math.sin(go) }),
     aimAt: { x: player.x + Math.cos(angle) * reach, y: player.y + Math.sin(angle) * reach },
-    fire: i >= 20 && i < number('let', Infinity),
+    dashHeld: query.get('hold') === '1' && i >= 25,
+    fire: i >= 20 && i < number('let', Infinity) && query.get('fire') !== '0',
     ability: query.get('q') === '1' && i === 25,
   });
   if (show) stage.draw(world, 1, view);

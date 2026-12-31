@@ -1,5 +1,6 @@
 import type { MechStats } from './build';
 import { shedHeat } from './heat';
+import { onKills } from './hitQuirks';
 import { rushAgain } from './rush';
 import type { World } from './world';
 
@@ -12,4 +13,5 @@ export function afterKills(world: World, stats: MechStats, kills: number): void 
   const { player } = world;
   rushAgain(world, stats);
   shedHeat(player.weapon.heat, stats.heatPerKill * kills, stats.heat);
+  onKills(world, stats, kills);
 }

@@ -16,6 +16,7 @@ import {
   type HeadStats,
 } from './partStats';
 import type { PlayerSettings } from './player';
+import { quirksOf, type Quirks } from './quirks';
 import type { HeldSettings } from './sidePace';
 import type { CoolsByGraze } from './graze';
 import {
@@ -111,6 +112,8 @@ export interface MechStats extends PlayerSettings, HeadStats {
    * much as a working one, as it weighs as much.
    */
   readonly exposure: number;
+  /** What the core and legs do besides their numbers: see quirks.ts. */
+  readonly quirks: Quirks;
 }
 
 /**
@@ -151,7 +154,9 @@ export function mechStats(
     slips: legs.dash.slips && !offline.legs,
     ...(offline.legs && { land: undefined, ram: undefined, leaves: undefined, springs: undefined }),
     folds: legs.dash.folds && !offline.legs,
+    ...(offline.legs && { aimed: undefined, skate: undefined }),
   };
+  const quirks = quirksOf(core, legs, offline);
   const armour: ArmourSettings = {
     pips: core.pips,
     hitInvulnMs: tuning.armour.hitInvulnMs,
@@ -159,7 +164,8 @@ export function mechStats(
   };
   const guns = perSlot((slot) => {
     const part = inSlot[slot];
-    return part?.slot === 'arm' ? gunOf(part, offline[slot], tuning) : null;
+    const gun = part?.slot === 'arm' ? gunOf(part, offline[slot], tuning) : null;
+    return gun && quirks.turntable ? { ...gun, behind: true } : gun;
   });
   const melee = GEAR_SLOTS.filter((slot) => guns[slot]?.guards).length;
   const most = Math.min(tuning.guard.most, melee * tuning.guard.perArm);
@@ -183,6 +189,7 @@ export function mechStats(
       floor: budget.heatLoad,
       // Offline too, so an offline core of this kind can still kill you.
       ...(core.heatPerPip !== undefined && { heatPerPip: core.heatPerPip }),
+      ...(quirks.redline !== undefined && { holds: true }),
     },
     guns,
     guard: { arms: melee, most, rules: tuning.guard },
@@ -192,6 +199,7 @@ export function mechStats(
     budget,
     speedShare: share,
     exposure: fitted.reduce((sum, part) => sum + part.exposure, 0),
+    quirks,
     // Only the head slot ever takes a head.
     ...headStats(working('head')),
   };

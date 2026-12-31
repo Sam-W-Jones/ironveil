@@ -96,6 +96,8 @@ export interface GunSettings extends MeleeDefs {
   readonly orbit?: OrbitSettings;
   readonly sink?: SinkSettings;
   readonly hand?: HandSettings;
+  /** Whether each volley is fired behind the mech too, from the same place: see bothWays in mounts.ts. */
+  readonly behind?: boolean;
 }
 
 /** One arm's trigger: when it may fire next, and the emitter its shots fire through. */
@@ -171,7 +173,8 @@ const NO_TARGETS = perSlot(() => false);
  * share of the arm's heat per shot. An arm that aims itself goes by
  * `targets`, whether it has one, and not by the trigger. A shield is held up
  * rather than fired: it never gives a shot. `dash` is what a dash does to
- * those that go by it.
+ * those that go by it. `scale` is how many times as fast the core and legs
+ * make every arm fire now.
  *
  * They all go by the heat as it was at the start of the step, so none comes
  * first. If their shots together reach the capacity, they all fire, and then
@@ -184,6 +187,7 @@ export function pullTriggers(
   heat: HeatSettings,
   targets: PerSlot<boolean> = NO_TARGETS,
   dash: DashNow = NO_DASH,
+  scale = 1,
 ): PerSlot<number> {
   stepHeat(weapon.heat, heat);
   const locked = isOverheated(weapon.heat);
@@ -191,7 +195,7 @@ export function pullTriggers(
   for (const slot of GEAR_SLOTS) {
     // A painting arm marks while the trigger is held and fires when it is let go.
     const wanted = guns[slot]?.auto ? targets[slot] : held && !guns[slot]?.paint;
-    shots[slot] = pullTrigger(weapon.guns[slot], wanted, locked, guns[slot], dash);
+    shots[slot] = pullTrigger(weapon.guns[slot], wanted, locked, guns[slot], dash, scale);
   }
   for (const slot of GEAR_SLOTS) {
     const settings = guns[slot];
@@ -239,6 +243,7 @@ function pullTrigger(
   locked: boolean,
   settings: GunSettings | null,
   dash: DashNow,
+  scale: number,
 ): number {
   if (gun.sinceShot !== null) gun.sinceShot += 1;
   if (gun.sweep.age !== null) gun.sweep.age += 1;
@@ -249,13 +254,13 @@ function pullTrigger(
   const free = settings !== null && !isNeverFired(settings) && !locked && !busy;
   if (settings?.charge) {
     const filled = settings.onDash === 'charge' && dash.lasts;
-    return pullCharged(gun, held, free, settings, settings.charge, filled);
+    return pullCharged(gun, held, free, settings, settings.charge, filled, scale);
   }
   gun.charge = 0;
   const dashed = settings?.onDash === 'fire' && dash.begins;
   const fires = free && (dashed || (held && gun.reload <= 0));
   if (fires) {
-    const rate = fireRateNow(settings, gun.spin) * rampRate(settings.ramp, gun.ramp);
+    const rate = fireRateNow(settings, gun.spin) * rampRate(settings.ramp, gun.ramp) * scale;
     gun.reload += stepsIn(1000 / rate);
   }
   gun.reload -= 1;
@@ -283,6 +288,7 @@ function pullCharged(
   settings: GunSettings,
   charge: ChargeSettings,
   filled: boolean,
+  scale: number,
 ): number {
   const ready = free && gun.reload <= 0;
   let share = 0;
@@ -293,7 +299,7 @@ function pullCharged(
   } else {
     if ((!held || spent) && ready && gun.charge > 0 && gun.charge >= stepsIn(charge.minMs)) {
       share = chargeShare(gun, settings);
-      gun.reload += stepsIn(1000 / settings.fireRate);
+      gun.reload += stepsIn(1000 / (settings.fireRate * scale));
     }
     gun.charge = 0;
   }

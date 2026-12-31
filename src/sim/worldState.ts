@@ -5,6 +5,7 @@ import type { Arena } from './arena';
 import type { Build } from './build';
 import type { BulletStore } from './bullets';
 import type { Crate } from './crates';
+import type { Blast } from './blast';
 import type { Decoy } from './decoys';
 import type { Echo } from './echoes';
 import type { Enemy } from './enemies';
@@ -14,6 +15,7 @@ import type { Graze } from './graze';
 import type { BulletGrid } from './grid';
 import type { Blow } from './blows';
 import type { Impact } from './impacts';
+import type { Smoke } from './smoke';
 import type { Player } from './player';
 import type { Refit } from './refit';
 import type { Rng } from './rng';
@@ -61,6 +63,9 @@ export interface World {
   readonly decoys: Decoy[];
   /** Points your arms have thrown that draw things in, oldest first: see sinks.ts. */
   readonly sinks: Sink[];
+  /** Clouds your dashes have left, and rings of blows your core has just struck, oldest first: see smoke.ts and blast.ts. */
+  readonly smoke: Smoke[];
+  readonly blasts: Blast[];
   /** The latest near misses, oldest first: see graze.ts. */
   readonly grazes: Graze[];
   /** The crates of this room, broken ones too: see crates.ts. */

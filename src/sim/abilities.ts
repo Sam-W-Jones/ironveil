@@ -8,6 +8,7 @@ import { ramThrough } from './dashRam';
 import { burn } from './fires';
 import { grindBullets } from './grind';
 import { ramWithShield } from './shieldRam';
+import { grind } from './standQuirks';
 import { stepGuard } from './guard';
 import { stepMelee } from './melee';
 import { guardOnce, landed } from './meleeHit';
@@ -69,7 +70,7 @@ export function strike(
     tally.enemyHits += stepVent(world, slot, ability && up, stats);
   }
   if (up) tally.enemyHits += ramThrough(world, stats) + landDash(world, stats);
-  if (up) tally.enemyHits += ramWithShield(world, stats);
+  if (up) tally.enemyHits += ramWithShield(world, stats) + grind(world, stats);
   tally.enemyHits += burn(world);
 }
 

@@ -10,6 +10,7 @@ import type { FallReport } from './bossFall';
 import { ArmMarks } from './armMarks';
 import { DashMarks } from './dashMarks';
 import { DroneActors } from './droneActors';
+import { FrameMarks } from './frameMarks';
 import { CrateActors, type CrateReport } from './crateActors';
 import { doorwayOf } from './doorways';
 import type { Burst } from './effects';
@@ -80,6 +81,7 @@ export class FightStage {
   private readonly melee = new MeleeActors();
   private readonly blows = new MeleeMarks();
   private readonly strange = new StrangeShow();
+  private readonly frame = new FrameMarks();
   private readonly enemies = new EnemyActors();
   private readonly shells = new ShellActors(this.enemies.telegraphs);
   private readonly salvage = new SalvageActors();
@@ -188,6 +190,7 @@ export class FightStage {
     this.fixtures?.draw(moment);
     this.mech.draw(moment);
     this.dash.draw(moment);
+    this.frame.draw(moment);
     this.gear.draw(this.mech.x, this.mech.y, moment);
     this.arms.draw(moment, this.mech.x, this.mech.y);
     this.drones.draw(moment);

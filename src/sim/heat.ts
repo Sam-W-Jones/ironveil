@@ -27,6 +27,8 @@ export interface HeatSettings {
   readonly restCool?: number;
   /** The share of each step the heat gets, for a core that holds the room and it: see sidePace.ts. All of it when left out. */
   readonly pace?: number;
+  /** A core that fires on at the limit rather than lock (Phase 12): the heat stays at the capacity until it cools. */
+  readonly holds?: boolean;
 }
 
 /**
@@ -113,7 +115,7 @@ export function addShotHeat(
     return;
   }
   heat.value = settings.capacity;
-  heat.lockAge = 0;
+  if (!settings.holds) heat.lockAge = 0;
 }
 
 /**

@@ -110,7 +110,7 @@ export const doublesOf = (
 
 /**
  * Fires a volley of yours again from each of them, `hard` times its own damage
- * as yours was. `muzzleOf` is where one shoots from and at what, and `after` is
+ * as yours was. `muzzlesOf` is where one shoots from and at what, and `after` is
  * told which of them, from 1 up, fired what is newest among your bullets.
  */
 export function fireDoubles(
@@ -122,15 +122,17 @@ export function fireDoubles(
     readonly damage: number;
     readonly hard: number;
   },
-  muzzleOf: (double: Double) => Muzzle,
+  muzzlesOf: (double: Double) => readonly Muzzle[],
   after: (who: number, from: number) => void = () => undefined,
 ): void {
   const { playerBullets, arena, rng, shells } = world;
   const sky = { shells, side: 'player' } as const;
   for (const [k, { double, does }] of doublesOf(world, stats).entries()) {
-    const muzzle = { ...muzzleOf(double), hard: shot.hard * does };
     const from = playerBullets.count;
-    fireVolley(shot.pattern, shot.volley, shot.damage, muzzle, playerBullets, arena, rng, sky);
+    for (const own of muzzlesOf(double)) {
+      const muzzle = { ...own, hard: shot.hard * does };
+      fireVolley(shot.pattern, shot.volley, shot.damage, muzzle, playerBullets, arena, rng, sky);
+    }
     after(k + 1, from);
   }
 }

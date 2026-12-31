@@ -65,7 +65,7 @@ describe('the starting build', () => {
       speedShare: 1,
       exposure: 0,
       ...{ scanner: null, homing: 0, luck: null, heatPerKill: 0, sight: null, held: null },
-      ...{ coolsByGraze: null, intake: null, turnDeg: 0 },
+      ...{ coolsByGraze: null, intake: null, turnDeg: 0, quirks: {} },
       backs: { leftArm: none, rightArm: none, head: none, back: none },
       // Only a melee arm gives any.
       guard: { arms: 0, most: 0, rules: defaultTuning().guard },

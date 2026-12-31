@@ -86,6 +86,10 @@ export interface Tally {
   dashes: number;
   /** ...and those that ended in a blow. */
   dashLandings: number;
+  /** Blows your core has struck, small rings it has shown for what it did, and sprays your parts have thrown. */
+  blasts: number;
+  rings: number;
+  sprays: number;
   /** Armour pips and parts that heat past the limit has cost you, with a core that lets it. Not hits. */
   burns: number;
   /** Hits and burns that took one of your parts offline. */
@@ -157,6 +161,9 @@ export function createTally(): Tally {
     rams: 0,
     dashes: 0,
     dashLandings: 0,
+    blasts: 0,
+    rings: 0,
+    sprays: 0,
     burns: 0,
     partsLost: 0,
     partsFitted: 0,

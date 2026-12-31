@@ -665,5 +665,32 @@
     "begins": {
       "at": "wall"
     }
+  },
+  {
+    "id": "dump-spray",
+    "bulletsPerVolley": 7,
+    "spreadDeg": 70,
+    "speed": 520,
+    "bulletRadius": 3.5,
+    "damage": 2,
+    "range": 200,
+    "pierce": 1,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed"
+  },
+  {
+    "id": "plate-throw",
+    "bulletsPerVolley": 6,
+    "spreadDeg": 360,
+    "speed": 360,
+    "bulletRadius": 8,
+    "damage": 4,
+    "range": 190,
+    "pierce": 3,
+    "eats": 6,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed"
   }
 ]

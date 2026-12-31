@@ -81,3 +81,7 @@ export const MAX_DASH_CHARGES = 5;
 
 /** The most kinds of enemy that may stand in a room at once, so that a fight stays readable (plan, Phase 4). */
 export const MAX_KINDS = 3;
+
+/** The most clouds of smoke, and rings of a blow that are drawn, at once. The oldest makes way for a new one. */
+export const MAX_SMOKE = 3;
+export const MAX_BLASTS = 8;

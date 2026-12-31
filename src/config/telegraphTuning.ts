@@ -58,6 +58,8 @@ export const telegraphSpec = {
     ventMs: num(320, 50, 1000, 10, 'ms'),
     /** How long the ring of a dash that ends in a blow takes to fade. Its size is what the dash reaches. */
     landMs: num(300, 50, 1000, 10, 'ms'),
+    /** The ring round the mech when a core does something small: a snap of the heat, a dash given back, a pip mended. */
+    markRadius: num(50, 10, 120, 1, 'px'),
     /** The tallest the flames of floor a dash has left burning are, and how long it or a decoy takes to fade at its end. */
     fireHeight: num(48, 0, 120, 1, 'px'),
     fireFadeMs: num(350, 0, 2000, 10, 'ms'),

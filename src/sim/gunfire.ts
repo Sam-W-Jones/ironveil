@@ -6,9 +6,8 @@ import { droneMount } from './drones';
 import { addEcho } from './echoes';
 import type { Enemy } from './enemies';
 import { patternOf } from './everyNth';
-import { hitScale } from './hitScale';
 import { kickBack } from './kick';
-import { armMount, armMuzzle, autoMuzzle } from './mounts';
+import { armMount, armMuzzle, autoMuzzle, bothWays } from './mounts';
 import { joinOrbit } from './orbits';
 import { paintShots } from './paint';
 import { fireVolley, singleShot, startPattern, stepEmitter, type Muzzle } from './patterns';
@@ -18,6 +17,13 @@ import { shotDamage, type ArmSlot, type Gun, type GunSettings } from './weapon';
 import type { World } from './world';
 
 /** One gun's shots in a step, and all that comes of them: see arms.ts, which runs every arm. */
+
+/** Three of its volleys in a row, as a snap of the heat gives each arm once: no closer than they can be told apart. */
+const tripled = (pattern: PatternDef, gapMs: number): PatternDef => ({
+  ...pattern,
+  volleys: pattern.volleys * 3,
+  volleyIntervalMs: Math.max(pattern.volleyIntervalMs, gapMs),
+});
 
 /** The pattern an arm's next shot fires: cut down for an offline arm, and homing by as much as the tracker adds. */
 function shotOf(
@@ -61,14 +67,17 @@ export interface Order {
   readonly aimAt: Point | null;
   /** What it has found, if it aims itself. */
   readonly target: Enemy | null;
+  /** How hard the mech hits now: see hitScale.ts. */
+  readonly hard: number;
 }
 
 /**
  * One gun's step: starts its pattern if a shot is due, and fires what is due.
- * Each volley leaves from its own barrel first, then from the second drone of
- * a pair, and then again from each mech of yours across the room, in that
- * order, since chance is drawn from as they go. An echo is noted of the first
- * alone. Returns how many volleys fired, but for the doubles'.
+ * Each volley leaves from its own barrel first, then behind you with legs that
+ * fire both ways, then from the second drone of a pair, and last from each
+ * mech of yours across the room: in that order, since chance is drawn from as
+ * they go. An echo is noted of the first alone. Returns how many volleys
+ * fired, not counting those behind you and the doubles'.
  */
 export function fireGun(
   world: World,
@@ -78,7 +87,7 @@ export function fireGun(
   stats: MechStats,
 ): number {
   const { player, playerBullets, arena, rng, shells, tuning } = world;
-  const { charge, trigger, aimAt, target } = order;
+  const { charge, aimAt, target } = order;
   const gun = player.weapon.guns[slot];
   const { arms, drones } = tuning;
   const mount = droneMount(player, slot, settings, 0, arms, drones);
@@ -87,17 +96,20 @@ export function fireGun(
     : armMuzzle(player, slot, aimAt, settings, arms);
   if (settings.paint) {
     const shot = shotOf(world, gun, settings, stats.homing, 0);
-    return paintShots(world, slot, settings.paint, trigger, muzzle, aimAt, shot, stats);
+    return paintShots(world, slot, settings.paint, order, muzzle, shot, stats);
   }
   if (charge > 0) {
-    const shot = shotOf(world, gun, settings, stats.homing, charge);
+    const { triple } = player.frame;
+    const own = shotOf(world, gun, settings, stats.homing, charge);
+    const shot = triple[slot] ? tripled(own, stats.quirks.snap?.gapMs ?? 0) : own;
+    triple[slot] = false;
     const damage = shotDamage(settings, shot.damage, charge);
-    startPattern(gun.emitter, shot, damage, hitScale(player, stats));
+    startPattern(gun.emitter, shot, damage, order.hard);
     kickBack(world, muzzle.facing, (settings.kick ?? 0) * charge);
   }
   const sky: Sky = { shells, side: 'player' };
   const { pattern, fired: first, damage, hard } = gun.emitter;
-  const newest = playerBullets.count;
+  let newest = playerBullets.count;
   const count = stepEmitter(gun.emitter, muzzle, playerBullets, arena, rng, sky);
   if (!pattern || count === 0) return count;
   gun.shotAngle = muzzle.facing;
@@ -105,23 +117,35 @@ export function fireGun(
     if (settings.orbit) joinOrbit(world, settings.orbit, who, from, aimAt);
   };
   circle(0, newest);
+  const more = bothWays(muzzle, player, settings).slice(1);
   const pair = settings.auto && settings.auto.count > 1;
   // The second drone of a pair fires its own volley, at a target of its own.
   const other = pair ? (targetOf(world, slot, settings, 1, target) ?? target) : null;
   if (pair) {
     const there = droneMount(player, slot, settings, 1, arms, drones);
-    const aimed = { ...autoMuzzle(player, slot, other, settings, arms, there), hard };
-    fireVolley(pattern, first, damage, aimed, playerBullets, arena, rng, sky);
+    const second = autoMuzzle(player, slot, other, settings, arms, there);
+    more.push(...bothWays(second, player, settings));
   }
-  const from = (double: Double): Muzzle =>
-    settings.auto
-      ? autoMuzzle(double, slot, target, settings, arms, armMount(double, slot, arms))
-      : armMuzzle(double, slot, aimAt, settings, arms);
+  const from = (double: Double): readonly Muzzle[] => {
+    if (!settings.auto) {
+      return bothWays(armMuzzle(double, slot, aimAt, settings, arms), double, settings);
+    }
+    // It has no drones of its own in the air, so theirs leave its arm.
+    const at = armMount(double, slot, arms);
+    return (pair ? [target, other] : [target]).flatMap((each) =>
+      bothWays(autoMuzzle(double, slot, each, settings, arms, at), double, settings),
+    );
+  };
   for (let volley = first; volley < first + count; volley++) {
+    newest = playerBullets.count;
+    for (const each of more) {
+      fireVolley(pattern, volley, damage, { ...each, hard }, playerBullets, arena, rng, sky);
+    }
+    circle(0, newest);
     const shot = { pattern, volley, damage, hard };
     fireDoubles(world, stats, shot, from, circle);
     if (settings.echoMs === undefined) continue;
     addEcho(world.echoes, { slot, pattern, volley, damage }, { ...muzzle, hard }, settings.echoMs);
   }
-  return pair ? count + 1 : count;
+  return pair ? count * 2 : count;
 }
