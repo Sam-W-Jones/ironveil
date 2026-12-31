@@ -3,10 +3,10 @@ import type { RoomKind } from '../data/schemas';
 import { isDown, mendPips } from './armour';
 import type { MechStats } from './build';
 import { endFall, isFallOver } from './bossFall';
-import { arrivalAt, isLocked, sideAt, slamStep } from './doors';
+import { arrivalAt, isLocked, knockAt, pushesOut, sideAt, stepLock } from './doors';
 import type { EnemyContext } from './enemies';
 import { actionFor } from './interact';
-import { growSectorMap, OPPOSITE, OUTWARD, type RoomId, type Side } from './map';
+import { growSectorMap, OPPOSITE, type RoomId, type Side } from './map';
 import type { PlayerInput } from './player';
 import { dealPrizes, payElite, payPrize, prizeRng } from './prizes';
 export { dropBossParts } from './bossFall';
@@ -105,18 +105,6 @@ export function stepFight(world: World, run: Run, context: EnemyContext, stats: 
   if (stepWaves(run.waves, world.spawner, world.enemies, context)) winFight(world, run, stats);
 }
 
-/**
- * Counts the time since you came in, and slams the doors of a room whose fight
- * is still to be won, once, a moment into it. They are locked from the step
- * you came in: this is only when they are seen and heard to be.
- */
-function stepLock(world: World, run: Run): void {
-  if (isLocked(run) && run.sinceEntry === slamStep(world.tuning.run)) {
-    world.tally.doorSlams += 1;
-  }
-  run.sinceEntry += 1;
-}
-
 /** At the end of a step: leaves by a door the mech has walked into, or else does what E asks for. */
 export function stepExits(world: World, run: Run, input: PlayerInput): void {
   const { player, arena, tuning } = world;
@@ -132,20 +120,8 @@ export function stepExits(world: World, run: Run, input: PlayerInput): void {
     leave(world, run, to, side);
     return;
   }
-  if (locked && side !== null && pushesOut(input, side)) knock(world, run, side);
+  if (locked && side !== null && pushesOut(input, side)) knockAt(world, run, side);
   if (input.interact) act(world, run);
-}
-
-/** Whether the mech is being pushed against the wall that this door is in. */
-const pushesOut = ({ moveX, moveY }: PlayerInput, side: Side): boolean =>
-  moveX * OUTWARD[side].x + moveY * OUTWARD[side].y > 0.5;
-
-/** A push at a locked door: heard and seen, but never more often than the tuning allows. */
-function knock(world: World, run: Run, side: Side): void {
-  if (run.knockAge < stepsIn(world.tuning.run.knockGapMs)) return;
-  run.knockAge = 0;
-  run.knockSide = side;
-  world.tally.doorKnocks += 1;
 }
 
 /**
@@ -153,10 +129,8 @@ function knock(world: World, run: Run, side: Side): void {
  * Without this, one who stood against it as the fight ended would find it
  * open and be stopped by nothing they could see.
  */
-function pushedThrough(run: Run, { moveX, moveY }: PlayerInput, tuning: Tuning): boolean {
-  const { heldDoor } = run;
-  const pushing =
-    heldDoor !== null && moveX * OUTWARD[heldDoor].x + moveY * OUTWARD[heldDoor].y > 0.5;
+function pushedThrough(run: Run, input: PlayerInput, tuning: Tuning): boolean {
+  const pushing = run.heldDoor !== null && pushesOut(input, run.heldDoor);
   run.doorPush = pushing ? run.doorPush + 1 : 0;
   return run.doorPush > stepsIn(tuning.run.doorPushMs);
 }

@@ -106,6 +106,8 @@ export class RunHud {
     g.lineStyle(1, toColor(look.unknownColor));
     for (const { x0, y0, x1, y1 } of picture.links) g.lineBetween(x0, y0, x1, y1);
     for (const cell of picture.cells) this.drawRoom(g, cell);
+    g.lineStyle(2, toColor(look.hereColor));
+    for (const { x0, y0, x1, y1 } of picture.bars) g.lineBetween(x0, y0, x1, y1);
 
     const wave = waveOf(run);
     const several = wave && wave.of > 1 ? `WAVE ${wave.wave} / ${wave.of}` : '';

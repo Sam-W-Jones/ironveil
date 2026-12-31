@@ -2,7 +2,8 @@ import type { Tuning } from '../config/tuning';
 import type { Point, Rect } from '../data/schemas';
 import type { Arena } from './arena';
 import type { Run } from './runState';
-import { SIDES, type MapRoom, type RoomId, type Side } from './map';
+import { OUTWARD, SIDES, type MapRoom, type RoomId, type Side } from './map';
+import type { PlayerInput } from './player';
 import { stepsIn } from './time';
 import type { World } from './world';
 
@@ -30,6 +31,28 @@ export const slamStep = ({ slamMs, barMs }: Pick<Tuning['run'], 'slamMs' | 'barM
 export function slamAge(run: Run, settings: Tuning['run']): number | null {
   const age = run.sinceEntry - slamStep(settings);
   return isLocked(run) && age >= 0 ? age : null;
+}
+
+/**
+ * Counts the time since you came in, and slams the doors of a room whose fight
+ * is still to be won, once, a moment into it. They are locked from the step
+ * you came in: this is only when they are seen and heard to be.
+ */
+export function stepLock(world: World, run: Run): void {
+  if (isLocked(run) && run.sinceEntry === slamStep(world.tuning.run)) world.tally.doorSlams += 1;
+  run.sinceEntry += 1;
+}
+
+/** Whether the mech is being pushed against the wall that this door is in. */
+export const pushesOut = ({ moveX, moveY }: PlayerInput, side: Side): boolean =>
+  moveX * OUTWARD[side].x + moveY * OUTWARD[side].y > 0.5;
+
+/** A push at a locked door: heard and seen, but never more often than the tuning allows. */
+export function knockAt(world: World, run: Run, side: Side): void {
+  if (run.knockAge < stepsIn(world.tuning.run.knockGapMs)) return;
+  run.knockAge = 0;
+  run.knockSide = side;
+  world.tally.doorKnocks += 1;
 }
 
 /** One of the current room's doors, for drawing. */

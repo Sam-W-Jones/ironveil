@@ -34,10 +34,10 @@ test('shuts the doors as you come in, and holds you in however you push', async 
   expect(now.doors.every((door) => door.locked)).toBe(true);
   expect(now.kind).not.toBe('start');
   const there = now.roomId;
-  // The bars meet, with a sound, and the slab is up.
+  // The bars meet, with a sound, and their light comes on.
   await expect
-    .poll(async () => (await doorsAre(page)).map(({ across }) => Math.round(across)))
-    .toEqual(now.doors.map(() => 1));
+    .poll(async () => (await doorsAre(page)).map(({ shut, lit }) => [shut, lit]))
+    .toEqual(now.doors.map(() => [1, true]));
   await expect.poll(async () => (await state(page)).sound.played.lock).toBe(1);
 
   // Push straight back out, and dash.
@@ -89,7 +89,7 @@ test('opens them again when the fight is won', async ({ page }) => {
   expect((await runState(page)).doors.every((door) => !door.locked)).toBe(true);
   // The bars draw back, and then the slab sinks.
   await expect
-    .poll(async () => (await doorsAre(page)).map(({ across, shut }) => [across, shut]))
-    .toEqual((await runState(page)).doors.map(() => [0, 0]));
+    .poll(async () => (await doorsAre(page)).map(({ across, shut, lit }) => [across, shut, lit]))
+    .toEqual((await runState(page)).doors.map(() => [0, 0, false]));
   expect(errors).toEqual([]);
 });

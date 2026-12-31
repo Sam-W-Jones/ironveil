@@ -6,10 +6,12 @@ import { Kit } from '../../src/models/kit';
 import { SIDES } from '../../src/sim/map';
 import { resumeRun, takeSnapshot } from '../../src/sim/snapshot';
 import { DoorActors } from '../../src/stage/doorActors';
-import { addDoorBar, barTop, openingOf } from '../../src/stage/doorBarForms';
+import { addDoorBar, barLines, barTop, openingOf } from '../../src/stage/doorBarForms';
 import { flareOf, rattleOf, slamPosition, slamRank } from '../../src/stage/doorTimes';
 import type { DoorSize } from '../../src/stage/fixtureForms';
 import { spaceOf } from '../../src/stage/fightStage';
+import type { Moment } from '../../src/stage/moment';
+import type { World } from '../../src/sim/world';
 import { goTo, makeRun, roomOf, wait, win } from './runWorlds';
 
 const { fixtures, run: timing, stage } = defaultTuning();
@@ -108,6 +110,28 @@ describe('the shape of the bars', () => {
     },
   );
 
+  it('carry one straight line of light from post to cap, over their tops and not under them', () => {
+    for (const size of sizes) {
+      const boxes = shut(size);
+      const along = size.long ? 'x' : 'z';
+      ([-1, 1] as const).forEach((side, i) => {
+        const [top, ...rest] = barLines(size, side);
+        // A door that runs along x shows its front to the camera, and has a second line there.
+        expect(rest).toHaveLength(size.long ? 1 : 0);
+        const [n, across] = size.long ? [0, 2] : [2, 0];
+        const ends = [top!.at[n]! - top!.size[n]! / 2, top!.at[n]! + top!.size[n]! / 2];
+        expect(Math.max(...ends.map(Math.abs))).toBeCloseTo(openingOf(size) / 2, 5);
+        // It covers nearly all of its half of the opening.
+        expect(top!.size[n]).toBeGreaterThan((openingOf(size) / 2) * 0.7);
+        expect(top!.at[across]).toBe(0);
+        const box = boxes[i]!;
+        expect(ends[0]).toBeGreaterThanOrEqual(box.min[along]);
+        expect(ends[1]).toBeLessThanOrEqual(box.max[along]);
+        expect(top!.at[1]! + top!.size[1]! / 2).toBeGreaterThan(size.height);
+      });
+    }
+  });
+
   it('are the same shape on every wall, turned', () => {
     const [long, across] = sizes.map(shut);
     expect(long![0]!.max.x - long![0]!.min.x).toBeCloseTo(across![0]!.max.z - across![0]!.min.z, 3);
@@ -137,6 +161,68 @@ describe('the doors drawn for a room', () => {
     const won = new DoorActors(world, space, false);
     expect(won.report().every(({ shut, across }) => shut === 0 && across === 0)).toBe(true);
     won.dispose();
+  });
+
+  /** Draws the doors a step at a time, as the game does, and says what they showed. */
+  function film(world: World, doors: DoorActors, steps: number, each: () => void) {
+    const thrown: unknown[] = [];
+    const lights: number[] = [];
+    const marks = {
+      light: (...[, , , , share]: number[]) => lights.push(share!),
+      throw: (...what: unknown[]) => thrown.push(what),
+    };
+    const shown = Array.from({ length: steps }, () => {
+      each();
+      const moment = { world, tuning: options.tuning, space, marks, alpha: 1, time: 0, dt: 1 / 60 };
+      doors.draw(moment as unknown as Moment);
+      return doors.report();
+    });
+    return { shown, thrown, lights };
+  }
+
+  it('slam as one event: each light comes on once, as its bars meet, and stays on', () => {
+    const { world, run } = makeRun(1);
+    goTo(world, roomOf(run, 'fight')!);
+    run.sinceEntry = 0;
+    const doors = new DoorActors(world, space, false);
+    const { shown, thrown } = film(world, doors, 60, () => wait(world, 1));
+    const sides = shown[0]!.length;
+    for (let i = 0; i < sides; i++) {
+      const lit = shown.map((at) => at[i]!.lit);
+      expect(lit[0]).toBe(false);
+      const changes = lit.filter((on, n) => n > 0 && on !== lit[n - 1]);
+      expect(changes).toEqual([true]);
+      // From then on the slab is up, though the bars spring back.
+      const on = shown.slice(lit.indexOf(true)).map((at) => at[i]!);
+      expect(on.every(({ shut }) => shut === 1)).toBe(true);
+    }
+    // Dust and sparks, once for each door.
+    expect(thrown).toHaveLength(sides * 2);
+    doors.dispose();
+  });
+
+  it('put their light out as the fight is won, and are then open for good', () => {
+    const { world, run } = makeRun(1);
+    goTo(world, roomOf(run, 'fight')!);
+    const doors = new DoorActors(world, space, false);
+    film(world, doors, 60, () => wait(world, 1));
+    win(world);
+    const { shown, lights } = film(world, doors, 90, () => wait(world, 1));
+    expect(shown.flat().some(({ lit }) => lit)).toBe(false);
+    expect(lights).toEqual([]);
+    expect(shown.at(-1)!.every(({ shut, across }) => shut === 0 && across === 0)).toBe(true);
+    doors.dispose();
+  });
+
+  it('are lit in a run taken up long after they slammed, with no slam to see', () => {
+    const { world, run } = makeRun(1);
+    goTo(world, roomOf(run, 'fight')!);
+    wait(world, 400);
+    const doors = new DoorActors(world, space, false);
+    const { shown, thrown } = film(world, doors, 3, () => wait(world, 1));
+    expect(shown.flat().every(({ lit }) => lit)).toBe(true);
+    expect(thrown).toEqual([]);
+    doors.dispose();
   });
 
   it('are found open by a room just come into, so that they can slam', () => {

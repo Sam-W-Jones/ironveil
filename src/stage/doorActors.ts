@@ -46,11 +46,11 @@ interface Door {
   readonly glowAt: { readonly x: number; readonly y: number };
   /** Which door of the room slams first: see doorTimes.ts. */
   readonly rank: number;
-  /** How far across its bars are, from 0 to 1, and a little more as they overshoot. */
+  /** How far across its bars are, from 0 to 1, and a little more as they spring back: see doorBars.ts. */
   across: number;
   /** How far up its slab is: 0 open, 1 shut. */
   shut: number;
-  /** Whether its bars have met since they last set off, so that their landing is shown once. */
+  /** Whether its bars have met: its light is on from then, and what they throw as they do is thrown once. */
   met: boolean;
 }
 
@@ -61,14 +61,16 @@ export interface DoorReport {
   readonly shut: number;
   /** How far across its bars are: 0 in their posts, 1 meeting. */
   readonly across: number;
+  /** Whether the light along its bars is on. */
+  readonly lit: boolean;
 }
 
 /**
  * The current room's doors. Each is a slab that sinks into the floor, so an
  * open one leaves a gap in the wall with arrows of light running out through
- * it. Locked, a door has the slab up, its teeth lit, and two bars across it
- * from its posts, with a lamp where they meet. They slam as you come in, one
- * after another, and the bars draw back when the fight is won, before the slab
+ * it. Locked, a door has the slab up and two bars across it from its posts,
+ * with a line of light along them. They slam as you come in, one after
+ * another, and the bars draw back when the fight is won, before the slab
  * sinks. All of it follows the simulation's clock, so a run taken up again
  * finds the doors as they were.
  */
@@ -97,10 +99,8 @@ export class DoorActors {
       const glowAt = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
       const rank = slamRank(side, run?.cameBy ?? null, sides);
       // A run taken up in a locked room finds its doors as they were.
-      const across =
-        locked && run
-          ? slamPosition(slammed(run, tuning, rank), tuning.run.barMs, tuning.fixtures.barDamping)
-          : 0;
+      const since = locked && run ? slammed(run, tuning, rank) : 0;
+      const across = slamPosition(since, tuning.run.barMs, tuning.fixtures.barDamping);
       return {
         side,
         to,
@@ -113,13 +113,13 @@ export class DoorActors {
         rank,
         across,
         shut: Math.min(1, across),
-        met: across >= 1,
+        met: locked && since >= tuning.run.barMs,
       };
     });
   }
 
   report(): DoorReport[] {
-    return this.doors.map(({ side, shut, across }) => ({ side, shut, across }));
+    return this.doors.map(({ side, shut, across, met }) => ({ side, shut, across, lit: met }));
   }
 
   draw(moment: Moment): void {
@@ -128,33 +128,25 @@ export class DoorActors {
     if (!run) return;
     const look = tuning.fixtures;
     const locked = isLocked(run);
-    const pool = this.glowLook(tuning.sparks.hotColor);
+    const pool = this.glowLook(look.lockedColor);
     for (const door of this.doors) {
       const { side, to, frame, leaf, bars, light, doorway, glowAt } = door;
       this.move(door, moment, locked);
-      const { shut, across } = door;
+      const { shut, across, met } = door;
       leaf.root.position.y = (shut - 1) * (space.plane + 4);
       leaf.root.visible = shut > 0;
-      // The push at it: the bars rattle, and the lamp and the strip flare.
+      frame.skin.offline = 0.6 * (1 - shut);
+      // The push at it: the bars rattle, and their light flares.
       const since = knockedAgo(run, side, moment.alpha);
-      const flare = flareOf(since, look.knockMs) * look.knockFlare;
-      // Shut, a door is a strip of light that brightens as you come near, so that no wall is the brightest thing in a fight.
+      const flare = met ? flareOf(since, look.knockMs) * look.knockFlare : 0;
+      // The light grows as you come near, so that no wall is the brightest thing in a fight.
       const near = nearness(player, doorway, look.lockedNearPx, look.lockedFarPx);
       const strength = look.lockedLight + (look.lockedNearLight - look.lockedLight) * near;
-      leaf.skin.selected = shut * (strength + flare);
-      frame.skin.selected = shut * (strength + flare);
+      const rattle = rattleOf(since, look.knockMs) * look.knockPx;
+      bars.place(across, rattle, met, strength + flare, look.lockedColor);
       const glow = look.lockedGlow + (look.lockedNearGlow - look.lockedGlow) * near;
-      if (shut > 0.02 && look.lockedGlowPx > 0)
-        marks.light(glowAt.x, glowAt.y, look.lockedGlowPx, pool, shut * (glow + flare));
-      frame.skin.offline = 0.6 * (1 - shut);
-      const lamp =
-        (look.lampLight + (look.lampNearLight - look.lampLight) * near) * Math.min(1, across);
-      bars.place(
-        across,
-        rattleOf(since, look.knockMs) * look.knockPx,
-        lamp + flare,
-        look.lampColor,
-      );
+      if (met && look.lockedGlowPx > 0)
+        marks.light(glowAt.x, glowAt.y, look.lockedGlowPx, pool, glow + flare);
       // The way you have not been is the brightest, and the way you came the dimmest.
       const known = run.cameBy === side ? 0.35 : run.rooms[to]?.visited ? 0.55 : 1;
       light.show(look.openColor, (1 - shut) * known * look.openLight, time);
@@ -171,20 +163,16 @@ export class DoorActors {
     if (!run) return;
     const { run: timing, fixtures: look } = tuning;
     if (locked) {
-      door.across = slamPosition(
-        slammed(run, tuning, door.rank, alpha),
-        timing.barMs,
-        look.barDamping,
-      );
-      door.shut = Math.min(1, door.across);
-      if (door.across >= 1 && !door.met) {
-        door.met = true;
-        if (dt > 0) this.landing(door, world, space, marks, tuning);
-      }
-      if (door.across < 0.5) door.met = false;
+      const since = slammed(run, tuning, door.rank, alpha);
+      door.across = slamPosition(since, timing.barMs, look.barDamping);
+      // The slab is up once the bars have met, and does not spring back with them.
+      const met = since >= timing.barMs;
+      door.shut = met ? 1 : door.across;
+      if (met && !door.met && dt > 0) this.landing(door, space, marks, tuning);
+      door.met = met;
       return;
     }
-    // The bars draw back first, and then the slab sinks.
+    // The light goes out and the bars draw back first, and then the slab sinks.
     if (door.across > 0) {
       door.across =
         look.barBackMs > 0 ? Math.max(0, door.across - dt / (look.barBackMs / 1000)) : 0;
@@ -199,12 +187,11 @@ export class DoorActors {
   /** The dust and sparks where a door's bars meet, thrown into the room. */
   private landing(
     { side, glowAt }: Door,
-    world: World,
     space: Space,
     marks: Moment['marks'],
     tuning: Tuning,
   ): void {
-    const { slamDust, slamSparks, slamSparkColor } = tuning.fixtures;
+    const { slamDust, slamSparks, lockedColor } = tuning.fixtures;
     place(at, space, glowAt.x, glowAt.y, space.plane * 0.3);
     inward.set(-OUTWARD[side].x, 0.7, -OUTWARD[side].y);
     if (slamDust > 0)
@@ -224,7 +211,7 @@ export class DoorActors {
         speed: tuning.sparks.speed * 0.8,
         life: tuning.sparks.lifeMs / 1000,
         width: tuning.sparks.size,
-        colour: slamSparkColor,
+        colour: lockedColor,
         strength: 1,
       });
   }

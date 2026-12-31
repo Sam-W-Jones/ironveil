@@ -73,7 +73,7 @@ export interface Tally {
   /** Rooms whose doors have slammed on you, and pushes at a locked door. */
   doorSlams: number;
   doorKnocks: number;
-  /** Fights that have begun: the moment their doors lock. */
+  /** Fights that have begun: a moment after their doors lock. */
   fightsBegun: number;
   /** Rooms whose fight you have won: the moment their doors open. */
   roomsCleared: number;

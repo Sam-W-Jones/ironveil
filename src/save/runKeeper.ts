@@ -172,7 +172,7 @@ export class RunKeeper {
 const PLACE: readonly ((world: World) => number)[] = [
   ({ run }) => run?.sector ?? 0,
   ({ run }) => run?.roomId ?? 0,
-  // A room you come back to before its fight began is a new visit.
+  // A room you come back to is a new visit.
   ({ tally }) => tally.doorsOpened,
   ({ run }) => run?.stats.roomsCleared ?? 0,
   ({ tally }) => tally.partsFitted,
