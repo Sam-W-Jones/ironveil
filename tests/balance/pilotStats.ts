@@ -31,6 +31,9 @@ export interface Cell {
   readonly damage: Record<string, number>;
   readonly found: Spread;
   readonly fitted: Spread;
+  readonly upgraded: Spread;
+  /** Scrap left at the end. */
+  readonly scrap: Spread;
   /** Parts worn when the last boss fight began, by slot and part, and how many runs got there. */
   readonly worn: Record<string, number>;
   readonly reached: number;
@@ -99,6 +102,8 @@ export function cellOf(
     damage,
     found: spread(runs.map((r) => r.found)),
     fitted: spread(runs.map((r) => r.fitted)),
+    upgraded: spread(runs.map((r) => r.upgraded)),
+    scrap: spread(runs.map((r) => r.scrap)),
     worn,
     reached: runs.filter((r) => r.lastBoss).length,
     perMinute: {

@@ -64,14 +64,28 @@ export function tables(all: readonly Cell[]): string {
     );
     out.push(
       table(
-        `[${mode}] fights past 90 s, parts found and fitted a run, fighting minute: locks, burns, dashes, near misses`,
-        ['skill level', 'over 90', 'of', 'found', 'fitted', 'locks', 'burns', 'dashes', 'near'],
+        `[${mode}] fights past 90 s, a run: parts found, fitted, upgraded, and scrap left; a fighting minute: locks, burns, dashes, near misses`,
+        [
+          'skill level',
+          'over 90',
+          'of',
+          'found',
+          'fitted',
+          'upgraded',
+          'scrap',
+          'locks',
+          'burns',
+          'dashes',
+          'near',
+        ],
         pooled.map((c) => [
           `${c.skill} L${c.level}`,
           String(c.over90),
           String(c.fights),
           f(c.found.mean),
           f(c.fitted.mean),
+          f(c.upgraded.mean),
+          f(c.scrap.mean),
           f(c.perMinute.locks),
           f(c.perMinute.burns),
           f(c.perMinute.dashes),

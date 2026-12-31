@@ -16,9 +16,10 @@ function reachOf({ sweep, ball, saw, pile, hook, maul }: GunSettings): number {
   return saw?.reach ?? pile?.reach ?? (hook ? hook.range * 0.7 : 0);
 }
 
+/** Those that strike from the mech itself. A hand of its own goes to what it strikes, so it asks for no range. */
 const meleeArms = (stats: MechStats): GunSettings[] =>
   GEAR_SLOTS.map((slot) => stats.guns[slot]).filter(
-    (gun) => gun !== null && isMelee(gun),
+    (gun) => gun !== null && isMelee(gun) && !gun.hand,
   ) as GunSettings[];
 
 /** The range a mech with melee arms likes, or null for one without: near enough for the shortest of them. */

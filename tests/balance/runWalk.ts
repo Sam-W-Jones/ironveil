@@ -1,6 +1,7 @@
 import type { Point } from '../../src/data/schemas';
 import type { Arena } from '../../src/sim/arena';
 import { bodyFits } from '../../src/sim/body';
+import type { Build } from '../../src/sim/build';
 import { circleTouchesRect } from '../../src/sim/collision';
 import { zoneRect } from '../../src/sim/doors';
 import { actionFor } from '../../src/sim/interact';
@@ -53,15 +54,24 @@ export class RunWalker {
     return { ...NO_INPUT, confirm: take, leave: refit.age > 0 };
   }
 
+  /** Whether to open the bay in a quiet room: for a part it has not seen. */
+  protected wantsBay(): boolean {
+    return this.world.floor.items.some((item) => !this.tried.has(item.id));
+  }
+
   /**
    * Whether it would still have a gun to aim with the part shown fitted. It
    * keeps its distance, so a blade, a shield or a drone alone wins it nothing.
    */
   protected canFightWith({ selected, salvageId }: Refit): boolean {
-    const { player, content, floor } = this.world;
-    const shown = floor.items.find((item) => item.id === salvageId);
-    if (!shown) return true;
-    const after = { ...player.build, [selected]: shown.partId };
+    const shown = this.world.floor.items.find((item) => item.id === salvageId);
+    return !shown || this.hasGun({ [selected]: shown.partId });
+  }
+
+  /** Whether an arm of its build, with these changes to it, is a gun that it aims. */
+  protected hasGun(changes: Partial<Build>): boolean {
+    const { player, content } = this.world;
+    const after = { ...player.build, ...changes };
     return [after.leftArm, after.rightArm].some((id) => {
       const arm = content.parts.get(id ?? '');
       return arm?.slot === 'arm' && arm.patternId !== undefined && !arm.auto;
@@ -71,8 +81,7 @@ export class RunWalker {
   /** With nothing left to fight: repairs, tries parts on, and goes on to the next room or the lift. */
   private explore(run: Run): PlayerInput {
     const { world } = this;
-    const { floor, arena } = world;
-    const { player } = world;
+    const { arena, player } = world;
     const action = actionFor(world);
     if (action === 'repair' || action === 'ride') return { ...NO_INPUT, interact: true };
     // Where the bench mends no pips (threat level 6), lost pips are no reason to go to it.
@@ -82,7 +91,7 @@ export class RunWalker {
       const { x, y, h } = arena.bench;
       return this.walk({ x: x - BODY - CELL, y: y + h / 2 });
     }
-    if (action === 'refit' && floor.items.some((item) => !this.tried.has(item.id))) {
+    if (action === 'refit' && this.wantsBay()) {
       return { ...NO_INPUT, interact: true };
     }
     const side = this.nextDoor(run);
@@ -150,6 +159,15 @@ export class RunWalker {
     // that glide do not swing from side to side.
     let at = cellOf(player);
     let to = goal;
+    const beside = [at, at - cols, at + 1, at + cols, at - 1];
+    if (!beside.some((cell) => this.field.has(cell))) {
+      // In the corner between two blocks neither its own cell nor any beside it
+      // has room: it backs out to the nearest that does.
+      const off = (cell: number): number =>
+        Math.hypot(middle(cell).x - player.x, middle(cell).y - player.y);
+      const near = [...this.field.keys()].reduce((a, b) => (off(b) < off(a) ? b : a), end);
+      if (off(near) < CELL * 3) return towards(player, middle(near));
+    }
     for (let ahead = 0; ahead < 8; ahead++) {
       const steps = (cell: number): number => this.field.get(cell) ?? Infinity;
       const next = [at - cols, at + 1, at + cols, at - 1].reduce((a, b) =>
@@ -160,9 +178,14 @@ export class RunWalker {
       at = next;
       to = middle(at);
     }
-    const length = Math.max(1e-6, Math.hypot(to.x - player.x, to.y - player.y));
-    return { x: (to.x - player.x) / length, y: (to.y - player.y) / length };
+    return towards(player, to);
   }
+}
+
+/** The way from one point to another, of length 1. */
+function towards(from: Point, to: Point): Point {
+  const length = Math.max(1e-6, Math.hypot(to.x - from.x, to.y - from.y));
+  return { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
 }
 
 /**

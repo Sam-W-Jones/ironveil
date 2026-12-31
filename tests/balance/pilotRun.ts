@@ -38,6 +38,10 @@ export interface RunRecord {
   readonly damage: Record<string, number>;
   readonly found: number;
   readonly fitted: number;
+  /** Parts stripped, upgrades made, and the scrap left when it ended. */
+  readonly stripped: number;
+  readonly upgraded: number;
+  readonly scrap: number;
   readonly locks: number;
   readonly burns: number;
   readonly dashes: number;
@@ -192,6 +196,9 @@ function play(
     damage,
     found,
     fitted: tally.partsFitted,
+    stripped: tally.partsStripped,
+    upgraded: tally.partsUpgraded,
+    scrap: run.scrap,
     locks,
     burns: tally.burns,
     dashes: tally.dashes,

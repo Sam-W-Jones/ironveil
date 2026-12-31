@@ -173,7 +173,8 @@ export class Pilot {
     if (!line && this.noLine > 120 && inSight(noCrates(arena), player, target, 8)) line = true;
     if (!line || reach > profile.hi + 160 || this.easingOn || isPlated(target, player))
       return false;
-    if (profile.melee) return meleeTrigger(world, stats, reach - target.def.radius);
+    const gap = reach - target.def.radius;
+    if (profile.melee || gap <= (profile.strikes ?? 0)) return meleeTrigger(world, stats, gap);
     const charge = mostCharged(world, stats);
     // A full charge is let go, one step.
     return !(charge >= 0.95);
