@@ -162,7 +162,7 @@ describe('an upgrade', () => {
   });
 
   it('is kept by a save, with the scrap', () => {
-    const world = quietRoom(9);
+    const world = quietRoom(rules.upgradeCost + 5);
     press(world, { interact: true });
     twice(world, { upgrade: 0 });
     press(world, { leave: true });
@@ -170,7 +170,7 @@ describe('an upgrade', () => {
     const { content } = world;
     const again = resumeRun({ tuning: defaultTuning(), content }, takeSnapshot(world)!);
     expect(again.player.build.core).toBe('fission-core^testc');
-    expect(again.run!.scrap).toBe(9 - rules.upgradeCost);
+    expect(again.run!.scrap).toBe(5);
     expect(statsOf(again).armour.pips).toBe(4);
   });
 

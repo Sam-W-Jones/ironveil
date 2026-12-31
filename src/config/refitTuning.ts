@@ -23,7 +23,7 @@ export const refitSpec = {
     prototype: num(3, 0, 20, 1, ''),
     veil: num(5, 0, 20, 1, ''),
     /** What an upgrade costs... */
-    upgradeCost: num(4, 0, 20, 1, ''),
+    upgradeCost: num(10, 0, 40, 1, ''),
     /** ...and the share of that you get back with the part's own scrap when you strip an upgraded one, rounded down. */
     backShare: num(0.5, 0, 1, 0.05, ''),
     /** How long the HUD shows your scrap after it changes. */

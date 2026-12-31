@@ -95,7 +95,7 @@
     "line": "A full charge bursts into a ring where it first strikes. A part charge is weaker.",
     "set": {
       "charge": {
-        "fullDamage": 7,
+        "fullDamage": 12,
         "full": "lance-thunderhead"
       }
     }

@@ -26,10 +26,10 @@
   {
     "id": "crosscut",
     "name": "Cross-cut",
-    "line": "Where the two beams cross they burn three times as hot. Move the point with your aim.",
+    "line": "Where the two beams cross they burn half as hot again. Move the point with your aim.",
     "parts": [
-      { "part": "beam-cutter", "set": { "crosses": { "times": 3, "radius": 26 } } },
-      { "part": "beam-cutter", "set": { "crosses": { "times": 3, "radius": 26 } } }
+      { "part": "beam-cutter", "set": { "crosses": { "times": 1.5, "radius": 26 } } },
+      { "part": "beam-cutter", "set": { "crosses": { "times": 1.5, "radius": 26 } } }
     ]
   },
   {

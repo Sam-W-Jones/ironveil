@@ -98,7 +98,7 @@ describe('Discus', () => {
 });
 
 describe('Cross-cut', () => {
-  it('burns three times as hot where the two beams cross', () => {
+  it('burns half as hot again where the two beams cross', () => {
     const harm = (distance: number): number => {
       const world = range({ leftArm: 'beam-cutter', rightArm: 'beam-cutter' });
       const target = addTarget(world, distance, 5000);
@@ -106,7 +106,8 @@ describe('Cross-cut', () => {
       return target.harm;
     };
     // They cross where you point, which is 200 px away.
-    expect(harm(200)).toBeGreaterThan(harm(120) * 2.5);
+    expect(harm(200) / harm(120)).toBeGreaterThan(1.4);
+    expect(harm(200) / harm(120)).toBeLessThan(1.6);
   });
 });
 

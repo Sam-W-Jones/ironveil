@@ -13,8 +13,8 @@
       "damage": 1,
       "bulletRadius": 2.5,
       "speed": 300,
-      "homing": 260,
-      "wanderMs": 650,
+      "homing": 320,
+      "wanderMs": 450,
       "curlDeg": 220,
       "lifeMs": 3000
     }
@@ -25,7 +25,7 @@
     "name": "Painted",
     "line": "Hold fire to mark up to six targets. Let go, and each gets a missile.",
     "set": {
-      "fireRate": 1,
+      "fireRate": 1.5,
       "heatPerShot": 6,
       "paint": {
         "max": 6,
@@ -36,7 +36,7 @@
     "pattern": {
       "bulletsPerVolley": 1,
       "spreadDeg": 0,
-      "damage": 3,
+      "damage": 10,
       "speed": 360,
       "homing": 300
     }
@@ -47,11 +47,11 @@
     "name": "Cluster",
     "line": "Its shell breaks into four more, each landing a little further on.",
     "set": {
-      "heatPerShot": 30
+      "heatPerShot": 20
     },
     "pattern": {
       "lob": {
-        "landDamage": 2
+        "landDamage": 12
       },
       "burst": "mortar-cluster"
     }
