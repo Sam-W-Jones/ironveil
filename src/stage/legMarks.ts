@@ -16,7 +16,7 @@ const PUFFS = 14;
 /** How long the line of a cut and the arc of a kick stay, in seconds. */
 const LINGER = 0.28;
 /** How many marks of light a skate leaves behind it, and how far apart they are, in pixels. */
-const TRAIL = 14;
+const TRAIL = 24;
 const TRAIL_GAP = 13;
 
 /** The way a dash that cuts has gone. */
@@ -98,8 +98,9 @@ export class LegMarks {
       if (length < 0.5) continue;
       const [sideX, sideY] = [(-dy / length) * 11, (dx / length) * 11];
       for (const side of [-1, 1]) {
-        const [ox, oy] = [sideX * side, sideY * side];
-        marks.floorLine(from.x, from.y, ox, oy, ox + dx, oy + dy, 5, slab, share * share * 0.9);
+        // A little past both ends, so that the pieces run together.
+        const [ox, oy] = [sideX * side - dx * 0.1, sideY * side - dy * 0.1];
+        marks.floorLine(from.x, from.y, ox, oy, ox + dx * 1.2, oy + dy * 1.2, 7, slab, share);
       }
     }
     if (!dash.skating) return;

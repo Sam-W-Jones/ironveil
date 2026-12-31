@@ -152,6 +152,27 @@ describe('what the legs show', () => {
     expect(world.player.x).toBeCloseTo(850, 0);
   });
 
+  it('rings the spot a leap comes down on, against a wall too', () => {
+    const { world, marks, play } = shown({ legs: 'quad-legs^leap' });
+    const { player, arena } = world;
+    player.x = arena.floor.x + arena.floor.w - 120;
+    const rings: { x: number; y: number }[] = [];
+    const { onFloor } = marks;
+    marks.onFloor = (x, y, radius, look, share) => {
+      if (radius === 24) rings.push({ x, y });
+      onFloor.call(marks, x, y, radius, look, share);
+    };
+    const aimAt = { x: player.x + 280, y: player.y + 60 };
+    play(1, { aimAt, dash: true });
+    rings.length = 0;
+    play(10, { aimAt });
+    expect(rings.length).toBeGreaterThan(5);
+    const [first] = rings;
+    play(30, { aimAt });
+    expect(first!.x).toBeCloseTo(player.x, 0);
+    expect(first!.y).toBeCloseTo(player.y, 0);
+  });
+
   it('shows the bow of a dash that strikes, and the line of one that cuts', () => {
     for (const legs of ['siege-legs^breaker', 'sprint-legs^cuttingpass', 'sprint-legs']) {
       const { look, play } = shown({ legs });

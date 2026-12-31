@@ -2,7 +2,7 @@ import { expect, test, type Page } from 'playwright/test';
 import upgrades from '../../src/data/upgrades/legs.json' with { type: 'json' };
 import { fit, poll } from './foes';
 import { quietRoom, start, state, waitSteps } from './game';
-import { hold, PAD, plugIn } from './menus';
+import { hold, PAD, plugIn, push } from './menus';
 
 /** The hover legs' Skate (plan, Phase 12): a dash that goes on for as long as it is held, and is paid for in heat. */
 
@@ -11,10 +11,24 @@ const skate = upgrades.find(({ id }) => id === 'skate')?.set.dash as
 if (!skate?.skate) throw new Error('legs.json no longer has the Skate upgrade');
 const { heatPerSecond, speedShare } = skate.skate;
 
-/** The two ways to hold dash. */
-const HOLDS: Readonly<Record<string, (page: Page, on: boolean) => Promise<unknown>>> = {
-  'the key': (page, on) => (on ? page.keyboard.down('Space') : page.keyboard.up('Space')),
-  'a controller': (page, on) => hold(page, PAD.a, on),
+/** A way to play it: to hold dash, and to go left (-1), right (1) or nowhere (0). */
+interface Hands {
+  dash(page: Page, on: boolean): Promise<unknown>;
+  go(page: Page, way: number): Promise<unknown>;
+}
+const HANDS: Readonly<Record<string, Hands>> = {
+  'the key': {
+    dash: ({ keyboard }, on) => (on ? keyboard.down('Space') : keyboard.up('Space')),
+    go: async ({ keyboard }, way) => {
+      await keyboard.up('KeyA');
+      await keyboard.up('KeyD');
+      if (way !== 0) await keyboard.down(way < 0 ? 'KeyA' : 'KeyD');
+    },
+  },
+  'a controller': {
+    dash: (page, on) => hold(page, PAD.a, on),
+    go: (page, way) => push(page, [way, 0], [0, 0]),
+  },
 };
 
 /** One look at the mech, in a frame. */
@@ -61,17 +75,21 @@ async function onLegs(page: Page, legs: string): Promise<string[]> {
   return errors;
 }
 
-for (const [by, holdDash] of Object.entries(HOLDS)) {
+for (const [by, hands] of Object.entries(HANDS)) {
   test(`a skate goes on while dash is held with ${by}, and ends when it is let go`, async ({
     page,
   }) => {
     const errors = await onLegs(page, 'hover-legs^skate');
+    // From one side of the room, so that there is floor to skate on.
+    await hands.go(page, -1);
+    await poll(async () => (await state(page)).player.x).toBeLessThan(100);
+    await hands.go(page, 1);
     const { mech, weapon } = await state(page);
     const cold = weapon.heat;
     const stop = await watch(page);
-    await holdDash(page, true);
+    await hands.dash(page, true);
     await poll(async () => (await state(page)).weapon.heat).toBeGreaterThan(cold + 12);
-    await holdDash(page, false);
+    await hands.dash(page, false);
     // Time for the heat to start to fall, once nothing adds to it.
     const pause = Math.ceil((mech.heat.coolDelayMs * 60) / 1000);
     await waitSteps(page, pause + 30);
@@ -88,9 +106,9 @@ for (const [by, holdDash] of Object.entries(HOLDS)) {
     const [first, last] = [rising[0]!, rising.at(-1)!];
     const each = (last.heat - first.heat) / (last.tick - first.tick);
     expect(each).toBeCloseTo(heatPerSecond / 60, 1);
-    // Let go, it glides to a stop and cools, and the arms were never locked.
+    // Let go, it goes no faster than it walks, and cools, and the arms were never locked.
     expect((await state(page)).weapon.heat).toBeLessThan(last.heat);
-    expect(looks.at(-1)!.moved).toBeLessThan(walk);
+    expect(looks.at(-1)!.moved).toBeLessThan(walk + 0.01);
     expect(looks.some(({ locked }) => locked)).toBe(false);
     expect(errors).toEqual([]);
   });

@@ -1,4 +1,5 @@
 import type { Point } from '../data/schemas';
+import { slipBody } from '../sim/body';
 import { stepsIn } from '../sim/time';
 import type { Moment } from './moment';
 
@@ -21,9 +22,12 @@ export function leapOf({ world, stats, tuning, alpha }: Moment): Leap | null {
   const done = (dash.age + alpha) / steps;
   if (done >= 1) return null;
   const left = dash.reach * (1 - Math.min(1, (dash.age + 1) / steps));
+  // Against an outer wall it falls short, as the mech does.
+  const to = { x, y };
+  slipBody(to, dash.dirX * left, dash.dirY * left, stats.player.bodyRadius, world.arena);
   return {
     done,
     height: tuning.gear.leapRise * Math.sin(Math.PI * done),
-    to: { x: x + dash.dirX * left, y: y + dash.dirY * left },
+    to,
   };
 }
