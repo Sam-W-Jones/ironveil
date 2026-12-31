@@ -22,7 +22,9 @@ export const LOOKS = {
   coldGlow: look(0xa9ccff, 1.4, { soft: 1 }),
   warmGlow: look(0xff8a3c, 1.3, { soft: 1 }),
   white: look(0xe8f1ff, 2.6, { soft: 1 }),
-  line: look(0xffc9a0, 3, { soft: 1, band: true }),
+  line: look(0xffc9a0, 3, { soft: 1 }),
+  haze: look(0xff7a30, 1.2, { soft: 1 }),
+  rim: look(0x9fb8dc, 1.6, { hole: 0.8, soft: 0.95 }),
   spot: look(0xffc9a0, 3, { soft: 1 }),
   streak: look(0xbcd4f4, 0.8, { soft: 0.9 }),
 } as const;
@@ -70,6 +72,11 @@ export class Air {
     across.copy(this.right).multiplyScalar(r);
     along.copy(this.up).multiplyScalar(r);
     this.marks.add(middle, across, along, how, share * near * near);
+  }
+
+  /** A ring of radius `r` that stands across the way the barrel points. */
+  ring(at: Vector3, r: number, how: MarkLook, share: number): void {
+    if (share > 0.003) this.marks.add(at, across.set(r, 0, 0), along.set(0, r, 0), how, share);
   }
 
   /** How far off the camera a place is. */

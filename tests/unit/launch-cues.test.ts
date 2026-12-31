@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning, tuningSpec } from '../../src/config/tuning';
-import { actAt, createAct } from '../../src/launch/acting';
+import { actAt, createAct, PASS_AT } from '../../src/launch/acting';
 import { ringsAt } from '../../src/launch/barrel';
 import { effectsOf } from '../../src/launch/effects';
 import { scoreOf } from '../../src/launch/score';
 import { shakeAt } from '../../src/launch/shake';
+import { mirrored, POSED } from '../../src/launch/stance';
 import { flowAt } from '../../src/launch/tempo';
 import { cuesOf, RINGS, ringsLit, SHOTS, shotAt, stillAt, STILLS } from '../../src/launch/timeline';
 
@@ -153,6 +154,22 @@ describe('what the mech does', () => {
     expect(at((cues.open + cues.dive) / 2).wings).toBeCloseTo(1, 1);
     expect(at(cues.end).wings).toBe(0);
     expect(at(cues.end - 1).y).toBeLessThan(-300);
+  });
+
+  it('comes head first at the camera outside, is by it in a beat, and climbs from there', () => {
+    const { muzzle, beat } = cues;
+    expect(at(muzzle + beat * 0.5).pitch).toBeGreaterThan(1);
+    expect(at(muzzle + beat * 0.5)).toMatchObject({ y: 0 });
+    expect(at(muzzle + beat * 0.5).z).toBeLessThan(PASS_AT);
+    expect(at(muzzle + beat * 1.2).z).toBeGreaterThan(PASS_AT);
+    expect(at(muzzle + beat * 1.9).y).toBeGreaterThan(at(muzzle + beat * 1.3).y);
+  });
+
+  it('strikes the same pose for a weapon on either side, as a mirror shows it', () => {
+    const right = mirrored(POSED);
+    expect(right).toMatchObject({ rightRaise: POSED.leftRaise, leftAhead: POSED.rightAhead });
+    expect(right).toMatchObject({ turn: -POSED.turn, headNod: POSED.headNod, plant: POSED.plant });
+    expect(mirrored(right)).toEqual(POSED);
   });
 
   it('does not tremble in a still picture', () => {

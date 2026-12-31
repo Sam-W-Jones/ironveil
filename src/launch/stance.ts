@@ -85,10 +85,10 @@ export const DRIVEN: Stance = {
   own: 1,
 };
 
-/** Clear of the muzzle, all of it in one line. */
+/** Clear of the muzzle, all of it in one line, its face to where it is going. */
 export const THROWN: Stance = {
   ...STANDING,
-  ...{ nod: 0, chestNod: 12, headNod: -40 },
+  ...{ nod: 0, chestNod: -12, headNod: -46 },
   ...{ leftRaise: -46, leftOut: 20, leftTwist: 0, leftBend: 14, leftWrist: 0 },
   ...{ rightRaise: -52, rightOut: 24, rightTwist: 0, rightBend: 18, rightWrist: 0 },
   plant: 0,
@@ -97,24 +97,16 @@ export const THROWN: Stance = {
   own: 1,
 };
 
-/** The pose: its chest thrown open, one knee drawn up, its arms and guns spread low under the wings. */
+/** The pose, for one armed on the left: it comes at the lens, its weapon thrust out before it, the other fist drawn back, one knee up. */
 export const POSED: Stance = {
   ...STANDING,
-  ...{
-    nod: -5,
-    tip: -8,
-    turn: -16,
-    chestNod: -7,
-    chestTip: 11,
-    chestTurn: 26,
-    headNod: 16,
-    headTurn: -6,
-  },
-  ...{ leftRaise: 12, leftOut: 48, leftTwist: -10, leftBend: 34, leftWrist: 0 },
-  ...{ rightRaise: -24, rightOut: 44, rightTwist: 12, rightBend: 22, rightWrist: 0 },
+  ...{ nod: 8, tip: -7, turn: -12 },
+  ...{ chestNod: -2, chestTip: 6, chestTurn: -20, headNod: -28, headTurn: 29 },
+  ...{ leftRaise: 50, leftOut: 68, leftTwist: 0, leftBend: 4, leftWrist: 0 },
+  ...{ rightRaise: -48, rightOut: 58, rightTwist: 10, rightBend: 58, rightWrist: 0 },
   plant: 0,
-  ...{ leftReach: 0.68, leftAhead: 46, leftSide: 14, leftToe: 38 },
-  ...{ rightReach: 0.97, rightAhead: -26, rightSide: 13, rightToe: 60 },
+  ...{ leftReach: 0.97, leftAhead: -42, leftSide: 5, leftToe: 58 },
+  ...{ rightReach: 0.64, rightAhead: 62, rightSide: 18, rightToe: 30 },
   own: 1,
 };
 
@@ -131,6 +123,20 @@ export const DIVING: Stance = {
 };
 
 const KEYS = Object.keys(STANDING) as (keyof Stance)[];
+/** What turns the other way in a mirror. */
+const TURNS = new Set<keyof Stance>(['tip', 'turn', 'chestTip', 'chestTurn', 'headTurn']);
+
+/** The same stance as a mirror shows it. */
+export function mirrored(from: Stance): Stance {
+  const out = { ...from };
+  for (const key of KEYS) {
+    const other = key.startsWith('left')
+      ? key.replace('left', 'right')
+      : key.replace('right', 'left');
+    out[key] = from[other as keyof Stance] * (TURNS.has(key) ? -1 : 1);
+  }
+  return out;
+}
 
 /** Writes the stance that is `share` of the way from one to another, and gives it back. */
 export function mixStance(out: Stance, from: Stance, to: Stance, share: number): Stance {

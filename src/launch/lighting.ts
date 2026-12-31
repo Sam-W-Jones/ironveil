@@ -2,7 +2,7 @@ import { DirectionalLight, Group, PointLight, type Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
 import type { Act } from './acting';
 import { LAMP_AT } from './breech';
-import { lateGo, mix, shock, span } from './curve';
+import { lateGo, mix, shock, smooth, span } from './curve';
 import { BARREL } from './railKits';
 import type { Cues, ShotName } from './timeline';
 
@@ -59,12 +59,18 @@ export class Lighting {
     this.set(3, look.ringColour, cold * 0.5, -side * 6, 12, -3);
   }
 
-  private breech({ ms, act, cues, side, rings, tuning }: Lit): void {
+  private breech({ shot, ms, act, cues, side, rings, middle, tuning }: Lit): void {
     const { launchLight: look, launchFlame: flame } = tuning;
     const lamps = look.lamp * (1 - 0.75 * lateGo(span(ms, cues.shots.rails.from, cues.fire), 0.8));
     LAMP_AT.slice(0, 2).forEach(([x, y, z], i) =>
       this.set(i, look.lampColour, lamps * (i ? 0.7 : 1), x * side * 0.93, y - 0.9, z),
     );
+    // As its vents blow clear, they light its back and the deck behind it.
+    if (shot === 'vent') {
+      const burst = shock(ms, cues.vent, cues.beat * 1.4, 50);
+      const burns = flame.light * look.vents * burst;
+      if (burst > 0) this.set(1, flame.colour, burns, 0, middle - 2.5, -6);
+    }
     // The nearest rings light its front; once it is among them, those on both sides of it do.
     const among = act.z > 3;
     const near = (z: number): number => {
@@ -75,7 +81,9 @@ export class Lighting {
     const strength = among
       ? near(front)
       : (rings[0] + rings[1] * 0.6 + rings[2] * 0.3 + rings[3] * 0.2) / 1.6;
-    const cold = look.ringOnMech * strength;
+    // Until the rings light, what comes in as the outer doors part draws its outline.
+    const day = look.daylight * smooth(span(ms, cues.doors, cues.shots.rails.from));
+    const cold = look.ringOnMech * Math.max(strength, day);
     this.set(2, look.ringColour, cold * (among ? 0.4 : 1), side * 2, BARREL.axis + 6.5, front + 2);
     if (among) this.set(3, flame.colour, flame.light * 1.6, 0, 6, act.z - 7);
     else if (rings[0] > 0) this.set(3, look.ringColour, cold * 0.4, -side * 7, 6, front);
@@ -94,7 +102,7 @@ export class Lighting {
     this.set(
       0,
       look.fillColour,
-      look.fill * (out ? 0.25 : 1),
+      look.fill * (out ? 0.6 : 1),
       mix(camera.x, act.x, 0.35) + side * 7,
       mix(camera.y, act.y + middle, 0.4) + 7,
       mix(camera.z, act.z, 0.4),
@@ -107,8 +115,16 @@ export class Lighting {
       act.y - 11,
       act.z + 4,
     );
-    const burns = flame.light * Math.max(act.thrust * 0.6, act.wings);
-    this.set(2, flame.colour, burns, act.x, act.y + middle + 1.4, act.z - 4.2);
+    // Flying head first, its fire is behind its feet, not at its back.
+    const burns = flame.light * Math.max(act.thrust * (out ? 0.45 : 0.6), act.wings);
+    this.set(
+      2,
+      flame.colour,
+      burns,
+      act.x,
+      act.y + middle + (out ? 3 : 1.4),
+      act.z - (out ? 8 : 4.2),
+    );
     const flash = shock(ms, cues.muzzle, 460, 16) * look.flash;
     this.set(3, look.ringColour, out ? look.muzzle * flash : 0, 0, BARREL.axis, 60);
   }

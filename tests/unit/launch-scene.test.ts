@@ -1,4 +1,4 @@
-import { Mesh, PerspectiveCamera, Vector3 } from 'three';
+import { Mesh, PerspectiveCamera, Raycaster, Vector3, type Object3D } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultTuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
@@ -94,6 +94,59 @@ describe('the launch, for every build', () => {
         .project(camera);
       if (shot === 'out') expect(at.z).toBeLessThan(1);
       else expect(Math.abs(at.x), `${id} ${shot}`).toBeLessThan(1);
+    }
+  });
+});
+
+describe('the pose', () => {
+  /** Where a part of it is on the picture: 1 is an edge, whichever way. */
+  const placeOf = (node: Object3D): Vector3 => node.getWorldPosition(new Vector3()).project(camera);
+
+  it.each(builds)('has the whole of it in the picture until it dives: %s', (id, slots) => {
+    for (const side of [1, -1] as const) {
+      const scene = sceneFor(slots, null, side);
+      const { nodes } = scene.rider.mech.rig;
+      for (const share of [0.4, 0.7, 0.95]) {
+        show(scene, 'pose', share);
+        const { x, y } = placeOf(nodes.head);
+        expect(Math.abs(x), `${id} head ${share}`).toBeLessThan(0.5);
+        expect(y, `${id} head ${share}`).toBeGreaterThan(0);
+        for (const foot of scene.rider.biped ? [nodes.leftFoot, nodes.rightFoot] : []) {
+          expect(placeOf(foot).y, `${id} foot ${share}`).toBeGreaterThan(-0.95);
+        }
+        for (const hand of [nodes.leftForeArm, nodes.rightForeArm]) {
+          expect(Math.abs(placeOf(hand).x), `${id} hand ${share}`).toBeLessThan(0.95);
+        }
+      }
+    }
+  });
+
+  it.each([...content.builds])('shows its face, whatever the frame: %s', (id, { slots }) => {
+    for (const side of [1, -1] as const) {
+      const scene = sceneFor(slots, null, side);
+      show(scene, 'pose', 0.6);
+      const { head } = scene.rider.mech.rig.nodes;
+      const middle = new Vector3(0, 0.5, 0).applyMatrix4(head.matrixWorld);
+      const ray = new Raycaster(camera.position, middle.sub(camera.position).normalize());
+      let seen: Object3D | null = ray.intersectObject(scene.rider.root, true)[0]?.object ?? null;
+      while (seen && seen !== head) seen = seen.parent;
+      expect(seen, `${id} ${side}`).toBe(head);
+    }
+  });
+
+  it('is thrown toward the side its weapon is on', () => {
+    const armed = start.leftArm ?? start.rightArm;
+    for (const [slots, way] of [
+      [{ ...start, leftArm: armed, rightArm: null }, 1],
+      [{ ...start, leftArm: null, rightArm: armed }, -1],
+    ] as const) {
+      const scene = sceneFor(slots);
+      show(scene, 'pose', 0.7);
+      const { nodes } = scene.rider.mech.rig;
+      const out = way === 1 ? nodes.leftForeArm : nodes.rightForeArm;
+      const back = way === 1 ? nodes.rightForeArm : nodes.leftForeArm;
+      const { z } = out.getWorldPosition(new Vector3());
+      expect(z).toBeGreaterThan(back.getWorldPosition(new Vector3()).z);
     }
   });
 });

@@ -16,6 +16,7 @@ import {
   DRIVEN,
   HUNG,
   LANDED,
+  mirrored,
   mixStance,
   POSED,
   STANDING,
@@ -35,6 +36,8 @@ export interface Act {
   pitch: number;
   yaw: number;
   roll: number;
+  /** ...and how far it has turned about its own length. */
+  spin: number;
   /** How far the cradle that lowered it has let go and gone up, from 0 to 1. */
   cradle: number;
   /** How far each clamp has closed on it. */
@@ -48,33 +51,50 @@ export interface Act {
 
 export const createAct = (): Act => ({
   stance: { ...STANDING },
-  ...{ x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 },
+  ...{ x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, spin: 0 },
   ...{ cradle: 0, left: 0, right: 0, eyes: 0, thrust: 0, wings: 0 },
 });
 
 /** How high the cradle has it when the picture comes up. */
 const HIGH = 15;
 /** How far outside the muzzle the first camera stands, and where along its way the pose is struck. */
-export const PASS_AT = 400;
+export const PASS_AT = 185;
 export const POSE_AT = 1400;
 /** How far the camera beside the rail stands from the sled, and how long the mech takes to reach it. */
 export const RAIL_AT = 66;
 export const RAIL_MS = 190;
 
 /** How many beats after the muzzle it goes by that camera, and how near it is before it seems to hang there. */
-const NEARS = 1.05;
-const CLOSE = 8;
+const NEARS = 0.95;
+const CLOSE = 6.5;
+/** How steeply it pulls up once it is by, in radians, and how fast it goes from there beside how it came. */
+const CLIMBS = 0.5;
+const LEAVES = 0.62;
+
+/** How it goes, `beats` after the muzzle: straight out, and up once it is past the camera. */
+export function flightAt(beats: number, out: { y: number; z: number }): { y: number; z: number } {
+  // It grows in the camera at one steady rate, is held a moment as it goes by, and shrinks nearly as fast.
+  const pace = Math.asinh(PASS_AT / CLOSE) / NEARS;
+  const by = beats - NEARS;
+  const way = CLOSE * Math.sinh(pace * by * (by > 0 ? LEAVES : 1));
+  const up = CLIMBS * smooth((by + 0.05) / 0.6);
+  out.y = way > 0 ? way * Math.sin(up) : 0;
+  out.z = PASS_AT + (way > 0 ? way * Math.cos(up) : way);
+  return out;
+}
 
 /** How far from straight down it dives, in radians, and how far it has gone when the picture ends. */
 const STEEP = 1.06;
 const FALLS = 1300;
 
 const scratch: Stance = { ...STANDING };
+/** The pose for one whose weapon is on its left, and on its right. */
+const POSES = { 1: POSED, [-1]: mirrored(POSED) } as const;
 const flexed: Stance = { ...STANDING };
 
 /**
  * Works out what everything does at `ms`, with the picture's own time at `flow`, for a camera on `side`.
- * `still` leaves the trembling out.
+ * `still` leaves the trembling out, and `lead` is the side of the arm it thrusts out in the pose.
  */
 export function actAt(
   out: Act,
@@ -83,11 +103,13 @@ export function actAt(
   cues: Cues,
   side: 1 | -1 = 1,
   still = false,
+  lead: 1 | -1 = 1,
 ): Act {
-  Object.assign(out, { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, thrust: 0, wings: 0 });
+  Object.assign(out, { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, spin: 0 });
+  Object.assign(out, { thrust: 0, wings: 0 });
   if (ms < cues.fire) ready(out, ms, flow, cues, still);
   else if (ms < cues.shots.out.from) fired(out, ms, flow, cues, still);
-  else flown(out, ms, flow, cues, side);
+  else flown(out, ms, flow, cues, side, lead);
   return out;
 }
 
@@ -133,7 +155,7 @@ export const trembling = (ms: number, { shots, fire }: Cues): number =>
 
 /** The vents' burst as they open, and the low fire left in them. */
 const flare = (ms: number, { vent, beat }: Cues): number =>
-  ms < vent ? 0 : 1.6 * shock(ms, vent, beat * 1.1, 50) + 0.21 * span(ms, vent, vent + 60);
+  ms < vent ? 0 : 3 * shock(ms, vent, beat * 1.3, 50) + 0.21 * span(ms, vent, vent + 60);
 
 /** Both arms draw up, hold, and drop back: whatever is on them is tried once. */
 function flex(out: Act, ms: number, { hand, beat }: Cues): void {
@@ -161,19 +183,20 @@ function fired(out: Act, ms: number, flow: number, cues: Cues, still: boolean): 
 }
 
 /** Outside: thrown clear, then the pose, then over and down. */
-function flown(out: Act, ms: number, flow: number, cues: Cues, side: 1 | -1): void {
+function flown(out: Act, ms: number, flow: number, cues: Cues, side: 1 | -1, lead: 1 | -1): void {
   const { muzzle, open, dive, beat, end, shots } = cues;
   Object.assign(out, { cradle: 1, left: 0, right: 0, eyes: 1 });
   const { stance } = out;
   if (ms < shots.pose.from) {
-    // It grows in the first camera at one steady rate, is held a moment as it goes by, and shrinks as fast.
     const t = (ms - muzzle) / beat;
-    const pace = Math.asinh(PASS_AT / CLOSE) / NEARS;
-    out.z = t < 0 ? -40 : PASS_AT + CLOSE * Math.sinh(pace * (t - NEARS));
-    mixStance(stance, DRIVEN, THROWN, smooth(t / 0.9));
-    out.pitch = 0.95 * smooth(t / 0.8);
-    out.roll = 0.9 * smooth(t / 1.6) - 0.35;
-    out.thrust = t < 0 ? 0 : 1;
+    if (t < 0) out.z = -40;
+    else flightAt(t, out);
+    mixStance(stance, DRIVEN, THROWN, settle(t / 0.4));
+    // Head first, as a shell goes; then its head comes up and it climbs.
+    out.pitch = mix(1.25, 0.85, smooth((t - NEARS - 0.05) / 0.6));
+    out.spin = (t - 0.55) * -2.3 * side;
+    // Its jets are lower while it fills the picture: at full, they would flash as they turn past the lens.
+    out.thrust = t < 0 ? 0 : mix(0.55, 1, smooth(Math.abs(t - NEARS) / 0.5));
     return;
   }
   // From here on the camera flies with it: it only drifts against the sky.
@@ -181,14 +204,14 @@ function flown(out: Act, ms: number, flow: number, cues: Cues, side: 1 | -1): vo
   const opened = overshoot(span(ms, open, open + beat * 0.95), 0.16);
   out.z = POSE_AT;
   mixStance(scratch, THROWN, DIVING, settle(gather, 2) * 0.55);
-  mixStance(stance, scratch, POSED, opened);
+  mixStance(stance, scratch, POSES[lead], opened);
   const float = (flow - open) / 1000;
   stance.leftOut += Math.sin(float * 1.7) * 1.5;
   stance.rightOut += Math.sin(float * 1.4 + 1) * 1.5;
-  out.pitch = mix(mix(1.05, 0.8, gather), 0.02, opened);
-  out.roll = mix(mix(0.75, 0.32, gather), 0.13, opened) - float * 0.02;
-  // It turns its chest to the camera.
-  out.yaw = mix(0.1, -0.24, opened) * side;
+  // It leans at the lens, toward the arm it holds out, and drifts a little.
+  out.pitch = mix(mix(1.05, 0.8, gather), 0.5, opened);
+  out.roll = mix(mix(0.75, 0.32, gather), 0.2 * lead, opened) - float * 0.02;
+  out.yaw = mix(0.1, -0.1, opened) * side;
   out.thrust = mix(0.5, 1, clamp01(opened));
   out.wings = opened;
   if (ms > dive - beat * 0.35) over(out, ms, { dive, beat, end });

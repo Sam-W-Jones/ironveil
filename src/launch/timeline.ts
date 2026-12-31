@@ -175,7 +175,7 @@ export function stillAt(ms: number, cues: Cues): Still {
   if (ms < shots.eyes.from) return { name: 'stand', share: 0.75, ms: shots.lockRight.to };
   if (ms < shots.doors.from) return { name: 'eyes', share: 0.9, ms: shots.eyes.to };
   if (ms < shots.pass.from) return { name: 'rails', share: 0.35, ms: shots.hold.from };
-  if (ms < shots.pose.from) return { name: 'out', share: 0.34, ms: cues.muzzle + cues.beat * 0.16 };
+  if (ms < shots.pose.from) return { name: 'out', share: 0.5, ms: cues.muzzle + cues.beat * 0.74 };
   return { name: 'pose', share: 0.72, ms: mixed(cues.open, cues.dive) };
 }
 

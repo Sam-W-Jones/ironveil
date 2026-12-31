@@ -1,7 +1,6 @@
 import { PASS_AT, POSE_AT, RAIL_AT, type Act } from './acting';
 import { lateGo, mix, settle, shock, smooth, span } from './curve';
 import type { Size } from './rider';
-import type { SkyView } from './sky';
 import type { Cues, ShotName } from './timeline';
 
 export type Point = [x: number, y: number, z: number];
@@ -54,11 +53,14 @@ const round = (side: number, turn: number, far: number, y: number): Point => [
 
 type Framing = (scene: Scene, share: number) => View;
 
+/** How a close shot moves: thrown at what it is of, and then hardly at all, so that it can be read. */
+const snap = (t: number): number => 0.86 * settle(t / 0.42, 3) + 0.14 * t;
+
 /** Its size beside the usual one's, for how far off the camera stands. */
 const bulk = ({ size }: Scene): number => Math.max(0.92, Math.min(1.3, size.top / 11.6));
 
 /** How far down the camera looks after the dive, in radians. */
-const BOWS = 0.25;
+const BOWS = 0.2;
 
 /** Every shot, by how far into it this is. The camera never stands still, but for the held breath. */
 const SHOTS: Readonly<Record<ShotName, Framing>> = {
@@ -91,52 +93,71 @@ const SHOTS: Readonly<Record<ShotName, Framing>> = {
     const { min, max } = size.feet.left;
     const z = (min.z + max.z) / 2;
     return {
-      at: [max.x + mix(5.6, 5, t), mix(1.9, 1.7, t), z + side * mix(4.6, 4.2, t)],
+      at: [max.x + mix(7.4, 5, snap(t)), mix(2.6, 1.7, snap(t)), z + side * mix(6, 4.2, snap(t))],
       to: [(min.x + max.x) / 2 + 0.3, 1.05, z],
       fov: 38,
-      roll: 4,
+      roll: mix(-2, 4, snap(t)),
     };
   },
   lockRight: ({ size, side }, t) => {
     const { min, max } = size.feet.right;
     const z = (min.z + max.z) / 2;
     return {
-      at: [min.x - mix(3.4, 3.1, t), mix(0.55, 0.5, t), z + side * mix(-4.9, -4.5, t)],
+      at: [min.x - mix(5, 3.1, snap(t)), mix(0.9, 0.5, snap(t)), z - side * mix(6.8, 4.5, snap(t))],
       to: [(min.x + max.x) / 2 - 0.2, 1.5, z],
       fov: 42,
-      roll: -7,
+      roll: mix(0, -7, snap(t)),
     };
   },
   eyes: ({ spots: { head }, side }, t) => ({
-    at: [head[0] + side * mix(2.0, 1.5, t), head[1] - 0.5, head[2] + mix(6.4, 5.4, t)],
+    at: [head[0] + side * mix(3.8, 1.4, snap(t)), head[1] - 0.5, head[2] + mix(9.4, 5.2, snap(t))],
     to: [head[0], head[1] - 0.12, head[2]],
     fov: 25,
-    roll: side * -4,
+    roll: side * mix(4, -4, snap(t)),
   }),
+  // It comes up with the arm.
   hand: ({ spots: { arm, armSide } }, t) => ({
-    at: [arm[0] + armSide * mix(5.0, 4.4, t), arm[1] - mix(1.9, 1.6, t), arm[2] + mix(5.6, 5.2, t)],
-    to: [arm[0], arm[1] - 0.2, arm[2] + 0.5],
+    at: [
+      arm[0] + armSide * mix(5.6, 3.9, snap(t)),
+      arm[1] - mix(3.4, 1.3, snap(t)),
+      arm[2] + mix(6.4, 4.7, snap(t)),
+    ],
+    to: [arm[0], arm[1] - mix(2.2, 0.1, snap(t)), arm[2] + 0.4],
     fov: 38,
-    roll: armSide * 6,
+    roll: armSide * mix(-3, 7, snap(t)),
   }),
+  // From under the jets, looking up its back.
   vent: ({ spots: { back }, side }, t) => ({
-    at: [back[0] - side * mix(4.4, 5.0, t), back[1] + mix(1.0, 1.3, t), back[2] - mix(7.4, 8.2, t)],
-    to: [back[0], back[1] - 0.3, back[2]],
-    fov: 40,
-    roll: side * 5,
+    at: [
+      back[0] - side * mix(5.4, 3.3, snap(t)),
+      back[1] - mix(1.2, 3.5, snap(t)),
+      back[2] - mix(8.4, 6.2, snap(t)),
+    ],
+    to: [back[0], back[1] - 0.1, back[2]],
+    fov: 50,
+    roll: side * mix(-2, 8, snap(t)),
   }),
   number: ({ spots: { chest }, side }, t) => ({
-    at: [chest[0] - side * mix(3.1, 2.3, t), chest[1] - 1.1, chest[2] + mix(6.8, 6.4, t)],
+    at: [
+      chest[0] - side * mix(5.2, 2.1, snap(t)),
+      chest[1] - mix(2.2, 1.1, snap(t)),
+      chest[2] + mix(7.6, 6.3, snap(t)),
+    ],
     to: [chest[0], chest[1] + 0.15, chest[2]],
     fov: 27,
-    roll: side * 5,
+    roll: side * mix(-4, 5, snap(t)),
   }),
-  doors: ({ side, size }, t) => ({
-    at: [side * mix(3.7, 3.1, t), size.top + mix(1.9, 0.6, t), mix(-46, -37, t)],
-    to: [side * -0.7, size.top * mix(0.62, 0.68, t), 0],
-    fov: 24,
-    roll: 0,
-  }),
+  // It rises behind the mech's back, and the light at the far end comes up over its head as the doors part.
+  doors: ({ side, size }, t) => {
+    const over = Math.min(16.2, size.top * 1.2 + 1.5);
+    const up = smooth(t * 0.9 + 0.05);
+    return {
+      at: [side * mix(3.4, 0.9, up), mix(5.2, over, up), mix(-43, -36, t)],
+      to: [side * mix(0.6, -0.2, up), size.top * mix(0.5, 0.68, up), 0],
+      fov: 24,
+      roll: side * mix(-5, 0, up),
+    };
+  },
   // It drops and runs in as the lens widens, so that the mech stays and the barrel opens out behind it.
   rails: (scene, t) => {
     const { side, size } = scene;
@@ -188,40 +209,41 @@ const SHOTS: Readonly<Record<ShotName, Framing>> = {
   },
   out: ({ side, act, size, ms, cues }, t) => {
     const since = (ms - cues.muzzle) / cues.beat;
-    const at: Point = [side * 6.2, -2.8, PASS_AT];
+    // It is face to face with what is coming, and rises out of its way at the last moment.
+    const at: Point = [side * 6.2, mix(2.6, 13.5, smooth(span(since, 0.42, 1))), PASS_AT];
     // On the muzzle, until what came out of it is large enough to follow; then it cannot quite keep up.
-    const caught = smooth(span(since, 0.2, 0.75));
-    const gone = smooth(span(since, 1.35, 2));
-    const aim: Point = [act.x, act.y + size.top * mix(0.5, 0.62, caught), act.z - 1.5 * caught];
+    const caught = smooth(span(since, 0.12, 0.6));
+    const gone = smooth(span(since, 1.1, 1.7));
+    const aim: Point = [act.x, act.y + size.top * 0.5, act.z];
     const far = Math.max(1, Math.hypot(aim[0] - at[0], aim[1] - at[1], aim[2] - at[2]));
     const toMech = aim.map((v, i) => at[i] + ((v - at[i]) / far) * 100) as Point;
-    const wall: Point = [-side * 6, 6, PASS_AT - 100];
-    // It leaves the middle of the picture to the mech's way ahead.
+    const wall: Point = [-side * 1.5, 4.2, PASS_AT - 100];
+    // It leaves the foot of the picture to the line the mech draws.
     const to = wall.map((v, i) => mix(v, toMech[i], caught)) as Point;
     return {
       at,
-      to: [to[0] + side * 14 * gone, to[1] - 9 * gone, to[2]],
-      fov: mix(mix(38, 34, t), 56, caught * (1 - 0.4 * gone)),
-      roll: side * mix(mix(4, 5, t), -12, smooth(span(since, 0.8, 1.4))),
+      to: [to[0] + side * 6 * gone, to[1] - 8 * gone, to[2]],
+      fov: mix(mix(42, 38, t), 62, caught * (1 - 0.3 * gone)),
+      roll: side * mix(mix(6, 8, t), -10, smooth(span(since, 0.7, 1.4))),
       follows: caught,
     };
   },
   pose: (scene, t) => {
-    const { side, size } = scene;
-    const k = bulk(scene);
+    const { side, size, spots } = scene;
     // It goes on round the held pose, and the sun and the ship slide by behind.
-    const round = mix(-0.52, -0.09, mix(t, settle(t, 1.6), 0.4)) * side;
-    const far = mix(13, 21, settle(t / 0.4, 2.4)) * k * mix(1, 0.84, span(t, 0.3, 1));
-    const middle = POSE_AT;
+    const turned = mix(-0.6, -0.2, mix(t, settle(t, 1.6), 0.4)) * side;
+    const high = span(spots.head[1] / size.top, 0.82, 0.87);
+    const far = mix(9, 18, settle(t / 0.4, 2.4)) * bulk(scene) * mix(1, 0.86, span(t, 0.3, 1));
     return {
       at: [
-        Math.sin(round) * far,
-        size.top * 0.5 - mix(4.4, 2.6, settle(t)),
-        middle + Math.cos(round) * far,
+        Math.sin(turned) * far,
+        // As high as its chest, and higher for a frame whose head sits low: its collar would hide its face.
+        size.top * 0.5 + mix(-1, 0.2, settle(t)) + 1.8 * (1 - high),
+        POSE_AT + Math.cos(turned) * far,
       ],
-      to: [side * 0.8, size.top * 0.5 + mix(0.4, 0.9, t), middle],
-      fov: 42,
-      roll: side * mix(-13, -4.5, settle(t / 0.7)),
+      to: [0, size.top * 0.63, POSE_AT],
+      fov: 50,
+      roll: side * mix(-13, -5, settle(t / 0.7)),
     };
   },
   dive: (scene, t) => {
@@ -238,8 +260,9 @@ const SHOTS: Readonly<Record<ShotName, Framing>> = {
         mix(from.to[1], at[1] - Math.tan(BOWS) * far, follow),
         POSE_AT,
       ],
-      fov: mix(42, 50, follow),
-      roll: mix(from.roll, 0, follow),
+      // It leans after the last of the light, so that the end is not a still picture.
+      fov: mix(from.fov, 54, follow) - 12 * lateGo(t, 2.2),
+      roll: mix(from.roll, 0, follow) + scene.side * 7 * lateGo(t, 1.8),
     };
   },
 };
@@ -261,28 +284,3 @@ export const viewOf = (name: ShotName, scene: Scene): View => {
   const { from, to } = scene.cues.shots[name];
   return SHOTS[name](scene, span(scene.ms, from, to));
 };
-
-/** How the sky lies in a shot. */
-export function skyOf(name: ShotName, { ms, cues, side }: Scene): SkyView {
-  if (name === 'out') {
-    const after = smooth(span((ms - cues.muzzle) / cues.beat, 0.95, 1.15));
-    // The sun rakes along the ship's flank from out of the picture; behind the camera the planet fills the foot of it.
-    return {
-      edge: mix(-4, -7, after),
-      toward: side * mix(116, 24, after),
-      sun: mix(26, 5, after),
-      glare: mix(0.55, 0.5, after),
-    };
-  }
-  if (name === 'pose' || name === 'dive') {
-    const up = span(ms, cues.shots.pose.from, cues.shots.dive.from);
-    return {
-      edge: 1.5,
-      toward: 180 - side * mix(18, 15, up),
-      sun: mix(2.4, 3.6, up),
-      glare: 0.55 + 0.45 * span(ms, cues.open - 160, cues.open + 200),
-    };
-  }
-  // Down the barrel, a sliver of the planet's lit edge.
-  return { edge: 12.9, toward: side * 48, sun: 1, glare: 0.1, lit: 0.6 };
-}

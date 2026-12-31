@@ -13,8 +13,9 @@ import { BARREL } from './railKits';
 import { Rider } from './rider';
 import { DRIVEN, STANDING } from './stance';
 import { Ship } from './ship';
-import { skyOf, type Point, type Scene, type Spots } from './shots';
+import type { Point, Scene, Spots } from './shots';
 import { Sky } from './sky';
+import { skyOf } from './backdrop';
 import { breechAir, passAir, rideAir } from './airInside';
 import { outsideAir, poseAir } from './airOutside';
 import { Lighting } from './lighting';
@@ -109,7 +110,7 @@ export class LaunchScene {
   /** What the shots need to know, at this moment. */
   scene(ms: number): Scene {
     const { act, cues, spots, plan, rider } = this;
-    actAt(act, ms, flowAt(ms, cues), cues, plan.look.side);
+    actAt(act, ms, flowAt(ms, cues), cues, plan.look.side, false, spots.armSide);
     return { ms, cues, act, size: rider.size, spots, side: plan.look.side };
   }
 
@@ -118,7 +119,7 @@ export class LaunchScene {
     const { act, cues, rider, breech, tunnel, ship, sky, flames, plan } = this;
     const flow = flowAt(ms, cues);
     const time = flow / 1000;
-    actAt(act, ms, flow, cues, plan.look.side, still);
+    actAt(act, ms, flow, cues, plan.look.side, still, this.spots.armSide);
     const inside = shot !== 'out' && shot !== 'pose' && shot !== 'dive';
     const riding = shot === 'ride';
     breech.root.visible = inside;
@@ -130,6 +131,7 @@ export class LaunchScene {
     const { root } = rider;
     root.position.set(act.x, act.y, act.z);
     root.rotation.set(act.pitch, act.yaw, act.roll, 'YXZ');
+    root.rotateY(act.spin);
     // It turns about its middle, not its feet.
     if (!inside) this.turnAboutMiddle();
     rider.pose(act.stance, time, dt, { still, fast: act.thrust > 0.6 });
@@ -142,8 +144,8 @@ export class LaunchScene {
     const ridden = (ms - cues.shots.ride.from) / cues.beat;
     tunnel.pose(ridden, cues.beat, act.thrust, still, tuning);
     ship.pose(
-      0.06 +
-        0.5 * lateGo(span(ms, cues.shots.out.from, cues.muzzle), 3) +
+      0.3 +
+        1.6 * lateGo(span(ms, cues.shots.out.from, cues.muzzle), 2) +
         4 * shock(ms, cues.muzzle, 700, 20) * tuning.launchLight.flash,
       tuning.launchLight,
     );

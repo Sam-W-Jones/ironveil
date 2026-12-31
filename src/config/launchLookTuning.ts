@@ -40,6 +40,10 @@ export const launchLookSpec = {
     /** How far a ring shoots past its brightness as it catches, and how long that takes to settle. */
     ringCatch: num(0.9, 0, 3, 0.05, ''),
     ringCatchMs: num(150, 20, 600, 10, 'ms'),
+    /** What comes in at the far end as the outer doors part, as a share of the rings' light on the mech... */
+    daylight: num(0.3, 0, 2, 0.05, ''),
+    /** ...and how far its own fire lights its back as the vents blow clear, beside launchFlame.light. */
+    vents: num(0.7, 0, 4, 0.05, ''),
     /** How strongly cold light glows, beside the hot light that always does. */
     coldGlow: num(0.34, 0, 1.5, 0.02, ''),
     /** How bright the shot and the muzzle flash, and how hard a ring flares: 0 for not at all, as with flashes switched off. */
@@ -70,7 +74,7 @@ export const launchLookSpec = {
     length: num(13, 1, 40, 0.5, ''),
     width: num(1.5, 0.3, 5, 0.1, ''),
     /** The wings of the pose: how far they reach, and how far out the first and the last of their feathers open, in degrees from straight down. */
-    wing: num(13, 0, 40, 0.5, ''),
+    wing: num(10.5, 0, 40, 0.5, ''),
     wingFrom: num(46, 0, 180, 1, '°'),
     wingTo: num(124, 0, 180, 1, '°'),
   },
@@ -85,6 +89,9 @@ export const launchLookSpec = {
     glare: num(1, 0, 4, 0.05, ''),
     /** How much paler than the dark the fold in the sky is. */
     fold: num(0.02, 0, 0.3, 0.002, ''),
+    /** The ribbon of light it leaves outside the ship, and the ring the muzzle's blast throws out: how bright each is. */
+    ribbon: num(1, 0, 3, 0.05, ''),
+    blast: num(0.5, 0, 3, 0.05, ''),
     /** The vapour and the sparks. */
     vapour: num(1, 0, 4, 0.05, ''),
     sparks: num(1, 0, 4, 0.05, ''),
