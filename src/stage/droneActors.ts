@@ -56,6 +56,8 @@ export class DroneActors {
       loose.root.scale.setScalar(scale);
       place(loose.root.position, space, drone.x, drone.y, gear.droneHeight + bob);
       loose.root.rotation.y = -world.player.weapon.guns[slot].shotAngle;
+      // Its lamps are your bullets' colour, since orange ones are what enemy drones have.
+      loose.skin.setOwnLight(tuning.bullets.playerColor, 1.6);
       loose.skin.selected = 0.4;
       if (loose.part) animateParts(loose.part, time, dt, 1);
       marks.onFloor(drone.x, drone.y, 15, SHADOW, 0.8);

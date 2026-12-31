@@ -1,10 +1,10 @@
-import type { Tuning } from '../config/tuning';
 import type { Point } from '../data/schemas';
 import { isDown } from './armour';
 import { keepCircleInRect } from './collision';
 import type { MechStats } from './build';
-import { armMount, type ArmPlaces } from './mounts';
+import { armMount } from './mounts';
 import type { Player } from './player';
+import { clearRun } from './sight';
 import { GEAR_SLOTS, type GearSlot } from './slots';
 import type { GunSettings } from './weapon';
 import type { World } from './world';
@@ -23,26 +23,27 @@ export interface LooseDrone {
   readonly y: number;
 }
 
+/** How big round a drone is, for keeping it out of walls. */
+const DRONE_RADIUS = 6;
+
 /**
  * Where drone `k` of an arm is: 0 is the first, which stays at the mount
- * unless it was sent out, and 1 is the second of a pair, across from it.
+ * unless it was sent out, and 1 is the second of a pair, across from it. That
+ * one hovers clear of the mech, and nearer to it beside a wall, where it could
+ * see nothing.
  */
 export function droneMount(
-  player: Player,
+  { player, arena, tuning }: World,
   slot: GearSlot,
   settings: GunSettings,
   k: number,
-  arms: ArmPlaces,
-  { pairSide }: Tuning['drones'],
 ): Point {
-  const mount = armMount(player, slot, arms);
+  const mount = armMount(player, slot, tuning.arms);
   if (k === 0) return settings.auto?.sent ? (player.weapon.guns[slot].post ?? mount) : mount;
   // Across the mech, on the side the first is not: one on the centre line goes to the right.
-  const lateral = slot === 'rightArm' ? -pairSide : pairSide;
-  return {
-    x: player.x - lateral * Math.sin(player.aim),
-    y: player.y + lateral * Math.cos(player.aim),
-  };
+  const way = player.aim + (slot === 'rightArm' ? -Math.PI / 2 : Math.PI / 2);
+  const out = clearRun(player, way, DRONE_RADIUS, tuning.drones.pairSide, arena);
+  return { x: player.x + out * Math.cos(way), y: player.y + out * Math.sin(way) };
 }
 
 /** Flies every drone that is sent out one step toward where you aim, or home to its mount when you have none or fall. */
@@ -59,7 +60,7 @@ export function flyDrones(world: World, aimAt: Point | null, stats: MechStats): 
     gun.post ??= { x: home.x, y: home.y };
     const goal = isDown(player.armour) || !aimAt ? home : leashed(player, aimAt, sent.leash);
     const keep = { x: goal.x, y: goal.y };
-    keepCircleInRect(keep, 6, arena.floor);
+    keepCircleInRect(keep, DRONE_RADIUS, arena.floor);
     const dx = keep.x - gun.post.x;
     const dy = keep.y - gun.post.y;
     const far = Math.hypot(dx, dy);
@@ -81,7 +82,7 @@ function leashed(player: Player, to: Point, leash: number): Point {
 
 /** The drones to draw as shapes of their own: the second of each pair, and each drone sent out. */
 export function looseDrones(world: World, stats: MechStats): LooseDrone[] {
-  const { player, tuning } = world;
+  const { player } = world;
   const found: LooseDrone[] = [];
   for (const slot of GEAR_SLOTS) {
     const settings = stats.guns[slot];
@@ -91,7 +92,7 @@ export function looseDrones(world: World, stats: MechStats): LooseDrone[] {
       if (at) found.push({ slot, x: at.x, y: at.y });
     }
     if (settings.auto.count > 1) {
-      found.push({ slot, ...droneMount(player, slot, settings, 1, tuning.arms, tuning.drones) });
+      found.push({ slot, ...droneMount(world, slot, settings, 1) });
     }
   }
   return found;

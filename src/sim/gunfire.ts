@@ -70,11 +70,11 @@ export function fireGun(
   order: Order,
   stats: MechStats,
 ): number {
-  const { player, playerBullets, arena, rng, shells, tuning } = world;
+  const { player, playerBullets, arena, rng, shells } = world;
   const { charge, aimAt, target } = order;
   const gun = player.weapon.guns[slot];
   const { triple } = player.frame;
-  const mount = droneMount(player, slot, settings, 0, tuning.arms, tuning.drones);
+  const mount = droneMount(world, slot, settings, 0);
   const held = leaves(world, player, slot, settings, order, mount);
   if (settings.paint) {
     const shot = shotOf(world, gun, settings, stats, null);
@@ -120,7 +120,7 @@ export function fireGun(
   // The second drone of a pair fires its own volley, at a target of its own.
   const other = pair ? secondTarget(world, slot, settings, target) : null;
   if (pair) {
-    const there = droneMount(player, slot, settings, 1, tuning.arms, tuning.drones);
+    const there = droneMount(world, slot, settings, 1);
     const second = leaves(world, player, slot, settings, { target: other, aimAt }, there);
     more.push(...bothWays(second, player, settings));
   }

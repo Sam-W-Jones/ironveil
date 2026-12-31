@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { removeBullet } from '../../src/sim/bullets';
+import { removeBullet, spawnBullet } from '../../src/sim/bullets';
 import { step, type World } from '../../src/sim/world';
+import { put } from './foes';
 import { fitted, hold, rest, right } from './shootingRange';
 
 /** What the upgrades in src/data/upgrades/guns.json do, each as its line says. */
@@ -71,5 +72,46 @@ describe('the autocannon’s walking fire', () => {
     rest(world, 60);
     for (steps = 0; steps < 20; steps++) walk(false);
     expect(walk(false)).toBeCloseTo(free, 5);
+  });
+});
+
+describe('the scattergun’s slug', () => {
+  /** What the first shot of an arm does to two bulwarks that face you, one behind the other. */
+  const throughPlates = (arm: string): number[] => {
+    const world = range(arm);
+    const { x, y } = world.player;
+    const plated = [110, 190].map((far) => put(world, 'bulwark', { x: x + far, y }));
+    for (const enemy of plated) enemy.age = 10_000;
+    step(world, right(world, true));
+    for (let i = 0; i < 40; i++) step(world, right(world, false));
+    return plated.map(({ harm }) => harm);
+  };
+
+  it('goes through every enemy in its way, plates and all, which pellets do not', () => {
+    const [front, behind] = throughPlates('scattergun^slug');
+    expect(front).toBeGreaterThan(0);
+    expect(behind).toBe(front);
+    expect(throughPlates('scattergun')).toEqual([0, 0]);
+  });
+
+  it('throws you back the other way', () => {
+    const world = range('scattergun^slug');
+    const { x } = world.player;
+    step(world, right(world, true));
+    rest(world, 40);
+    expect(x - world.player.x).toBeGreaterThan(40);
+  });
+});
+
+describe('the scattergun’s flash load', () => {
+  it('eats the enemy bullets it meets, and lets each be seen and heard', () => {
+    const world = range('scattergun^flashload');
+    const { x, y } = world.player;
+    for (const off of [-8, 0, 8]) spawnBullet(world.enemyBullets, x + 90, y + off, Math.PI, 0, 5);
+    step(world, right(world, true));
+    for (let i = 0; i < 12; i++) step(world, right(world, false));
+    expect(world.enemyBullets.count).toBe(0);
+    expect(world.tally.eaten).toBe(3);
+    expect(world.tally.moments.eat).toBe(3);
   });
 });

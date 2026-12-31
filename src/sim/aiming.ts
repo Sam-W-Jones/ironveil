@@ -68,14 +68,15 @@ function byItself(world: World, slot: GearSlot, gun: GunSettings): Enemy | null 
 
 /** The nearest of some enemies to drone `k` of an arm that aims itself, or to you for one that strikes. */
 function inRange(
-  { player, arena, content, tuning }: World,
+  world: World,
   slot: GearSlot,
   gun: GunSettings,
   k: number,
   enemies: readonly Enemy[],
 ): Enemy | null {
   if (!gun.auto) return null;
-  const from = isMelee(gun) ? player : droneMount(player, slot, gun, k, tuning.arms, tuning.drones);
+  const { player, arena, content, tuning } = world;
+  const from = isMelee(gun) ? player : droneMount(world, slot, gun, k);
   const width = content.patterns.get(gun.patternId ?? '')?.bulletRadius ?? 0;
   return nearestInSight(enemies, from, gun.auto.range, width, arena, tuning.enemies);
 }

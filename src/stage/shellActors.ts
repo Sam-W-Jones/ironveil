@@ -26,13 +26,15 @@ interface Landing {
   readonly x: number;
   readonly y: number;
   readonly radius: number;
+  readonly mine: boolean;
   age: number;
 }
 
 /**
  * Lobbed shells: each one flying over the room, and the circle where it will
  * land, filling as it comes. The circle of one an enemy fired is amber, like
- * every other warning; your own is your bullets' cyan.
+ * every other warning; your own is your bullets' cyan, and so is the edge of its
+ * blast.
  */
 export class ShellActors {
   readonly root = new Group();
@@ -105,10 +107,10 @@ export class ShellActors {
     marks.jet(at, way.normalize().negate(), 26, 9, this.looks(tuning).flame, 0.8);
   }
 
-  private land({ x1: x, y1: y, radius }: Shell, { marks, tuning, space, dt }: Moment): void {
+  private land({ x1: x, y1: y, radius, side }: Shell, { marks, tuning, space, dt }: Moment): void {
     if (dt <= 0) return;
     scorchShell(marks.scars, tuning, x, y, radius);
-    this.landings.push({ x, y, radius, age: 0 });
+    this.landings.push({ x, y, radius, mine: side === 'player', age: 0 });
     place(at, space, x, y, 4);
     marks.throw(at, landingSparks(tuning.sparks));
   }
@@ -123,10 +125,11 @@ export class ShellActors {
         this.landings.splice(i, 1);
         continue;
       }
-      const { x, y, radius } = landing;
+      const { x, y, radius, mine } = landing;
       const fade = (1 - share) ** 2;
       const reach = radius * (0.35 + 0.65 * Math.sqrt(share));
-      marks.onPlane(x, y, reach, ringOf(flame, 7 * (1 - share), reach), fade);
+      const edge = mine ? this.own(tuning) : flame;
+      marks.onPlane(x, y, reach, ringOf(edge, 7 * (1 - share), reach), fade);
       place(at, space, x, y, space.plane * 0.4);
       marks.inAir(at, radius * 0.7, flame, fade * 0.8);
       marks.inAir(at, radius * 0.3, core, fade * fade);

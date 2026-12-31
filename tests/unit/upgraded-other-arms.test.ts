@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { mechStats } from '../../src/sim/build';
 import { spawnBullet } from '../../src/sim/bullets';
+import { looseDrones } from '../../src/sim/drones';
 import { NO_INPUT } from '../../src/sim/player';
 import { isPlayerInvulnerable, step, type World } from '../../src/sim/world';
 import { hurtId } from '../../src/sim/pair';
@@ -268,6 +270,25 @@ describe('the spotter drone’s pair', () => {
     step(world, NO_INPUT);
     expect(world.playerBullets.count).toBe(2);
     expect(Math.abs(way(world, 0) - way(world, 1))).toBeLessThan(15);
+  });
+
+  it('flies the second clear of the mech, and nearer to it beside a wall, so that it still fires', () => {
+    const world = range('spotter-drone^pair');
+    const { x, y } = world.player;
+    addTarget(world, 220, 1e6, 0);
+    const stats = mechStats(world.player.build, world.content, world.tuning);
+    const across = () => looseDrones(world, stats)[0].y - y;
+    const ahead = { x: x + 220, y };
+    for (let k = 0; k < 30; k++) aim(world, ahead, false);
+    expect(across()).toBeCloseTo(world.tuning.drones.pairSide, 1);
+    world.arena = { ...world.arena, cover: [{ x: x - 60, y: y + 18, w: 120, h: 60 }] };
+    expect(across()).toBeLessThanOrEqual(12);
+    world.playerBullets.count = 0;
+    for (let k = 0; k < 40; k++) aim(world, ahead, false);
+    // The first shoots from above you, and the second from below, short of the wall.
+    const from = world.playerBullets.y.slice(0, world.playerBullets.count);
+    expect(from.some((at) => at < y - 0.5)).toBe(true);
+    expect(from.some((at) => at > y + 0.5)).toBe(true);
   });
 
   it('fires one for the plain drone', () => {

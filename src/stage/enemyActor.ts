@@ -5,6 +5,7 @@ import { isSecond } from '../sim/pair';
 import type { BossFall } from '../sim/runState';
 import { stepsIn } from '../sim/time';
 import { BossFalls, type Fallen, type FallReport } from './bossFall';
+import { BurnGlow } from './burnGlow';
 import { DeathWatch, warningRadius, type Burst } from './effects';
 import { bodyKey, makeBody, paintBody, sizeBody, type EnemyBody } from './enemyBody';
 import { EnemyGuns } from './enemyGuns';
@@ -31,6 +32,8 @@ export interface EnemyReport {
   readonly y: number;
   /** How far a hit's flash covers it, from 0 to 1. */
   readonly flash: number;
+  /** How bright its seams are, burning: see burnGlow.ts. */
+  readonly burning: number;
   /** The radius of its spawn warning, or null once it is whole. */
   readonly ring: number | null;
   /** How many volleys its guns have flashed for. */
@@ -77,6 +80,7 @@ export class EnemyActors {
   private readonly shots = new ShotWatch();
   private readonly pyres = new Pyres((body, key) => this.putAway({ body, key }));
   private readonly falls = new BossFalls();
+  private readonly burns = new BurnGlow();
   private shadow: boolean | null = null;
   private readonly looks = hotLooks();
   private readonly spawnRing = spawnRing();
@@ -101,6 +105,7 @@ export class EnemyActors {
       x,
       y,
       flash: Math.max(body.skins[0]?.flash ?? 0, body.skins[0]?.struck ?? 0),
+      burning: body.skins[0]?.seams ?? 0,
       ring,
       volleys: guns.volleys,
     }));
@@ -119,6 +124,7 @@ export class EnemyActors {
       this.shown.delete(enemy);
       this.putAway(shown);
     }
+    this.burns.begin(moment);
     for (const enemy of world.enemies) {
       const shown = this.shown.get(enemy) ?? this.appear(enemy, moment);
       const x = enemy.prevX + (enemy.x - enemy.prevX) * alpha;
@@ -186,7 +192,7 @@ export class EnemyActors {
     const unit = tuning.stage.modelScale * def.model.scale;
     for (const skin of body.skins) {
       skin.uncut();
-      skin.flash = skin.struck = skin.glow = 0;
+      skin.flash = skin.struck = skin.glow = skin.seams = 0;
       skin.selected = isElite(enemy) ? tuning.telegraph.eliteLight : 0;
     }
     body.kick(0);
@@ -238,6 +244,7 @@ export class EnemyActors {
     const passed = world.tick - shown.tick;
     shown.tick = world.tick;
     shown.hits.show(enemy, body, passed, x, y, this.shots, moment);
+    this.burns.show(enemy, body, moment);
     const { warning, charge } = enemy;
     const swell = swellOf(enemy, time, look.hitFlashMs > 0);
     // A pair have hardly a lamp between them, so what they wear on their shoulders swells too.

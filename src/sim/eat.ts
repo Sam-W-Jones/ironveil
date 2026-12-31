@@ -1,6 +1,7 @@
-import { bulletMeets } from './hits';
-import { buildBulletGrid, queryBulletGrid } from './grid';
 import { isPhantom, removeBullet, type BulletStore } from './bullets';
+import { flare } from './gear';
+import { buildBulletGrid, queryBulletGrid } from './grid';
+import { bulletMeets } from './hits';
 import type { World } from './world';
 
 /**
@@ -31,6 +32,7 @@ export function eatBullets(world: World): number {
       if (!bulletMeets(theirs, other, mover, yours.radius[i])) continue;
       eaten.add(other);
       yours.eats[i] -= 1;
+      flare(world, 'eat', { x: theirs.x[other], y: theirs.y[other] });
     }
   }
   // From the end, so that the bullet a removal moves into a place is none of those to go.

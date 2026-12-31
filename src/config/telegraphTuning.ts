@@ -77,9 +77,20 @@ export const telegraphSpec = {
     grindMs: num(160, 0, 500, 10, 'ms'),
     /** How wide a mark on an enemy a painting gun has marked is, past the enemy's own edge. */
     markPad: num(9, 0, 30, 1, 'px'),
-    /** How long the streak of a lunge's light takes to fade, and how long it is. */
+    /** How long the streaks of a lunge's light take to fade, and how long they are. */
     streakMs: num(260, 0, 1000, 10, 'ms'),
-    streakLength: num(80, 0, 200, 5, 'px'),
+    streakLength: num(110, 0, 200, 5, 'px'),
+    /** How long the light is behind each shot of a beam that bounces or burns, a slug, and a bullet you sent back. */
+    beamTail: num(90, 0, 300, 5, 'px'),
+    slugTail: num(150, 0, 400, 5, 'px'),
+    turnedTail: num(42, 0, 200, 2, 'px'),
+    /** How far a gun that throws you back is seen to blow out ahead of it. */
+    kickReach: num(85, 0, 250, 5, 'px'),
+    /** How long the rings that close on you take, when a dash fills a charge. */
+    fillMs: num(280, 0, 1000, 10, 'ms'),
+    /** How tall the flames on a burning enemy get, past its own size, and how long it takes to cool. */
+    burnFlame: num(30, 0, 120, 1, 'px'),
+    burnFadeMs: num(260, 0, 2000, 10, 'ms'),
     /** The HUD's bar for the vent, once it is ready. The pulse's is pulse.color, and the aegis's your bullets' colour. */
     ventColor: color('#ff8a3c'),
   },
