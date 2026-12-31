@@ -270,7 +270,7 @@ test('the codex tells the elite traits, with their signs, on an enemy you have m
   await page.addInitScript(() =>
     localStorage.setItem(
       'ironveil.save',
-      JSON.stringify({ enemies: { husk: 2 }, parts: { 'fission-core': 1 } }),
+      JSON.stringify({ enemies: { husk: 2 }, parts: { 'fission-core': 1, 'lean-core': 1 } }),
     ),
   );
   await openTitle(page);
@@ -291,8 +291,11 @@ test('the codex tells the elite traits, with their signs, on an enemy you have m
   // A part's page says what its tier means instead.
   await codex.getByRole('tab', { name: /^Parts/ }).click();
   await codex.getByRole('option', { name: 'Fission core' }).click();
-  await expect(traits).toBeHidden();
   await expect(codex.locator('.codex-tierline')).toContainText('Plain parts');
+  await expect(traits.getByRole('heading')).toHaveText(['Upgrades']);
+  // One that can have no upgrade has nothing to tell there at all.
+  await codex.getByRole('option', { name: 'Lean core' }).click();
+  await expect(traits).toBeHidden();
 });
 
 /** A record in which the standard build has won at this level, for a page to open on. */
