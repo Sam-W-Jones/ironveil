@@ -206,7 +206,8 @@ const METALNESS = `#include <metalnessmap_fragment>
 metalnessFactor = mix(vFinish.x, .92, uGloss);`;
 
 const LIGHT = `#include <emissivemap_fragment>
-float facing = abs(dot(normal, normalize(vViewPosition)));
+// A hair over 1, it would be a power of less than nothing below.
+float facing = min(1., abs(dot(normal, normalize(vViewPosition))));
 vec3 pale = vec3(.62, .74, .7);
 // What is orange on other parts is pale on a veiled one.
 float brightest = max(vLight.r, max(vLight.g, vLight.b));

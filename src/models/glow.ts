@@ -16,6 +16,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
  * Picks out what glows: light much redder than it is blue. The usual pass
  * picks anything bright, which would put a haze on every white highlight.
  * A picture may ask for its cold light to glow too, which takes more of it.
+ * A pixel that is no number, or far past any light there is, would spread over
+ * the whole picture from here: it glows no more than the rest.
  */
 const HOT_ORANGE = `
 uniform sampler2D tDiffuse;
@@ -23,6 +25,7 @@ uniform float uCold;
 varying vec2 vUv;
 void main() {
   vec4 t = texture2D(tDiffuse, vUv);
+  t.rgb = dot(t.rgb, vec3(1.)) < 1e5 ? min(t.rgb, 256.) : vec3(0.);
   float hot = t.r - t.b * 1.2;
   float cold = t.b - t.r * .5;
   gl_FragColor = vec4(t.rgb * max(smoothstep(1.2, 2.3, hot), uCold * smoothstep(.9, 2.2, cold)), 1.);
