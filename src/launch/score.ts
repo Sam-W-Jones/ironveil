@@ -1,140 +1,234 @@
+import type { Tuning } from '../config/tuning';
+import { TAKES, type TakeId } from './takes';
 import type { Cues } from './timeline';
 
 /**
- * The launch's own piece of music, as notes on the same beat as its cuts. It
- * is in D, the Upper Yards' own key and the game's darkest: a drum figure
- * under the clamps, a run that climbs a note with every ring, silence, three
- * full chords that lift from the shot, and a short theme on the pose, which
- * lands as the mech turns over, and rings out.
+ * The launch's own piece of music, as notes on the same beat as its cuts. There are several, one
+ * to a file in src/launch/takes, each written for the cues it is given: this file says what a
+ * note is, and sees to what all of them share, the held breath and the hole a dark ring leaves.
  */
 
-/** What plays a note. */
-export type Voice = 'drum' | 'tom' | 'low' | 'run' | 'chord' | 'theme' | 'bell';
+/** The three groups of voices: see desk.ts. */
+export type Bus = 'drums' | 'low' | 'high';
 
-export interface Note {
-  /** When, in milliseconds from the start of the launch, and for how long. */
+/** From one value to another over the length of a note, or one value for all of it. 0 to 1. */
+export type Slope = number | readonly [from: number, to: number];
+
+interface Sounding {
+  /** When, in milliseconds from the start of the launch. */
   readonly at: number;
-  readonly ms: number;
-  /** Its pitch, as a MIDI number: 62 is the D above middle C. */
-  readonly pitch: number;
   /** How hard, from 0 to 1. */
   readonly vel: number;
-  readonly voice: Voice;
+  /** More of the dark room than its bus gives, from 0 to 1, and which side it is on, from -1 to 1. */
+  readonly room?: number;
+  readonly pan?: number;
+}
+interface Held extends Sounding {
+  readonly ms: number;
+}
+/** A blow: it rings for as long as the tuning says, unless it says itself. */
+interface Struck extends Sounding {
+  readonly ms?: number;
 }
 
-/** The run, in the five beats the rings have, and one more for the last: D minor, up two octaves and a half. */
-const RUN: readonly (readonly number[])[] = [
-  [50, 57],
-  [53, 57, 62],
-  [58, 62, 65, 69],
-  [60, 64, 67, 72, 74, 76],
-  [69, 73, 76, 79, 81, 82, 85, 88],
-];
-/** The low note under each of those beats. */
-const UNDER = [38, 41, 34, 36, 33] as const;
+/** Pitches are MIDI numbers: 38 is the D of a bass, 62 the one above middle C. Halves are allowed. */
+export type Note =
+  /** The floor: a sine. It slides to `to` over its length, and takes `rise` ms to come up. */
+  | (Held & {
+      readonly voice: 'sub';
+      readonly pitch: number;
+      readonly to?: number;
+      readonly rise?: number;
+    })
+  /** Three saws that drift, through a filter, into distortion. */
+  | (Held & {
+      readonly voice: 'bass';
+      readonly pitch: number;
+      readonly to?: number;
+      readonly open: Slope;
+      readonly drive?: Slope;
+      readonly rise?: number;
+    })
+  /** One step of a pulse: its filter snaps shut from `open`. every() in writing.ts writes a row of them. */
+  | (Held & {
+      readonly voice: 'pulse';
+      readonly pitch: number;
+      readonly open: number;
+      readonly drive?: number;
+    })
+  /** Two notes `apart` semitones apart, rubbing. `rough` opens the filter and drives them, both. */
+  | (Held & {
+      readonly voice: 'drone';
+      readonly pitch: number;
+      readonly apart?: number;
+      readonly rough: Slope;
+      readonly rise?: number;
+    })
+  /** `dip` is how far it pushes the rest down, 1 unless it says so; `click` how much of its click it has. */
+  | (Struck & {
+      readonly voice: 'kick';
+      readonly pitch?: number;
+      readonly dip?: number;
+      readonly click?: number;
+    })
+  /** `gate` is how much goes to the short room that is cut off. */
+  | (Struck & { readonly voice: 'snare'; readonly gate?: number })
+  | (Struck & { readonly voice: 'hat' })
+  | (Struck & {
+      readonly voice: 'metal';
+      readonly pitch: number;
+      readonly ratio?: number;
+      readonly index?: number;
+    })
+  /** A chord of saws behind one filter, that opens until `peak`, a share of its length, and shuts again. */
+  | (Held & {
+      readonly voice: 'brass';
+      readonly pitches: readonly number[];
+      readonly open: Slope;
+      readonly peak?: number;
+      readonly rise?: number;
+      readonly drive?: number;
+    })
+  | (Held & {
+      readonly voice: 'pad';
+      readonly pitches: readonly number[];
+      readonly open: Slope;
+      readonly rise?: number;
+    })
+  /** One voice that glides through its notes: each is so many ms after the first, and a pitch. */
+  | (Held & {
+      readonly voice: 'lead';
+      readonly line: readonly (readonly [after: number, pitch: number])[];
+      readonly open: Slope;
+      readonly drive?: number;
+    })
+  /** Noise and a tone that rise to a sudden end, or fall away from a sudden start. */
+  | (Held & {
+      readonly voice: 'sweep';
+      readonly up: boolean;
+      readonly pitch: number;
+      readonly octaves?: number;
+      readonly noise?: number;
+    })
+  /** A voice a take makes for itself. Its pitches are named so that they can be checked. */
+  | (Held & {
+      readonly voice: 'own';
+      readonly pitches: readonly number[];
+      readonly bus?: Bus;
+      readonly make: Own;
+    });
 
-/** The three chords that lift: B flat as it is fired, C on the way down the barrel, and D for the pose. */
-const CHORDS = {
-  shot: [34, 46, 53, 58, 62, 65, 70],
-  climb: [36, 48, 55, 60, 64, 67, 72],
-  out: [41, 53, 57, 60],
-  gather: [36, 55, 60, 62, 67],
-  open: [38, 50, 57, 62, 66, 69, 74],
-  lift: [31, 43, 55, 59, 62, 67, 71],
-  lean: [36, 48, 55, 60, 64, 67],
-  last: [26, 38, 50, 57, 62],
-} as const;
+export type Voice = Note['voice'];
 
-/** The theme: how many beats after the wings open, how long, and which note. */
-const THEME: readonly (readonly [at: number, long: number, pitch: number])[] = [
-  [-0.5, 0.5, 69],
-  [0, 1.25, 74],
-  [1.25, 0.25, 74],
-  [1.5, 0.5, 76],
-  [2, 0.75, 78],
-  [2.75, 0.75, 81],
-  [3.5, 0.5, 79],
-];
+/** What a take's own voice does: makes nodes into `out` that last from `at` to `at + long`, in seconds. */
+export type Own = (
+  outlet: {
+    readonly context: BaseAudioContext;
+    readonly out: AudioNode;
+    readonly noise: AudioBuffer;
+  },
+  at: number,
+  long: number,
+  vel: number,
+) => void;
 
-/** Writes the piece for these cues. A ring that stays dark, by its number, has no note. */
-export function scoreOf(cues: Cues, dark = -1): readonly Note[] {
-  const { beat, touch, hush, fire, muzzle, open, dive, shots } = cues;
-  const notes: Note[] = [];
-  const add = (voice: Voice, at: number, beats: number, pitch: number, vel: number): void =>
-    void notes.push({ voice, at, ms: beats * beat, pitch, vel });
-  const chord = (at: number, beats: number, pitches: readonly number[], vel: number): void =>
-    pitches.forEach((pitch) => add('chord', at, beats, pitch, vel));
-
-  // The drums begin as its feet meet the sled, and leave room for each clamp.
-  for (let i = 0; touch + i * beat < shots.rails.from - 1; i++) {
-    const at = touch + i * beat;
-    const later = at >= shots.eyes.from;
-    add('drum', at, 1, 38, i % 2 === 0 ? 0.8 : 0.5);
-    if (later) add('drum', at + beat * 0.75, 0.5, 38, 0.34);
-    if (later && i % 2) add('tom', at + beat * 0.5, 0.5, 45, 0.3);
-  }
-  // A low D wakes with its eyes, and swells until the rails begin.
-  for (let at = shots.eyes.from; at < shots.rails.from - 1; at += beat * 2) {
-    const grown = (at - shots.eyes.from) / (shots.rails.from - shots.eyes.from);
-    const long = Math.min(2, (shots.rails.from - at) / beat);
-    add('low', at, long, 38, 0.4 + 0.35 * grown);
-    add('low', at, long, 45, 0.16 + 0.3 * grown);
-  }
-  climb(cues, dark, add);
-  // One thin note is left hanging where the run stopped.
-  add('bell', hush, 2, 86, 0.16);
-
-  add('drum', fire, 2, 33, 1);
-  chord(fire, 2, CHORDS.shot, 1);
-  chord(fire + beat * 2, 2, CHORDS.climb, 0.92);
-  // All the way down the barrel the drums run in sixteenths, and grow.
-  const steps = Math.round((shots.out.from - fire) / beat) * 4;
-  for (let i = 2; i < steps; i++) {
-    const strong = i % 4 === 0;
-    add(
-      strong ? 'drum' : 'tom',
-      fire + (i * beat) / 4,
-      0.4,
-      strong ? 38 : 43 + (i % 3) * 2,
-      strong ? 0.75 : 0.2 + 0.22 * (i / steps),
-    );
-  }
-  // Outside, the drums stop at once.
-  add('drum', muzzle, 2, 31, 0.55);
-  chord(muzzle, (shots.pose.from - muzzle) / beat, CHORDS.out, 0.5);
-  chord(shots.pose.from, 1, CHORDS.gather, 0.62);
-  add('drum', open, 2, 38, 0.95);
-  chord(open, 2, CHORDS.open, 1);
-  chord(open + beat * 2, 1.5, CHORDS.lift, 0.85);
-  chord(open + beat * 3.5, 0.5, CHORDS.lean, 0.8);
-  for (const [at, long, pitch] of THEME) add('theme', open + at * beat, long, pitch, 0.9);
-  // It lands as the mech turns over: an open fifth, and only then the minor third.
-  add('theme', dive, 3, 74, 0.95);
-  add('drum', dive, 2, 38, 0.8);
-  chord(dive, 2.6, CHORDS.last, 0.7);
-  add('bell', dive + beat, 2, 77, 0.22);
-  return notes.sort((a, b) => a.at - b.at);
+/** A stretch in which the music is shut, or most of it. */
+export interface Choke {
+  readonly at: number;
+  readonly ms: number;
+  /** How much is left, from 0 to 1: none unless it says so. */
+  readonly left?: number;
+  /** How long it takes to slide down in pitch as it stops, in milliseconds. 0, and it is cut. */
+  readonly slide?: number;
 }
 
-/** The run, with a note for each ring as it lights, over a low note and a drum for each beat, all of it growing. */
-function climb(
-  { rings, hush }: Cues,
-  dark: number,
-  add: (voice: Voice, at: number, beats: number, pitch: number, vel: number) => void,
-): void {
-  const from = rings[0];
-  const long = (hush - from) / RUN.length;
-  RUN.forEach((group, i) => {
-    const at = from + i * long;
-    add('low', at, 1, UNDER[i], 0.55 + i * 0.1);
-    add('low', at, 1, UNDER[i] + 12, 0.35 + i * 0.1);
-    add('drum', at, 1, 38, 0.6 + i * 0.08);
-    if (i >= 2) add('drum', at + long / 2, 0.5, 38, 0.4 + i * 0.08);
-  });
-  RUN.flat().forEach((pitch, i) => {
-    if (i === dark) return;
-    const grown = i / RUN.flat().length;
-    add('run', rings[i], 0.8 - 0.45 * grown, pitch, 0.5 + 0.45 * grown);
-    add('run', rings[i], 0.8 - 0.45 * grown, pitch - 12, 0.25 + 0.35 * grown);
-  });
+/** How a take differs from the tuning's levels: each is a share of what is there, 1 unless it says so. */
+export type Mix = Readonly<
+  Partial<Record<'volume' | 'drums' | 'low' | 'high' | 'room' | 'dip' | 'drive', number>>
+>;
+
+/** What a take writes. */
+export interface Piece {
+  readonly notes: readonly Note[];
+  readonly mix?: Mix;
+  /** How long it slides down as the breath is held, in milliseconds. 0, and it is cut off. */
+  readonly slide?: number;
+  /** Other moments at which all of it is shut. The breath and a dark ring's are seen to already. */
+  readonly chokes?: readonly Choke[];
+}
+
+/** A ring that lights: when, how long until the next one does, and how far along the barrel, from 0 to 1. */
+export interface Ring {
+  readonly i: number;
+  readonly at: number;
+  readonly ms: number;
+  readonly share: number;
+}
+
+/** What a take is written on. */
+export interface Sheet {
+  readonly cues: Cues;
+  readonly beat: number;
+  /** The rings that light before the breath. One that stays dark is not among them. */
+  readonly rings: readonly Ring[];
+}
+export type Take = (sheet: Sheet) => Piece;
+
+/** A note whose length is known, whether or not it was written with one. */
+export type Timed = Note & { readonly ms: number };
+
+/** A piece ready to be played, in order. */
+export interface Score {
+  readonly notes: readonly Timed[];
+  readonly chokes: readonly Choke[];
+  readonly mix: Mix;
+}
+
+/** Writes the piece for these cues. `dark` is the ring that does not light, or -1. */
+export function scoreOf(
+  id: TakeId,
+  cues: Cues,
+  { launchVoices, launchMusic: { hole } }: Pick<Tuning, 'launchVoices' | 'launchMusic'>,
+  dark = -1,
+): Score {
+  const { beat, hush, fire } = cues;
+  const all = cues.rings.slice(0, -1).map((at, i, { length }) => ({
+    ...{ i, at, share: i / (length - 1) },
+    ms: (cues.rings[i + 1] ?? hush) - at,
+  }));
+  const piece = TAKES[id]({ cues, beat, rings: all.filter(({ i }) => i !== dark) });
+  const chokes: Choke[] = [
+    { at: hush, ms: fire - hush, slide: piece.slide ?? 0 },
+    ...(piece.chokes ?? []),
+  ];
+  const gap = all[dark];
+  if (gap) chokes.push({ at: gap.at, ms: gap.ms, left: hole });
+  const notes = piece.notes
+    .map((written) => {
+      const note = timed(written, launchVoices);
+      // What rings on into the breath is over when it is: it does not come back with the shot.
+      return note.at < hush ? { ...note, ms: Math.min(note.ms, fire - note.at) } : note;
+    })
+    .flatMap((note) => (gap ? roundHole(note, gap, beat) : [note]));
+  const inOrder = (a: { at: number }, b: { at: number }): number => a.at - b.at;
+  return { notes: notes.sort(inOrder), chokes: chokes.sort(inOrder), mix: piece.mix ?? {} };
+}
+
+/** A note with its length: a blow that says none rings for as long as the tuning says. */
+export function timed(note: Note, look: Tuning['launchVoices']): Timed {
+  const { ms } = note;
+  if (ms !== undefined) return { ...note, ms };
+  const own = { kick: look.kickMs, snare: look.snareMs, hat: look.hatMs, metal: look.metalMs };
+  return { ...note, ms: own[note.voice as keyof typeof own] };
+}
+
+/** Rounding: times that should be equal may be this far apart, in milliseconds. */
+const HAIR = 0.5;
+
+/** Where a ring stays dark nothing begins. What would, and lasts, begins after it instead. */
+function roundHole(note: Timed, { at, ms }: Ring, beat: number): readonly Timed[] {
+  if (note.at < at - HAIR || note.at >= at + ms - HAIR) return [note];
+  const late = at + ms - note.at;
+  if (note.ms < beat * 2 || note.ms <= late) return [];
+  return [{ ...note, at: note.at + late, ms: note.ms - late }];
 }

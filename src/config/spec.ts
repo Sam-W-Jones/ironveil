@@ -27,7 +27,14 @@ export interface FixedSpec<T extends number | string = number | string> {
   readonly value: T;
 }
 
-export type Spec = NumberSpec | ColorSpec | FixedSpec;
+/** One of a few names, that the debug panel shows as a list to pick from. */
+export interface ChoiceSpec<T extends string = string> {
+  readonly kind: 'choice';
+  readonly value: T;
+  readonly options: readonly T[];
+}
+
+export type Spec = NumberSpec | ColorSpec | FixedSpec | ChoiceSpec;
 export type SpecGroups = Readonly<Record<string, Readonly<Record<string, Spec>>>>;
 
 export const num = (
@@ -54,11 +61,16 @@ export const fixed = <T extends number | string>(
   value: value as T extends number ? number : string,
 });
 
+export const choice = <T extends string>(
+  value: NoInfer<T>,
+  options: readonly T[],
+): ChoiceSpec<T> => ({ kind: 'choice', value, options });
+
 type ValueOf<S> = S extends NumberSpec
   ? number
   : S extends ColorSpec
     ? string
-    : S extends FixedSpec<infer T>
+    : S extends FixedSpec<infer T> | ChoiceSpec<infer T extends string>
       ? T
       : never;
 
