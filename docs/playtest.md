@@ -1,6 +1,6 @@
 # Playtest list
 
-Everything built from Phase 2b to Phase 10, in the order you meet it. Tests
+Everything built from Phase 2b to Phase 11, in the order you meet it. Tests
 show that it works; only you can say whether it feels right. Values in
 `this type` are in the debug panel: add `?debug=1` to the address, and use
 "Copy changes" to send back what you settled on.
@@ -124,6 +124,137 @@ Run it with `npm run dev`, or play the live build once `main` has moved.
 - [ ] **Parts with a modifier.** Do you read the word before the name? Is a
       Twin or a Seeking gun ever worth swapping a gun you like for?
       `loot.modMilitary`, `loot.modPrototype`.
+
+## Arrivals
+
+Open `?debug=1` for the values. `?landing=ID` plays one landing at every
+arrival, and Settings has `Cutscenes`. Nobody has heard or seen any of this.
+
+The sounds first, with headphones and then speakers:
+
+- [ ] **The launch's music: which of the three?** `?score=cold`,
+      `?score=drive` (in use) or `?score=machine`, or `launchMusic.take`. Is it
+      dark enough, does it drive, is anything harsh, and is it still welcome on
+      the tenth run? `launchMusic.volume`, `launchMusic.toneDrums`.
+- [ ] **The launch's effects.** Is the shot too loud beside a fight? Are the
+      rings metal and low, and not a tune? `launchSound.volume`,
+      `launchSound.crack`, `launchSound.ride`.
+- [ ] **The doors as they lock.** Heavy enough, and is the knock of a locked one
+      dull and not a scolding? `lockSound`, `knockSound`.
+- [ ] **The words under it.** Are the radio's click and hiss clear, and can
+      you read each line before the next? `launch.lineBaseMs`,
+      `launch.lineLetterMs`, `launchSound.hush`.
+- [ ] **The rush of thrusters.** It never stops while you fly. Is it tiring
+      after ten minutes, or too faint to notice? `rushSound.volume`,
+      `rushSound.dash`.
+- [ ] **Six legs and tracks.** Do the steps and the track clatter sound heavy,
+      and not like a different game? `trackSound.volume`, `stepSound`,
+      `heavyStepSound`.
+- [ ] **The scenes' own sounds:** the fall, jets, thud, crunch, scrape,
+      clang, grind, bolts, rubble and servo of the landings, and one for each
+      boss. Does any boss's sound fit it badly? Is a scene's end ever too
+      quiet or too loud against the fight that follows? The `scene*` values.
+- [ ] **Silence.** From the launch into the landing and into play there should
+      be one swell of music and no thruster hum until play. Is that so?
+
+The launch:
+
+- [ ] **Does it feel like being fired?** Watch the held breath, the pass and
+      the ride as one movement. `launch.beatMs` is the speed of all of it.
+- [ ] **Is the ride fast enough** now that its lines are dimmer? It was
+      calmed to keep under the rule on flashing pictures. `launchWorld.rideSpeed`,
+      `launchWorld.streaks`. A light raised brings the flicker back.
+- [ ] **The pose over the planet.** Is it held for the right time, and do the
+      wings read as thrusters? `launch.poseBeats`, `launchPose.*`.
+- [ ] **From the muzzle to the dive.** Can you follow the mech all the way? It
+      should fly one way, on one long flame, and fall as one burning trail.
+- [ ] **The words.** Do lines like "Hatch in five..." and "Releasing." read
+      right, after a first run, a lost one, one you ended and a won one? Four
+      odd sets of words (`odd-voice`, `odd-hand`, `odd-count`, `odd-back`)
+      are yours to keep or change in `launches.json`.
+- [ ] **Odd launches.** A ring that does not light, a second empty sled,
+      doors already open, or no hiss. Are they noticeable and not announced?
+      `launch.oddChance`.
+- [ ] **A light build, a heavy one, and one with a shield and a drone.**
+      With less movement, and with flashes switched off.
+- [ ] **One press ends one thing.** Press a key in the launch, then another
+      in the landing. Each press should end only that. A key held through one
+      should not end the next, or dash or fire. `launch.armMs`.
+
+Doors that lock:
+
+- [ ] **Going into a fight.** Do you see and hear that the doors have locked,
+      behind you first? Can you ever slip back out? `fixtures.slamGapMs`,
+      `fixtures.barDamping`, `fixtures.slamShake`.
+- [ ] **In the fight.** Does a locked door look locked on all four walls, and
+      in the Deep Floor's dark? Is it ever taken for a warning, or in the way
+      of the bullets? `fixtures.lockedLight`, `fixtures.lockedNearLight`.
+- [ ] **On the map.** With no door in view, do the small bars on it say that
+      you are locked in? `runHud.lockedBar`.
+- [ ] **When it is won,** is it plain at once that they are open?
+
+Landings and bosses:
+
+- [ ] **The lift-off.** At the end of a landing, does it follow on from the
+      scene, with no jump?
+- [ ] **Each landing** with each kind of legs: `?landing=ID`, then the legs
+      in the debug panel (`build.legs`). Do six legs and tracks look heavy
+      enough? Do slip legs come down right, with threads and no flame?
+- [ ] **Does a landing wear thin?** One plays at each new sector, and the last
+      five are kept out of the draw. `scenes.keptOut`, `scenes.landingMs`.
+- [ ] **Going back to a sector's first room** should play no second landing.
+- [ ] **The six entrances and ends.** About 4.5 s the first time and 2 s
+      after, and about 3 s for an end. Too long, too short, or worth a skip?
+      `scenes.entranceMs`, `briefMs`, `endMs`.
+- [ ] **Meeting a boss while you hold a direction and the trigger.** Both
+      should carry on after its entrance, with no new press.
+- [ ] **The press that ends a scene** should do nothing in the fight. Try a
+      key, a click and a controller button. After a click, the pause menu
+      should take Enter at once. `scenes.deafMs`.
+- [ ] **Cover in the way.** Meet the Twain and the Drover in a few rooms. Does
+      the cut on the way back to the fight bother you? Is anything missing
+      or popping in? `scenes.coverShare`, `coverNear`, `homeCut`.
+- [ ] **The camera at the end of a boss.** Destroy the Drover close to a
+      wall, and any boss from arm's length. Where does the camera go?
+- [ ] **A blade in mid-sweep** when a boss is destroyed: does the end of the
+      sweep after the scene look wrong?
+- [ ] **The HUD and hitbox coming back.** Do they come back at the right
+      moment as a scene hands over? `scenes.hudBack`.
+- [ ] **The Paragon's turn toward you** after its entrance. Does it read well?
+- [ ] **Both of you in the Paragon's shot** is small, because of the distance.
+      Is it too small? `scenes.bar`, and `frame` in `scenes.json`.
+- [ ] **Skipping.** Any key, click or button skips. Is the hint at the foot of
+      the picture enough? Turn `Cutscenes` off, and ask for less movement.
+
+How your mech moves:
+
+- [ ] **Does it look as if it floats?** Set off, turn back sharply, stop,
+      and circle an enemy while aiming at it. Does the lean arrive at the right
+      time? `flight.leanDeg`, `leanMs`, `trailDeg`, `risePx`, `bobPx`.
+- [ ] **Can you tell the legs apart** by flame and dust alone? Biped,
+      hover, sprint and slip, from `build.legs`. `jets.*`, `downwash.*`.
+- [ ] **The whole body.** Does the lean, sway and swing help you read where it
+      goes and what it fires, or is it too much? `body.amount` is the first
+      thing to turn. `body.backShare` is how far it leans back while
+      retreating from its aim.
+- [ ] **It never hides its own guns, or moves where the shots start.** Fire
+      while backing away and while turning hard. Do the barrels stay on your
+      aim?
+- [ ] **A dash for each kind of legs:** a lunge, a spin, a carve, a leap, a
+      shove, a lurch. Which do you like? `dashPose.*`. With `Screen shake`
+      off, they should lose the spin.
+- [ ] **The Breaker on six legs** (`?build=heavy`) is 17% faster than it was.
+      Is it still the slow, heavy one? Crawler legs carry 28 and move at
+      170 px/s with a dash every 1.4 s: is that a fair price?
+- [ ] **Out of a scene, and out of the bay,** into play. Move and fire at
+      once as a scene hands over. Does it go from the scene's stand into play
+      in one movement? Skip a landing halfway: does it stand ready, facing your
+      aim, with no lurch? Fly hard, open the bay and close it: it should be at
+      rest. `body.wakeMs`.
+- [ ] **Offline legs.** Lose your legs in a fight. Is it plain that the
+      thrusters are failing?
+- [ ] **No flame, glow or dust taken for a bullet or a warning** in a busy
+      fight.
 
 ## Parts
 

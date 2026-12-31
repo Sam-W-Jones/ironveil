@@ -1008,3 +1008,131 @@ After the review:
 - **The view moves toward a boss that wakes out of sight,** and eases back once it is awake (`camera.bossLookPad`, `bossLookKeep`, `bossLookMs`). It is for rooms too tall to show you and the boss at once.
 - **The Twain have copper lights,** as next to nothing of them showed at the edge of the Deep Floor.
 - **Each elite trait's sign has a fixed place,** close in or wide, so that a pair of traits looks the same whichever came first.
+
+## Phase 11 (31 Dec 2026)
+
+Legs that fly, and heavy legs:
+
+- **A flying mech is drawn lower on screen by the height it gains** (`standBelow` in `src/stage/space.ts`), so that its body stays on its hitbox. Without it, it stood about 8 px above its own shots.
+- **Legs are named by gait in the data:** fly, hover, dart and slip fly; quad, six and tracks stand on the floor. A new pair picks one, and its look follows.
+- **Crawler legs draw 1 power, not the 3 the plan gave.** At 3 they were plainly worse than six legs and four.
+- **The Paragon has a build of its own, `paragon`,** with no place among the starting builds. Otherwise the Breaker's six legs would have become the boss's.
+- **A foot ahead of its place no longer counts as lagging** (`src/models/footfalls.ts`). Before, some feet of a four-legged mech were left up to 46 model units behind for good after setting off.
+- **The knee glow of four legs does not swell in a dash.** It was a round orange ball about the size of a bullet.
+- **A track slower than 0.6 units a second stops dead.** Its speed used to shrink and never reach zero.
+- **The rush of thrusters is quiet** (`rushSound.volume`), as it never stops: it is meant to sit about as loud as an enemy shot at full push.
+- **Slip legs burn nothing, and dust is one plain grey-brown in every sector.** A test keeps both away from the colours of phantoms, warnings and lights, so that none is taken for a bullet.
+
+The launch from the ship:
+
+- **The launch is a shot from a rail cannon, not a drop through a hatch.** The human asked for that on 30 Dec, and the first version was replaced. What kept from it: the words, how they are drawn and read out, the skip, and the run being saved before it plays.
+- **It runs on one beat** (`launch.beatMs`), and every cut falls on it, as does the music. The wait for the words is made by lengthening three early shots by whole beats, so the cuts stay on the beat for any length of words.
+- **The beat cannot go below 336 ms.** That is three bright rings a second, and the ride would strobe with more. The rings of the ride are smeared into dim lines, with one bright ring on each beat.
+- **With flashes off, the shot and the muzzle do not flash,** the rings do not flare as they catch, and the bright rings of the ride fall to a quarter.
+- **The cold lights are dark colours given strongly.** Pale ones were too near the salvage blue and the hitbox white for the readability tests. The colours were changed, not the tests.
+- **The eyes light for every build,** also one with no head part.
+- **The music of the sector waits while a launch plays,** and the launch has music of its own.
+- **The skip reminder goes when the words are over,** and is not shown again once you have skipped a launch or watched one to its end (`knowsSkip`, in `LaunchMemory`).
+- **An odd launch is one of four quirks,** drawn with the lines: a ring that does not light, a second empty sled whose clamps close as yours do, outer doors already open, or no hiss under the words. Nothing in the picture or the words remarks on it.
+- **The held pose goes slowly round,** so that it is not a still picture. It lasts five beats (`launch.poseBeats`).
+- **Which launch is drawn is kept in its own `localStorage` key, `ironveil.launch`,** and not in the save, so that it works where the save is refused.
+- **A past run remembers what ended it, whether you ended it yourself, and its exposure** (`by`, `quit` and `exposure`, each optional with a catch), so that the words can say so. `RUN_VERSION` did not change.
+- **The launch saves the run as it begins,** or a reload during it would find none to continue.
+- **No thruster, track or step is heard while a launch or a scene plays,** and the steps taken in a scene have the scene's own sounds.
+- **`dev/launch.html` draws any moment of a launch,** and can render its sound offline to be measured.
+
+Bosses' scenes:
+
+- **A boss's scene is found by the boss's id in `scenes.json`** (`sceneFor`), so a new boss needs a pair of scenes and no code.
+- **Each boss has a sound of its own in a scene** (`gate`, `engine`, `wires`, `turning`, `waking`, `blades`), made with the synth as the rest are.
+
+Scenes, and the legs they were not made for:
+
+- **A mech that flies stands on its feet for as long as a scene has it,** thrusters out. When the scene ends it lifts off as it does when the refit bay closes, from just where the scene left it. The Paragon does the same.
+- **Those that fly stand as their knees bend,** so they need no stance of their own. Four legs, six and tracks have one each (`STANCES` in `sceneSchemas.ts`).
+- **What a scene says of the legs is now whether they cushion the landing:** the wide jets of hover legs let it down softly, so its feet break nothing. It used to ask whether they float, and all of them do now.
+- **Six legs and tracks are never drawn for the kick off a wall or the roll,** as four legs were not.
+- **A planted fist reaches the floor from low hips:** what a pose does to the hips is worked out before the arms are, so a machine on tracks bends further.
+- **Slip legs come down on their threads and not on flames,** as they burn nothing in play either.
+- **The steps of a scene have the scene's own sounds,** and are not counted among those heard in play.
+
+Cover in the way of a scene:
+
+- **A block is left out of a scene if at any time it stands nearer the camera than what is shown and takes over 4% of the picture** (`scenes.coverNear`, `scenes.coverShare`). It is out from the first frame, so nothing vanishes while you watch.
+- **It is back for the way home,** each block in the last moment it is outside the picture. If one never is, the way home begins with a cut to half of it (`scenes.homeCut`) and all are back at once. In 24 rooms of each boss that was 9 for the Twain, 3 for the Drover and 1 for the Paragon.
+- **A scene would rather stand where none need go.** The landings always find such a place.
+- **A crate goes with its shadow. A block keeps the faint shade at its foot,** which is painted on the floor.
+
+The start of a run:
+
+- **The launch, the landing and play each take a press of their own.** A key held down through one does not end the next, nor does it dash or fire.
+- **A landing plays only in a sector that is new to the run,** and not in its first room again when you walk back into it.
+- **The first sector's name waits for the picture to be the fight's,** as its time on the screen used to run out behind the launch.
+
+What a press does in a scene:
+
+- **What you hold as a boss comes goes on once its scene is over: a key, the mouse button and a trigger alike.** Only the press that ended the scene is spent until you let it go. So a finger kept on the fire button still fires.
+- **In the half second in which a boss's scene cannot be ended yet, a press counts as held,** and does nothing else.
+- **Keys that are not for the game end nothing:** those with an F and a number, for the sound, the player or the browser, the locks, and Shift, Ctrl, Alt or Cmd alone. One list serves the launch and the scenes (`src/input/skipping.ts`).
+- **A click in the first quarter of a second after the window comes back ends nothing,** in the launch as in the scenes.
+- **A boss is kept as met only once its name has been shown,** so an entrance that was ended before that plays whole the next time.
+- **A controller lost in a scene pauses the game as soon as the scene is over.**
+
+What a scene has in its picture:
+
+- **Play's own marks go out with the bullets:** a blade's sweep, a raised shield, and the light of shots on the floor. All come back in the last tenth of the way home (`scenes.hudBack`), when the camera is nearly there, so that the hitbox is not drawn beside the mech.
+- **A body between the camera and a boss counts three times what a crate does,** as a crate can be left out of the picture and a body cannot. A camera inside the boss counts the same.
+- **A boss that comes to rest beyond its place takes the camera's aim with it.** The Drover does, where there was no room behind it.
+- **The kick off a wall is done beside a door, or at a wall without one.** A room may have doors in all four walls, and you come down in line with them.
+- **The Gatekeeper is folded across the door you came in by.** It is the only one in the room of a boss, so there is no far door for it. Where you are still in that doorway it is folded against a wall without a door, or it would stand on you. The rest of its scene is in its own place.
+- **In a still picture that ends as its boss is moved to another place, the camera looks at where it was,** and not at the empty floor it goes to.
+- **A shot can be made otherwise for six legs** (`six`, in `scenes.json`): the anchor is seen from the side of the hand that does it.
+- **All the feet and the head stay between the bars once a landing is down,** on every kind of legs, and while the Paragon kneels. `scene-frame.test.ts` measures it.
+- **Rubble and the sides of the pod sink into the floor when they are done with.** They used to thin out in a pattern of dots.
+- **With reduced motion the picture outside the ship has no line of light behind the mech.** Held still, it looked like a beam.
+
+How the whole body moves:
+
+- **A gun that fires is held on the line its shots take, and the arm and the body give way to that.** Its hand is kept a little out along the line, or it would be in the chest. Between shots it is held only partly, so the arms look alive.
+- **A mech leans back less from what it aims at than it leans into its way** (`body.backShare`). Lying right back, it hid its own gun for as long as you retreat and fire.
+- **What stands on the floor leaves its load behind as it starts, and what flies throws itself forward.** Feet in a leap or a shove are carried along, as the body goes too fast to step under.
+- **The simulation does not say where a hit came from,** only which kind of enemy did it. The mech is thrown away from the nearest of that kind, which can be wrong for a shot from far off.
+- **The setting against shaking calms the body as well.** It still leans the way it goes, but hardly sways and never spins. There is no setting of its own.
+
+A body in motion, and what else has the mech:
+
+- **While a scene has a mech, nothing of its own motion is added to the pose.** Every joint in the landings, the entrances, the launch, the bay and on the title was measured before and after the two were joined, and none had moved.
+- **What it was doing before a scene is not felt after it:** no lean from a run it had broken off, no kick from a shot or a hit of the last moment. Its arms take a moment to go from how the scene held them to how a fight has them (`body.wakeMs`).
+- **A scene cut short sets it down at once,** facing its aim, as the picture is cut there anyway.
+- **It comes out of the refit bay at rest,** whether or not a part was changed. Behind the codex and the pause menu it goes on as it was.
+
+The launch, and pictures that flash:
+
+- **It was measured against the published rule for flashing pictures** (WCAG 2.3.1, general and red flashes) on films of it at 60 frames a second, with a margin kept under the limit. It had been over it for much of the ride, with flashes off as well.
+- **What flickered was fast movement over fine, bright detail,** not the great flashes. Those, the cuts and the beat are as they were. The barrel is hazed with distance, the camera shivers more slowly and does not roll, and the sun, the flames and what flies past are dimmer.
+- **Its light goes by shot, and not by one level for all of it** (`src/config/launchShotTuning.ts`). The first mend turned everything down for the sake of a few shots in which the picture moves fast, and the pose lost its wings. A picture that holds still may be as bright as it likes: the pose opens dark, the light comes up on it once, and it stays.
+- **Where the mech moves fast it has one long flame that keeps its place,** not many thin ones that cross the picture, and it spins less. In the dive one trail only grows longer.
+- **The quick looks in the breech open dark,** and the light comes up once in each. They failed the rule at 60 frames a second and passed at 30, so a film to measure is made at 60, from the very start.
+- **The mech's turns go by the camera's side,** so that it flies one way from the muzzle to the dive. There is a faint web of light between the feathers of each wing, as five thin flames read as spikes.
+- **The launch leaves its canvas black.** Its last picture came back for one frame after the fade.
+- **`launch-flashes.test.ts` holds the numbers that keep it calm,** but it sees no picture. The measure needs Python, which the project does not have. Whoever makes the launch brighter should film and measure it again.
+
+The launch's music (the human found the first "too mario-ey and upbeat", and asked for dark cyberpunk or synth):
+
+- **What made it so was written, and not only its sound.** Its chords rose by a flat sixth and a flat seventh to a major one, which is the best known fanfare in games, over a skipping tune in the major, and the rings played a plucked run that climbed. `launch-takes.test.ts` keeps all of these out of every take, as far as notes can show them.
+- **There are three takes,** one a file in `src/launch/takes`, so that the human can choose by ear: `cold`, `drive` and `machine`. `drive` plays until they have. `launchMusic.take` in the debug panel or `?score=` changes it.
+- **The three are equally loud,** each by a level of its own, so that the loudest is not chosen for that.
+- **The rings do not climb a scale any more in the effects either.** They are one low hum that opens, and metal.
+- **The breath before the shot is made by the frame and not by a take:** whatever is written, it is silent. The ring that stays dark in an odd launch leaves a hole in the music in the same way.
+- **A tuning value can now be a choice from a list** (`choice` in `src/config/spec.ts`), which the debug panel draws as one.
+
+Doors that lock (asked for by the human):
+
+- **A room whose fight is not won is locked from the step you enter it** (`isLocked` in `src/sim/doors.ts`), and everything that asks uses that. The fight still begins 0.7 s later. A room without a fight, or one you have won, stays open.
+- **You see them stand open, and then slam,** the one behind you first. If they were shut as the room lit up, nothing would say that they had locked.
+- **A locked door is a grey gate with one line of cold blue light across it,** the same on every wall, as only the door in the north wall shows its face. It has no orange on it: that is the colour of warnings, and an open door's light is warm.
+- **The map in the corner puts a bar across each locked door of the room you are in,** as rooms are larger than the view and most of their doors are out of it.
+- **With flashes off, a push at a locked door rattles it and does not flare.**
+- **Pushing at one knocks, at most twice a second.** The simulation counts it, so the picture, the sound and the hint all see the same push.
+- **The hint about locked doors stands in for the one about the aim,** so that they do not follow one another.
+- **`RUN_VERSION` is 10,** as a run now keeps when you came in and last knocked. A run saved by the version before is not taken up.

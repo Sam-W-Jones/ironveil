@@ -40,6 +40,8 @@ const STANDING = 0.5;
 /** How far behind its place a dragged foot trails, as a multiple of the slack, and how fast one that gives out in the air comes down. */
 const DRAGGED = 1.1;
 const DROP = 9;
+/** What `step` of a foot reads while the body carries it through the air. */
+const LANDS = 1;
 
 export class Footfalls {
   readonly feet: Foot[];
@@ -63,6 +65,33 @@ export class Footfalls {
     });
   }
 
+  /**
+   * Carries every foot along with a body that is now at (x, z), having come
+   * (dx, dz), and draws it in to its place, of which `keep` is how much of the
+   * way there is left. A body in a leap, or one that all its feet push at once,
+   * is too fast to step under: its legs would only flicker. Those that are
+   * `aloft` land where they are with the next step, and it walks on from there
+   * as from a stand.
+   */
+  carry(
+    x: number,
+    z: number,
+    yaw: number,
+    dx: number,
+    dz: number,
+    keep: number,
+    aloft: boolean,
+  ): void {
+    this.feet.forEach((foot, i) => {
+      const { hx, hz } = home(this.stands[i], x, z, yaw);
+      foot.x = foot.fromX = hx + (foot.x + dx - hx) * keep;
+      foot.z = foot.fromZ = hz + (foot.z + dz - hz) * keep;
+      foot.lift *= keep;
+      foot.step = aloft && i !== this.dragged ? LANDS : null;
+    });
+    this.stood = true;
+  }
+
   /** Moves on by `dt` seconds, with the body now at (x, z), facing `yaw` and going (vx, vz) a second. */
   step(x: number, z: number, yaw: number, vx: number, vz: number, dt: number): void {
     const { slack, height } = this.stepping;
@@ -70,7 +99,9 @@ export class Footfalls {
     // While one set is in the air the body leaves the others behind, so a step
     // may take no longer than the body needs to cover the slack.
     const time = Math.min(this.stepping.time, slack / Math.max(pace, 1e-6));
-    const flying = this.feet.findIndex((foot, i) => foot.step !== null && i !== this.dragged);
+    const flying = this.feet.findIndex(
+      ({ step }, i) => step !== null && step !== LANDS && i !== this.dragged,
+    );
     // Only one set is ever off the ground.
     let set = flying < 0 ? null : this.stands[flying].set;
     let enough = slack;
@@ -88,6 +119,7 @@ export class Footfalls {
         drag(foot, hx, hz, slack * DRAGGED, dt);
         return;
       }
+      if (foot.step === LANDS) foot.step = null;
       if (foot.step === null) {
         const lag = lagOf(foot, hx, hz, vx, vz);
         // The rest of a set goes along with the first to lift, unless it has barely been left behind.

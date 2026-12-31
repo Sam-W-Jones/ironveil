@@ -4,7 +4,7 @@ import { goTo, runState, untilRun, walkTo } from './run';
 
 /** A run in the browser: doors, fights, the salvage bay, the lift, and its end (plan, Phase 3). */
 
-test('walks through a door into a fight, which locks the doors until it is won', async ({
+test('walks through a door into a fight, whose doors lock as you come in and stay so until it is won', async ({
   page,
 }) => {
   const errors = await open(page, 'seed=7&debug=1');
@@ -19,9 +19,15 @@ test('walks through a door into a fight, which locks the doors until it is won',
   const sideways = side === 'east' || side === 'west';
   await walkTo(page, sideways ? { x: player.x, y: middle.y } : { x: middle.x, y: player.y });
   await walkTo(page, middle, 8);
-  await untilRun(page, 'in the next room', (run) => run.roomId === to && !run.moving);
+  const arrived = await untilRun(
+    page,
+    'in the next room',
+    (run) => run.roomId === to && !run.moving,
+  );
+  // They lock as you come in, not when the fight begins.
+  expect(arrived.doors.every((door) => door.locked)).toBe(true);
 
-  await untilRun(page, 'the doors lock', (run) => run.phase === 'fighting');
+  await untilRun(page, 'the fight begins', (run) => run.phase === 'fighting');
   const fight = await state(page);
   expect(fight.run!.doors.every((door) => door.locked)).toBe(true);
   expect(fight.run!.wave).toMatchObject({ wave: 1 });

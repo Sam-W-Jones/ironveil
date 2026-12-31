@@ -8,7 +8,7 @@ import type { SpecGroups } from './spec';
  */
 export const gearSoundSpec = {
   /** A round leaving a rack: a rush of air with a note under it. */
-  launchSound: sound(0.24, 330, 300, 0.45, 0.85),
+  salvoSound: sound(0.24, 330, 300, 0.45, 0.85),
   /** A rack full again, or a bank with no room left. */
   loadedSound: sound(0.24, 520, 130, 1.4, 0.2),
   /** A bank letting go of everything it held. */

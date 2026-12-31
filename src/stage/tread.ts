@@ -38,11 +38,16 @@ export class Tread {
   private readonly lifted: boolean[] = [];
   private readonly trails: Trail[] = [];
 
-  /** Call it after the pose, with the machine under the mech and how many pixels a unit of its model takes. */
-  draw(machine: Machine, moment: Moment, scale: number): void {
-    this.feet(machine, moment, scale);
-    this.tracks(machine, moment, scale);
-    if (moment.dt > 0) this.smoke(machine, moment, scale);
+  /** Call it after the pose, with the machine under the mech, how many pixels a unit of its model takes, and whether it is `down` on the floor. */
+  draw(machine: Machine, moment: Moment, scale: number, down = true): void {
+    if (down) {
+      this.feet(machine, moment, scale);
+      this.tracks(machine, moment, scale);
+      if (moment.dt > 0) this.smoke(machine, moment, scale);
+    } else {
+      this.lifted.length = this.trails.length = 0;
+      this.running = 0;
+    }
     this.dust.draw(moment, sectorLight(moment.world).floor);
   }
 

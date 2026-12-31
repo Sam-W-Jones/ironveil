@@ -1,4 +1,5 @@
 import type { Tuning } from '../config/tuning';
+import { isLocked } from '../sim/doors';
 import type { MapRoom } from '../sim/map';
 import type { Run, RoomState } from '../sim/runState';
 import { signOf, type SignId } from './signs';
@@ -27,6 +28,8 @@ export interface MapLink {
 export interface MapPicture {
   readonly cells: readonly MapCell[];
   readonly links: readonly MapLink[];
+  /** A short bar across each door out of the room you are in, while they are locked: most are outside the view. */
+  readonly bars: readonly MapLink[];
   /** The foot of the map, for what goes under it. */
   readonly bottom: number;
 }
@@ -50,11 +53,8 @@ function markOf(room: MapRoom, state: RoomState | undefined): SignId | null {
  * sector stays off the map, so it never shows how much is left. It hangs
  * from the top right corner, and `top` leaves room for the sector's name.
  */
-export function mapPicture(
-  { map, rooms, roomId }: Run,
-  { runHud: look, hud, view }: Tuning,
-  top: number,
-): MapPicture {
+export function mapPicture(run: Run, { runHud: look, hud, view }: Tuning, top: number): MapPicture {
+  const { map, rooms, roomId } = run;
   const known = new Set<number>();
   for (const room of map.rooms) {
     if (!rooms[room.id]?.visited) continue;
@@ -81,20 +81,36 @@ export function mapPicture(
     };
   });
   const links: MapLink[] = [];
+  const bars: MapLink[] = [];
+  const locked = isLocked(run);
+  const reach = look.lockedBar / 2;
   for (const room of shown) {
     const from = at(room.x, room.y);
     const { east, south } = room.doors;
     // Each door is drawn once, from the room to its west or north.
     if (east !== undefined && known.has(east) && seen(room.id, east)) {
       const y = from.y + look.roomHeight / 2;
-      links.push({ x0: from.x + look.roomWidth, y0: y, x1: from.x + across, y1: y });
+      const [x0, x1] = [from.x + look.roomWidth, from.x + across];
+      links.push({ x0, y0: y, x1, y1: y });
+      const x = (x0 + x1) / 2;
+      if (locked && isHere(room.id, east))
+        bars.push({ x0: x, y0: y - reach, x1: x, y1: y + reach });
     }
     if (south !== undefined && known.has(south) && seen(room.id, south)) {
       const x = from.x + look.roomWidth / 2;
-      links.push({ x0: x, y0: from.y + look.roomHeight, x1: x, y1: from.y + down });
+      const [y0, y1] = [from.y + look.roomHeight, from.y + down];
+      links.push({ x0: x, y0, x1: x, y1 });
+      const y = (y0 + y1) / 2;
+      if (locked && isHere(room.id, south))
+        bars.push({ x0: x - reach, y0: y, x1: x + reach, y1: y });
     }
   }
-  return { cells, links, bottom: top + map.rows * down - look.roomGap };
+  return { cells, links, bars, bottom: top + map.rows * down - look.roomGap };
+
+  /** Whether a door is one of those of the room you are in. */
+  function isHere(a: number, b: number): boolean {
+    return a === roomId || b === roomId;
+  }
 
   /** You know of a door once you have been in the room on either side of it. */
   function seen(a: number, b: number): boolean {

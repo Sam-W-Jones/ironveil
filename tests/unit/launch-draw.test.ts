@@ -160,11 +160,14 @@ describe('hearing every set before hearing one again', () => {
       heard: ['a'],
       launches: 1,
       lastOdd: false,
+      knowsSkip: false,
     });
-    expect(afterLaunch({ heard: ['a'], launches: 4, lastOdd: false }, 'b', true)).toEqual({
+    const seen = { heard: ['a'], launches: 4, lastOdd: false, knowsSkip: true };
+    expect(afterLaunch(seen, 'b', true)).toEqual({
       heard: ['a', 'b'],
       launches: 5,
       lastOdd: true,
+      knowsSkip: true,
     });
   });
 });
@@ -237,7 +240,7 @@ describe('the odd launches', () => {
     const looks = new Set<string>();
     for (let seed = 0; seed < 60; seed++) {
       const { look } = draw(facts(), seasoned(), seed).plan;
-      looks.add(JSON.stringify([look.side, look.gantry, look.open]));
+      looks.add(JSON.stringify([look.side, look.number]));
     }
     expect(looks.size).toBeGreaterThan(10);
   });

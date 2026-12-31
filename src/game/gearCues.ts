@@ -13,7 +13,7 @@ const cue = (kind: FlareKind, group: Group, wave: OscillatorType) => ({
 
 /** The sounds of the moments of your heads and back parts, for soundCues.ts to take in. */
 export const gearCues = {
-  launch: cue('launch', 'launchSound', 'sawtooth'),
+  launch: cue('launch', 'salvoSound', 'sawtooth'),
   loaded: cue('loaded', 'loadedSound', 'triangle'),
   bank: cue('beam', 'bankSound', 'sawtooth'),
   freeze: cue('freeze', 'freezeSound', 'triangle'),

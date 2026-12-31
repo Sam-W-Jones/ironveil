@@ -38,7 +38,7 @@ describe('what the heads and back parts for a kind of arm show', () => {
     const world = fight({ leftArm: 'arc-blade', rightArm: 'bulwark-shield' });
     const stage = show(world);
     while (world.enemies.length === 0) stage.play(1);
-    const shield = () => stage.mech.worn!.partIn('right')!.root;
+    const shield = () => stage.mech.shown!.partIn('right')!.root;
     let away = 0;
     for (let i = 0; i < 240; i++) {
       const [enemy] = world.enemies;

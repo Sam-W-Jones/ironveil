@@ -9,7 +9,7 @@ import { heatShare } from '../sim/heat';
 import { GEAR_SLOTS, perSlot, type GearSlot } from '../sim/slots';
 import { backAs, headAs } from '../sim/worn';
 import { closed } from './footwork';
-import type { Moment } from './moment';
+import { isBare, type Moment } from './moment';
 import { place } from './space';
 import { MODEL_SLOT } from './wear';
 
@@ -34,18 +34,38 @@ export class MechGear {
   draw(mech: Mech, root: Group, moment: Moment): void {
     const { world, stats } = moment;
     const { player } = world;
+    if (isBare(moment)) {
+      this.takeBack(mech);
+      this.light(mech, moment);
+      return;
+    }
     const screen = screenNow(world, stats);
     let nth = 0;
     for (const slot of GEAR_SLOTS) {
       const part = mech.partIn(MODEL_SLOT[slot]);
       if (!part) continue;
-      part.root.visible = player.gear.disc !== slot;
+      if (player.gear.disc === slot) part.root.visible = false;
       if (stats.guns[slot]?.family !== 'drone' || !stats.guns[slot]?.auto) continue;
       this.drone(slot, part, screen?.spots[nth] ?? null, moment);
       nth += 1;
     }
     this.shield(mech, root, moment);
     this.light(mech, moment);
+  }
+
+  /** Has everything that hangs on the mech, or hovers by it, on it again. */
+  private takeBack(mech: Mech): void {
+    this.thrown.removeFromParent();
+    for (const slot of GEAR_SLOTS) {
+      const part = mech.partIn(MODEL_SLOT[slot]);
+      if (!part) continue;
+      const { load, float, recoil } = part.moving;
+      part.root.visible = true;
+      if (load) load.node.visible = true;
+      if (float) float.node.visible = true;
+      if (recoil) recoil.node.position.z = recoil.restPosition.z;
+      this.out[slot] = 0;
+    }
   }
 
   /** A drone ahead of you, at rest over its part, or not there. */

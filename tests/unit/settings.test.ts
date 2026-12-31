@@ -28,6 +28,15 @@ describe('the settings', () => {
   });
 });
 
+describe('what the cutscenes keep beside the settings', () => {
+  it('is nothing at first, and a save from before them has none', () => {
+    expect(SettingsSchema.parse({ volume: 0.5 })).toMatchObject({ landings: [], entrances: [] });
+    const met = SettingsSchema.parse({ entrances: ['loom'], landings: ['skid'] });
+    expect(met).toMatchObject({ entrances: ['loom'], landings: ['skid'] });
+    expect(SettingsSchema.parse({ entrances: 'loom' }).entrances).toEqual([]);
+  });
+});
+
 describe('the keys', () => {
   it('swap when one is given a key another has', () => {
     const swapped = bind(DEFAULT_BINDINGS, 'dash', 'KeyE');

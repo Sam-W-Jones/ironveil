@@ -1,9 +1,21 @@
+import type { Act } from './act';
+import { calmBody, createBodyMotion, type BodyMotion } from './bodyMotion';
 import type { MovingPiece, Part } from './part';
 
 /** The two arms, or legs, by the mech's own left and right. */
 export const SIDES = ['left', 'right'] as const;
 
 export type Side = (typeof SIDES)[number];
+
+/** Where else than on an arm a mech may have a gun: where its head would be, and over its back. */
+export const STANDS = ['neck', 'rack'] as const;
+export type Stand = (typeof STANDS)[number];
+
+/** Every place a gun may be. */
+export const GUN_PLACES = [...SIDES, ...STANDS] as const;
+export type GunPlace = Side | Stand;
+
+export const isSide = (place: GunPlace): place is Side => place === 'left' || place === 'right';
 
 /** The way +x lies for each side: a mech's own left is at +x. */
 export const SIDE_SIGN: Readonly<Record<Side, 1 | -1>> = { left: 1, right: -1 };
@@ -49,6 +61,10 @@ export interface HangingLeg {
   across: number;
   /** 1 for a leg whose thrusters are out: it hangs down, nearly straight. */
   dead: number;
+  /** What the rest of the body makes of that: it throws the leg further ahead and across, and draws it up (1) or stretches it (-1). */
+  throwAhead: number;
+  throwAcross: number;
+  tuck: number;
 }
 
 /** A mech held up by its thrusters. With `air` at 0 it stands on its feet and the rest counts for nothing. */
@@ -60,6 +76,15 @@ export interface FlightMotion {
   driftX: number;
   driftZ: number;
   readonly legs: Readonly<Record<Side, HangingLeg>>;
+}
+
+/** Where the hips ride on something other than the body's own legs, from where those would have them. */
+export interface SeatMotion {
+  /** In model units. */
+  up: number;
+  /** In radians: tipped forward, and toward its own left. */
+  forward: number;
+  side: number;
 }
 
 /** Everything `pose` reads. Change the numbers, then pose. */
@@ -76,7 +101,12 @@ export interface Motion {
   squat: number;
   readonly walk: WalkMotion;
   readonly flight: FlightMotion;
+  readonly seat: SeatMotion;
   readonly arms: Readonly<Record<Side, ArmMotion>>;
+  /** How it throws itself about: see bodyMotion.ts. At rest it changes nothing. */
+  readonly body: BodyMotion;
+  /** How a scripted scene has it hold itself, added to all of this, or null in play. */
+  act: Act | null;
 }
 
 /** How far the elbow of an empty hand bends: the least any weapon is carried at. */
@@ -93,7 +123,14 @@ const restingArm = (): ArmMotion => ({
   roll: 1,
 });
 
-const hangingLeg = (): HangingLeg => ({ ahead: 0, across: 0, dead: 0 });
+const hangingLeg = (): HangingLeg => ({
+  ahead: 0,
+  across: 0,
+  dead: 0,
+  throwAhead: 0,
+  throwAcross: 0,
+  tuck: 0,
+});
 
 /** A mech standing idle with nothing in its hands. */
 export const createMotion = (): Motion => ({
@@ -110,8 +147,21 @@ export const createMotion = (): Motion => ({
     driftZ: 0,
     legs: { left: hangingLeg(), right: hangingLeg() },
   },
+  seat: { up: 0, forward: 0, side: 0 },
   arms: { left: restingArm(), right: restingArm() },
+  body: createBodyMotion(),
+  act: null,
 });
+
+/** Lets a mech stand as it is built, but for its walk, its flight and its arms: as when it is set down, or a scene is to pose it. */
+export function restMotion(motion: Motion): void {
+  motion.look = 0;
+  calmBody(motion.body);
+  for (const side of SIDES) {
+    const leg = motion.flight.legs[side];
+    leg.throwAhead = leg.throwAcross = leg.tuck = 0;
+  }
+}
 
 /** How a part's moving pieces are driven beyond idling: what the reference's effects set. */
 export interface PartDrive {

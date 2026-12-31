@@ -1,25 +1,15 @@
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
 import { statsOf, step, type World } from '../../src/sim/world';
-import { ArmMarks } from '../../src/stage/armMarks';
-import { DashMarks } from '../../src/stage/dashMarks';
 import { EnemyActors } from '../../src/stage/enemyActor';
-import { FamilyMarks } from '../../src/stage/familyMarks';
-import { FieldMarks } from '../../src/stage/fieldMarks';
 import { FightMarks } from '../../src/stage/fightMarks';
 import { spaceOf } from '../../src/stage/fightStage';
-import { FrameMarks } from '../../src/stage/frameMarks';
-import { GearFlares } from '../../src/stage/gearFlares';
-import { GearMarks } from '../../src/stage/gearMarks';
-import { GuardMarks } from '../../src/stage/guardMarks';
 import type { MarkLook } from '../../src/stage/marks';
 import { MechActor } from '../../src/stage/mechActor';
-import { MeleeActors } from '../../src/stage/meleeActors';
-import { MeleeMarks } from '../../src/stage/meleeMarks';
+import { PartsShow } from '../../src/stage/partsShow';
 import type { Moment } from '../../src/stage/moment';
 import { SalvageActors } from '../../src/stage/salvageActors';
 import { ShellActors } from '../../src/stage/shellActors';
-import { StrangeShow } from '../../src/stage/strangeShow';
 
 /** None of this needs a graphics card: only the renderer does, and it is not here. */
 
@@ -29,17 +19,7 @@ export function show(world: World) {
   const marks = new FightMarks(space);
   const mech = new MechActor();
   const enemies = new EnemyActors();
-  const dash = new DashMarks();
-  const gear = new GearMarks();
-  const arms = new ArmMarks();
-  const strange = new StrangeShow();
-  const family = new FamilyMarks();
-  const field = new FieldMarks();
-  const flares = new GearFlares();
-  const frame = new FrameMarks();
-  const melee = new MeleeActors();
-  const blows = new MeleeMarks();
-  const guard = new GuardMarks();
+  const parts = new PartsShow();
   const shells = new ShellActors(enemies.telegraphs);
   const salvage = new SalvageActors();
   /** Shows the world as it is now, or another in its place. */
@@ -57,17 +37,7 @@ export function show(world: World) {
     };
     marks.begin(moment.dt, shown.tuning.sparks);
     mech.draw(moment);
-    dash.draw(moment);
-    frame.draw(moment);
-    gear.draw(mech.x, mech.y, moment);
-    arms.draw(moment, mech.x, mech.y);
-    melee.draw(mech.model, moment);
-    blows.draw(mech.x, mech.y, moment);
-    guard.draw(mech.x, mech.y, mech.height, moment);
-    strange.draw(mech, moment);
-    family.draw(mech.worn, mech.x, mech.y, moment);
-    field.draw(mech.x, mech.y, moment);
-    flares.draw(mech.x, mech.y, moment);
+    parts.draw(mech, moment);
     enemies.draw(moment);
     shells.draw(moment);
     salvage.draw(moment);
@@ -80,7 +50,8 @@ export function show(world: World) {
       for (let f = 1; f <= frames; f++) draw(f / frames);
     }
   };
-  return { mech, enemies, shells, salvage, strange, marks, draw, play };
+  const { strange } = parts;
+  return { mech, parts, enemies, shells, salvage, strange, marks, draw, play };
 }
 
 /** A mark laid at the bullets' height, by what the fight would measure. */

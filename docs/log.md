@@ -14,6 +14,136 @@ NVIDIA RTX 3060, where the check needs at least 59 fps with no more than
 in that run. From task 11 on, the software-drawing CI check's numbers on
 this machine are given too.
 
+## Phase 11: arrivals
+
+Built by several helpers side by side on their own branches, then joined
+one after another and gone over by two reviewers. Phase 12's work is on its
+own branch and not in it. Nothing here has been played or heard by a person, and the frame rate was never judged: this
+machine draws WebGL in software.
+
+| Date        | Commit    | Task                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 31 Dec 2026 | latest    | The write-up of the three below.                                                                                                                                                                                                                                                                                                                                                             |
+| 31 Dec 2026 | `c1d845c` | **A room with a fight locks as you enter** (`319250a`), asked for by the human. It used to lock 0.7 s later, 36 px from the door you came by. The doors slam, knock if pushed, and say why once. Then gone over by a second pair of eyes: no way out early and none to be shut in for good was found, and the look was made again, as it did not say "shut".                                 |
+| 31 Dec 2026 | `2aef34e` | **Dark synth music for the launch,** asked for by the human in place of a piece that was "too mario-ey and upbeat". New voices, a desk they play into, and three takes: `cold`, `drive` (in use) and `machine`. The launch's own sounds are lower and rougher too.                                                                                                                           |
+| 31 Dec 2026 | `85023c4` | **The launch lit shot by shot.** The pose has its wings and the dive its trail back. The breech, which the first mend had not been measured on at 60 frames a second, stood at 0.40 to 0.43 against a limit of 0.25, and is mended. All of it is now at 0.19 or under.                                                                                                                       |
+| 31 Dec 2026 | `3422cf7` | A browser test waits for a boss's scene to take a press, not for a time: it failed on GitHub's slower machine.                                                                                                                                                                                                                                                                               |
+| 31 Dec 2026 | `b60d2b3` | The write-up: decisions, this entry, the developer handover, the playtest list and the plan.                                                                                                                                                                                                                                                                                                 |
+| 31 Dec 2026 | `b84f155` | **The reviews' mends.** A landing plays only in a sector new to the run. A boss's end keeps its blade, shield and shot light out until the camera is nearly home. A press that ends a scene is spent, and what you held as a boss came goes on. Feet and heads stay between the bars on every kind of legs. The window's focus listeners no longer hear the buttons that take or lose focus. |
+| 31 Dec 2026 | `1b57f2d` | The launch, mended for the published rule on flashing pictures (`3fcee52`). Measured at 0.16 of the field against a limit of 0.25, but only from the rings on: see `85023c4`.                                                                                                                                                                                                                |
+| 31 Dec 2026 | `d04530c` | The whole body's motion, joined with the scenes. No pose of a scene, the launch, the bay or the title moved by more than 0.001, over 1,956 and 417 poses.                                                                                                                                                                                                                                    |
+| 31 Dec 2026 | `32fa953` | The landings and the bosses' scenes, joined with flying, six legs, tracks and the launch. Cover in the way of a scene is left out.                                                                                                                                                                                                                                                           |
+| 31 Dec 2026 | `e3eb68b` | An entrance and an end for each of the six bosses.                                                                                                                                                                                                                                                                                                                                           |
+| 31 Dec 2026 | `184c34a` | Eight landings, and the player they run on.                                                                                                                                                                                                                                                                                                                                                  |
+| 31 Dec 2026 | `10a4c3c` | The whole body of a mech thrown about as it moves, turns, fires and dashes. Barrels stay on the line of the shot.                                                                                                                                                                                                                                                                            |
+| 30 Dec 2026 | `890a56a` | The launch, rebuilt as a shot from a rail cannon. `5a09b94` held its bright moments to three in a second.                                                                                                                                                                                                                                                                                    |
+| 30 Dec 2026 | `0afed90` | Mechs on thrusters, six legs and tracks (crawler legs).                                                                                                                                                                                                                                                                                                                                      |
+| 30 Dec 2026 | `93e2e5d` | The first launch, a drop through a hatch. Replaced by the rail cannon the same day, but its words, draw and records stayed.                                                                                                                                                                                                                                                                  |
+
+What was built:
+
+- **Legs.** Two-legged mechs fly just off the floor on thrusters: biped legs
+  burn at the calf and heel, sprint legs in thin needles, hover legs in soft
+  skirts, and slip legs with no flame. Siege legs are now six legs. Crawler
+  legs are new: tracks, carry 28, 170 px/s, with a dash of 110 px. The Breaker
+  starts on six legs and runs at 195 px/s, up from 167. A part that is
+  offline sputters and hangs low.
+- **The body.** It leans into a move, throws itself into a start, lies back
+  to brake, turns head first, and answers each shot and hit. Every kind of
+  legs has a dash pose of its own. Guns measured over hard turning and firing:
+  0.00 degrees off the shot for all nine, on two legs.
+- **Landings.** Eight, in `scenes.json`: hard drop, burn, skid, pod,
+  break-in, kick-off, anchor and roll. One plays on coming to a sector that is
+  new to the run, and the last few are kept out of the draw. Your mech's own
+  parts are in them.
+- **Boss scenes.** An entrance and an end for each of the six, about 4.5 s
+  the first time and 2 s after, and about 3 s for an end. The end plays over
+  the fall that was there.
+- **Cover in the way.** A block nearer the camera than what is shown, taking
+  over 4% of the picture, is left out of a scene from its first frame and
+  comes back on the way home.
+- **The launch.** A run begins in the breech of a rail cannon. Four close
+  shots, the doors, the rings lighting, the shot, the ride, the pose over
+  the planet and the dive. The part after the words takes about 9.8 s, and the
+  film with its opening runs 16.6 s. Four odd launches, and five still
+  pictures with reduced motion. The words are in `launches.json`.
+- **Presses.** The launch, the landing and play each take a press of their
+  own. A press that ends a scene does nothing else, and a key held through one
+  does not end the next.
+- **Sound.** New, with no one having listened: thruster rush, dash, heavier
+  steps, track clatter, the launch's effects and its music, the scenes'
+  fall, jets, thud, crunch, scrape, clang, grind, bolts, rubble and servo,
+  and one for each boss.
+
+Checks, on the code as it stands:
+
+- `tsc`, lint and `npm run build` are clean. Unit tests: 180 files, 5,250
+  tests, all passed, none skipped. Browser specs: scenes, launch, smoke,
+  controller, weapon, arsenal, movement and menus (56 tests), and then
+  boss-scenes, run, bosses, light and visits (25 tests). Not run on the final
+  code: dash, backs, legs, picture, stress and the rest.
+- `src/sim` is not changed by the scenes or the body. Three recorded runs
+  (seeds 11, 2027 and 90210) give the same hashes before and after.
+- Flashes, by a script that follows WCAG 2.3.1, on films of the whole launch at
+  60 frames a second: worst 0.170 (start build), 0.163 (light), 0.192 (heavy),
+  0.173 (the Paragon's), against 0.25. Red is 0.011 or less. The measure needs
+  Python, which the project does not have. Two seeds were filmed, and four odd
+  launches but for the one without a hiss.
+- After the last three were joined: the unit tests of the launch, and the
+  launch, boss-scenes, music, sound, doors, run and saves browser specs. The
+  counts above are from before them.
+- Several of the mends were taken back out one at a time, and a test failed
+  each time.
+- Cost: the body adds about 0.01 ms of script a frame. Six legs draw about
+  175 calls where they drew 151.
+
+How to run it:
+
+- `npm run dev`, then New run from the title for the launch, a landing and
+  play. `?landing=<id>` plays one landing at each arrival. `?scenes=0` turns
+  all scenes off. For a launch, `?launch=N` fixes its draw, and
+  `?launchstep=N` makes each frame count for N ms.
+- `/dev/scenes.html?scene=burn&legs=slip-legs&strip=12&to=1.12` shows any
+  scene in strips. `/dev/launch.html?launch=5&shot=pose&share=0.5` shows a
+  moment of the launch. [dev-handover.md](dev-handover.md) has the rest.
+
+What to playtest is in [playtest.md](playtest.md), under Arrivals. The values
+that matter most:
+
+- `scenes.landingMs`, `entranceMs`, `endMs`, `briefMs`, `keptOut`, `bar`,
+  `coverShare`, `coverNear`, `homeCut`, `hudBack` and `deafMs`.
+- `flight.risePx`, `leanDeg`, `trailDeg`, `bobPx` and `liftMs`; `jets.*`;
+  `tread.*`; `rushSound.volume` and `trackSound.volume`.
+- `body.amount`, `body.calmShare`, `body.backShare` and `body.wakeMs`, and
+  the `turning`, `recoil`, `loose`, `idle`, `heavy` and `dashPose` groups.
+- `launch.beatMs` (the speed of the whole launch), `poseBeats`, `oddChance`,
+  `armMs`; `launchCamera`, `launchLight`, `launchFlame`, `launchWorld`,
+  `launchSound` and `launchMusic`. Raising the launch's lights brings the
+  flicker back: film and measure it again.
+
+Not done:
+
+- Feel, sound and frame rate were not judged. The sounds and the launch's music
+  were checked by their levels, pitches and pictures, and not by ear.
+- Which of the launch's three takes stays is for the human to say. The other
+  two go then.
+- A faint shade stays on the floor where a block of cover was left out. In
+  one Loom room a machine frame stands at the picture's edge, as it is no
+  nearer than the Loom.
+- The backs of the set and the black above the walls in low shots; the
+  Paragon's shot with both of you in it is small; the Drover's orange light
+  falls on your mech before you see its source.
+- A blade's sweep shows again for the moment it has left to run, after a
+  boss's end. A mech right against a boss can overlap it at the side in the
+  later break-up shot.
+- The shoulders of a six-legged mech are wider than the pod's posts.
+- The setting is still named "Screen shake", but it also calms the sway and
+  removes dash spins. The hint still says "WASD to walk".
+- The words in `launches.json` (lines like "Hatch in five..." and "Releasing."
+  and the four odd launches) are for the owner to judge.
+- Files over about 300 lines: `skeleton.ts`, `machine.ts`, `pictures.ts`,
+  `enemyActor.ts`, `fightStage.ts`, `mechActor.ts` and `bodywork.ts`.
+
 ## Phase 10: reasons to return
 
 Four helpers built it, and three reviewers went over the joined result. The
@@ -21,7 +151,7 @@ Pilot, a test player that plays as a person does, was made beside it.
 
 | Date        | Commit    | Task                                                                                                                                                                                                                                                                                                                                                               |
 | ----------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 30 Dec 2026 | latest    | **The review's mends.** The Turnstile is drawn where its shots leave and where they are stopped, and the view turns to a boss that wakes out of sight. The Twain can be seen in the dark. A prize no longer repeats the modified part you wear. No fault was found in how the second bosses fight, over 150 fights with each rule of theirs checked at every step. |
+| 30 Dec 2026 | `fddb89b` | **The review's mends.** The Turnstile is drawn where its shots leave and where they are stopped, and the view turns to a boss that wakes out of sight. The Twain can be seen in the dark. A prize no longer repeats the modified part you wear. No fault was found in how the second bosses fight, over 150 fights with each rule of theirs checked at every step. |
 | 30 Dec 2026 | `0b7a627` | The Pilot: a measure of danger that sees, waits and dodges like a player.                                                                                                                                                                                                                                                                                          |
 | 30 Dec 2026 | `445e237` | Seven modifiers, and the parts made with them.                                                                                                                                                                                                                                                                                                                     |
 | 30 Dec 2026 | `626840f` | A second boss for each sector: the Drover, the Turnstile and the Twain.                                                                                                                                                                                                                                                                                            |

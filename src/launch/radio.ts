@@ -11,9 +11,9 @@ const look = (volume: number, hz: number, ms: number, drop: number, noise: numbe
 });
 
 /**
- * The sounds of a launch, made with the synth as the game's others are: the
- * radio's click before each line and the low hiss under it, a clamp letting
- * go, and the hatch. No voice. It makes nothing before the audio context runs.
+ * The radio of a launch, made with the synth as the game's others are: the
+ * radio's click before each line and the low hiss under it. No voice. It
+ * makes nothing before the audio context runs.
  */
 export class Radio {
   private hiss: { readonly level: GainNode; readonly source: AudioBufferSourceNode } | null = null;
@@ -27,16 +27,6 @@ export class Radio {
   click(): void {
     const { clickVolume, clickHz } = this.tuning();
     this.play(look(clickVolume, clickHz, 45, 0.45, 0.6), 'square');
-  }
-
-  /** A clamp letting go: a dull thump and a ring in the metal. */
-  clamp(): void {
-    this.play(look(this.tuning().clampVolume, 95, 380, 0.4, 0.35), 'triangle');
-  }
-
-  /** The hatch: a long low scrape that rises as the light comes up. */
-  hatch(): void {
-    this.play(look(this.tuning().hatchVolume, 70, 1600, 1.8, 0.85), 'sawtooth');
   }
 
   /** The hiss under the words, until `hushed`. */

@@ -7,7 +7,7 @@ import {
   type Scene,
   type Texture,
 } from 'three';
-import { createSoftboxEnvironment, creep, StudioComposer } from '../models';
+import { createSoftboxEnvironment, creep, StudioComposer, type Smear } from '../models';
 import { graphicsDriver, qualityOf, type Quality, type QualityLevel } from './quality';
 import { toned } from './tone';
 
@@ -36,7 +36,13 @@ export interface Finish {
   /** How much colour, and how much light, the picture's edge loses: from 0 to 1. None if left out. */
   readonly drain?: number;
   readonly dark?: number;
+  /** How strongly cold light glows, beside the hot. None if left out. */
+  readonly cold?: number;
+  /** How far a quick camera drags the picture. Not at all if left out. */
+  readonly smear?: Smear;
 }
+
+const NO_SMEAR: Smear = [0, 0, 0, 0];
 
 /**
  * The 3D canvas: one renderer, shared by the fight and the refit bay, at one
@@ -127,8 +133,12 @@ export class Picture {
       composer.setSize(width, height, this.pixelRatio());
       this.composers.set(scene, composer);
     }
+    // A scripted scene sees the fight through a camera of its own.
+    composer.through(camera);
     composer.bloom.strength = finish.bloom;
     composer.edge(finish.drain ?? 0, finish.dark ?? 0);
+    composer.chill(finish.cold ?? 0);
+    composer.smear(finish.smear ?? NO_SMEAR);
     composer.render(dt);
   }
 

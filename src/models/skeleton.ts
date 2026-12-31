@@ -1,5 +1,7 @@
-import { Group, Quaternion, Vector3, type Object3D } from 'three';
-import { FRAMES, handScale, type BodyChoice, type LegsSpec, type TorsoSpec } from './frame';
+import { Group, Vector3 } from 'three';
+import { actArm, actFoot, actTrunk, toePitch } from './act';
+import { bendTrunk, swayArm } from './bodyPose';
+import { FRAMES, type BodyChoice, type LegsSpec, type TorsoSpec } from './frame';
 import {
   bobAt,
   createGait,
@@ -11,79 +13,29 @@ import {
   writeStep,
 } from './gait';
 import { hangLeg, type FootTurn } from './flight';
+import { holdGun, holdStand, levelGrip } from './gunReach';
+import { hangJoints, spread, type BodyPiece, type Joints, type Mount } from './joints';
 import { layLeg } from './limb';
-import { createMotion, REST_CARRY, SIDE_SIGN, SIDES, type Motion, type Side } from './motion';
+import {
+  createMotion,
+  REST_CARRY,
+  SIDE_SIGN,
+  SIDES,
+  STANDS,
+  type Motion,
+  type Side,
+} from './motion';
 
-/** The rigid pieces of a body. Each is one mesh, plus its lettering. */
-export const BODY_PIECES = [
-  'pelvis',
-  'torso',
-  'head',
-  'leftPauldron',
-  'leftUpperArm',
-  'leftForeArm',
-  'leftHand',
-  'rightPauldron',
-  'rightUpperArm',
-  'rightForeArm',
-  'rightHand',
-  'leftThigh',
-  'leftShin',
-  'leftFoot',
-  'rightThigh',
-  'rightShin',
-  'rightFoot',
-] as const;
-
-export type BodyPiece = (typeof BODY_PIECES)[number];
+export { BODY_PIECES, MOUNTS, type BodyPiece, type Mount } from './joints';
 
 /** How much of a flying mech's lean is in its hips: the rest is at its waist, which is all of it on the ground. */
 const HIP_LEAN = 0.6;
-
-/**
- * Where parts are hung. Put a part's root in one and it moves with the body.
- * `head` is the head's own joint, and turns as it looks about. `neck` is where
- * the head would be, and `rack` is over the back: they are for an arm in either
- * place, and point where the torso does.
- */
-export const MOUNTS = [
-  'back',
-  'leftShoulder',
-  'rightShoulder',
-  'leftGrip',
-  'rightGrip',
-  'head',
-  'neck',
-  'rack',
-] as const;
-
-export type Mount = (typeof MOUNTS)[number];
-
-/** The parts of a leg and an arm a pose turns. */
-interface Leg {
-  readonly thigh: Object3D;
-  readonly shin: Object3D;
-  readonly foot: Object3D;
-}
-interface Arm {
-  readonly shoulder: Object3D;
-  readonly upper: Object3D;
-  readonly fore: Object3D;
-  readonly grip: Object3D;
-}
-
-const UP = new Vector3(0, 1, 0);
-/** How far over the neck, and over the back's own mount, the middle of an arm there is. */
-const NECK_RISE = 0.7;
-const RACK_RISE = 3.3;
 
 // Reused by every pose: ten mechs are posed each frame, and none may leave garbage behind.
 const hip = new Vector3();
 const ankle = new Vector3();
 const hanging = new Vector3();
 const hung: FootTurn = { pitch: 0, roll: 0 };
-const held = new Quaternion();
-const level = new Quaternion();
 const gait = createGait();
 const step = createStep();
 
@@ -102,70 +54,17 @@ export class Skeleton {
   private readonly legs: LegsSpec;
   /** How far the arms hang out from this body, in radians: farther over wider legs than the core's own. */
   private readonly splay: number;
-  private readonly armJoints: Readonly<Record<Side, Arm>>;
-  private readonly legJoints: Readonly<Record<Side, Leg>>;
+  private readonly joints: Joints;
+  /** How far its head has turned by itself, as it looks about at rest. A gun does not. */
+  private glance = 0;
 
   constructor(choice: BodyChoice) {
     const torso = (this.torso = FRAMES[choice.core].torso);
-    const legs = (this.legs = FRAMES[choice.legs].legs);
+    this.legs = FRAMES[choice.legs].legs;
     this.splay = torso.splay + spread(torso, FRAMES[choice.legs].torso);
-    const pelvis = joint(this.root, 0, legs.pelvis);
-    const chest = joint(pelvis, 0, legs.waist);
-    const arm = (side: Side) => {
-      const x = SIDE_SIGN[side];
-      const shoulder = joint(chest, x * torso.shoulder[0], torso.shoulder[1]);
-      const upper = joint(shoulder);
-      const fore = joint(upper, 0, -torso.upperArm);
-      const hand = joint(fore, 0, -torso.foreArm);
-      const [mx, my, mz] = torso.shoulderMount;
-      const mount = joint(shoulder, x * mx, my, mz);
-      const grip = joint(hand, 0, -0.5 * handScale(torso));
-      // The arm swings out before it swings forward.
-      upper.rotation.order = 'YXZ';
-      return { shoulder, upper, fore, hand, mount, grip };
-    };
-    const leg = (): { thigh: Group; shin: Group; foot: Group } => ({
-      thigh: joint(this.root),
-      shin: joint(this.root),
-      foot: joint(this.root),
-    });
-    // A lean is in the legs' directions, so it has to be outside the twist.
-    chest.rotation.order = 'XZY';
-    const left = arm('left');
-    const right = arm('right');
-    const leftLeg = leg();
-    const rightLeg = leg();
-    this.nodes = {
-      pelvis,
-      torso: chest,
-      head: joint(chest, 0, torso.neck, 0.12),
-      leftPauldron: left.shoulder,
-      leftUpperArm: left.upper,
-      leftForeArm: left.fore,
-      leftHand: left.hand,
-      rightPauldron: right.shoulder,
-      rightUpperArm: right.upper,
-      rightForeArm: right.fore,
-      rightHand: right.hand,
-      leftThigh: leftLeg.thigh,
-      leftShin: leftLeg.shin,
-      leftFoot: leftLeg.foot,
-      rightThigh: rightLeg.thigh,
-      rightShin: rightLeg.shin,
-      rightFoot: rightLeg.foot,
-    };
-    this.mounts = {
-      back: joint(chest, ...torso.back),
-      leftShoulder: left.mount,
-      rightShoulder: right.mount,
-      leftGrip: left.grip,
-      rightGrip: right.grip,
-      head: joint(this.nodes.head, 0),
-      neck: joint(chest, 0, torso.neck + NECK_RISE, 0.1),
-      rack: joint(chest, 0, torso.back[1] + RACK_RISE, torso.back[2]),
-    };
-    this.armJoints = { left, right };
-    this.legJoints = { left: leftLeg, right: rightLeg };
+    this.joints = hangJoints(this.root, choice);
+    this.nodes = this.joints.nodes;
+    this.mounts = this.joints.mounts;
   }
 
   /**
@@ -194,7 +93,10 @@ export class Skeleton {
     const breath = still ? 0 : Math.sin(time * 1.25);
     measureGait(gait, this.legs, motion.walk);
     this.poseTrunk(time, breath, still);
+    if (motion.act) actTrunk(motion.act, this.legs, this.torso, this.nodes);
+    bendTrunk(this.joints.trunk, motion.body, motion.twist);
     for (const side of SIDES) this.poseArm(side, breath);
+    this.poseStands();
     this.nodes.pelvis.updateMatrix();
     for (const side of SIDES) this.poseLeg(side);
   }
@@ -207,13 +109,13 @@ export class Skeleton {
 
   private poseTrunk(time: number, breath: number, still: boolean): void {
     const { motion, legs, nodes } = this;
-    const { squat, walk, flight } = motion;
+    const { squat, walk, flight, seat } = motion;
     const cycle = cycleOf(walk.phase, 1);
     // The weight goes over the planted foot, and the hips turn with the leg in front.
     const over = Math.cos((cycle - gait.planted / 2) * Math.PI * 2) * 0.1 * gait.gather;
     const turn = -0.1 * this.strideSwing();
     const { air } = flight;
-    const height = legs.pelvis + breath * 0.025 - squat * 0.42 + flight.rise * air;
+    const height = legs.pelvis + breath * 0.025 - squat * 0.42 + flight.rise * air + seat.up;
     nodes.pelvis.position.set(
       over + flight.driftX * air,
       height - gait.sink + bobAt(gait, cycle),
@@ -222,9 +124,9 @@ export class Skeleton {
     // In the air the hips tip with the rest, so the legs hang from hips that lean.
     const hips = HIP_LEAN * air;
     nodes.pelvis.rotation.set(
-      squat * 0.05 + motion.leanForward * hips,
+      squat * 0.05 + motion.leanForward * hips + seat.forward,
       turn - 0.05,
-      -motion.leanSide * hips,
+      -motion.leanSide * hips - seat.side,
     );
     const sway = still ? 0 : Math.sin(time * 0.42) * 0.025;
     nodes.torso.rotation.set(
@@ -232,15 +134,18 @@ export class Skeleton {
       0.06 + sway + motion.twist - turn,
       -motion.leanSide * (1 - hips),
     );
-    const glance = still ? 0 : Math.sin(time * 0.31) * 0.16 + Math.sin(time * 0.83) * 0.05;
-    nodes.head.rotation.set(0.04 - breath * 0.01, glance + motion.look, 0);
+    this.glance = still ? 0 : Math.sin(time * 0.31) * 0.16 + Math.sin(time * 0.83) * 0.05;
+    nodes.head.rotation.set(0.04 - breath * 0.01, this.glance + motion.look, 0);
   }
 
   private poseArm(side: Side, breath: number): void {
     const arm = this.motion.arms[side];
-    const { shoulder, upper, fore, grip } = this.armJoints[side];
+    const { act, body } = this.motion;
+    const { shoulder, upper, fore, grip, reach } = this.joints.arms[side];
     const { guard, swing, kick, carry, droop } = arm;
-    const aim = Math.max(arm.aim, arm.rest);
+    // A scene has the last word on how far a weapon is raised, or a hand that wide legs hold up.
+    const aim = Math.max(arm.aim, arm.rest * (act?.[`${side}Arm`].aim ?? 1));
+    const sway = body.arms[side];
     const w = SIDE_SIGN[side];
     // A hanging arm swings against the leg on its own side.
     const march = w * this.strideSwing() * 0.22 * (1 - aim) * (1 - guard);
@@ -256,52 +161,45 @@ export class Skeleton {
       0,
       -w * mix(0.05, 0, aim),
     );
+    swayArm(sway, w, shoulder, upper, fore, reach.mount, reach.rests);
+    if (act) actArm(side, act[`${side}Arm`], this.torso, this.joints.arms[side], this.nodes);
     const free = (1 - guard) * (1 - Math.min(1, Math.max(0, Math.abs(swing))));
     grip.rotation.set(
       Math.PI / 2 + droop * (1 - guard),
       0,
       -w * 0.95 * (1 - aim) * free * arm.roll,
     );
-    if (aim * free > 0) this.levelGrip(aim * free, shoulder, upper, fore, grip);
+    const { trunk } = this.joints;
+    if (aim * free > 0) levelGrip(trunk, reach, this.motion.twist, sway, aim * free);
+    if (sway.hold > 0 || sway.level > 0) holdGun(trunk, reach, sway, body);
   }
 
-  /**
-   * Turns a weapon in the hand until it is level and points where the
-   * torso's twist does, by `share` of the way. The arm alone comes within a
-   * few degrees, which would show against the bullets it fires.
-   */
-  private levelGrip(
-    share: number,
-    shoulder: Object3D,
-    upper: Object3D,
-    fore: Object3D,
-    grip: Object3D,
-  ): void {
-    held
-      .copy(this.nodes.pelvis.quaternion)
-      .multiply(this.nodes.torso.quaternion)
-      .multiply(shoulder.quaternion)
-      .multiply(upper.quaternion)
-      .multiply(fore.quaternion)
-      .invert();
-    level.setFromAxisAngle(UP, this.motion.twist).premultiply(held);
-    grip.quaternion.slerp(level, Math.min(1, share));
+  /** A gun where the head would be looks where a head would, and one over the back hangs as what is on it does, until they are held on their lines. */
+  private poseStands(): void {
+    const { trunk, stands } = this.joints;
+    const { body } = this.motion;
+    const { neck } = this.mounts;
+    neck.rotation.copy(trunk.head.rotation);
+    neck.rotation.y -= this.glance;
+    for (const stand of STANDS) holdStand(trunk, stands[stand], body.stands[stand], body);
   }
 
   private poseLeg(side: Side): void {
     const { legs, motion } = this;
     const { walk, flight } = motion;
     const x = SIDE_SIGN[side];
-    const { thigh, shin, foot } = this.legJoints[side];
+    const { thigh, shin, foot } = this.joints.legs[side];
     writeStep(step, gait, cycleOf(walk.phase, x));
     // Standing, one foot is ahead of the other. Walking, both step about the middle.
     const ahead = legs.stance[side === 'left' ? 1 : 2] * (1 - gait.gather);
-    const pitch = step.pitch * Math.cos(walk.direction);
+    const act = motion.act?.[`${side}Leg`];
+    const pitch = step.pitch * Math.cos(walk.direction) + (act ? toePitch(act) : 0);
     ankle.set(
       x * footWidth(legs, gait.gather, walk.direction) + step.along * Math.sin(walk.direction),
       soleRise(legs, pitch) + step.lift,
       ahead + step.along * Math.cos(walk.direction),
     );
+    if (act) actFoot(side, act, legs, ankle);
     hip.set(x * legs.hip[0], legs.hip[1], 0).applyMatrix4(this.nodes.pelvis.matrix);
     foot.rotation.set(pitch, x * legs.toeOut, 0);
     if (flight.air > 0) {
@@ -316,24 +214,6 @@ export class Skeleton {
 }
 
 const mix = (a: number, b: number, share: number): number => a + (b - a) * share;
-
-/**
- * How much farther out an arm has to hang to clear legs drawn for another
- * core: enough to bring the hand to where that core's own arm would have
- * it. Without it a narrow core's forearms go through a wide pair of thighs.
- */
-function spread(torso: TorsoSpec, usual: TorsoSpec): number {
-  const gap = usual.shoulder[0] - torso.shoulder[0];
-  return Math.asin(Math.max(0, gap) / (torso.upperArm + torso.foreArm));
-}
-
-/** An empty group hung on `parent`: where a piece or a part will turn. */
-function joint(parent: Object3D, x = 0, y = 0, z = 0): Group {
-  const group = new Group();
-  group.position.set(x, y, z);
-  parent.add(group);
-  return group;
-}
 
 /** How high the ankle is when the foot rests on its toes or its heel, pitched by `pitch`. */
 function soleRise(legs: LegsSpec, pitch: number): number {

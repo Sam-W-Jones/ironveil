@@ -1,5 +1,7 @@
+import type { Object3D } from 'three';
 import type { DressId } from '../data/modelIds';
 import type { MeshOptions } from './bake';
+import { whipTips } from './bodyPose';
 import { Dress } from './dress';
 import { FRAMES, type BodyChoice } from './frame';
 import { CROUCH_DEPTH, Machine } from './machine';
@@ -50,6 +52,8 @@ export interface Ground {
   readonly x: number;
   readonly z: number;
   readonly yaw: number;
+  /** Carries its feet along with it, rather than have them step: in the air, or as it slides. */
+  readonly carried?: boolean;
 }
 
 /** A step further than this in one pose is a new place. */
@@ -59,6 +63,7 @@ const NOWHERE: Ground = { x: 0, z: 0, yaw: 0 };
 const SQUAT = 0.42;
 /** How far what it stands on tips toward the side that has given out, in radians. */
 const TIPPED = 0.07;
+const RADIANS = Math.PI / 180;
 
 /** How big a part is on the neck or the rack, against the same one in a hand. */
 const STAND_SIZE = 0.85;
@@ -145,37 +150,65 @@ export class Mech {
     const { rig, under } = this;
     for (const each of this.dress) each.pose(dt * pace);
     // The hidden pair must not bob the body.
-    if (under) rig.motion.walk.stride = 0;
+    if (under) {
+      rig.motion.walk.stride = 0;
+      this.poseUnder(under, time, dt, ground);
+    }
     rig.pose(time);
-    if (!under) return;
+    const { motion, skins } = rig;
+    // An arm on the back is far too heavy to whip.
+    const back = this.choice.back ? this.parts.back : null;
+    whipTips(motion.body, motion.twist, motion.look, skins.head, back?.skin ?? null);
+  }
+
+  /** Puts what it stands on where it goes, before the body: that rides on it, and its hands reach from there. */
+  private poseUnder(under: Machine, time: number, dt: number, ground: Ground): void {
+    const { rig } = this;
     const { motion, root, body } = under;
-    if (Math.hypot(ground.x - motion.x, ground.z - motion.z) > JUMP) {
-      Object.assign(motion, ground, { vx: 0, vz: 0 });
+    const { x, z, yaw, carried } = ground;
+    if (carried || Math.hypot(x - motion.x, z - motion.z) > JUMP) {
+      Object.assign(motion, { x, z, yaw, vx: 0, vz: 0 });
       under.land();
     } else if (dt > 0) {
       const settle = 1 - Math.exp(-dt / 0.05);
-      motion.vx += ((ground.x - motion.x) / dt - motion.vx) * settle;
-      motion.vz += ((ground.z - motion.z) / dt - motion.vz) * settle;
+      motion.vx += ((x - motion.x) / dt - motion.vx) * settle;
+      motion.vz += ((z - motion.z) / dt - motion.vz) * settle;
     }
-    Object.assign(motion, ground);
-    const sunk = rig.motion.squat * SQUAT;
+    Object.assign(motion, { x, z, yaw });
+    const { act, squat, seat, body: throws } = rig.motion;
+    const { pelvis: usual } = FRAMES[rig.choice.legs].legs;
+    const kneels = act?.hips.down ?? 0;
+    // It goes down on its legs, and up with them.
+    const up = Math.max(0, throws.shiftY);
+    const sunk = squat * SQUAT + up - throws.shiftY;
     // What has given out lets that side down.
     const tips = under.limp && this.rocks;
     this.tipped += ((tips ? TIPPED : 0) - this.tipped) * Math.min(1, dt * 6);
     if (this.rocks) this.rock.step(motion.yaw, motion.vx, motion.vz, dt);
-    motion.leanForward = this.rock.forward;
-    motion.leanSide = this.rock.side - this.tipped;
-    motion.crouch = sunk / CROUCH_DEPTH;
+    const forward = this.rock.forward + throws.hullForward;
+    const side = this.rock.side - this.tipped + throws.hullSide;
+    // The hip frame tips with the body on it, or the waist would come off it.
+    motion.leanForward = forward + (act ? act.hips.nod * RADIANS : 0);
+    motion.leanSide = side + (act ? act.hips.tip * RADIANS : 0);
+    motion.crouch = (sunk + kneels * under.model.height) / CROUCH_DEPTH;
+    under.tuck = throws.tuck;
+    under.carried = throws.carried > 0;
+    under.behind = throws.strideBack;
+    under.beside = throws.strideSide;
     under.pose(time, dt);
-    // It hangs under the rig, which is already where it stands.
-    root.position.set(0, 0, 0);
+    // It hangs under the rig, which is already where it stands, and leaves the floor with it.
+    root.position.set(throws.shiftX, up, throws.shiftZ);
     root.rotation.y = 0;
-    // The core rides on this one's hips, which may be lower than those the rig was measured for.
-    rig.nodes.pelvis.position.y +=
-      body.root.position.y - FRAMES[rig.choice.legs].legs.pelvis + sunk;
-    // What it carries goes over with it.
-    rig.nodes.pelvis.rotation.x += motion.leanForward;
-    rig.nodes.pelvis.rotation.z -= motion.leanSide;
+    // The core rides on this one's hips, which may be lower than those the rig was measured for, and goes over with it.
+    seat.up = body.root.position.y - usual * (1 - kneels) + sunk;
+    seat.forward = forward;
+    seat.side = side;
+  }
+
+  /** Has what it stands on level and at rest, whatever it was doing: it is set down, or a scene takes it. */
+  still(): void {
+    this.rock.still();
+    if (this.under) this.under.motion.vx = this.under.motion.vz = 0;
   }
 
   /** Whether an arm has a weapon in its hand, to raise and point. */
@@ -186,6 +219,28 @@ export class Mech {
   /** The part hung in a slot, or null for none, and for the body's own pieces. */
   partIn(slot: MechSlot): Part | null {
     return slot === 'core' || slot === 'legs' ? null : this.parts[slot];
+  }
+
+  /** The parts made for the back, wherever it wears them. */
+  get packs(): readonly Part[] {
+    const { choice, parts } = this;
+    const worn = [
+      [choice.back, parts.back],
+      [choice.left?.form, parts.left],
+      [choice.right?.form, parts.right],
+      [choice.neck, parts.head],
+    ] as const;
+    return worn.flatMap(([form, part]) =>
+      form && part && PART_FORMS[form].mount === 'back' ? [part] : [],
+    );
+  }
+
+  /** What it stands on: each ankle, or the middle of each track on the floor. The first is on its left, the second on its right. */
+  get feet(): readonly Object3D[] {
+    const { leftFoot, rightFoot } = this.rig.nodes;
+    const { under } = this;
+    if (under?.tracks) return under.tracks.all.map(({ node }) => node);
+    return under?.feet ?? [leftFoot, rightFoot];
   }
 
   /** The skin of whatever is in a slot, or null for an empty one. */

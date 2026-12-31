@@ -13,6 +13,7 @@ import {
   type SlotName,
 } from './build';
 import { noteCouplings } from './couplings';
+import { isLocked } from './doors';
 import type { PlayerInput } from './player';
 import {
   clearOffers,
@@ -78,11 +79,11 @@ export function partsFor({ player, content, floor }: World, slot: SlotName): Sal
 }
 
 /**
- * Whether the room is quiet enough for the bay in a run: nothing is alive or on
- * its way (plan, Phase 3, decision 7), so that it is no pause from a fight.
+ * Whether the room is quiet enough for the bay in a run: its doors are open and
+ * nothing is alive (plan, Phase 3, decision 7), so that it is no pause from a fight.
  */
 const isQuiet = ({ run, enemies }: World): boolean =>
-  (run?.phase === 'quiet' || run?.phase === 'cleared') && enemies.length === 0;
+  run !== null && !isLocked(run) && enemies.length === 0;
 
 /**
  * The part E would open the bay on now, or null for none: the nearest to the

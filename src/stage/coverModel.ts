@@ -94,7 +94,7 @@ const sizeOf = (rect: Rect, space: Space): BlockSize => ({
   depth: depthOf(space, rect.h) / BLOCK_SCALE,
 });
 
-/** All of a room's cover as one shape, in kit units about the room's corner, or null where there is none. */
+/** All of a room's cover as one shape, in kit units about the room's corner, with each block's corners a group of it, or null where there is none. */
 export function coverGeometry(
   cover: readonly Rect[],
   place: PlaceId,
@@ -116,6 +116,7 @@ export function coverGeometry(
     const to = from + part.shade.length;
     move(lists, from, to, (x + w / 2) / BLOCK_SCALE, depthOf(space, y + h / 2) / BLOCK_SCALE);
     if (looks[i].mirrored) mirror(lists, from, to, (x + w / 2) / BLOCK_SCALE);
+    geometry.addGroup(from, part.shade.length, 0);
     from = to;
   });
   for (const name of NAMES) {

@@ -37,7 +37,7 @@ describe('a mech off the floor', () => {
     const { mech, strange, play } = show(world);
     play(60);
     // The mechs across the room are the last thing the strange parts put on the stage.
-    const { position: yours } = mech.model!.rig.root;
+    const { position: yours } = mech.shown!.rig.root;
     const { position: across } = strange.root.children.at(-1)!.children[0];
     const [was, wasToo] = [yours.y, across.y];
     let [high, highToo] = [0, 0];
@@ -77,7 +77,7 @@ describe('every melee arm', () => {
       play(40, { fire: true, aimAt });
       play(10, { aimAt });
       play(20, { fire: true, aimAt, moveX: 1, dash: true });
-      const { x, y, z } = mech.model!.rig.root.position;
+      const { x, y, z } = mech.shown!.rig.root.position;
       expect([x, y, z].every(Number.isFinite), arm).toBe(true);
     }
   });

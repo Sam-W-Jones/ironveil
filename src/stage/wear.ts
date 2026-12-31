@@ -2,11 +2,12 @@ import type { Content } from '../data/content';
 import type { Gait } from '../data/partSchemas';
 import type { LegJets } from '../models/forms/legJets';
 import type { UnderId } from '../models/frame';
-import type { MechChoice, MechSlot } from '../models/mech';
-import type { ArmChoice } from '../models/mech';
+import type { ArmChoice, MechChoice, MechSlot } from '../models/mech';
+import type { GunPlace } from '../models/motion';
 import type { PartId } from '../models/partForms';
 import type { DressId } from '../data/modelIds';
 import { isVeilTouched, partOf, SLOT_NAMES, type Build, type SlotName } from '../sim/build';
+import type { GearSlot } from '../sim/slots';
 
 /** The model's name for each of the game's slots. */
 export const MODEL_SLOT: Readonly<Record<SlotName, MechSlot>> = {
@@ -16,6 +17,14 @@ export const MODEL_SLOT: Readonly<Record<SlotName, MechSlot>> = {
   rightArm: 'right',
   head: 'head',
   back: 'back',
+};
+
+/** The game's slot for each place a gun may be. */
+export const GUN_SLOT: Readonly<Record<GunPlace, GearSlot>> = {
+  left: 'leftArm',
+  right: 'rightArm',
+  neck: 'head',
+  rack: 'back',
 };
 
 /** What a mech stands on in place of two legs, for the legs that are not a pair. */

@@ -19,16 +19,18 @@ export interface SoundLook {
 
 /** What a sound made outside the game's own cues needs: where it goes, and the noise and fades the others use. */
 export interface SoundBench {
-  readonly context: AudioContext;
+  readonly context: BaseAudioContext;
   /** The effects' volume, under the master volume and the mute. */
   readonly out: AudioNode;
+  /** The music's volume, for a piece of its own, under the same. */
+  readonly score: AudioNode;
   readonly noise: AudioBuffer;
   readonly attackS: number;
   readonly noiseCutoff: number;
 }
 
 /** A second of white noise, for the hiss in each sound. */
-export function makeNoise(context: AudioContext): AudioBuffer {
+export function makeNoise(context: BaseAudioContext): AudioBuffer {
   const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
   const samples = buffer.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
@@ -41,7 +43,7 @@ export function makeNoise(context: AudioContext): AudioBuffer {
  * fade in over `attackS` and out by the end of the sound.
  */
 export function playSound(
-  context: AudioContext,
+  context: BaseAudioContext,
   out: AudioNode,
   noise: AudioBuffer,
   look: SoundLook,

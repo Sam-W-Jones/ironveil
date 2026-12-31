@@ -1,97 +1,176 @@
+import { Vector3 } from 'three';
 import { FOV, type Studio } from '../bay/studio';
 import type { Tuning } from '../config/tuning';
+import type { Smear } from '../models/glow';
 import type { MechChoice } from '../models/mech';
-import { poseBay } from './bayPose';
-import { LaunchBay } from './bayScene';
 import type { Plan } from './draw';
-import { shotAt, shotOf, type ShotName } from './shots';
-import { beatsAt } from './timeline';
+import { FAR, LaunchScene } from './launchScene';
+import { levelled } from './levels';
+import { shakeAt } from './shake';
+import { viewOf, type View } from './shots';
+import { flowAt } from './tempo';
+import { shotAt, stillAt, type Cues, type ShotName, type StillName } from './timeline';
 
 /** Where the launch is, for one frame. */
 export interface Moment {
-  /** Seconds since the picture came up. */
-  readonly seconds: number;
-  /** Milliseconds since the last line was read: negative while words are still to come. */
-  readonly beatsMs: number;
+  /** Milliseconds since the picture came up. */
+  readonly ms: number;
   /** Seconds since the last frame. */
   readonly dt: number;
   /** Whether nothing should move by itself. */
   readonly still: boolean;
 }
 
-/** What a still picture shows of each shot: before the beats, with the clamps open, and with the mech gone. */
-const stillBeats = (shot: ShotName, time: Tuning['launch']): number =>
-  shot === 'hang'
-    ? -1
-    : shot === 'clamps'
-      ? time.clampRightMs + time.clampOpenMs + 200
-      : time.beatsMs;
+const RAD = Math.PI / 180;
+/** The camera's near plane, which some shots come close to. */
+const NEAR = 0.3;
+/** Over how long the camera's own speed is measured for the smear, in milliseconds. */
+const GLANCE = 8;
 
-/** The bay, drawn in the refit bay's studio from three shots. It builds the bay when first drawn, and keeps it until `clear`. */
+const ahead = new Vector3();
+const before = new Vector3();
+
+/**
+ * Draws the launch in the refit bay's studio: its scene, through whichever
+ * shot is on. It builds the scene when first drawn, and keeps it until
+ * `clear`, which gives the studio back as it was.
+ */
 export class LaunchStage {
-  private bay: LaunchBay | null = null;
-  private shot: ShotName = 'hang';
-  /** When the shot began, in seconds since the picture came up. */
-  private since = 0;
+  private scene: LaunchScene | null = null;
   /** What was drawn last, for the browser tests. */
-  report: { readonly shot: ShotName; readonly seconds: number; readonly beats: number } = {
-    shot: 'hang',
-    seconds: 0,
-    beats: 0,
-  };
+  report: { readonly shot: ShotName | StillName } = { shot: 'lower' };
 
   constructor(
     private readonly choice: MechChoice,
     private readonly plan: Plan,
+    private readonly cues: Cues,
   ) {}
 
-  draw(studio: Studio, width: number, height: number, tuning: Tuning, moment: Moment): void {
-    const time = tuning.launch;
-    const bay = (this.bay ??= new LaunchBay(this.choice, this.plan.look, this.plan.quirk, {
+  /** Builds everything and draws all of it once, unseen, so that no shot has to wait for the graphics card. */
+  prepare(studio: Studio, tuning: Tuning): void {
+    if (this.scene) return;
+    const scene = (this.scene = new LaunchScene(this.choice, this.plan, this.cues, {
       shadow: false,
       decals: true,
     }));
-    const { seconds, still } = moment;
-    const shot = shotAt(moment.beatsMs, time);
-    if (shot !== this.shot) {
-      this.shot = shot;
-      this.since = seconds;
-    }
-    const beatsMs = still ? stillBeats(shot, time) : moment.beatsMs;
-    const beats = beatsAt(beatsMs, time, this.plan.quirk === 'hatch-open');
-    poseBay(bay, beats, seconds, time, still);
-    this.report = { shot, seconds, beats: beatsMs };
-    studio.dim(time.studio, time.environment);
-    studio.stand(bay.root);
-    const { camera } = studio;
-    const look = shotOf(
-      shot,
-      this.plan.look.side,
-      bay.hung,
-      still ? 0 : seconds - this.since,
-      still ? 0 : time.drift,
-    );
-    // A clamp's thump reaches the camera a moment after it is seen.
-    const shake = still ? 0 : beats.shake;
-    camera.fov = time.fov;
-    camera.aspect = width / height;
-    camera.clearViewOffset();
-    camera.position.set(
-      look.at[0] + Math.sin(seconds * 53) * shake,
-      look.at[1] + Math.cos(seconds * 67) * shake * 0.7,
-      look.at[2],
-    );
-    camera.lookAt(...look.to);
-    camera.updateMatrixWorld();
-    studio.draw(tuning, moment.dt);
+    scene.pose({ shot: 'lower', ms: 0, dt: 0, still: true }, studio.camera, tuning);
+    scene.showAll();
+    this.dress(studio, tuning, false);
+    studio.stand(scene.root);
+    studio.draw(tuning, 0);
   }
 
-  /** Takes the bay away and gives the studio back as it was. */
-  clear(studio: Studio): void {
-    this.bay?.dispose();
-    this.bay = null;
+  draw(studio: Studio, width: number, height: number, full: Tuning, moment: Moment): void {
+    this.prepare(studio, full);
+    const { scene, cues } = this;
+    if (!scene) return;
+    const { still } = moment;
+    const picture = still ? stillAt(moment.ms, cues) : null;
+    const ms = picture?.ms ?? moment.ms;
+    const shot = picture?.name ?? shotAt(ms, cues);
+    this.report = { shot };
+    // A still picture does not whip by, so the way out keeps the light it has at the muzzle.
+    const tuning = levelled(full, shot, still && shot === 'out' ? cues.muzzle : ms, cues);
+    const outside = shot === 'out' || shot === 'pose' || shot === 'dive';
+    this.dress(studio, tuning, outside);
+    studio.stand(scene.root);
+    const { camera } = studio;
+    camera.aspect = width / height;
+    camera.near = NEAR;
+    camera.far = outside ? FAR.outside : FAR.inside;
+    camera.clearViewOffset();
+    const view = viewOf(shot, scene.scene(ms), tuning.launchCamera.rideRoll);
+    const look = tuning.launchCamera;
+    const shake = still ? ([0, 0, 0] as const) : shakeAt(ms, flowAt(ms, cues) / 1000, cues, look);
+    this.aim(camera, view, shake);
+    const smear = still ? NONE : this.smearOf(camera, shot, view, ms, tuning);
+    scene.pose({ shot, ms, dt: moment.dt, still }, camera, tuning);
+    const light = tuning.launchLight;
+    studio.draw(tuning, moment.dt, {
+      exposure: tuning.stage.exposure * (outside ? light.exposureOut : light.exposureIn),
+      cold: light.coldGlow,
+      smear,
+    });
+  }
+
+  /** The studio's own lamps and reflections, turned down for this set. */
+  private dress(studio: Studio, { launchLight: light }: Tuning, outside: boolean): void {
+    studio.dim(light.studio, outside ? light.outside : light.environment);
+  }
+
+  private aim(
+    camera: Studio['camera'],
+    view: View,
+    shake: readonly [number, number, number],
+  ): void {
+    // A narrow page would cut the mech's sides off: there the lens widens.
+    const narrow = Math.max(1, 1.5 / camera.aspect);
+    camera.fov = Math.min(120, (2 * Math.atan(Math.tan((view.fov * RAD) / 2) * narrow)) / RAD);
+    camera.updateProjectionMatrix();
+    camera.position.set(...view.at);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(...view.to);
+    camera.rotateZ(view.roll * RAD + shake[2] * RAD);
+    camera.rotateY(shake[0] * RAD);
+    camera.rotateX(shake[1] * RAD);
+    camera.updateMatrixWorld();
+  }
+
+  /** How far the picture is dragged while the lens is open, by where what is ahead of the camera now was a moment ago. */
+  private smearOf(
+    camera: Studio['camera'],
+    shot: ShotName,
+    view: View,
+    ms: number,
+    tuning: Tuning,
+  ): Smear {
+    const { launchCamera: look } = tuning;
+    const { from, to } = this.cues.shots.ride;
+    const rush = shot === 'ride' ? look.rush * (0.5 + (ms - from) / (to - from)) : 0;
+    const { scene, cues } = this;
+    if (!scene || look.shutterMs <= 0 || ms - GLANCE < cues.shots[shot].from)
+      return [0, 0, rush, 0];
+    const was = viewOf(shot, scene.scene(ms - GLANCE), look.rideRoll);
+    scene.scene(ms);
+    ahead
+      .set(...view.to)
+      .sub(camera.position)
+      .normalize();
+    before
+      .set(...was.to)
+      .sub(ahead.clone().set(...was.at))
+      .normalize();
+    const turned = ahead
+      .set(...view.to)
+      .sub(camera.position)
+      .normalize()
+      .angleTo(before);
+    // A camera that merely follows does not smear what it follows.
+    if (turned < 0.012) return [0, 0, rush, 0];
+    before.add(camera.position).project(camera);
+    const share = look.shutterMs / GLANCE / 2;
+    const length = Math.hypot(before.x, before.y / camera.aspect) * share;
+    const most = look.mostSmear * Math.min(1, look.mostSmear / Math.max(1e-3, length));
+    const drag =
+      Math.min(length, most) / Math.max(1e-3, Math.hypot(before.x, before.y / camera.aspect));
+    return [before.x * drag, before.y * drag, rush, view.follows ?? 0];
+  }
+
+  /**
+   * Takes everything away and gives the studio back as it was. The canvas is left black: the shade
+   * the words lay over it goes now, and the run is drawn a frame later, so whatever was left would flash up.
+   */
+  clear(studio: Studio, tuning: Tuning): void {
+    if (this.scene) this.scene.root.visible = false;
+    studio.draw(tuning, 0, { exposure: 0 });
+    this.scene?.dispose();
+    this.scene = null;
     studio.dim(1, 1);
-    studio.camera.fov = FOV;
-    studio.camera.updateProjectionMatrix();
+    const { camera } = studio;
+    Object.assign(camera, { fov: FOV, near: 0.5, far: 160 });
+    camera.up.set(0, 1, 0);
+    camera.updateProjectionMatrix();
   }
 }
+
+const NONE: Smear = [0, 0, 0, 0];

@@ -1,4 +1,4 @@
-import { Color, OrthographicCamera, Scene } from 'three';
+import { Color, OrthographicCamera, Scene, Vector3 } from 'three';
 import { veilRim, veilRimOf } from '../models/skinShader';
 import type { Tuning } from '../config/tuning';
 import { statsOf, type World } from '../sim/world';
@@ -7,29 +7,20 @@ import { STEPS_PER_SECOND } from '../sim/time';
 import { fixedCover, type Arena } from '../sim/arena';
 import { doorZones } from '../sim/doors';
 import type { FallReport } from './bossFall';
-import { ArmMarks } from './armMarks';
-import { DashMarks } from './dashMarks';
-import { DroneActors } from './droneActors';
-import { FrameMarks } from './frameMarks';
 import { CrateActors, type CrateReport } from './crateActors';
 import { doorwayOf } from './doorways';
 import type { Burst } from './effects';
 import { EnemyActors, type EnemyReport } from './enemyActor';
+import { Dust } from './dust';
 import { FightLights } from './fightLights';
-import { FamilyMarks } from './familyMarks';
-import { FieldMarks } from './fieldMarks';
 import { FightMarks } from './fightMarks';
 import { Fixtures, type FixtureReport } from './fixtures';
-import { GearFlares } from './gearFlares';
-import { GearMarks } from './gearMarks';
 import { Glows } from './glows';
 import { floorLook } from './floorLook';
-import { GuardMarks } from './guardMarks';
 import { MechActor, type MechReport } from './mechActor';
 import type { MechNoise } from './mechNoise';
-import { MeleeActors } from './meleeActors';
-import { MeleeMarks } from './meleeMarks';
 import type { Moment } from './moment';
+import { PartsShow } from './partsShow';
 import type { Finish, Picture } from './picture';
 import { shapesToBuild, workFor } from './prepare';
 import { placeOf } from './place';
@@ -39,8 +30,8 @@ import { sectorLight } from './sectorLight';
 import type { ScarReport, Scars } from './scars';
 import { Strikes } from './scarWatch';
 import { ShellActors } from './shellActors';
-import { StrangeShow } from './strangeShow';
 import type { Space, StageView } from './space';
+import type { Staging } from './staging';
 import { aimStageCamera } from './stageCamera';
 
 /** A gap in the simulation's clock longer than this is a new world, not a slow frame. */
@@ -62,6 +53,8 @@ export interface FightReport {
   readonly scars: ScarReport;
 }
 
+const looking = new Vector3();
+
 /** The space the tuning asks for. */
 export const spaceOf = (look: Tuning['stage']): Space => ({
   tilt: (look.tiltDeg * Math.PI) / 180,
@@ -75,19 +68,10 @@ export class FightStage {
   private readonly lights = new FightLights();
   private readonly glows = new Glows();
   private readonly marks: FightMarks;
+  /** What the scripted scenes throw up: it hangs on for a moment as the fight goes on. */
+  readonly dust = new Dust();
   private readonly mech = new MechActor();
-  private readonly gear = new GearMarks();
-  private readonly dash = new DashMarks();
-  private readonly arms = new ArmMarks();
-  private readonly drones = new DroneActors();
-  private readonly guard = new GuardMarks();
-  private readonly melee = new MeleeActors();
-  private readonly blows = new MeleeMarks();
-  private readonly strange = new StrangeShow();
-  private readonly frame = new FrameMarks();
-  private readonly family = new FamilyMarks();
-  private readonly field = new FieldMarks();
-  private readonly flares = new GearFlares();
+  private readonly parts = new PartsShow();
   private readonly enemies = new EnemyActors();
   private readonly shells = new ShellActors(this.enemies.telegraphs);
   private readonly salvage = new SalvageActors();
@@ -98,13 +82,18 @@ export class FightStage {
   /** What the room was last built from. */
   private made = '';
   private walls: Arena['walls'] | null = null;
-  private space: Space;
+  /** Where the simulation's room is on the stage. */
+  space: Space;
   /** True for the first few frames, while shapes are still being built ahead of need. */
   preparing = true;
   /** The shapes still to build, one a frame, or null before the first. */
   private building: Generator<void> | null = null;
   /** The simulation's clock when it was last drawn, in seconds. */
   private lastTime = 0;
+  /** How long scripted scenes have played while that clock stood, in seconds: what idles goes on where it was. */
+  private staged = 0;
+  /** How strongly the room is mirrored in what stands in it. */
+  private reflections = 0;
   /** The quality it was last drawn at: a new one has its own shaders. */
   private level: Picture['level'] | null = null;
 
@@ -119,10 +108,9 @@ export class FightStage {
       this.lights.root,
       this.glows.lamp,
       this.marks.root,
+      this.dust.mesh,
       this.mech.root,
-      this.drones.root,
-      this.melee.root,
-      this.strange.root,
+      this.parts.root,
       this.enemies.root,
       this.shells.root,
       this.salvage.root,
@@ -142,7 +130,7 @@ export class FightStage {
     this.marks.aim(this.space);
     this.scene.background = new Color(view.background);
     const light = sectorLight(world);
-    this.scene.environmentIntensity = stage.reflections * light.reflections;
+    this.reflections = stage.reflections * light.reflections;
     this.lights.set(stage, light, shadowMap);
     const scale = Math.max(1, Math.min(2, pixelRatio * (window.devicePixelRatio || 1)));
     const shadow = shadowMap > 0;
@@ -174,18 +162,27 @@ export class FightStage {
     this.scene.add(this.room.root, this.fixtures.root);
   }
 
-  /** Draws the world `alpha` of the way through its last step, as `view` sees it. */
-  draw(world: World, alpha: number, view: StageView): void {
+  /**
+   * Draws the world `alpha` of the way through its last step, as `view` sees
+   * it, or as a scripted scene has it.
+   */
+  draw(world: World, alpha: number, view: StageView, staging: Staging | null = null): void {
     const { tuning } = world;
-    const time = (world.tick - 1 + alpha) / STEPS_PER_SECOND;
-    const gap = time - this.lastTime;
+    const now = (world.tick - 1 + alpha) / STEPS_PER_SECOND;
+    const gap = now - this.lastTime;
     // Nothing moves behind the refit bay, though the simulation still counts its steps.
-    const dt = gap > 0 && gap < LONGEST_GAP && !world.refit ? gap : 0;
-    this.lastTime = time;
+    const passed = gap > 0 && gap < LONGEST_GAP && !world.refit ? gap : 0;
+    const dt = passed + (staging?.dt ?? 0);
+    this.staged += staging?.dt ?? 0;
+    this.lastTime = now;
+    const time = now + this.staged;
     const { space, marks } = this;
     const mesh = { shadow: this.picture.level.shadowMap > 0, decals: false };
     const stats = statsOf(world);
-    const moment: Moment = { world, stats, tuning, space, marks, alpha, time, dt, mesh };
+    const moment: Moment = { world, stats, tuning, space, marks, alpha, time, dt, mesh, staging };
+    staging?.aim(view);
+    if (staging) marks.face(staging.ahead, staging.up);
+    else marks.aim(space);
     marks.begin(dt, tuning.sparks);
     marks.scars.begin(world, space, dt);
     // Its shader is built with the first frames, or the first scorch would wait for it.
@@ -193,34 +190,31 @@ export class FightStage {
     this.level = this.picture.level;
     this.strikes.take(moment);
     if (this.picture.level.shotLight) this.glows.shots(moment);
+    this.room?.show(staging && ((rect) => staging.leavesOut(rect)));
     this.fixtures?.draw(moment);
     this.mech.draw(moment);
-    this.dash.draw(moment);
-    this.frame.draw(moment);
-    this.gear.draw(this.mech.x, this.mech.y, moment);
-    this.arms.draw(moment, this.mech.x, this.mech.y);
-    this.drones.draw(moment);
-    this.melee.draw(this.mech.model, moment);
-    this.blows.draw(this.mech.x, this.mech.y, moment);
-    this.guard.draw(this.mech.x, this.mech.y, this.mech.height, moment);
-    this.strange.draw(this.mech, moment);
-    this.family.draw(this.mech.worn, this.mech.x, this.mech.y, moment);
-    this.field.draw(this.mech.x, this.mech.y, moment);
-    this.flares.draw(this.mech.x, this.mech.y, moment);
+    this.parts.draw(this.mech, moment);
     this.glows.carry(this.mech.x, this.mech.y, sectorLight(world), moment);
     this.enemies.draw(moment);
     this.shells.draw(moment);
     this.salvage.draw(moment);
     this.crates.draw(moment);
-    marks.end();
+    staging?.draw(moment, this.mech.shown, this.glows.lamp);
+    this.dust.step(dt);
     aimStageCamera(this.camera, space, view);
+    const camera = staging?.camera ?? this.camera;
+    this.dust.draw(staging?.ahead ?? camera.getWorldDirection(looking));
+    marks.end();
     this.lights.follow(space, view);
+    this.lights.dim(staging?.dark ?? 0);
+    this.scene.environmentIntensity = this.reflections * (1 - (staging?.dark ?? 0));
     this.prepare(world);
     const { exposure, bloom } = tuning.stage;
     // Only a dark sector's mechs need an edge of light to stand off the floor; the refit bay draws with none.
     const { rimLight, rimBelow } = tuning.veil;
     veilRim(veilRimOf(rimLight, rimBelow, sectorLight(world).key));
-    this.picture.draw(this, { exposure, bloom, ...this.edge(moment) }, dt);
+    const { scene } = this;
+    this.picture.draw({ scene, camera }, { exposure, bloom, ...this.edge(moment) }, dt);
     veilRim(0);
   }
 
@@ -249,6 +243,24 @@ export class FightStage {
   restore(): void {
     this.scene.environment = this.picture.environment;
     this.made = '';
+  }
+
+  /** Puts what a scripted scene brings with it on the stage. The scene takes it away again. */
+  hold(staging: Staging): void {
+    this.dust.clear();
+    this.scene.add(staging.root);
+  }
+
+  /** Goes back to play, where the mech stands by the simulation again. The dust of a scene cut short goes with it. */
+  release(cutShort: boolean, hurry: number): void {
+    if (cutShort) this.dust.clear();
+    else this.dust.hurry(hurry);
+    this.mech.release(cutShort);
+  }
+
+  /** Something else has your mech for now, and stands it still: it is at rest when it is seen here again. */
+  settle(): void {
+    this.mech.settle();
   }
 
   /** What stays on the floor, for the tests and the dev pages. */
@@ -284,14 +296,13 @@ export class FightStage {
     this.room?.dispose();
     this.fixtures?.dispose();
     this.mech.dispose();
-    this.drones.dispose();
-    this.melee.dispose();
-    this.strange.dispose();
+    this.parts.dispose();
     this.enemies.dispose();
     this.shells.dispose();
     this.salvage.dispose();
     this.crates.dispose();
     this.marks.dispose();
+    this.dust.dispose();
     this.glows.dispose();
     this.lights.dispose();
   }

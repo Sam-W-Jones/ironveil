@@ -26,4 +26,9 @@ export class Rock {
     this.forward = held(offX * sin + offZ * cos);
     this.side = held(offX * cos - offZ * sin);
   }
+
+  /** Has it level, at rest. */
+  still(): void {
+    this.forward = this.side = this.lateX = this.lateZ = 0;
+  }
 }

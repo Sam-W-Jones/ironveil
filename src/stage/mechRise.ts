@@ -19,8 +19,9 @@ export class MechRise {
   /** How high it is drawn now, in pixels. */
   height = 0;
 
-  /** Follows a lift, up at once and down in its last steps, and a jump. */
-  step(moment: Moment): number {
+  /** Follows a lift, up at once and down in its last steps, and a jump. One that a scripted scene has `staged` is where that says. */
+  step(moment: Moment, staged = false): number {
+    if (staged) return (this.lifted = this.height = 0);
     const { world, stats, tuning, dt } = moment;
     let up = false;
     for (const slot of GEAR_SLOTS) {

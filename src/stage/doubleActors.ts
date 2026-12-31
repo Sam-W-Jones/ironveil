@@ -6,6 +6,7 @@ import { SLOT_NAMES } from '../sim/build';
 import { flashStrength } from './effects';
 import { ringOf } from './looks';
 import { MechGoing } from './mechGoing';
+import { doubleStep, type Step } from './mechMotion';
 import type { Moment } from './moment';
 import { yours, type StrangeLooks } from './strangeLooks';
 import { MODEL_SLOT } from './wear';
@@ -14,26 +15,26 @@ import { MODEL_SLOT } from './wear';
 class DoubleActor {
   readonly mech: Mech;
   private readonly going = new MechGoing();
-  private built = false;
+  private worn = false;
 
   constructor(choice: MechChoice, mesh: Moment['mesh']) {
     this.mech = new Mech(choice, mesh);
   }
 
-  /** Draws it at room point (x, y), going as yours does. */
-  draw(x: number, y: number, aim: number, moment: Moment): void {
+  /** Draws it at room point (x, y), going as yours does. `last` is what the simulation did with it, and `there` how much of it is seen. */
+  draw(x: number, y: number, last: Step, there: number, moment: Moment): void {
     const { mech, going } = this;
-    if (!this.built) going.legs.settle(mech, !moment.world.refit, moment);
-    this.built = true;
-    going.move(mech, moment, { x, y, aim });
-    going.arms.draw(mech, moment, x, y);
+    if (!this.worn) going.wear(mech, moment);
+    this.worn = true;
+    going.move(mech, moment, { x, y, last });
+    going.arms.draw(mech, moment, x, y, going.body);
     going.legs.draw(mech, moment);
     going.shade(mech, moment, x, y);
-    this.paint(moment);
+    this.paint(there, moment);
   }
 
   /** As your own skins, with a tint of their own. */
-  private paint({ world, tuning, stats }: Moment): void {
+  private paint(there: number, { world, tuning, stats }: Moment): void {
     const { player } = world;
     const flash = flashStrength(player.armour.sinceHit, tuning.mech.hitFlashMs);
     const faded = isInvulnerable(player, stats) ? tuning.mech.invulnerableAlpha : 1;
@@ -45,7 +46,7 @@ class DoubleActor {
       skin.veil = 1;
       skin.flash = flash * 0.85;
       skin.setFlashColour(tuning.mech.hitColor, 1.6);
-      skin.opacity = faded;
+      skin.opacity = faded * there;
       skin.setTint(yours(tuning, tuning.strangeLook.doubleTint));
     }
   }
@@ -59,7 +60,10 @@ export class DoubleActors {
   private shadow: unknown = null;
 
   /** Draws them as the mech you wear, which is shown as `choice`. */
-  draw(choice: MechChoice | null, moment: Moment, { edge, light }: StrangeLooks): void {
+  draw(choice: MechChoice | null, now: Moment, { edge, light }: StrangeLooks): void {
+    // They have no part in a scripted scene. As it ends they come up standing, as the simulation has them.
+    const there = now.staging?.back ?? 1;
+    const moment: Moment = now.staging ? { ...now, staging: null, dt: 0 } : now;
     const { world, mesh, marks, stats, alpha } = moment;
     const { doubles } = world.player.strange;
     const down = isDown(world.player.armour);
@@ -80,7 +84,7 @@ export class DoubleActors {
       const at = doubles[k];
       const x = at.prevX + (at.x - at.prevX) * alpha;
       const y = at.prevY + (at.y - at.prevY) * alpha;
-      actor.draw(x, y, at.aim, moment);
+      actor.draw(x, y, doubleStep(world.player, k), there, moment);
       // Yours, at a glance; and in the middle of it the spot that can be hit, as on you.
       marks.light(x, y, 58, light, 0.8);
       marks.onFloor(x, y, 25, ringOf(edge, 2, 25), 0.7);

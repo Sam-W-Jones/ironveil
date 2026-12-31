@@ -62,7 +62,8 @@ export class Saves {
   constructor(
     private readonly store: SaveStore,
     private readonly game: { readonly tuning: Tuning; readonly content: Content },
-    private readonly play: (world: World, start: NewRun) => void,
+    /** Told of each world to play, and whether it was left in progress before. */
+    private readonly play: (world: World, start: NewRun, resumed: boolean) => void,
   ) {
     this.content = fingerprint(textOf(game.content));
     this.keeper = new RunKeeper(store, this.content);
@@ -121,7 +122,7 @@ export class Saves {
     this.start = { seed, level, buildId, build, mode: 'run' };
     this.noteWon();
     this.keeper.resume(world, saved);
-    this.play(world, this.start);
+    this.play(world, this.start, true);
     return true;
   }
 
@@ -131,7 +132,7 @@ export class Saves {
     this.noteWon();
     const world = createWorld({ ...this.game, ...this.start });
     this.keeper.begin(world, world.run ? (start.keeping ?? 'run') : 'nothing');
-    this.play(world, this.start);
+    this.play(world, this.start, false);
   }
 
   /**

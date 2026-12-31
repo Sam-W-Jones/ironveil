@@ -38,11 +38,12 @@ describe('the sound cues', () => {
     tally.partsLost += 1;
     tally.partsFitted += 1;
     expect([...reader.read(tally)].sort()).toEqual(['fit', 'partLost', 'pulse']);
-    tally.fightsBegun += 1;
+    tally.doorSlams += 1;
+    tally.doorKnocks += 1;
     tally.roomsCleared += 1;
     tally.repairs += 1;
     tally.liftRides += 1;
-    expect([...reader.read(tally)].sort()).toEqual(['clear', 'lift', 'lock', 'repair']);
+    expect([...reader.read(tally)].sort()).toEqual(['clear', 'knock', 'lift', 'lock', 'repair']);
   });
 
   it('each have a sound, with every number a sound needs', () => {

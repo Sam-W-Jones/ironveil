@@ -7,7 +7,8 @@ import { GEAR_SLOTS, perSlot, type GearSlot } from '../sim/slots';
 import { chargeShares } from '../sim/weapon';
 import { closed } from './footwork';
 import { markColour, type MarkLook } from './marks';
-import type { Moment } from './moment';
+import type { MechMotion } from './mechMotion';
+import { isBare, type Moment } from './moment';
 import { depthOf } from './space';
 import { hotLooks } from './tone';
 import { MODEL_SLOT } from './wear';
@@ -49,9 +50,9 @@ export class ArmShows {
     return this.shows[slot].flash > 0;
   }
 
-  /** Draws them for a moment, on a mech shown at (x, y). */
-  draw(mech: Mech, moment: Moment, x: number, y: number): void {
-    const { world, tuning, marks, dt, time, stats, space } = moment;
+  /** Draws them for a moment, on a mech shown at (x, y) whose `body` holds its guns. */
+  draw(mech: Mech, moment: Moment, x: number, y: number, body: MechMotion): void {
+    const { world, tuning, marks, dt, time, stats, space, staging } = moment;
     const { player } = world;
     const { sparks } = tuning;
     const looks = this.looks(tuning);
@@ -70,11 +71,13 @@ export class ArmShows {
       const { spin, shotAngle, up } = player.weapon.guns[slot];
       // A saw turns for as long as the trigger is held.
       const saws = up && stats.guns[slot]?.saw != null;
-      animateParts(part, time, dt, 1, { fast: show.flash > 0 || spin > 0.4 || saws });
+      // A gun that nods about is still while it fires, or it would not point where it does.
+      const awake = 1 - body.firmness(slot);
+      animateParts(part, time, dt, awake, { fast: show.flash > 0 || spin > 0.4 || saws });
       // A back part in an arm's place has no more to show.
       if (!stats.guns[slot]) continue;
-      // A drone that is sent out is not on its shoulder: it is drawn where it is.
-      part.root.visible = !stats.guns[slot]?.auto?.sent;
+      // A drone that is sent out is not on its shoulder: it is drawn where it is. In a scene all of the mech is on it.
+      part.root.visible = !stats.guns[slot]?.auto?.sent || isBare(moment);
       const { recoil } = part.moving;
       if (recoil) recoil.node.position.z = recoil.restPosition.z - show.kick * RECOIL;
       const muzzle = part.muzzles[shots % Math.max(1, part.muzzles.length)];
@@ -90,7 +93,8 @@ export class ArmShows {
         marks.inAir(from, size * 0.2, looks.core, share);
         marks.light(x, y, tuning.light.flashRadius, looks.pool, share);
       }
-      const charge = charges[slot];
+      // A scene holds the charge as it is, and its glow would burn there all the while.
+      const charge = charges[slot] * (staging?.home ?? 1);
       if (charge > 0 && muzzle && !down) {
         placeOutlet(muzzle, from, way);
         const flicker = 0.9 + 0.1 * Math.sin(time * 40);

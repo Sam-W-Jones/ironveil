@@ -25,6 +25,11 @@ describe('the settings at work', () => {
     expect(tuning.phantoms.plain).toBe(1);
     expect(tuning.bullets.enemyColor).toBe(PALETTES.redGreen.enemy);
     expect(tuning.mech.hitFlashMs + tuning.camera.shake + tuning.light.edgeDrain).toBe(0);
+    // The launch follows them too.
+    expect(tuning.launchLight.flash + tuning.launchCamera.shake).toBe(0);
+    // A locked door still rattles when it is pushed at, but does not flare.
+    expect(tuning.fixtures.knockFlare).toBe(0);
+    expect(tuning.fixtures.knockPx).toBe(usual.fixtures.knockPx);
     // The spark of a near miss tells you something, so it is dimmed and not taken away.
     expect(tuning.grazeSpark.alpha).toBeGreaterThan(0);
     expect(tuning.grazeSpark.alpha).toBeLessThan(usual.grazeSpark.alpha / 2);

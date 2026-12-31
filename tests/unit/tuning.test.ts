@@ -27,6 +27,10 @@ const groupsOf = Object.values(
   ),
 );
 
+const choices = entries.flatMap(({ name, spec }) =>
+  spec.kind === 'choice' ? [{ name, spec }] : [],
+);
+
 describe('tuning spec', () => {
   it('has no two groups of one name, where the later would quietly take the place of the first', () => {
     expect(groupsOf.length).toBeGreaterThan(60);
@@ -52,6 +56,13 @@ describe('tuning spec', () => {
 
   it.each(colors)('$name is a #rrggbb colour', ({ spec }) => {
     expect(spec.value).toMatch(/^#[0-9a-f]{6}$/);
+  });
+});
+
+describe('tuning choices', () => {
+  it.each(choices)('$name starts as one of its names, each there once', ({ spec }) => {
+    expect(spec.options).toContain(spec.value);
+    expect(new Set(spec.options).size).toBe(spec.options.length);
   });
 });
 

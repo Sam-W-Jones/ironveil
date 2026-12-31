@@ -176,4 +176,19 @@ describe('the conductor', () => {
   it('has bars of exactly STEPS_PER_BAR steps', () => {
     expect(barSeconds(yards)).toBeCloseTo((STEPS_PER_BAR * 60) / yards.bpm / 4, 12);
   });
+
+  it('begins again from its first bar when it is told to, and plays no note twice', () => {
+    const bar = barSeconds(yards);
+    const { conductor } = drive(3.5 * bar, calm);
+    conductor.restart();
+    const from = 3.5 * bar;
+    const { plans } = drive(2 * bar, calm, 1 / 60, conductor, from);
+    const notes = plans.flatMap(({ plan }) => plan.notes);
+    const first = notesBetween(yards, 'bass', 0, 2 * bar)[0]!;
+    // It starts within the look-ahead, not where the bar line would have been.
+    const offset = notes[0]!.at - first.time;
+    expect(offset).toBeGreaterThan(from - 1e-6);
+    expect(offset).toBeLessThan(from + 0.5);
+    expect(notes[0]!.midi).toBe(first.midi);
+  });
 });

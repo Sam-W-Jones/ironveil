@@ -6,7 +6,7 @@ import {
   studioBackground,
   StudioFloor,
 } from '../models';
-import type { Picture } from '../stage/picture';
+import type { Finish, Picture } from '../stage/picture';
 import type { Box } from './bayView';
 
 /** The reference's camera: how wide it sees, the height it looks at, and how much of the mech's height and width it fits. */
@@ -110,8 +110,9 @@ export class Studio {
     camera.updateMatrixWorld();
   }
 
-  draw(tuning: Tuning, dt: number): void {
-    this.picture.draw(this, tuning.stage, dt);
+  /** Draws it. `finish` is for a set that is finished in a way of its own. */
+  draw(tuning: Tuning, dt: number, finish: Partial<Finish> = {}): void {
+    this.picture.draw(this, { ...tuning.stage, ...finish }, dt);
   }
 
   dispose(): void {

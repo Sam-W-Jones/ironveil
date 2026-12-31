@@ -120,7 +120,7 @@ export const relays = (k: Kit): void => {
   }
 };
 
-/** Fold legs, one shin: two plates with a sharp crease between them, standing out behind like a folded sheet. */
+/** Fold legs, one shin: two plates with a sharp crease between them, standing out behind like a folded sheet. It is no higher at the knee, or a kneel would put its corner in the floor. */
 export const foldedShin = (k: Kit): void => {
   k.hull(
     'light',
@@ -135,7 +135,7 @@ export const foldedShin = (k: Kit): void => {
     'accent',
     [
       [0.9, 0.55, -1.25], [0.95, 0.52, -1.2], [0.72, -1.0, -1.05], [0.78, -1.0, -1.0],
-      [0.2, -0.35, -2.2], [0.26, -0.4, -2.16], [0.42, 0.9, -2.0],
+      [0.2, -0.35, -2.2], [0.26, -0.4, -2.16], [0.42, 0.55, -1.75],
     ],
     0.012,
     { a: 0 },

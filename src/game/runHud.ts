@@ -7,7 +7,7 @@ import { bossOf, currentSector, waveOf, type Run } from '../sim/runState';
 import type { World } from '../sim/world';
 import { toColor } from './color';
 import { bossBarY, footBox, footX, mapBox, stackUp, topSpan, type Box } from './hudLayout';
-import { bossCard, fade, footLine, type BossCard } from './hudNotes';
+import { bossCard, fade, footLine, SectorNote, type BossCard } from './hudNotes';
 import { shade } from './hudShade';
 import { show, type TextLook } from './hudText';
 import { PaidNote, type PaidLine } from './paidNote';
@@ -29,6 +29,10 @@ const PARTS_ONLY = 'REPAIR PARTS';
 export interface HudWords {
   readonly names: InputNames;
   readonly hint: string;
+  /** Whether a cutscene has shown the name of the boss that is waking. */
+  readonly named: boolean;
+  /** Whether a menu, the launch or a cutscene holds the world. */
+  readonly held: boolean;
 }
 
 /** The words the run's HUD writes. Each is one text object, drawn again only when it changes. */
@@ -54,8 +58,7 @@ type Word = (typeof WORDS)[number];
  */
 export class RunHud {
   private readonly texts: Readonly<Record<Word, Phaser.GameObjects.Text>>;
-  /** The run and sector whose name was last shown, and how long it has been up. */
-  private banner = { run: null as Run | null, sector: -1, age: Infinity };
+  private readonly sector = new SectorNote();
   private readonly paid = new PaidNote();
   private readonly scrap = new ScrapNote();
   /** The space the lines at the foot took as last drawn: none, at the view's foot, when there are none. */
@@ -74,7 +77,7 @@ export class RunHud {
   draw(
     g: Phaser.GameObjects.Graphics,
     world: World,
-    { names, hint }: HudWords,
+    { names, hint, named, held }: HudWords,
     frameMs: number,
     pixels: number,
     redraw: boolean,
@@ -108,6 +111,8 @@ export class RunHud {
     g.lineStyle(1, toColor(look.unknownColor));
     for (const { x0, y0, x1, y1 } of picture.links) g.lineBetween(x0, y0, x1, y1);
     for (const cell of picture.cells) this.drawRoom(g, cell);
+    g.lineStyle(2, toColor(look.hereColor));
+    for (const { x0, y0, x1, y1 } of picture.bars) g.lineBetween(x0, y0, x1, y1);
 
     const wave = waveOf(run);
     const several = wave && wave.of > 1 ? `WAVE ${wave.wave} / ${wave.of}` : '';
@@ -119,8 +124,9 @@ export class RunHud {
     this.write('scrap', scrap?.text ?? '', right, below, { ...labelAt, spacing: 0, alpha });
     // Everything along the top keeps to the room left of the map.
     const card = bossCard(world);
-    this.drawBoss(g, world, card, box.left);
-    this.drawBanner(run, sector.name, frameMs, card, box.left);
+    this.drawBoss(g, world, card, named, box.left);
+    const age = this.sector.update(run, held, frameMs);
+    this.drawBanner(run, sector.name, age, card, named, box.left);
   }
 
   /** The prompt, the line over it and the hint over that, stacked up from the foot and kept clear of the rows. */
@@ -170,19 +176,21 @@ export class RunHud {
 
   /**
    * The boss's health along the top, with its name over it. While it warms up
-   * the bar fills as it wakes and the card names it instead.
+   * the bar fills as it wakes and the card names it instead, unless it has
+   * been `named` already.
    */
   private drawBoss(
     g: Phaser.GameObjects.Graphics,
     world: World,
     card: BossCard | null,
+    named: boolean,
     mapLeft: number,
   ): void {
     const { hud, runHud: look } = tuning;
     const boss = bossOf(world);
     const bar = topSpan(tuning, mapLeft, look.bossWidth);
     const top = hud.margin;
-    const name = boss && !card ? boss.def.name.toUpperCase() : '';
+    const name = boss && (!card || named) ? boss.def.name.toUpperCase() : '';
     const middle = bar.x + bar.width / 2;
     this.write('boss', name, middle, top, {
       size: look.promptSize,
@@ -207,32 +215,27 @@ export class RunHud {
 
   /**
    * The sector's number and name as you enter it, or a waking boss's name
-   * large: the same lettering, in the same place. They fade in and out, the
-   * sector's waits out the dark, and the card takes the place of the sector's.
+   * large: the same lettering, in the same place. They fade in and out, and
+   * the card takes the place of the sector's, which has been up for `age` ms.
    */
   private drawBanner(
     run: Run,
     name: string,
-    frameMs: number,
+    age: number,
     card: BossCard | null,
+    named: boolean,
     mapLeft: number,
   ): void {
     const { runHud: look, view } = tuning;
-    const { banner } = this;
-    if (banner.run !== run || banner.sector !== run.sector) {
-      this.banner = { run, sector: run.sector, age: 0 };
-    } else if (!run.transition) {
-      banner.age += frameMs;
-    }
-    const left = look.bannerMs - this.banner.age;
+    const left = look.bannerMs - age;
     const sectors = left > 0 && !run.ended && !card;
     const alpha = card
       ? fade(card.age, card.left, look.fadeInMs, look.fadeOutMs)
-      : fade(this.banner.age, left, look.fadeInMs, look.fadeOutMs);
+      : fade(age, left, look.fadeInMs, look.fadeOutMs);
     const small = card ? 'BOSS' : sectors ? `SECTOR ${run.sector + 1}` : '';
     const large = card ? card.name : sectors ? name.toUpperCase() : '';
     const y = view.height * 0.24;
-    const shown = small === '' ? 0 : alpha;
+    const shown = small === '' || (card && named) ? 0 : alpha;
     const small_: TextLook = {
       size: look.promptSize,
       colour: tuning.hud.textColor,

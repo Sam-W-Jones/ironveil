@@ -3,7 +3,9 @@ import { Codex } from './codex/codex';
 import { defaultTuning, tuning } from './config/tuning';
 import { loadBuiltInContent, type Content } from './data/content';
 import { loadBuiltInMusic } from './data/musicContent';
+import { loadBuiltInScenes } from './data/sceneContent';
 import { leaveBoot } from './game/boot';
+import { Cutscenes } from './game/cutscenes';
 import { FrameStats } from './game/frameStats';
 import { GameAudio } from './game/gameAudio';
 import { GameScene } from './game/GameScene';
@@ -11,10 +13,11 @@ import { Hints } from './game/hints';
 import { HudScene } from './game/HudScene';
 import { Pictures } from './game/pictures';
 import { rendererName } from './game/rendererName';
-import { newSeed, seedFromUrl, showSeed } from './game/seedFromUrl';
-import { parseSeed } from './sim/rng';
-import { exposeTestHook } from './game/testHook';
+import { SceneFrame } from './game/sceneFrame';
 import { scenesWanted } from './game/scenesWanted';
+import { newSeed, seedFromUrl, showSeed } from './game/seedFromUrl';
+import { SkipPress } from './game/skipPress';
+import { exposeTestHook } from './game/testHook';
 import { isBound } from './input/bindings';
 import { keyLayout, readKeyLayout } from './input/layout';
 import { inputNames, type InputNames } from './input/names';
@@ -22,6 +25,7 @@ import { launchFacts } from './launch/facts';
 import { Launch } from './launch/launch';
 import { loadBuiltInLaunches } from './launch/loadLaunches';
 import { LaunchMemory } from './launch/memory';
+import { takeNamed } from './launch/takes';
 import { Menus } from './menu/menus';
 import { applySettings } from './save/applySettings';
 import { LiveSettings } from './save/liveSettings';
@@ -30,11 +34,12 @@ import { SAVE_KEY, SaveStore } from './save/saveStore';
 import type { Settings } from './save/settings';
 import { offlineSlots, repairAll } from './sim/armour';
 import { DEFAULT_BUILD_ID, fitPart, type Build, type MechStats, type SlotName } from './sim/build';
-import { statsOf } from './sim/world';
+import { parseSeed } from './sim/rng';
 import { visit } from './sim/run';
 import { isSafe } from './sim/snapshot';
 import { parseStress } from './sim/stress';
 import { gainScrap } from './sim/works';
+import { statsOf } from './sim/world';
 import { qualityFromQuery, type QualityLevel } from './stage/quality';
 import { createDebugPanel } from './ui/debugPanel';
 
@@ -61,8 +66,9 @@ const layers = {
 // ?mode=sandbox is one room where Husks keep coming, for trying things out.
 const mode = query.get('mode') === 'sandbox' || stress > 0 ? 'sandbox' : 'run';
 const store = new SaveStore(() => localStorage);
-const saves = new Saves(store, { tuning, content }, (world, start) => {
+const saves = new Saves(store, { tuning, content }, (world, start, resumed) => {
   scene.play(world);
+  if (resumed) cutscenes.resume(world);
   if (start.keeping !== 'nothing') showSeed(start.seed);
 });
 const { seed, typed } = seedFromUrl(
@@ -102,6 +108,7 @@ const scene: GameScene = new GameScene(
     pads: () => navigator.getGamepads?.() ?? [],
   },
   {
+    before: (world, beat) => cutscenes.update(world, beat),
     stepped: () => saves.step(),
     codex: () => {
       const world = scene.currentWorld();
@@ -130,6 +137,8 @@ const codex: Codex = new Codex(byId('menus'), {
 const launchSeed = parseSeed(query.get('launch'));
 // ?launchstep=N makes every frame of it count for N milliseconds.
 const launchStep = Number(query.get('launchstep')) || null;
+// ?score=cold and so on picks the piece it has.
+tuning.launchMusic.take = takeNamed(query.get('score')) ?? tuning.launchMusic.take;
 const launch: Launch = new Launch({
   content,
   sets: loadBuiltInLaunches(),
@@ -180,10 +189,32 @@ const hud = new HudScene(
   () => scene.view(),
   (world, frameMs) => {
     const now = names();
-    return { names: now, hint: hints.next(world, now, tuning.hints, frameMs) };
+    const hint = hints.next(world, now, tuning.hints, frameMs);
+    return { names: now, hint, named: cutscenes.hasNamed, held: scene.held };
   },
 );
 const audio = new GameAudio(tuning, loadBuiltInMusic(content.sectors));
+// Before the game listens on the window itself, and after the sound does.
+const skipPress = new SkipPress(layers.screen, () => cutscenes.skip());
+const sceneFrame = new SceneFrame(layers.screen, () => game.canvas, tuning.scenes);
+const cutscenes: Cutscenes = new Cutscenes({
+  book: loadBuiltInScenes(),
+  tuning,
+  // ?landing= plays one landing at every arrival, by its id in scenes.json.
+  always: query.get('landing'),
+  wanted: () => scenesWanted(settings.read(), query),
+  still,
+  held: () => scene.held,
+  hold: (on) => scene.hold(cutscenes, on),
+  stage: () => scene.currentPictures() ?? null,
+  heard: (sound) => audio.scene(sound),
+  landings: () => settings.read().landings,
+  keepLandings: (landings) => settings.write({ landings }),
+  entrances: () => settings.read().entrances,
+  keepEntrances: (entrances) => settings.write({ entrances }),
+  listen: (on) => skipPress.wait(on),
+  frame: (run, hint) => sceneFrame.show(run, hint),
+});
 const atTitle = begin();
 
 /** The mech's numbers now, or null before the game has started. */
@@ -231,7 +262,8 @@ game.events.on(Phaser.Core.Events.VISIBLE, () => frames.forgetLastFrame());
 // Sound for what each frame's steps did, silent while the game waits in the background.
 game.events.on(Phaser.Core.Events.POST_STEP, () => {
   const world = scene.currentWorld();
-  audio.update(world, menus.atTitle, scene.currentPictures()?.noise());
+  const legs = scene.currentPictures()?.noise();
+  audio.update(world, menus.atTitle, legs, launch.playing, cutscenes.isHushed(world));
   if (world) menus.update(world);
   saves.flush();
 });
@@ -334,6 +366,7 @@ exposeTestHook({
       codex: codex.report(),
       menu: menus.open,
       launch: launch.report(),
+      cutscene: { ...cutscenes.report(), words: sceneFrame.text() },
     };
     return { ...state, ...added };
   },

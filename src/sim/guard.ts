@@ -47,7 +47,7 @@ const overdue = ({ idle }: Guard, { rules }: GuardSettings): number =>
 const drainSteps = ({ rules }: GuardSettings): number =>
   Math.max(1, Math.round(stepsIn(rules.drainMs)));
 
-/** Whether a fight begins in this step, as it does when its doors lock. */
+/** Whether a fight begins in this step: its doors have been locked for a moment. */
 const fightBegins = ({ run, player }: World): boolean =>
   run ? run.phase === 'fighting' && run.phaseAge === 0 : !player.guard.begun;
 

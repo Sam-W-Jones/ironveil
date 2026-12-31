@@ -74,6 +74,13 @@ export function seenAt(space: Space, point: StagePoint): { x: number; y: number 
 export const yawOf = (space: Space, aim: number): number =>
   Math.atan2(Math.cos(aim), Math.sin(aim) / Math.cos(space.tilt));
 
+/** The aim that such a turn points a model along: the other way round. */
+export const aimOf = (space: Space, yaw: number): number =>
+  Math.atan2(Math.cos(yaw) * Math.cos(space.tilt), Math.sin(yaw));
+
+/** How far along the stage's z a point moves for each pixel it is raised, to be seen where it was. */
+export const seenSlope = (space: Space): number => Math.tan(space.tilt);
+
 /**
  * The turn of a model that is itself stretched along z as the room is, by
  * `depthOf`. Every way round it is then true, not only the one it faces: for

@@ -1,6 +1,6 @@
 import { MeshStandardMaterial, type ColorRepresentation, type Vector3 } from 'three';
 import { letteringTexture } from './lettering';
-import { createSkinUniforms, wearSkin } from './skinShader';
+import { createSkinUniforms, EVERYWHERE, wearSkin } from './skinShader';
 
 /**
  * How one game slot's pieces look right now. A mech has a skin for its core,
@@ -152,6 +152,11 @@ export class Skin {
     this.uniforms.uLights.value = share;
   }
 
+  /** Lights its lamps only from height `from` up to `to`, in the world. With neither, all of them. */
+  litBetween(from = -EVERYWHERE, to = EVERYWHERE): void {
+    this.uniforms.uLit.value.set(from, to);
+  }
+
   /** The colour of the seams' light, `strength` times as bright. */
   setSeamColour(colour: ColorRepresentation, strength = 1): void {
     this.uniforms.uSeamColour.value.set(colour).multiplyScalar(strength);
@@ -182,6 +187,15 @@ export class Skin {
   /** Multiplies the idle colours of the armour, to paint a mech another colour. White leaves it graphite. */
   setTint(colour: ColorRepresentation): void {
     this.uniforms.uTint.value.set(colour);
+  }
+
+  /**
+   * Bends whatever sticks out further than `from` of its joint toward (x, y, z),
+   * in the piece's own directions: by that much one unit further out, and by
+   * the square of the way there. For aerials and fins, which are drawn as one with the rest.
+   */
+  bendTips(x: number, y: number, z: number, from: number): void {
+    this.uniforms.uLimp.value.set(x, y, z, from);
   }
 
   /**

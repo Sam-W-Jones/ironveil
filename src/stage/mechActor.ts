@@ -14,6 +14,7 @@ import { MechBreakup } from './mechBreakup';
 import { MechGear } from './mechGear';
 import { isDashing, MechGoing } from './mechGoing';
 import { MechLights } from './mechLights';
+import { stepOf } from './mechMotion';
 import type { MechNoise } from './mechNoise';
 import { hurtSparks } from './mechShow';
 
@@ -52,6 +53,8 @@ export class MechActor {
     const { player } = world;
     this.x = player.prevX + (player.x - player.prevX) * alpha;
     this.y = player.prevY + (player.y - player.prevY) * alpha;
+    const staged = moment.staging?.mech ?? null;
+    if (staged) [this.x, this.y] = [staged.x, staged.y];
     // A mech that is up again is built afresh: its thrown parts are not on it.
     if (player.armour.downFor === null && this.breakup.broken) {
       this.breakup.reset();
@@ -59,16 +62,11 @@ export class MechActor {
       this.mech = null;
     }
     const mech = this.dress(moment);
-    this.going.move(mech, moment, { x: this.x, y: this.y, aim: player.aim });
+    this.going.move(mech, moment, { x: this.x, y: this.y, last: stepOf(player) }, staged);
     this.fight(mech, moment);
     this.paint(mech, moment);
     this.gear.draw(mech, this.root, moment);
     this.fall(mech, moment);
-  }
-
-  /** The mech as it is now, for whatever draws lights on its parts. */
-  get worn(): Mech | null {
-    return this.mech;
   }
 
   /** Builds the mech again when a part has changed since it was built. */
@@ -84,27 +82,21 @@ export class MechActor {
     this.shadow = shadow;
     this.mech = new Mech(choice, mesh);
     this.root.add(this.mech.rig.root);
-    // One built behind the refit bay stands there, and lifts off when that closes.
-    this.going.legs.settle(this.mech, !world.refit, moment);
+    this.going.wear(this.mech, moment);
     return this.mech;
   }
 
   /** Shots, flames and sparks. */
   private fight(mech: Mech, moment: Moment): void {
     const { player } = moment.world;
-    const { arms, legs, feet, stepX, stepY } = this.going;
-    arms.draw(mech, moment, this.x, this.y);
-    legs.draw(mech, moment);
-    if (!isDown(player.armour)) {
+    const { arms, body, legs, feet, stepX, stepY } = this.going;
+    const { x, y } = this;
+    arms.draw(mech, moment, x, y, body);
+    const hidden = moment.staging?.mech?.hidden === true;
+    if (!hidden) legs.draw(mech, moment);
+    if (!isDown(player.armour) && !hidden) {
       const dashing = isDashing(moment);
-      this.lights.draw(mech, moment, {
-        x: this.x,
-        y: this.y,
-        speed: feet.speed,
-        stepX,
-        stepY,
-        dashing,
-      });
+      this.lights.draw(mech, moment, { x, y, speed: feet.speed, stepX, stepY, dashing });
     }
     this.takeHit(player, moment);
   }
@@ -151,7 +143,7 @@ export class MechActor {
     const { rig } = mech;
     if (downFor === null) {
       this.going.shade(mech, moment, this.x, this.y);
-      rig.root.visible = true;
+      rig.root.visible = !moment.staging?.mech?.hidden;
       for (const slot of MECH_SLOTS) mech.skinOf(slot)?.uncut();
       return;
     }
@@ -168,9 +160,19 @@ export class MechActor {
     return this.going.legs.noise(this.mech);
   }
 
-  /** The model as it stands now, for the pieces that leave it. */
-  get model(): Mech | null {
+  /** The model it is drawn as, once it has been. */
+  get shown(): Mech | null {
     return this.mech;
+  }
+
+  /** After a scripted scene: wherever that left it, it did not walk from there. If that was `cutShort`, it is set down at once. */
+  release(cutShort = false): void {
+    this.going.release(cutShort);
+  }
+
+  /** Has it at rest when it is next seen, as after a visit to the refit bay. */
+  settle(): void {
+    this.going.settle();
   }
 
   /** What it last showed, for the tests. */

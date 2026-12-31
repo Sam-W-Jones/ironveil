@@ -21,12 +21,12 @@ export class StrangeShow {
   }
 
   /** Draws it round the mech `actor` shows. */
-  draw({ x, y, model }: Pick<MechActor, 'x' | 'y' | 'model'>, moment: Moment): void {
+  draw({ x, y, shown }: Pick<MechActor, 'x' | 'y' | 'shown'>, moment: Moment): void {
     const looks = this.looks(moment.tuning);
     this.things.draw(x, y, moment, looks);
     this.body.draw(x, y, moment, looks);
-    this.hands.draw(model, moment, looks);
-    this.doubles.draw(model?.choice ?? null, moment, looks);
+    this.hands.draw(shown, moment, looks);
+    this.doubles.draw(shown?.choice ?? null, moment, looks);
   }
 
   dispose(): void {

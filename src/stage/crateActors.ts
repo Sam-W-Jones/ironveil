@@ -97,6 +97,11 @@ export class CrateActors {
     if (!mesh || !shade) return;
     this.health = moment.tuning.crates.health;
     this.crates.forEach((crate, i) => {
+      if (moment.staging?.leavesOut(crate.rect)) {
+        mesh.write(i, 'left out', 1, () => null);
+        shade.set(i, 0);
+        return;
+      }
       if (crate.sinceBroken === null) {
         this.stand(mesh, crate, i, moment);
         shade.set(i, 1);

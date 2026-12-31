@@ -53,7 +53,10 @@ export class ShellActors {
   constructor(private readonly telegraphs: Telegraphs) {}
 
   draw(moment: Moment): void {
-    const { world, alpha } = moment;
+    const { world, alpha, marks, staging } = moment;
+    // In a scene they would hang in the air, each over its circle.
+    const back = staging?.back ?? 1;
+    this.root.visible = back > 0;
     for (const [shell, mesh] of this.shown) {
       if (world.shells.includes(shell)) continue;
       this.shown.delete(shell);
@@ -65,7 +68,7 @@ export class ShellActors {
     for (const shell of world.shells) {
       const mesh = this.shown.get(shell) ?? this.take(shell);
       const age = shell.prevAge + (shell.age - shell.prevAge) * alpha;
-      this.fly(shell, mesh, Math.min(1, age / shell.steps), moment);
+      marks.faded(back, () => this.fly(shell, mesh, Math.min(1, age / shell.steps), moment));
     }
     this.flash(moment);
   }

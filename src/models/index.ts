@@ -40,4 +40,4 @@ export {
   studioBackground,
   type StudioLights,
 } from './studio';
-export { StudioComposer } from './glow';
+export { StudioComposer, type Smear } from './glow';

@@ -2,15 +2,19 @@ import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { StudioScreen } from '../game/pictures';
 import type { SoundBench } from '../game/synth';
+import { maySkip, WindowReturn } from '../input/skipping';
 import { wearOf } from '../stage/wear';
 import type { Build } from '../sim/build';
+import { span } from './curve';
 import { drawLaunch, type Plan } from './draw';
 import type { LaunchFacts } from './facts';
+import { LaunchAudio } from './launchAudio';
 import { LaunchStage } from './launchStage';
 import { LaunchMemory } from './memory';
 import { Radio } from './radio';
 import { schedule, type Slot } from './schedule';
 import type { LaunchSet } from './schema';
+import { cuesOf, type Cues } from './timeline';
 import { Words } from './words';
 
 /** What the launch needs of the game round it. */
@@ -60,18 +64,6 @@ export interface LaunchReport {
   readonly shot: string;
 }
 
-/** Keys that are the browser's own, or only change what other keys mean. */
-const SILENT_KEYS = new Set([
-  'ShiftLeft',
-  'ShiftRight',
-  'ControlLeft',
-  'ControlRight',
-  'MetaLeft',
-  'MetaRight',
-  'AltLeft',
-  'AltRight',
-]);
-
 /**
  * The launch from the ship: words and a picture before a new run, which any key,
  * button or click ends. It is a screen of its own over the studio, and it hands
@@ -84,28 +76,32 @@ export class Launch {
     readonly stage: LaunchStage;
     readonly words: Words;
     readonly radio: Radio;
+    readonly audio: LaunchAudio;
     readonly slots: readonly Slot[];
-    readonly endMs: number;
+    readonly cues: Cues;
     readonly screen: StudioScreen;
     readonly done: () => void;
     readonly held: boolean[];
     elapsed: number;
-    last: number;
+    /** When the last frame was, or null before the first: building the picture takes a while, which is not the launch's. */
+    last: number | null;
     line: number;
-    fired: number;
   } | null = null;
   /** Keys that skipped it and are still down: the run must not see them either. */
   private readonly swallow = new Set<string>();
   private studio: Parameters<StudioScreen['draw']>[0] | null = null;
+  private readonly back = new WindowReturn();
 
   constructor(private readonly game: LaunchGame) {
     const options = { capture: true };
     window.addEventListener('keydown', (event) => this.key(event), options);
     window.addEventListener('keyup', ({ code }) => this.swallow.delete(code), options);
+    // A key let go while the window is in the background never reports it. Captured, it would hear of buttons too.
+    window.addEventListener('blur', () => this.swallow.clear());
     window.addEventListener('pointerdown', (event) => this.click(event), options);
   }
 
-  /** Whether a launch is on the screen: the music stays low while it is. */
+  /** Whether a launch is on the screen: the game's own music waits while it is. */
   get playing(): boolean {
     return this.visit !== null;
   }
@@ -127,7 +123,8 @@ export class Launch {
     );
     game.memory.keep(memory);
     const { slots, end } = schedule(plan.lines, time);
-    const stage = new LaunchStage(wearOf(game.build(), game.content), plan);
+    const cues = cuesOf(end, time);
+    const stage = new LaunchStage(wearOf(game.build(), game.content), plan, cues);
     const screen: StudioScreen = {
       name: 'launch',
       draw: (studio, width, height, tuning, dt) => {
@@ -139,16 +136,16 @@ export class Launch {
       plan,
       stage,
       screen,
-      words: new Words(game.host),
+      words: new Words(game.host, !memory.knowsSkip),
       radio: new Radio(game.bench, () => game.tuning().launch),
+      audio: new LaunchAudio(game.bench, game.tuning, plan, cues),
       slots,
-      endMs: end + time.beatsMs,
+      cues,
       done,
       held: this.pressed(),
       elapsed: 0,
-      last: game.now(),
+      last: null,
       line: -1,
-      fired: 0,
     };
     game.hold(true);
     game.present(screen);
@@ -173,7 +170,7 @@ export class Launch {
 
   /** Ends it at once, as a press does. */
   skip(): void {
-    this.finish();
+    this.finish(true);
   }
 
   private frame(
@@ -189,47 +186,36 @@ export class Launch {
     const time = tuning.launch;
     const now = game.now();
     // The clock of the words goes on in real time, but a window sent to the background does not skip them.
-    visit.elapsed += game.step() ?? Math.min(now - visit.last, time.mostFrameMs);
+    if (visit.last !== null)
+      visit.elapsed += game.step() ?? Math.min(now - visit.last, time.mostFrameMs);
+    const first = visit.last === null;
     visit.last = now;
     if (this.padPressed(visit)) {
-      this.finish();
+      this.finish(true);
       return;
     }
-    const { elapsed, slots, plan, words, radio } = visit;
+    const { elapsed, slots, plan, words, radio, audio, cues } = visit;
     const at = slots.findIndex(({ from, to }) => elapsed >= from && elapsed < to);
     if (at !== visit.line) {
       visit.line = at;
       words.show(plan.lines, at);
       if (at >= 0) radio.click();
       if (at === 0 && plan.quirk !== 'no-hiss') radio.hissOn();
-      if (at < 0 && elapsed >= (slots.at(-1)?.to ?? 0)) radio.hushed();
+      if (at < 0 && elapsed >= (slots.at(-1)?.to ?? 0)) {
+        radio.hushed();
+        words.over();
+      }
     }
-    const beatsMs = elapsed - (visit.endMs - time.beatsMs);
-    this.cues(visit, beatsMs, time);
     words.fade(
-      time.fadeOutMs > 0
-        ? Math.max(0, (beatsMs - (time.beatsMs - time.fadeOutMs)) / time.fadeOutMs)
-        : 0,
+      Math.max(
+        1 - span(elapsed, 0, time.fadeInMs),
+        span(elapsed, cues.end - time.fadeOutMs, cues.end),
+      ),
     );
-    stage.draw(studio, width, height, tuning, {
-      seconds: elapsed / 1000,
-      beatsMs,
-      dt,
-      still: game.still(),
-    });
-    if (elapsed >= visit.endMs) this.finish();
-  }
-
-  /** The sounds of the beats, each once, as the picture reaches them. */
-  private cues(visit: NonNullable<Launch['visit']>, beatsMs: number, time: Tuning['launch']): void {
-    const marks = [time.clampLeftMs, time.clampRightMs, time.hatchAtMs, time.releaseAtMs];
-    const reached = marks.filter((mark) => beatsMs >= mark).length;
-    for (; visit.fired < reached; visit.fired++) {
-      // A hatch that stood open has no sound to make.
-      if (visit.fired === 2) {
-        if (visit.plan.quirk !== 'hatch-open') visit.radio.hatch();
-      } else visit.radio.clamp();
-    }
+    stage.draw(studio, width, height, tuning, { ms: elapsed, dt, still: game.still() });
+    if (first) visit.last = game.now();
+    else audio.update(elapsed);
+    if (elapsed >= cues.end) this.finish(false);
   }
 
   private pressed(): boolean[] {
@@ -260,12 +246,14 @@ export class Launch {
     // The browser's own shortcuts, and keys typed into the debug panel, are not a press.
     const ours =
       target === document.body || (target instanceof Node && this.game.host.contains(target));
-    if (!ours || event.ctrlKey || event.metaKey || event.altKey || SILENT_KEYS.has(code)) return;
+    if (!ours || !maySkip(event)) return;
     event.stopImmediatePropagation();
+    // A controller makes keys up for the menus (screenKeys.ts): its buttons are seen to in padPressed.
+    if (!event.isTrusted) return;
     // A key held down since before it came up repeats: that is not a new press.
     if (event.repeat || !this.armed(visit)) return;
     this.swallow.add(code);
-    this.finish();
+    this.finish(true);
   }
 
   private click(event: PointerEvent): void {
@@ -274,16 +262,19 @@ export class Launch {
     event.stopImmediatePropagation();
     // Cancelled, the mouse events that follow are not sent, so the run does not take them for a shot.
     event.preventDefault();
-    if (this.armed(visit)) this.finish();
+    if (this.armed(visit) && !this.back.isNow) this.finish(true);
   }
 
-  private finish(): void {
+  private finish(skipped: boolean): void {
     const { visit, game } = this;
     if (!visit) return;
     this.visit = null;
     visit.radio.hushed();
+    visit.audio.stop(skipped);
     visit.words.dispose();
-    if (this.studio) visit.stage.clear(this.studio);
+    // Either way it is known by now that a press ends it, or that it ends.
+    if (!game.memory.now.knowsSkip) game.memory.keep({ ...game.memory.now, knowsSkip: true });
+    if (this.studio) visit.stage.clear(this.studio, game.tuning());
     game.present(null);
     game.hold(false);
     visit.done();

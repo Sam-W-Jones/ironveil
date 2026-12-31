@@ -52,6 +52,8 @@ export class MusicPlayer {
   private live = 0;
   private started = 0;
   private skipped = 0;
+  /** When it was last hushed, by the audio clock, or null while it is not. */
+  private hushedAt: number | null = null;
 
   constructor(
     private readonly context: BaseAudioContext,
@@ -80,10 +82,19 @@ export class MusicPlayer {
   /**
    * Each frame: follows the tuning and schedules what falls due in the
    * look-ahead. `now` is the audio clock; `silent` is true while muted, when
-   * the clock still runs but no note is made.
+   * the clock still runs but no note is made. `hushed` fades it away, and it
+   * begins again from its first bar once that is over.
    */
-  update(now: number, want: Want, look: Tuning['music'], silent: boolean): void {
-    ease(this.bus.gain, silent ? 0 : look.volume, now, 0.02);
+  update(now: number, want: Want, look: Tuning['music'], silent: boolean, hushed = false): void {
+    const fade = look.hushMs / 1000;
+    if (hushed) this.hushedAt ??= now;
+    else if (this.hushedAt !== null) {
+      this.hushedAt = null;
+      this.conductor.restart();
+    }
+    const gone = this.hushedAt !== null && now - this.hushedAt > fade;
+    const smooth = hushed && !silent ? fade / FADE_TIME_CONSTANTS : 0.02;
+    ease(this.bus.gain, silent || hushed ? 0 : look.volume, now, smooth);
     const cutoffs: Record<Layer, number> = {
       bass: look.bassCutoff,
       pulse: look.pulseCutoff,
@@ -117,7 +128,7 @@ export class MusicPlayer {
         this.levels[layer].gain.setTargetAtTime(levels[layer], now, 0.05);
       }
     }
-    if (silent) return;
+    if (silent || gone) return;
     for (const note of plan.notes) this.play(note, now, look);
   }
 

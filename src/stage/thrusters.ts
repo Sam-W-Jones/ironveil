@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import type { Tuning } from '../config/tuning';
 import type { LegJets } from '../models/forms/legJets';
 import { SIDES, type FlightMotion, type Side } from '../models/motion';
 import { placeOutlet } from '../models/part';
@@ -102,6 +103,12 @@ export class Thrusters {
   /** How hard they all work together, for the ear: 0 out, about 1 at full speed. */
   effort = 0;
 
+  /** Puts them all out at once. */
+  douse(): void {
+    this.burning.length = 0;
+    this.effort = 0;
+  }
+
   /** Draws them for a mech whose legs have `jets` of one `kind`. */
   draw(jets: readonly LegJet[], kind: LegJets, demand: Demand, moment: Moment): void {
     const { flight, dashing, scale } = demand;
@@ -202,25 +209,10 @@ export class Thrusters {
     this.threads(foot, x, z, effort, moment);
   }
 
-  /** What rises from the floor to a foot that burns nothing: a few dull threads, closing in on it as they go up. */
   private threads(foot: number, x: number, z: number, effort: number, moment: Moment): void {
-    const { marks, time, tuning } = moment;
-    const { threadColor, threadPx } = tuning.jets;
-    const look = this.look(`thread ${threadColor}`, () => ({
-      colour: markColour(threadColor),
-      alpha: 0.6,
-      flame: true,
-    }));
-    for (let i = 0; i < THREADS; i++) {
-      const turn = time / THREAD_TIME + i / THREADS + foot * 0.37;
-      const t = turn - Math.floor(turn);
-      const angle = i * 2.4 + Math.floor(turn) * 1.9 + foot;
-      const out = 13 * (1 - t) ** 1.5;
-      from.set(x + Math.cos(angle) * out, t * 16, z + Math.sin(angle) * out);
-      way.set(-Math.cos(angle) * 0.4, 1, -Math.sin(angle) * 0.4).normalize();
-      const share = Math.sin(Math.PI * t) * Math.min(1, 0.4 + effort);
-      marks.jet(from, t < 0.05 ? up : way, threadPx * (0.5 + 0.8 * t), 4.5, look, share);
-    }
+    const { threadColor } = moment.tuning.jets;
+    const look = this.look(`thread ${threadColor}`, () => threadLook(moment.tuning));
+    drawThreads(foot, x, z, effort, moment, look);
   }
 
   private flame({ tuning }: Moment, bright: number): MarkLook {
@@ -238,6 +230,44 @@ export class Thrusters {
     let look = this.looks.get(key);
     if (!look) this.looks.set(key, (look = make()));
     return look;
+  }
+}
+
+export const threadLook = ({ jets }: Tuning): MarkLook => ({
+  colour: markColour(jets.threadColor),
+  alpha: 0.6,
+  flame: true,
+});
+
+/** How high the threads go under a mech in a fight, in pixels. */
+export const THREAD_RISE = 16;
+
+/**
+ * What rises to a foot that burns nothing: a few dull threads, closing in on
+ * it as they go up. They come from the floor to a mech in a fight, and to one
+ * that is higher from as far below it as `span` says, up to `to`.
+ */
+export function drawThreads(
+  foot: number,
+  x: number,
+  z: number,
+  effort: number,
+  { marks, time, tuning }: Moment,
+  look: MarkLook,
+  to = THREAD_RISE,
+  span = to,
+): void {
+  const { threadPx } = tuning.jets;
+  const long = threadPx * Math.max(1, (span / THREAD_RISE) * 0.6);
+  for (let i = 0; i < THREADS; i++) {
+    const turn = time / THREAD_TIME + i / THREADS + foot * 0.37;
+    const t = turn - Math.floor(turn);
+    const angle = i * 2.4 + Math.floor(turn) * 1.9 + foot;
+    const out = 13 * (1 - t) ** 1.5;
+    from.set(x + Math.cos(angle) * out, to - span * (1 - t), z + Math.sin(angle) * out);
+    way.set(-Math.cos(angle) * 0.4, 1, -Math.sin(angle) * 0.4).normalize();
+    const share = Math.sin(Math.PI * t) * Math.min(1, 0.4 + effort);
+    marks.jet(from, t < 0.05 ? up : way, long * (0.5 + 0.8 * t), 4.5, look, share);
   }
 }
 

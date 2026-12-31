@@ -53,6 +53,11 @@ class Swing {
       this.z += this.vz * each;
     }
   }
+
+  /** Lets it hang straight, at rest. */
+  still(): void {
+    this.x = this.z = this.vx = this.vz = 0;
+  }
 }
 
 /**
@@ -117,10 +122,26 @@ export class Flightwork {
     this.hang(motion, time, wounded, settings);
   }
 
+  /** Has the thrusters push (x, z) for a moment, over what its speed asks of them: 1 is setting off at full speed. */
+  flare(x: number, z: number): void {
+    this.kickX += x;
+    this.kickZ += z;
+  }
+
   /** Puts a mech straight up in the air or on its feet, as when it has just been built. */
-  settle({ flight }: Motion, up: boolean, settings: FlightSettings): void {
-    flight.air = up ? 1 : 0;
-    flight.rise = settings.rise;
+  settle(motion: Motion, up: boolean, settings: FlightSettings): void {
+    this.stand(motion);
+    motion.flight.air = up ? 1 : 0;
+    motion.flight.rise = settings.rise;
+  }
+
+  /** Puts it on its feet at once, upright, with nothing left of how it flew. */
+  stand(motion: Motion): void {
+    motion.flight.air = 0;
+    motion.leanForward = motion.leanSide = 0;
+    this.lean.still();
+    for (const side of SIDES) this.legs[side].still();
+    this.wasX = this.wasZ = this.kickX = this.kickZ = this.pushX = this.pushZ = 0;
   }
 
   /** What the thrusters have to do: hold its speed, and change it. */

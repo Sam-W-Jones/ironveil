@@ -1,25 +1,24 @@
 import { Group, Vector3 } from 'three';
-import type { EnemyDef } from '../data/schemas';
-import { isActive, isElite, warmupMsOf, type Enemy } from '../sim/enemies';
+import { isActive, isElite, type Enemy } from '../sim/enemies';
 import { isSecond } from '../sim/pair';
 import type { BossFall } from '../sim/runState';
-import { stepsIn } from '../sim/time';
+import { BodyPool } from './bodyPool';
 import { BossFalls, type Fallen, type FallReport } from './bossFall';
 import { BurnGlow } from './burnGlow';
-import { DeathWatch, warningRadius, type Burst } from './effects';
-import { bodyKey, makeBody, paintBody, sizeBody, type EnemyBody } from './enemyBody';
+import { DeathWatch, type Burst } from './effects';
+import { bodyKey, lightBody, paintBody, sizeBody, type EnemyBody } from './enemyBody';
 import { EnemyGuns } from './enemyGuns';
 import { EnemyHits, hitSparks } from './enemyHits';
 import { SHADOW } from './fightMarks';
 import { ShotWatch } from './hits';
-import { lookMaker, ringOf } from './looks';
-import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
+import { Printing } from './printing';
 import { Pyres } from './pyres';
 import { chargeEnded, scarMachine } from './scarWatch';
 import { swellOf } from './signs';
 import { place } from './space';
-import { isPair, stanceOf, standingAt, standingOf } from './stances';
+import { isPair, stagedStanding, stanceOf, standingAt, standingOf } from './stances';
+import type { StagedEnemy } from './staging';
 import { Telegraphs } from './telegraphs';
 import { hotLooks } from './tone';
 
@@ -75,15 +74,15 @@ export class EnemyActors {
   readonly root = new Group();
   readonly telegraphs = new Telegraphs();
   private readonly shown = new Map<Enemy, Shown>();
-  private readonly spare = new Map<string, EnemyBody[]>();
+  private readonly pool = new BodyPool();
   private readonly deaths = new DeathWatch();
   private readonly shots = new ShotWatch();
-  private readonly pyres = new Pyres((body, key) => this.putAway({ body, key }));
+  private readonly pyres = new Pyres((body, key) => this.pool.put({ body, key }));
   private readonly falls = new BossFalls();
   private readonly burns = new BurnGlow();
+  private readonly printing = new Printing();
   private shadow: boolean | null = null;
   private readonly looks = hotLooks();
-  private readonly spawnRing = spawnRing();
 
   constructor() {
     this.root.add(this.falls.root);
@@ -122,21 +121,23 @@ export class EnemyActors {
       // One a room reset took away goes without a burst.
       if (world.enemies.includes(enemy)) continue;
       this.shown.delete(enemy);
-      this.putAway(shown);
+      this.pool.put(shown);
     }
-    this.burns.begin(moment);
+    // A scene holds what burns as it burnt.
+    moment.marks.faded(moment.staging?.back ?? 1, () => this.burns.begin(moment));
     for (const enemy of world.enemies) {
       const shown = this.shown.get(enemy) ?? this.appear(enemy, moment);
-      const x = enemy.prevX + (enemy.x - enemy.prevX) * alpha;
-      const y = enemy.prevY + (enemy.y - enemy.prevY) * alpha;
+      const staged = moment.staging?.enemy(enemy) ?? null;
+      const x = staged?.x ?? enemy.prevX + (enemy.x - enemy.prevX) * alpha;
+      const y = staged?.y ?? enemy.prevY + (enemy.y - enemy.prevY) * alpha;
       const { body, guns, unit } = shown;
       this.telegraphs.draw(enemy, x, y, moment);
       guns.shoot(enemy, body, moment);
-      this.move(enemy, shown, x, y, moment);
+      this.move(enemy, shown, x, y, staged, moment);
       if (shown.charging && !enemy.charge) chargeEnded(moment, enemy);
       shown.charging = enemy.charge !== null;
       guns.burn(enemy, body, unit, looks, moment);
-      this.paint(enemy, shown, x, y, moment);
+      this.paint(enemy, shown, x, y, staged, moment);
     }
     this.pyres.draw(moment, looks);
     this.shots.note(world.playerBullets);
@@ -146,12 +147,11 @@ export class EnemyActors {
   private reshade(shadow: boolean): void {
     if (shadow === this.shadow) return;
     this.shadow = shadow;
-    for (const shown of this.shown.values()) this.putAway(shown);
+    for (const shown of this.shown.values()) this.pool.put(shown);
     this.shown.clear();
     this.pyres.clear();
     this.falls.renew();
-    for (const bodies of this.spare.values()) for (const body of bodies) body.dispose();
-    this.spare.clear();
+    this.pool.clear();
   }
 
   /** The body of a boss that has just been destroyed, both of a pair, or another like it if it was never seen. */
@@ -165,22 +165,15 @@ export class EnemyActors {
       if (enemy.def.id !== enemyId || world.enemies.includes(enemy)) continue;
       this.shown.delete(enemy);
       const at = { x: enemy.x, y: enemy.y };
-      fallen.push({ ...at, body, unit, giveBack: () => this.putAway({ body, key }) });
+      fallen.push({ ...at, enemy, body, unit, giveBack: () => this.pool.put({ body, key }) });
     }
     if (fallen.length > 0) return fallen;
-    const [body, key] = [this.bodyFor(def, false, moment), bodyKey(def)];
+    const [body, key] = [this.pool.take(def, false, world.content, moment.mesh), bodyKey(def)];
     // It was in the last of its phases.
     const stance = def.phases.length;
     body.land({ ...standingAt(def, x, y, facing, unit, moment), stance });
     this.root.add(body.root);
-    return [{ x, y, body, unit, giveBack: () => this.putAway({ body, key }) }];
-  }
-
-  /** A body for an enemy, or for the second of a pair: one that is done with, or a new one. */
-  private bodyFor(def: EnemyDef, second: boolean, { world, mesh }: Moment): EnemyBody {
-    return (
-      this.spare.get(bodyKey(def, second))?.pop() ?? makeBody(def, world.content, mesh, second)
-    );
+    return [{ x, y, enemy: null, body, unit, giveBack: () => this.pool.put({ body, key }) }];
   }
 
   private appear(enemy: Enemy, moment: Moment): Shown {
@@ -188,7 +181,7 @@ export class EnemyActors {
     const { def } = enemy;
     const second = isSecond(enemy);
     const key = bodyKey(def, second);
-    const body = this.bodyFor(def, second, moment);
+    const body = this.pool.take(def, second, world.content, moment.mesh);
     const unit = tuning.stage.modelScale * def.model.scale;
     for (const skin of body.skins) {
       skin.uncut();
@@ -214,57 +207,55 @@ export class EnemyActors {
     return shown;
   }
 
-  private putAway({ body, key }: Pick<Shown, 'body' | 'key'>): void {
-    body.root.removeFromParent();
-    const spare = this.spare.get(key) ?? [];
-    spare.push(body);
-    this.spare.set(key, spare);
-  }
-
-  private move(enemy: Enemy, shown: Shown, x: number, y: number, moment: Moment): void {
+  private move(
+    enemy: Enemy,
+    shown: Shown,
+    x: number,
+    y: number,
+    staged: StagedEnemy | null,
+    moment: Moment,
+  ): void {
     const { tuning, dt, time, marks } = moment;
     const { body, unit } = shown;
     const stance = stanceOf(enemy);
     // Each keeps a time of its own, so that a group does not sway as one.
     const own = time + enemy.id * 1.7;
-    body.pose(standingOf(enemy, x, y, unit, stance, moment), own, dt, tuning.walk);
+    const usual = standingOf(enemy, x, y, unit, stance, moment);
+    body.pose(staged ? stagedStanding(usual, staged) : usual, own, dt, tuning.walk);
     sizeBody(body, unit);
-    if (isActive(enemy, tuning.enemies)) body.burn?.(moment, unit);
+    if (staged) body.lift(staged, unit);
+    // One that is still being printed has nothing lit to hold it up, nor has one a scene has on its feet.
+    if (!staged && isActive(enemy, tuning.enemies)) body.burn?.(moment, unit);
     if (body.shed && dt > 0) {
       at.copy(body.shed).multiplyScalar(unit);
       marks.throw(at, { ...hitSparks(tuning.sparks, UP), count: tuning.sparks.death, spread: 1 });
     }
-    marks.onFloor(x, y, enemy.def.radius * 1.9, SHADOW);
+    marks.onFloor(x, y, enemy.def.radius * 1.9, SHADOW, staged?.shown ?? 1);
   }
 
-  private paint(enemy: Enemy, shown: Shown, x: number, y: number, moment: Moment): void {
-    const { world, tuning, marks, dt, time } = moment;
-    const { husk: look, enemies: settings } = tuning;
+  private paint(
+    enemy: Enemy,
+    shown: Shown,
+    x: number,
+    y: number,
+    staged: StagedEnemy | null,
+    moment: Moment,
+  ): void {
+    const { world, tuning, dt, time } = moment;
     const { body, unit } = shown;
     const passed = world.tick - shown.tick;
     shown.tick = world.tick;
     shown.hits.show(enemy, body, passed, x, y, this.shots, moment);
     this.burns.show(enemy, body, moment);
     const { warning, charge } = enemy;
-    const swell = swellOf(enemy, time, look.hitFlashMs > 0);
+    const swell = swellOf(enemy, time, tuning.husk.hitFlashMs > 0);
     // A pair have hardly a lamp between them, so what they wear on their shoulders swells too.
-    paintBody(body, enemy.def, enemy.phase, time, isPair(enemy.def) ? swell : 0);
-    const glow = Math.max(charge ? 1 : 0, warning?.share ?? 0, swell);
+    const beat = isPair(enemy.def) ? swell : 0;
+    paintBody(body, enemy.def, enemy.phase, time, beat, staged?.lights);
+    const glow = Math.max(charge ? 1 : 0, warning?.share ?? 0, swell, staged?.glow ?? 0);
     for (const skin of body.skins) skin.glow = Math.max(glow, skin.glow - dt * 4);
-    if (isActive(enemy, settings)) {
-      for (const skin of body.skins) skin.uncut();
-      body.castShadow(true);
-      shown.ring = null;
-      return;
-    }
-    body.castShadow(false);
-    // Printed from the ground up, and whole at the moment it starts to act.
-    const warm = enemy.age / Math.max(1, stepsIn(warmupMsOf(enemy, settings)));
-    for (const skin of body.skins) skin.cut(warm * body.tall * unit, 'below');
-    const { radius } = enemy.def;
-    shown.ring = warningRadius(enemy.age, warmupMsOf(enemy, settings), radius, look.warningScale);
-    const spawn = this.spawnRing(tuning);
-    marks.onFloor(enemy.x, enemy.y, shown.ring, ringOf(spawn, look.warningWidth, shown.ring));
+    lightBody(body, staged, unit);
+    shown.ring = this.printing.show(enemy, body, unit, staged, moment);
   }
 
   /** Starts the burst where an enemy died, and leaves its body there to burn. */
@@ -288,15 +279,7 @@ export class EnemyActors {
     this.shown.clear();
     this.pyres.clear();
     this.falls.clear();
-    for (const list of this.spare.values()) for (const body of list) body.dispose();
-    this.spare.clear();
+    this.pool.clear();
     this.root.removeFromParent();
   }
 }
-
-/** The colour of the ring a new enemy appears in. */
-const spawnRing = (): ((tuning: Moment['tuning']) => MarkLook) =>
-  lookMaker(
-    ({ husk }) => husk.warningColor,
-    ({ husk }) => ({ colour: markColour(husk.warningColor, 1.3), alpha: 0.9, light: 0.4 }),
-  );

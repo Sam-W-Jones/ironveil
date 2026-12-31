@@ -16,6 +16,7 @@ import {
   stand,
   standInDoor,
   wait,
+  waive,
 } from './runWorlds';
 
 describe('going through a door', () => {
@@ -94,6 +95,8 @@ describe('going through a door', () => {
     const spot = { x: world.room.playerStart.x, y: world.room.playerStart.y };
     dropPart(world.floor, 'scanner', spot, true, world.tuning.salvage);
     leaveBy(world, side);
+    // The way back is shut in a room whose fight is not won.
+    waive(world);
     expect(world.floor.items).toEqual([]);
     dropPart(world.floor, 'pulse', world.player, false, world.tuning.salvage);
     leaveBy(world, OPPOSITE[side]);
@@ -110,6 +113,7 @@ describe('going through a door', () => {
     world.tuning.run.doorDepth = 60;
     const side = doorSides(world)[0]!;
     leaveBy(world, side);
+    waive(world);
     const there = run.roomId;
     expect(run.heldDoor).toBe(OPPOSITE[side]);
     wait(world, 10);

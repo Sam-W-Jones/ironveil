@@ -94,4 +94,26 @@ describe('footfalls', () => {
     expect(falls.feet).toEqual(before);
     expect(falls.feet.every((foot) => foot.step === null)).toBe(true);
   });
+
+  it('carries its feet along in a leap, and lands them all at once where they are', () => {
+    const falls = new Footfalls(four, stepping);
+    let z = 0;
+    walk(falls, [0, 20], 0.5, (_x, at) => (z = at));
+    const lags = falls.feet.map((foot, i) => foot.z - z - four[i].z);
+    for (let i = 0; i < 12; i++) {
+      z += 0.7;
+      falls.carry(0, z, 0, 0, 0.7, 0.6, true);
+      falls.feet.forEach((foot, j) => {
+        // Never the other way, as a foot that steps under a dash would go.
+        expect(foot.z - z - four[j].z).toBeCloseTo(lags[j] * 0.6 ** (i + 1), 6);
+        expect(foot.step).not.toBeNull();
+      });
+    }
+    const aloft = falls.feet.map((foot) => foot.z);
+    falls.step(0, z, 0, 0, 0, DT);
+    falls.feet.forEach((foot, i) => {
+      expect(foot.step).toBeNull();
+      expect(foot.z).toBeCloseTo(aloft[i], 9);
+    });
+  });
 });

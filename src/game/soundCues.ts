@@ -47,6 +47,7 @@ type SoundGroup =
   | 'partLostSound'
   | 'fitSound'
   | 'lockSound'
+  | 'knockSound'
   | 'clearSound'
   | 'repairSound'
   | 'liftSound'
@@ -137,7 +138,8 @@ export const CUES = {
   phase: { count: (t: Tally) => t.bossPhases, sound: tuned('phaseSound', 'sawtooth') },
   partLost: { count: (t: Tally) => t.partsLost, sound: tuned('partLostSound', 'square') },
   fit: { count: (t: Tally) => t.partsFitted, sound: tuned('fitSound', 'triangle') },
-  lock: { count: (t: Tally) => t.fightsBegun, sound: tuned('lockSound', 'square') },
+  lock: { count: (t: Tally) => t.doorSlams, sound: tuned('lockSound', 'sawtooth') },
+  knock: { count: (t: Tally) => t.doorKnocks, sound: tuned('knockSound', 'triangle') },
   clear: { count: (t: Tally) => t.roomsCleared, sound: tuned('clearSound', 'triangle') },
   repair: { count: (t: Tally) => t.repairs, sound: tuned('repairSound', 'triangle') },
   lift: { count: (t: Tally) => t.liftRides, sound: tuned('liftSound', 'sine') },

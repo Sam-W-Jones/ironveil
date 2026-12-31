@@ -6,6 +6,7 @@ import { noMemory } from '../../src/launch/memory';
 import { parseLaunches } from '../../src/launch/schema';
 import { state, waitSteps } from './game';
 import { choose, openTitle, setting, untilMenu } from './menus';
+import { playing } from './scenes';
 
 /**
  * The launch from the ship (plan, Phase 11): words and a picture before a new run.
@@ -128,6 +129,23 @@ test('is skipped by a click, which fires nothing in the run', async ({ page }) =
   expect((await state(page)).bullets.player).toBe(0);
 });
 
+test('is not skipped by a key for something else, or by the click that comes back to it', async ({
+  page,
+}) => {
+  await openTitle(page, `?scenes=1&launch=3&launchstep=40`);
+  await begin(page);
+  await untilArmed(page);
+  for (const key of ['CapsLock', 'AudioVolumeUp', 'F9', 'Shift']) await page.keyboard.press(key);
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('focus'));
+    document.elementFromPoint(400, 300)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  await page.waitForTimeout(400);
+  expect(await launch(page)).not.toBeNull();
+  await page.mouse.click(400, 300);
+  await expect.poll(() => launch(page)).toBeNull();
+});
+
 test('is skipped by a controller button', async ({ page }) => {
   await page.addInitScript(() => {
     const buttons = Array.from({ length: 17 }, () => ({
@@ -149,6 +167,24 @@ test('is skipped by a controller button', async ({ page }) => {
       true;
   });
   await expect.poll(() => launch(page)).toBeNull();
+});
+
+test('says how it is skipped until one has been skipped, or watched to its end', async ({
+  page,
+}) => {
+  await openTitle(page, `?scenes=1&launch=3${FAST}`);
+  await begin(page);
+  const hint = page.locator('.launch-skip');
+  await expect(hint).toBeVisible();
+  await untilArmed(page);
+  await page.keyboard.press('Space');
+  await expect.poll(() => launch(page)).toBeNull();
+  await waitSteps(page, 3);
+  await endFromMenu(page);
+  await choose(page, 'New run');
+  await expect.poll(() => launch(page)).not.toBeNull();
+  await expect(page.locator('.launch-text')).not.toBeEmpty();
+  await expect(hint).toHaveCount(0);
 });
 
 test('is off when the setting says so, and when the address says so', async ({ page }) => {
@@ -216,18 +252,23 @@ test('plays with reduced motion, in still shots, with its words as ever', async 
   await openTitle(page, `?scenes=1&launch=3${FAST}`);
   await begin(page);
   await expect(page.locator('.launch-text')).not.toBeEmpty();
-  const shots = new Set<string>();
-  await expect
-    .poll(
-      async () => {
-        const now = await launch(page);
-        if (now) shots.add(now.shot);
-        return now;
-      },
-      { timeout: 120_000 },
-    )
-    .toBeNull();
-  expect([...shots]).toEqual(['hang', 'clamps', 'hatch']);
+  // Noted at every frame: a quick machine is through a picture in less time than there is between two looks from here.
+  const shots = await page.evaluate(
+    () =>
+      new Promise<string[]>((done) => {
+        const seen = new Set<string>();
+        const look = () => {
+          const now = window.ironveil?.state()?.launch;
+          if (!now) return done([...seen]);
+          // Before its second frame it may not have drawn anything yet.
+          if (now.elapsedMs > 0) seen.add(now.shot);
+          requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
+  // Five pictures that do not move, in the order the launch has them.
+  expect(shots).toEqual(['stand', 'eyes', 'rails', 'out', 'pose']);
   await waitSteps(page, 3);
 });
 
@@ -249,5 +290,51 @@ test('is now and then an odd one, staged as the others are', async ({ page }) =>
   await expect(page.locator('.launch-text')).not.toBeEmpty();
   await expect.poll(() => launch(page), { timeout: 120_000 }).toBeNull();
   await waitSteps(page, 3);
+  expect(errors).toEqual([]);
+});
+
+test('hands over to the landing, and that to the run, each to a press of its own', async ({
+  page,
+}) => {
+  const errors = await openTitle(page, `?scenes=1&landing=burn&launch=3${FAST}`);
+  // What has the picture in each frame, and what can be heard of the mech's legs meanwhile.
+  await page.evaluate(() => {
+    const log = { order: [] as string[], loudest: 0, steps: 0 };
+    Object.assign(window, { log });
+    const look = (): void => {
+      requestAnimationFrame(look);
+      const now = window.ironveil?.state();
+      if (!now || now.menu) return;
+      const { launch, cutscene, sound, tick } = now;
+      const has = launch ? 'launch' : cutscene.playing ? 'landing' : `play from ${tick > 0}`;
+      if (log.order.at(-1) !== has) log.order.push(has);
+      if (tick > 0) return;
+      log.loudest = Math.max(log.loudest, sound.legs.rush, sound.legs.tracks);
+      log.steps = sound.steps;
+    };
+    look();
+  });
+  await begin(page);
+  await untilArmed(page);
+  expect((await state(page)).sound.context).toBe('running');
+  // Held down from the launch right into the run: one press ends one of them.
+  await page.keyboard.down('Space');
+  await expect.poll(() => launch(page)).toBeNull();
+  await playing(page, 'burn');
+  await page.waitForTimeout(500);
+  expect((await state(page)).cutscene).toMatchObject({ playing: 'burn', skipped: 0 });
+  await page.keyboard.down('KeyD');
+  await playing(page, null);
+  const { player, cutscene } = await waitSteps(page, 15);
+  expect(cutscene).toMatchObject({ played: 1, skipped: 1 });
+  expect(player.dashCharge).toBe(1);
+  const log = await page.evaluate(
+    () => (window as unknown as { log: { order: string[]; loudest: number; steps: number } }).log,
+  );
+  // Nothing of the run is seen between them, nor heard before it begins.
+  expect(log.order.filter((has) => !has.startsWith('play'))).toEqual(['launch', 'landing']);
+  expect(log.order.indexOf('landing')).toBe(log.order.indexOf('launch') + 1);
+  expect(log).toMatchObject({ loudest: 0, steps: 0 });
+  await expect.poll(async () => (await state(page)).sound.legs.rush).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

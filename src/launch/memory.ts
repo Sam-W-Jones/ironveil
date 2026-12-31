@@ -7,6 +7,8 @@ const MemorySchema = z.object({
   heard: z.array(z.string()).catch([]).default([]),
   launches: z.number().int().nonnegative().catch(0).default(0),
   lastOdd: z.boolean().catch(false).default(false),
+  /** Whether one has been skipped, or watched to its end: the reminder that a press skips it is not needed again. */
+  knowsSkip: z.boolean().catch(false).default(false),
 });
 export type Memory = z.infer<typeof MemorySchema>;
 
@@ -17,7 +19,7 @@ export const noMemory = (): Memory => MemorySchema.parse({});
 /** The memory after one more launch. */
 export function afterLaunch(memory: Memory, id: string, odd: boolean): Memory {
   const heard = memory.heard.includes(id) ? memory.heard : [...memory.heard, id];
-  return { heard, launches: memory.launches + 1, lastOdd: odd };
+  return { ...memory, heard, launches: memory.launches + 1, lastOdd: odd };
 }
 
 /**

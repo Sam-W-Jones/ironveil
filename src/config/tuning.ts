@@ -1,3 +1,4 @@
+import { bodySpec } from './bodyTuning';
 import { codexSpec } from './codexTuning';
 import { enemySpec } from './enemyTuning';
 import { flightSpec } from './flightTuning';
@@ -12,6 +13,7 @@ import { refitSpec } from './refitTuning';
 import { runHudSpec } from './runHudTuning';
 import { runSpec } from './runTuning';
 import { scarSpec } from './scarTuning';
+import { sceneSpec } from './sceneTuning';
 import { soundSpec } from './soundTuning';
 import { color, fixed, num, valuesOf, type SpecGroups, type Values } from './spec';
 import { stageSpec } from './stageTuning';
@@ -346,8 +348,10 @@ export const tuningSpec = {
   },
   ...stageSpec,
   ...flightSpec,
+  ...bodySpec,
   ...treadSpec,
   ...scarSpec,
+  ...sceneSpec,
   ...telegraphSpec,
   ...togetherSpec,
   ...gearSoundSpec,

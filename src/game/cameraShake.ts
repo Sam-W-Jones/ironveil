@@ -22,3 +22,18 @@ export function shakeOf(
   const way = Math.floor(tick - sinceHit) * 2.4;
   return { x: Math.cos(way) * swing, y: Math.sin(way) * swing };
 }
+
+/**
+ * How far the first door slamming on you has thrown the view: the same swing
+ * as a hit's, a share of it, and it follows the shake setting, which is 0 when
+ * shake is off.
+ */
+export function slamShake(
+  sinceSlam: number | null,
+  tick: number,
+  camera: Tuning['camera'],
+  { slamShake: share, slamShakeMs }: Tuning['fixtures'],
+): Vec {
+  if (sinceSlam === null || share <= 0) return STILL;
+  return shakeOf(sinceSlam, tick, { ...camera, shake: camera.shake * share, shakeMs: slamShakeMs });
+}

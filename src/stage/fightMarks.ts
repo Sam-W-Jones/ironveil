@@ -15,6 +15,10 @@ const FLOOR_MARK = 0.6;
 const FLOOR_LIGHT = 0.4;
 
 const at = new Vector3();
+/** How far up a camera low enough to see glows cut by the floor has its picture stand: the game's own never is. */
+const UPRIGHT = 0.91;
+/** How far over the floor the middle of a glow is then, as a share of its size: it is faint so near its edge. */
+const CLEAR = 0.75;
 const across = new Vector3();
 const along = new Vector3();
 
@@ -51,6 +55,12 @@ export class FightMarks {
     this.rise.set(1, 0, 0).cross(this.view).normalize();
   }
 
+  /** Turns what faces the camera toward another one, which looks along `view` with `rise` up its picture. */
+  face(view: Vector3, rise: Vector3): void {
+    this.view.copy(view);
+    this.rise.copy(rise);
+  }
+
   /** Starts a frame, `dt` seconds of the simulation after the last. */
   begin(dt: number, flight: SparkFlight): void {
     this.lights.clear();
@@ -58,6 +68,16 @@ export class FightMarks {
     this.air.clear();
     this.flight = flight;
     this.sparks.step(dt, flight);
+  }
+
+  /** Adds what `draw` does with only `share` of its strength, and nothing at all at 0. One such in another fades it further. */
+  faded(share: number, draw: () => void): void {
+    if (share <= 0) return;
+    const all = [this.lights, this.floor, this.air];
+    const was = this.air.strength;
+    for (const marks of all) marks.strength = was * share;
+    draw();
+    for (const marks of all) marks.strength = was;
   }
 
   /** Ends a frame: everything added since `begin` is drawn. */
@@ -186,9 +206,13 @@ export class FightMarks {
 
   /** A glow at a point of the stage, facing the camera. */
   inAir(point: Vector3, radius: number, look: MarkLook, share?: number): void {
-    across.set(radius, 0, 0);
+    across.crossVectors(this.view, this.rise).setLength(radius);
     along.copy(this.rise).multiplyScalar(radius);
-    this.air.add(point, across, along, look, share);
+    at.copy(point);
+    // To a camera low down it stands upright, and the floor would cut it off along a line.
+    const low = Math.min(1, Math.max(0, (this.rise.y - UPRIGHT) / (1 - UPRIGHT)) * 2);
+    at.y += low * Math.max(0, radius * CLEAR - at.y);
+    this.air.add(at, across, along, look, share);
   }
 
   /** A flame or a flash from `from`, `length` long, the way `direction` points. */

@@ -1,0 +1,72 @@
+/*
+ * What lies over a cutscene, in the HUD's type and colours. It covers just the
+ * picture, whose edges sceneFrame.ts gives it.
+ */
+#scene {
+  position: absolute;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  color: #ecebe8;
+}
+
+#scene[hidden] {
+  display: none;
+}
+
+.scene-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  background: #000;
+}
+
+.scene-foot {
+  inset: auto 0 0;
+}
+
+.scene-caption {
+  position: absolute;
+  left: 6cqw;
+  bottom: 13cqh;
+  /* Dust and sparks fly behind it. */
+  text-shadow:
+    0 0 0.12em #000,
+    0 0 0.7em rgb(0 0 0 / 80%);
+}
+
+.scene-words {
+  font:
+    600 max(16px, 6cqh) / 1 'Barlow Condensed',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.scene-under {
+  margin-top: 0.5em;
+  color: #cfced1;
+  font:
+    600 max(12px, 2.4cqh) / 1.3 Montserrat,
+    system-ui,
+    sans-serif;
+}
+
+.scene-skip {
+  position: absolute;
+  right: 3cqw;
+  bottom: 0;
+  height: 8.5cqh;
+  display: flex;
+  align-items: center;
+  color: #96959a;
+  /* As the launch says it. */
+  font:
+    600 max(11px, 1.9cqh) / 1 'Barlow Condensed',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}

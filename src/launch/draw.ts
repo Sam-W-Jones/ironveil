@@ -5,25 +5,20 @@ import { afterLaunch, type Memory } from './memory';
 import { namesIn, type LaunchLine, type LaunchSet } from './schema';
 
 /** The one small thing an odd launch does differently. Nothing remarks on it. */
-export const QUIRKS = ['lamp-out', 'second-cradle', 'hatch-open', 'no-hiss'] as const;
+export const QUIRKS = ['ring-out', 'second-sled', 'doors-open', 'no-hiss'] as const;
 export type Quirk = (typeof QUIRKS)[number];
 
-/** How many warm lamps hang in the bay, and how many panels may hang open on a gantry. */
-export const LAMPS = 4;
-export const PANELS = 3;
+/** The first ring that may be the one that does not light, and the last: near enough to be seen. */
+const DARK_RINGS = [1, 3] as const;
 
 /** What differs a little from one launch to the next: the staging, apart from the words. */
 export interface Look {
-  /** Which side of the mech the camera stands: 1 for its own left. */
+  /** Which side of the mech the camera favours: 1 for its own left. */
   readonly side: 1 | -1;
-  /** The number painted on the gantry. */
-  readonly gantry: number;
-  /** How bright each lamp is, from 0.7 to 1. */
-  readonly lamps: readonly number[];
-  /** Which of the gantry's panels hangs open. */
-  readonly open: number;
-  /** Where the cables start swaying, in radians. */
-  readonly sway: number;
+  /** The number painted on the sled. */
+  readonly number: number;
+  /** Which ring stays dark, for `ring-out`. */
+  readonly ring: number;
 }
 
 /** A launch as it will be played. */
@@ -100,10 +95,8 @@ export function drawLaunch(
   const quirk = isOdd ? (QUIRKS[rng.int(0, QUIRKS.length - 1)] ?? null) : null;
   const look: Look = {
     side: rng.next() < 0.5 ? 1 : -1,
-    gantry: rng.int(1, 29),
-    lamps: Array.from({ length: LAMPS }, () => 0.7 + rng.next() * 0.3),
-    open: rng.int(0, PANELS - 1),
-    sway: rng.next() * Math.PI * 2,
+    number: rng.int(1, 29),
+    ring: rng.int(...DARK_RINGS),
   };
   const lines = set.lines.map(({ who, text }) => ({ who, text: fill(text, facts) }));
   return { plan: { set, lines, quirk, look }, memory: afterLaunch(before, set.id, isOdd) };

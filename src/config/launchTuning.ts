@@ -1,3 +1,6 @@
+import { launchLookSpec } from './launchLookTuning';
+import { launchShotSpec } from './launchShotTuning';
+import { launchSoundSpec } from './launchSoundTuning';
 import { num } from './spec';
 
 /** The launch from the ship: its words, its odd moments and its timing. tuning.ts takes it in, so it shows in the debug panel. */
@@ -18,55 +21,43 @@ export const launchSpec = {
     lineLetterMs: num(24, 0, 100, 1, 'ms'),
     /** The pause between one line and the next. */
     gapMs: num(260, 0, 2000, 20, 'ms'),
-    /** What the picture does after the last line has been read: the clamps, the hatch and the drop. */
-    beatsMs: num(5000, 1500, 12000, 100, 'ms'),
-    /** When, in those beats, each clamp lets go, and how long it takes. */
-    clampLeftMs: num(250, 0, 3000, 50, 'ms'),
-    clampRightMs: num(900, 0, 3000, 50, 'ms'),
-    clampOpenMs: num(600, 100, 2000, 50, 'ms'),
-    /** When the hatch begins to open, and how long it takes. */
-    hatchAtMs: num(1600, 0, 4000, 50, 'ms'),
-    hatchOpenMs: num(1200, 200, 3000, 50, 'ms'),
-    /** The third shot cuts in this long before the hatch begins to open. */
-    cutEarlyMs: num(150, 0, 1000, 50, 'ms'),
-    /** When the hoist lets go of the mech, and how long its hook takes to open. */
-    releaseAtMs: num(3000, 500, 8000, 50, 'ms'),
-    hookMs: num(300, 50, 1000, 50, 'ms'),
-    /** How far the mech sags when the hoist lets go of it, before it falls. */
-    sag: num(0.14, 0, 1, 0.01, 'u'),
-    /** How far the camera shakes when a clamp lets go, and how long it takes to settle. 0 for none. The shake begins a little after the clamp does. */
-    shake: num(0.05, 0, 0.3, 0.01, 'u'),
-    shakeMs: num(700, 100, 2000, 50, 'ms'),
-    shakeLateMs: num(140, 0, 600, 10, 'ms'),
-    /** How far the mech swings when the second clamp lets go, in radians, and how long it takes to settle. */
-    swing: num(0.035, 0, 0.2, 0.005, 'rad'),
-    swingMs: num(2600, 500, 6000, 100, 'ms'),
-    /** How far the studio's own light is turned down, so that the bay is lit by its lamps. */
-    studio: num(0.16, 0, 1, 0.01, ''),
-    /** How much of the studio's reflections stay, for the metal to catch. */
-    environment: num(0.45, 0, 1, 0.01, ''),
-    /** The last of those goes to black over this time, as the run takes over. */
-    fadeOutMs: num(400, 0, 2000, 50, 'ms'),
+    /** One beat, which the music keeps and every cut falls on. The whole launch goes faster or slower with it. */
+    beatMs: num(476, 336, 900, 2, 'ms'),
+    /** How many beats each shot takes. The mech comes down over the camera, and lands on the sled... */
+    lowerBeats: num(3, 1, 10, 0.5, ''),
+    standBeats: num(2, 1, 10, 0.5, ''),
+    /** ...then a beat for each clamp, and for each of four close looks: eyes, arm, vents, number. */
+    closeBeats: num(1, 0.5, 3, 0.5, ''),
+    /** The barrel from behind, as the outer doors part. This, and the first two, wait for the last of the words. */
+    doorsBeats: num(3, 1, 10, 0.5, ''),
+    /** The rings light, from behind and then from in front... */
+    railsBeats: num(4, 2, 10, 0.5, ''),
+    braceBeats: num(1, 0.5, 4, 0.5, ''),
+    /** ...and everything holds its breath. */
+    holdBeats: num(1, 0.5, 4, 0.5, ''),
+    /** It is fired: past the camera, with it down the barrel, out of the ship, the pose, and the dive. */
+    passBeats: num(1, 0.5, 4, 0.5, ''),
+    rideBeats: num(3, 1, 8, 0.5, ''),
+    outBeats: num(2.5, 1, 8, 0.5, ''),
+    poseBeats: num(5, 2, 12, 0.5, ''),
+    diveBeats: num(2.5, 1, 8, 0.5, ''),
+    /** How many beats after the dive's cut it takes to turn over: a slower turn smears its jets over more frames, which is easier on the eye. */
+    flipBeats: num(1.95, 0.5, 3, 0.05, ''),
+    /** The picture comes up out of black over this time... */
+    fadeInMs: num(420, 0, 3000, 20, 'ms'),
+    /** ...and the last of the dive goes to black over this time, as the run takes over. */
+    fadeOutMs: num(320, 0, 2000, 20, 'ms'),
     /** A key or click this soon after the screen came up does not skip it, so that a press that chose the run does not also end its launch. */
     armMs: num(350, 0, 2000, 50, 'ms'),
     /** The longest gap between two drawn frames the launch counts: a window put in the background does not skip it. */
     mostFrameMs: num(500, 50, 2000, 50, 'ms'),
-    /** How wide the camera sees, in degrees. */
-    fov: num(30, 15, 60, 1, '°'),
-    /** How far the camera drifts in the first shot, in model units a second. */
-    drift: num(0.12, 0, 1, 0.01, 'u/s'),
-    /** How much of each lamp's light is its own and does not flicker, and how far the rest wavers. */
-    lampFlicker: num(0.06, 0, 0.5, 0.01, ''),
-    /** How fast the mech falls once the cradle lets go, in model units a second squared, and how long it sags first. */
-    fall: num(26, 4, 80, 1, 'u/s²'),
-    sagMs: num(260, 0, 1000, 20, 'ms'),
     /** The radio's click before each line, and the hiss under it. */
     clickVolume: num(0.12, 0, 1, 0.01, ''),
     clickHz: num(1800, 200, 6000, 50, 'Hz'),
-    hissVolume: num(0.025, 0, 0.3, 0.005, ''),
+    hissVolume: num(0.04, 0, 0.3, 0.005, ''),
     hissHz: num(2600, 200, 8000, 100, 'Hz'),
-    /** The thump of a clamp letting go, and the hatch's long scrape. */
-    clampVolume: num(0.3, 0, 1, 0.01, ''),
-    hatchVolume: num(0.22, 0, 1, 0.01, ''),
   },
+  ...launchLookSpec,
+  ...launchShotSpec,
+  ...launchSoundSpec,
 };

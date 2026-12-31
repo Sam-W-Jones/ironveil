@@ -122,10 +122,25 @@ export interface MachineMotion {
   crouch: number;
   /** Which of its stances its arms go to, from 0. */
   stance: number;
+  /** For one fixed to the floor: how far what turns on it has gone down into it. */
+  sunk: number;
 }
 
 /** How little a machine on wheels or tracks shivers over its engine. */
 const SHIVER = 0.03;
+
+/** How long feet that are carried take to come in under the body, in seconds. */
+const DRAWN_IN = 0.03;
+
+/** Where a foot is drawn up to: this far out from under its hip, and this far below it, as a share of where it stands. */
+const UP_CLOSE = { out: 0.62, below: 0.5 } as const;
+
+/** Draws a foot up toward its hip. */
+function drawnUp(foot: Vector3, joint: Vector3, share: number): void {
+  foot.x += (joint.x - foot.x) * (1 - UP_CLOSE.out) * share;
+  foot.z += (joint.z - foot.z) * (1 - UP_CLOSE.out) * share;
+  foot.y += (joint.y - foot.y) * (1 - UP_CLOSE.below) * share;
+}
 
 /** One copy of a machine, walking or floating. Its shapes are shared; its skin is its own. */
 export class Machine {
@@ -143,11 +158,21 @@ export class Machine {
     leanSide: 0,
     crouch: 0,
     stance: 0,
+    sunk: 0,
   };
   /** How its moving pieces are driven, beyond idling: change it at any time. */
   readonly drive: PartDrive = {};
   /** Whether what it stands on has given out: it drags a leg, or the tracks of its right side. */
   limp = false;
+  /** How far its feet are drawn up under it, from 0 to 1, as in a leap: they no longer reach the floor. */
+  tuck = 0;
+  /** Whether its feet go along under it as they are, rather than step: see `Footfalls.carry`. */
+  carried = false;
+  private wasX = 0;
+  private wasZ = 0;
+  /** How far all its feet are behind where they would be, and to its right of it, as when they all push at once. */
+  behind = 0;
+  beside = 0;
   private casting = true;
   private readonly arms: Arms | null;
   private readonly wheels: Wheels | null;
@@ -193,6 +218,11 @@ export class Machine {
     return this.arms?.skins ?? [];
   }
 
+  /** Its feet, in the order of its legs: none for one without legs. */
+  get feet(): readonly Object3D[] {
+    return this.limbs.map(({ foot }) => foot);
+  }
+
   /** Where its shots leave now: its body's guns, and those of its arms that are in use. */
   get muzzles(): readonly Outlet[] {
     return this.arms ? [...this.body.muzzles, ...this.arms.muzzles] : this.body.muzzles;
@@ -232,7 +262,20 @@ export class Machine {
     const { motion, model, root, body, falls, limp } = this;
     if (falls) falls.dragged = limp ? (model.legs?.drags ?? null) : null;
     if (this.tracks) this.tracks.seized = limp ? -1 : 0;
-    if (dt > 0) falls?.step(motion.x, motion.z, motion.yaw, motion.vx, motion.vz, dt);
+    const { x, z, yaw } = motion;
+    if (dt > 0 && this.carried)
+      falls?.carry(
+        x,
+        z,
+        yaw,
+        x - this.wasX,
+        z - this.wasZ,
+        Math.exp(-dt / DRAWN_IN),
+        this.tuck > 0,
+      );
+    else if (dt > 0) falls?.step(x, z, yaw, motion.vx, motion.vz, dt);
+    this.wasX = x;
+    this.wasZ = z;
     root.position.set(motion.x, 0, motion.z);
     root.rotation.y = motion.yaw;
     animateParts(body, time, dt, 0.5, this.drive);
@@ -264,7 +307,7 @@ export class Machine {
     body.root.position.y = model.height;
     if (!spin) return;
     const { node, restPosition } = spin;
-    node.position.y = restPosition.y - motion.crouch * CROUCH_DEPTH * 0.4;
+    node.position.y = restPosition.y - motion.crouch * CROUCH_DEPTH * 0.4 - motion.sunk;
     node.rotation.order = 'YXZ';
     node.rotation.x = motion.leanForward;
     node.rotation.z = -motion.leanSide;
@@ -282,7 +325,12 @@ export class Machine {
       // From the ground's directions to the body's own.
       const dx = foot.x - motion.x;
       const dz = foot.z - motion.z;
-      ankle.set(dx * cos - dz * sin, foot.lift + legs.ankle, dx * sin + dz * cos);
+      ankle.set(
+        dx * cos - dz * sin - this.beside,
+        foot.lift + legs.ankle,
+        dx * sin + dz * cos - this.behind,
+      );
+      if (this.tuck > 0) drawnUp(ankle, hip, this.tuck);
       const out = toe ?? Math.atan2(at[0], Math.max(0.6, Math.abs(at[2]) + 0.6)) * 0.35;
       layLeg(legs.bones, hip, ankle, out, limb.thigh, limb.shin);
       limb.foot.position.copy(ankle);

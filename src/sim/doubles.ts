@@ -49,6 +49,12 @@ const WAYS = [
   { x: 0, y: 1 },
 ];
 
+/** The way the one that is `k`th goes while you go this way. */
+export const mirrored = (k: number, { x, y }: Point): Point => ({
+  x: WAYS[k].x ? -x : x,
+  y: WAYS[k].y ? -y : y,
+});
+
 const oppositesOf = (stats: MechStats): OppositeSettings[] =>
   GEAR_SLOTS.flatMap((slot) => stats.backs[slot].opposite ?? []);
 

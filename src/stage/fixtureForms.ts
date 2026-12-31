@@ -49,30 +49,25 @@ export function addDoorFrame(kit: Kit, { length, height: h, thick, long }: DoorS
   }
 }
 
-/** The door: a slab as high as the wall, which sinks into its sill to open. Shut, it shows a thin strip of light. */
+/**
+ * The door: a slab as high as the wall, which sinks into its sill to open. Its
+ * light is on the bars that hold it: see doorBarForms.ts.
+ */
 export function addDoorLeaf(kit: Kit, { length, height: h, thick, long }: DoorSize): void {
   const box = boxesAlong(long);
   const half = length / 2 - POST;
   const deep = thick * 0.78;
   kit.hull('base', box(-half, half, deep, 0, h - 0.05), 0.04, { a: 0.3, v: SHADE.body });
-  // A thin strip along the top, lit while it is shut. Its brightness is the skin's to set.
-  kit.hull('accent', box(-half + 0.04, half - 0.04, deep * 0.26, h - 0.07, 0.05), 0.01, {
-    a: 0,
-    v: 1,
-  });
   if (!long) return;
-  // Only a door in the north wall shows its face.
+  // Only a door in the north wall shows its face: pale, to be seen as it comes up. Shut, the bars shade it, and their rail is what shows.
   for (const side of [-1, 1]) {
     kit.hull(
-      'dark',
-      B(half * 0.8, h * 0.52, 0.05, { x: side * half * 0.5, y: h * 0.16, z: deep / 2 }),
-      0.02,
-      { a: 0, v: SHADE.foot },
+      'light',
+      B(half * 0.94, h * 0.84, 0.06, { x: side * half * 0.5, y: h * 0.05, z: deep / 2 }),
+      0.03,
+      { a: 0.1, v: 2.4 },
     );
   }
-  kit.hull('glow', B(half * 1.7, 0.035, 0.05, { y: h * 0.78, z: deep / 2 + 0.01 }), 0.008, {
-    a: 0,
-  });
 }
 
 /** The salvage bay's bench: a workbench under a gantry, whose arms reach over whoever stands at it. */
