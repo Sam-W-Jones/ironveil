@@ -564,9 +564,9 @@
 /* The couplings the mech has, along its feet. */
 .bay-pairs {
   position: absolute;
-  left: max(calc(var(--u) * 560), 306px);
-  right: max(calc(var(--u) * 500), 310px);
-  bottom: max(calc(var(--u) * 158), 108px);
+  left: max(calc(var(--u) * 88), 24px);
+  right: max(calc(var(--u) * 78), 24px);
+  bottom: max(calc(var(--u) * 158), 92px);
   display: grid;
   gap: 0.35em;
   text-align: center;
@@ -576,7 +576,12 @@
 }
 
 .bay-pair {
-  color: #a9a8ad;
+  color: #c4c3c8;
+  /* The mech's feet stand behind it, and a blade may glow there. */
+  text-shadow:
+    0 0 2px #0b0a0d,
+    0 0 6px #0b0a0d,
+    0 0 12px #0b0a0d;
   text-wrap: balance;
 }
 
