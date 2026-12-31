@@ -8,6 +8,7 @@ import { closed } from './footwork';
 import { markColour, type MarkLook } from './marks';
 import { swingOf } from './mechShow';
 import type { Moment } from './moment';
+import type { MechMotion } from './mechMotion';
 import { depthOf } from './space';
 import { hotLooks } from './tone';
 
@@ -57,8 +58,8 @@ export class MechArms {
     }
   }
 
-  /** The flash of each shot, and the glow of a charge, for a mech at (x, y) in the room. */
-  fire(mech: Mech, moment: Moment, x: number, y: number): void {
+  /** The flash of each shot, and the glow of a charge, for a mech at (x, y) in the room whose `body` holds its guns. */
+  fire(mech: Mech, moment: Moment, x: number, y: number, body: MechMotion): void {
     const { world, tuning, marks, dt, time, stats, space, staging } = moment;
     const { player } = world;
     const { sparks } = tuning;
@@ -76,7 +77,9 @@ export class MechArms {
       const part = mech.parts[side];
       if (!part) continue;
       const { spin, shotAngle } = player.weapon.guns[ARM_OF[side]];
-      animateParts(part, time, dt, 1, { fast: show.flash > 0 || spin > 0.4 });
+      // A gun that nods about is still while it fires, or it would not point where it does.
+      const awake = 1 - body.firmness(side);
+      animateParts(part, time, dt, awake, { fast: show.flash > 0 || spin > 0.4 });
       const { recoil } = part.moving;
       if (recoil) recoil.node.position.z = recoil.restPosition.z - show.kick * RECOIL;
       const muzzle = part.muzzles[shots % Math.max(1, part.muzzles.length)];

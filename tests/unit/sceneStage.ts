@@ -39,11 +39,15 @@ export const playView = ({ player, tuning }: World): StageView => ({
   ...tuning.view,
 });
 
-/** Puts a scene on a stage, and gives a way to draw it at any later share of itself. */
-export function stageScene(world: World, wish: Omit<SceneWish, 'book'> & Partial<SceneWish>) {
+/** Puts a scene on a stage, and gives a way to draw it at any later share of itself. `actors` are those of a fight that it breaks into. */
+export function stageScene(
+  world: World,
+  wish: Omit<SceneWish, 'book'> & Partial<SceneWish>,
+  actors?: { readonly mech: MechActor; readonly enemies: EnemyActors },
+) {
   const space = spaceOf(world.tuning.stage);
   const [marks, dust, lamp] = [new FightMarks(space), new Dust(), new PointLight()];
-  const [mech, enemies] = [new MechActor(), new EnemyActors()];
+  const { mech, enemies } = actors ?? { mech: new MechActor(), enemies: new EnemyActors() };
   const run: SceneRun = beginScene(world, 1, space, dust, { book, ...wish });
   let time = 0;
   const draw = (staged: boolean): void => {

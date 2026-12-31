@@ -1,5 +1,6 @@
-import { Group, Quaternion, Vector3, type Object3D } from 'three';
+import { Group, Vector3, type Object3D } from 'three';
 import { actArm, actFoot, actTrunk, toePitch } from './act';
+import { bendTrunk, swayArm, type Trunk } from './bodyPose';
 import { FRAMES, handScale, type BodyChoice, type LegsSpec, type TorsoSpec } from './frame';
 import {
   bobAt,
@@ -12,6 +13,7 @@ import {
   writeStep,
 } from './gait';
 import { hangLeg, type FootTurn } from './flight';
+import { holdGun, levelGrip, type Reach } from './gunReach';
 import { layLeg } from './limb';
 import { createMotion, REST_CARRY, SIDE_SIGN, SIDES, type Motion, type Side } from './motion';
 
@@ -57,17 +59,15 @@ interface Arm {
   readonly upper: Object3D;
   readonly fore: Object3D;
   readonly grip: Object3D;
+  /** The same arm, as it is laid to a gun that is held where it aims. */
+  readonly reach: Reach;
 }
-
-const UP = new Vector3(0, 1, 0);
 
 // Reused by every pose: ten mechs are posed each frame, and none may leave garbage behind.
 const hip = new Vector3();
 const ankle = new Vector3();
 const hanging = new Vector3();
 const hung: FootTurn = { pitch: 0, roll: 0 };
-const held = new Quaternion();
-const level = new Quaternion();
 const gait = createGait();
 const step = createStep();
 
@@ -88,12 +88,15 @@ export class Skeleton {
   private readonly splay: number;
   private readonly armJoints: Readonly<Record<Side, Arm>>;
   private readonly legJoints: Readonly<Record<Side, Leg>>;
+  /** What all of it but the root is hung on, so that it can be tipped about its waist: see bodyPose.ts. */
+  private readonly trunk: Trunk;
 
   constructor(choice: BodyChoice) {
     const torso = (this.torso = FRAMES[choice.core].torso);
     const legs = (this.legs = FRAMES[choice.legs].legs);
     this.splay = torso.splay + spread(torso, FRAMES[choice.legs].torso);
-    const pelvis = joint(this.root, 0, legs.pelvis);
+    const whole = joint(this.root);
+    const pelvis = joint(whole, 0, legs.pelvis);
     const chest = joint(pelvis, 0, legs.waist);
     const arm = (side: Side) => {
       const x = SIDE_SIGN[side];
@@ -103,15 +106,27 @@ export class Skeleton {
       const hand = joint(fore, 0, -torso.foreArm);
       const [mx, my, mz] = torso.shoulderMount;
       const mount = joint(shoulder, x * mx, my, mz);
-      const grip = joint(hand, 0, -0.5 * handScale(torso));
+      const held = 0.5 * handScale(torso);
+      const grip = joint(hand, 0, -held);
       // The arm swings out before it swings forward.
       upper.rotation.order = 'YXZ';
-      return { shoulder, upper, fore, hand, mount, grip };
+      const bones = [torso.upperArm, torso.foreArm + held] as const;
+      const reach: Reach = {
+        shoulder,
+        upper,
+        fore,
+        grip,
+        mount,
+        rests: mount.position.clone(),
+        bones,
+        side: x,
+      };
+      return { shoulder, upper, fore, hand, mount, grip, reach };
     };
     const leg = (): { thigh: Group; shin: Group; foot: Group } => ({
-      thigh: joint(this.root),
-      shin: joint(this.root),
-      foot: joint(this.root),
+      thigh: joint(whole),
+      shin: joint(whole),
+      foot: joint(whole),
     });
     // A lean is in the legs' directions, so it has to be outside the twist.
     chest.rotation.order = 'XZY';
@@ -145,6 +160,13 @@ export class Skeleton {
       leftGrip: left.grip,
       rightGrip: right.grip,
     };
+    this.trunk = {
+      whole,
+      pelvis,
+      torso: chest,
+      head: this.nodes.head,
+      back: this.mounts.back,
+    };
     this.armJoints = { left, right };
     this.legJoints = { left: leftLeg, right: rightLeg };
   }
@@ -176,6 +198,7 @@ export class Skeleton {
     measureGait(gait, this.legs, motion.walk);
     this.poseTrunk(time, breath, still);
     if (motion.act) actTrunk(motion.act, this.legs, this.torso, this.nodes);
+    bendTrunk(this.trunk, motion.body, motion.twist);
     for (const side of SIDES) this.poseArm(side, breath);
     this.nodes.pelvis.updateMatrix();
     for (const side of SIDES) this.poseLeg(side);
@@ -220,8 +243,10 @@ export class Skeleton {
 
   private poseArm(side: Side, breath: number): void {
     const arm = this.motion.arms[side];
-    const { shoulder, upper, fore, grip } = this.armJoints[side];
+    const { shoulder, upper, fore, grip, reach } = this.armJoints[side];
     const { aim, guard, swing, kick, carry, droop } = arm;
+    const { body } = this.motion;
+    const sway = body.arms[side];
     const w = SIDE_SIGN[side];
     // A hanging arm swings against the leg on its own side.
     const march = w * this.strideSwing() * 0.22 * (1 - aim) * (1 - guard);
@@ -237,6 +262,7 @@ export class Skeleton {
       0,
       -w * mix(0.05, 0, aim),
     );
+    swayArm(sway, w, shoulder, upper, fore, reach.mount, reach.rests);
     const { act } = this.motion;
     if (act) actArm(side, act[`${side}Arm`], this.torso, this.armJoints[side], this.nodes);
     const free = (1 - guard) * (1 - Math.min(1, Math.max(0, Math.abs(swing))));
@@ -245,30 +271,8 @@ export class Skeleton {
       0,
       -w * 0.95 * (1 - aim) * free * arm.roll,
     );
-    if (aim * free > 0) this.levelGrip(arm.aim * free, shoulder, upper, fore, grip);
-  }
-
-  /**
-   * Turns a weapon in the hand until it is level and points where the
-   * torso's twist does, by `share` of the way. The arm alone comes within a
-   * few degrees, which would show against the bullets it fires.
-   */
-  private levelGrip(
-    share: number,
-    shoulder: Object3D,
-    upper: Object3D,
-    fore: Object3D,
-    grip: Object3D,
-  ): void {
-    held
-      .copy(this.nodes.pelvis.quaternion)
-      .multiply(this.nodes.torso.quaternion)
-      .multiply(shoulder.quaternion)
-      .multiply(upper.quaternion)
-      .multiply(fore.quaternion)
-      .invert();
-    level.setFromAxisAngle(UP, this.motion.twist).premultiply(held);
-    grip.quaternion.slerp(level, Math.min(1, share));
+    if (aim * free > 0) levelGrip(this.trunk, reach, this.motion.twist, sway, aim * free);
+    if (sway.hold > 0 || sway.level > 0) holdGun(this.trunk, reach, sway, body);
   }
 
   private poseLeg(side: Side): void {

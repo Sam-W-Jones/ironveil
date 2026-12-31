@@ -255,7 +255,12 @@ export class FightStage {
   release(cutShort: boolean, hurry: number): void {
     if (cutShort) this.dust.clear();
     else this.dust.hurry(hurry);
-    this.mech.release();
+    this.mech.release(cutShort);
+  }
+
+  /** Something else has your mech for now, and stands it still: it is at rest when it is seen here again. */
+  settle(): void {
+    this.mech.settle();
   }
 
   /** What stays on the floor, for the tests and the dev pages. */

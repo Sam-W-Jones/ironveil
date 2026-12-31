@@ -10,13 +10,14 @@ import { chargeShares } from '../sim/weapon';
 import { flashStrength } from './effects';
 import { closed, Footwork } from './footwork';
 import type { Moment } from './moment';
-import { depthOf, place, yawOf } from './space';
+import { depthOf, place } from './space';
 import { liftGuns, turnOver } from './scenes/onFloor';
 import { MODEL_SLOT, wearOf } from './wear';
 import { ARM_OF, MechArms } from './mechArms';
 import { MechBreakup } from './mechBreakup';
 import { MechLegs } from './mechLegs';
 import { MechLights } from './mechLights';
+import { MechMotion } from './mechMotion';
 import type { MechNoise } from './mechNoise';
 import { hurtSparks } from './mechShow';
 
@@ -46,6 +47,8 @@ export class MechActor {
   private readonly feet = new Footwork(Math.PI);
   private readonly legs = new MechLegs();
   private readonly arms = new MechArms();
+  /** The rest of its body: how it throws itself about. */
+  private readonly body = new MechMotion();
   private readonly lights = new MechLights();
   private readonly breakup = new MechBreakup();
   private shadow = false;
@@ -55,6 +58,9 @@ export class MechActor {
   private stepY = 0;
   private lastY = Number.NaN;
   private lastHit: number | null = null;
+  /** Whether a scripted scene had it when it was last drawn, and whether it is to be at rest when it is next. */
+  private held = false;
+  private settled = false;
   /** Where the mech is drawn now, in the room. */
   x = 0;
   y = 0;
@@ -94,6 +100,7 @@ export class MechActor {
     this.root.add(this.mech.rig.root);
     // One built behind the refit bay stands there, and lifts off when that closes.
     this.legs.settle(this.mech, !world.refit, moment);
+    this.body.wear(this.mech, world.refit !== null);
     return this.mech;
   }
 
@@ -103,6 +110,8 @@ export class MechActor {
     const { player } = world;
     const { walk } = tuning;
     const staged = moment.staging?.mech ?? null;
+    if (staged && !this.held) this.settled = true;
+    this.held = staged !== null;
     // Anything but a pair of legs is on the floor, and so is whatever a scripted scene has.
     const flies = mech.under === null && !staged;
     const turnMs = this.legs.turnMs(mech, tuning);
@@ -110,7 +119,11 @@ export class MechActor {
     let dx = this.x - this.lastX;
     let dy = this.y - this.lastY;
     // Also when it has never been drawn, since NaN is not under any limit.
-    if (!(Math.hypot(dx, dy) < TELEPORT)) dx = dy = 0;
+    if (!(Math.hypot(dx, dy) < TELEPORT)) {
+      dx = dy = 0;
+      // After a scripted scene it goes on from where that had it.
+      if (!Number.isNaN(this.lastX)) this.body.letGo();
+    }
     // A scripted scene carries it about, but where it has it walk.
     if (staged && !staged.walks) dx = dy = 0;
     if (staged) this.feet.yaw = staged.yaw;
@@ -122,17 +135,20 @@ export class MechActor {
     }
     const { rig } = mech;
     const { motion } = rig;
-    const dashing = this.dashing(player, stats.dash.durationMs);
+    const dashing = this.dashing(moment);
     const lean = (dashing ? walk.dashLeanDeg : walk.leanDeg) * RADIANS;
     // A dash is several times faster than a walk, and its lean is given outright.
     const usual = dashing
       ? 40 / Math.max(1, stats.dash.distance / (stats.dash.durationMs / 1000) / scale)
       : 1;
+    // The chest comes round to the aim first, and the legs after the chest. A scene poses all of it itself.
+    if (staged) this.body.rest(mech, staged.yaw, world);
+    else this.body.step(mech, moment);
     this.feet.step(
       motion,
       dx / scale,
       depthOf(space, dy) / scale,
-      staged?.yaw ?? yawOf(space, player.aim),
+      this.body.faces,
       dt,
       (direction) => rig.longestStride(direction),
       {
@@ -152,6 +168,12 @@ export class MechActor {
       up: !world.refit && !isDown(player.armour),
       out: player.armour.offline.legs,
     };
+    if (this.settled) {
+      mech.still();
+      this.legs.settle(mech, motion.flight.air > 0, moment);
+    }
+    this.settled = false;
+    this.legs.flare(this.body.brakeX, this.body.brakeZ);
     this.legs.step(mech, going, moment);
     motion.squat += ((dashing && !flies ? 0.35 : 0) - motion.squat) * closed(dt, 0.06);
     this.arms.pose(mech, moment);
@@ -159,7 +181,9 @@ export class MechActor {
     if (staged) this.feet.yaw = staged.yaw;
     rig.root.scale.setScalar(scale);
     rig.root.rotation.set(0, this.feet.yaw, 0);
+    if (!staged) this.body.write(mech, this.feet.yaw, moment);
     place(rig.root.position, space, this.x, this.legs.footing(mech, moment, this.y), 0);
+    if (!staged) this.body.hold(mech, this.x, this.y, moment);
     const depth = depthOf(space, this.y) / scale;
     const carried = staged !== null && !staged.walks;
     mech.pose(time, dt, { x: this.x / scale, z: depth, yaw: this.feet.yaw, carried });
@@ -171,15 +195,15 @@ export class MechActor {
 
   /** Shots, flames and sparks. */
   private fight(mech: Mech, moment: Moment): void {
-    const { world, dt, time, stats } = moment;
+    const { world, dt, time } = moment;
     const { player } = world;
     const down = isDown(player.armour);
-    this.arms.fire(mech, moment, this.x, this.y);
+    this.arms.fire(mech, moment, this.x, this.y, this.body);
     if (mech.parts.back) animateParts(mech.parts.back, time, dt, 1);
     const hidden = moment.staging?.mech?.hidden === true;
     if (!hidden) this.legs.draw(mech, moment);
     if (!down && !hidden) {
-      const dashing = this.dashing(player, stats.dash.durationMs);
+      const dashing = this.dashing(moment);
       const { feet, stepX, stepY } = this;
       this.lights.draw(mech, moment, {
         x: this.x,
@@ -241,8 +265,10 @@ export class MechActor {
     this.breakup.draw(mech, this.root, moment, this.x, this.y, downFor);
   }
 
-  private dashing(player: Player, durationMs: number): boolean {
-    return player.dash.age !== null && player.dash.age < stepsIn(durationMs);
+  /** Whether it is in a dash. One that a scene broke into waits with the simulation. */
+  private dashing({ world, stats, staging }: Moment): boolean {
+    const { age } = world.player.dash;
+    return !staging && age !== null && age < stepsIn(stats.dash.durationMs);
   }
 
   /** What can be heard of its legs now. */
@@ -250,9 +276,16 @@ export class MechActor {
     return this.legs.noise(this.mech);
   }
 
-  /** After a scripted scene: wherever that left it, it did not walk from there. */
-  release(): void {
+  /** After a scripted scene: wherever that left it, it did not walk from there. If that was `cutShort`, it is set down at once. */
+  release(cutShort = false): void {
     this.lastX = Number.NaN;
+    if (cutShort && this.held) this.body.letGo();
+  }
+
+  /** Has it at rest when it is next seen, as after a visit to the refit bay. */
+  settle(): void {
+    this.body.letGo();
+    this.settled = true;
   }
 
   /** The model it is drawn as, once it has been. */

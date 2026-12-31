@@ -160,6 +160,8 @@ export class Pictures {
     const before = this.screen;
     this.screen = screen;
     this.sinceChange = 0;
+    // What is behind the codex goes on as it was. After any other, a run begins or is taken up again.
+    if (screen && screen.name !== 'codex') this.fight.settle();
     return before;
   }
 
@@ -285,6 +287,7 @@ export class Pictures {
       this.words.resetTurn();
       this.bay.open();
       this.bayOpen = true;
+      this.fight.settle();
     }
     this.words.show(model, share);
     const { clientWidth: width, clientHeight: height } = this.layers.screen;

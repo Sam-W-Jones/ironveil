@@ -2,6 +2,7 @@ import {
   Color,
   Vector2,
   Vector3,
+  Vector4,
   type MeshStandardMaterial,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
@@ -115,6 +116,7 @@ export const createSkinUniforms = () => ({
   uOffline: { value: 0 },
   uOpacity: { value: 1 },
   uVeil: { value: 0 },
+  uLimp: { value: new Vector4(0, 0, 0, 1) },
 });
 
 export type SkinUniforms = ReturnType<typeof createSkinUniforms>;
@@ -127,6 +129,7 @@ uniform vec3 uIdleLight[${ROLES.length}], uPickedLight[${ROLES.length}];
 uniform vec2 uFinish[${ROLES.length}];
 uniform float uSelected, uGlow, uVeil;
 uniform vec3 uTint;
+uniform vec4 uLimp;
 varying vec3 vOP;
 varying vec3 vWP;
 varying float vShade;
@@ -135,6 +138,11 @@ flat varying vec3 vTint;
 flat varying vec3 vLight;
 flat varying vec2 vFinish;
 flat varying float vTrim;`;
+
+// What sticks out furthest bends the most: aerials whip, and the plates at their feet stay where they are.
+const VERTEX_LIMP = `#include <begin_vertex>
+float limp = max(0., length(position) - uLimp.w);
+transformed += uLimp.xyz * limp * limp;`;
 
 /** How much of its colour a veiled part keeps. */
 const VEIL_SHARE = 0.4;
@@ -260,6 +268,7 @@ export function wearSkin(material: MeshStandardMaterial, uniforms: SkinUniforms)
     Object.assign(shader.uniforms, finishUniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', VERTEX_HEAD)
+      .replace('#include <begin_vertex>', VERTEX_LIMP)
       .replace('#include <project_vertex>', VERTEX_BODY);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', FRAGMENT_HEAD)

@@ -1,3 +1,4 @@
+import { bodySpec } from './bodyTuning';
 import { codexSpec } from './codexTuning';
 import { enemySpec } from './enemyTuning';
 import { flightSpec } from './flightTuning';
@@ -337,6 +338,7 @@ export const tuningSpec = {
   },
   ...stageSpec,
   ...flightSpec,
+  ...bodySpec,
   ...treadSpec,
   ...scarSpec,
   ...sceneSpec,

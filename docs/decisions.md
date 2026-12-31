@@ -1031,3 +1031,18 @@ Cover in the way of a scene:
 The start of a run:
 
 - **The launch, the landing and play each take a press of their own.** A key held down through one does not end the next, nor does it dash or fire.
+
+How the whole body moves:
+
+- **A gun that fires is held on the line its shots take, and the arm and the body give way to that.** Its hand is kept a little out along the line, or it would be in the chest. Between shots it is held only partly, so the arms look alive.
+- **A mech leans back less from what it aims at than it leans into its way** (`body.backShare`). Lying right back, it hid its own gun for as long as you retreat and fire.
+- **What stands on the floor leaves its load behind as it starts, and what flies throws itself forward.** Feet in a leap or a shove are carried along, as the body goes too fast to step under.
+- **The simulation does not say where a hit came from,** only which kind of enemy did it. The mech is thrown away from the nearest of that kind, which can be wrong for a shot from far off.
+- **The setting against shaking calms the body as well.** It still leans the way it goes, but hardly sways and never spins. There is no setting of its own.
+
+A body in motion, and what else has the mech:
+
+- **While a scene has a mech, nothing of its own motion is added to the pose.** Every joint in the landings, the entrances, the launch, the bay and on the title was measured before and after the two were joined, and none had moved.
+- **What it was doing before a scene is not felt after it:** no lean from a run it had broken off, no kick from a shot or a hit of the last moment. Its arms take a moment to go from how the scene held them to how a fight has them (`body.wakeMs`).
+- **A scene cut short sets it down at once,** facing its aim, as the picture is cut there anyway.
+- **It comes out of the refit bay at rest,** whether or not a part was changed. Behind the codex and the pause menu it goes on as it was.

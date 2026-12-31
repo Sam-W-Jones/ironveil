@@ -1,5 +1,6 @@
 import type { Object3D } from 'three';
 import type { MeshOptions } from './bake';
+import { whipTips } from './bodyPose';
 import { FRAMES, type BodyChoice } from './frame';
 import { CROUCH_DEPTH, Machine } from './machine';
 import { REST_CARRY, SIDES, type Side } from './motion';
@@ -109,6 +110,8 @@ export class Mech {
       this.poseUnder(under, time, dt, ground);
     }
     rig.pose(time);
+    const { motion, skins } = rig;
+    whipTips(motion.body, motion.twist, motion.look, skins.head, this.parts.back?.skin ?? null);
   }
 
   /** Puts what it stands on where it goes, before the body: that rides on it, and its hands reach from there. */
@@ -125,27 +128,40 @@ export class Mech {
       motion.vz += ((z - motion.z) / dt - motion.vz) * settle;
     }
     Object.assign(motion, { x, z, yaw });
-    const { act, squat, seat } = rig.motion;
+    const { act, squat, seat, body: throws } = rig.motion;
     const { pelvis: usual } = FRAMES[rig.choice.legs].legs;
-    const down = act?.hips.down ?? 0;
+    const kneels = act?.hips.down ?? 0;
+    // It goes down on its legs, and up with them.
+    const up = Math.max(0, throws.shiftY);
+    const sunk = squat * SQUAT + up - throws.shiftY;
     // What has given out lets that side down.
     const tips = under.limp && this.rocks;
     this.tipped += ((tips ? TIPPED : 0) - this.tipped) * Math.min(1, dt * 6);
     if (this.rocks) this.rock.step(motion.yaw, motion.vx, motion.vz, dt);
-    const forward = this.rock.forward;
-    const side = this.rock.side - this.tipped;
+    const forward = this.rock.forward + throws.hullForward;
+    const side = this.rock.side - this.tipped + throws.hullSide;
     // The hip frame tips with the body on it, or the waist would come off it.
     motion.leanForward = forward + (act ? act.hips.nod * RADIANS : 0);
     motion.leanSide = side + (act ? act.hips.tip * RADIANS : 0);
-    motion.crouch = (squat * SQUAT + down * under.model.height) / CROUCH_DEPTH;
+    motion.crouch = (sunk + kneels * under.model.height) / CROUCH_DEPTH;
+    under.tuck = throws.tuck;
+    under.carried = throws.carried > 0;
+    under.behind = throws.strideBack;
+    under.beside = throws.strideSide;
     under.pose(time, dt);
-    // It hangs under the rig, which is already where it stands.
-    root.position.set(0, 0, 0);
+    // It hangs under the rig, which is already where it stands, and leaves the floor with it.
+    root.position.set(throws.shiftX, up, throws.shiftZ);
     root.rotation.y = 0;
     // The core rides on this one's hips, which may be lower than those the rig was measured for, and goes over with it.
-    seat.up = body.root.position.y - usual * (1 - down) + squat * SQUAT;
+    seat.up = body.root.position.y - usual * (1 - kneels) + sunk;
     seat.forward = forward;
     seat.side = side;
+  }
+
+  /** Has what it stands on level and at rest, whatever it was doing: it is set down, or a scene takes it. */
+  still(): void {
+    this.rock.still();
+    if (this.under) this.under.motion.vx = this.under.motion.vz = 0;
   }
 
   /** Whether an arm has a weapon in its hand, to raise and point. */
