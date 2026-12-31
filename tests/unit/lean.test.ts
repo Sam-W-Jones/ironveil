@@ -33,6 +33,16 @@ describe('what goes together', () => {
     expect(worksWith(feed, gun, [gun])).toBe(false);
     expect(worksWith(feed, gun, [gun, other])).toBe(true);
   });
+
+  it('is no near sight with an arm that would carry you, but for one that has others follow it', () => {
+    expect(goes('near-sight', 'shock-maul')).toBe(true);
+    for (const id of ['rip-saw', 'grapple']) {
+      expect(goes('near-sight', id), id).toBe(false);
+      expect(goes(id, 'near-sight'), id).toBe(false);
+      expect(goes('near-sight^followup', id), id).toBe(true);
+      expect(goes('rush-pack', id), id).toBe(true);
+    }
+  });
 });
 
 describe('the lean', () => {

@@ -8,8 +8,16 @@ import { isSide } from './couplings';
 const servesOf = (part: PartDef): readonly Family[] =>
   (part.slot === 'head' || part.slot === 'back' ? part.serves : undefined) ?? [];
 
+/** A near sight leaves the arms that would carry you to your trigger, and only has others follow what they strike. */
+const leaves = (part: PartDef, arm: PartDef): boolean =>
+  part.slot === 'head' &&
+  part.behaviour === 'near' &&
+  part.followMs === undefined &&
+  arm.slot === 'arm' &&
+  (arm.saw !== undefined || arm.hook !== undefined);
+
 const suits = (part: PartDef, arm: PartDef): boolean =>
-  arm.slot === 'arm' && servesOf(part).includes(arm.family);
+  arm.slot === 'arm' && servesOf(part).includes(arm.family) && !leaves(part, arm);
 
 /** Whether a head or a back part has work to do with an arm, `arms` being all there are. */
 export function worksWith(part: PartDef, arm: PartDef, arms: readonly PartDef[]): boolean {
