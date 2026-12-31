@@ -61,8 +61,10 @@ export interface Tally {
   /** Enemy bullets that have become yours, and those that bullets of yours have eaten. */
   turned: number;
   eaten: number;
-  /** Enemies a painting arm has marked. */
+  /** Enemies a painting arm has marked, enemy bullets barrels have ground away, and enemies a shield has rammed. */
   marks: number;
+  ground: number;
+  rams: number;
   /** Dashes you have begun, those that sprang off something included... */
   dashes: number;
   /** ...and those that ended in a blow. */
@@ -121,6 +123,8 @@ export function createTally(): Tally {
     turned: 0,
     eaten: 0,
     marks: 0,
+    ground: 0,
+    rams: 0,
     dashes: 0,
     dashLandings: 0,
     burns: 0,

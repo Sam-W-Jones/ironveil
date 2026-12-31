@@ -130,7 +130,7 @@ describe('the siege mortar’s cluster', () => {
     }
     expect(world.shells).toHaveLength(0);
     expect(world.tally.shellLandings).toBe(5);
-    expect(fragments).toBe(20);
+    expect(fragments).toBe(12);
   });
 });
 
@@ -160,8 +160,8 @@ describe('the siege mortar’s minelayer', () => {
     for (let k = 0; k < 60 && world.playerBullets.count === 0; k++) aim(world, at, false);
     const enemy = addTarget(world, 262, 1e6);
     for (let k = 0; k < 6; k++) aim(world, at, false);
-    // The mine’s own blow, and then ten fragments of the blast, which start inside it.
-    expect(enemy.harm).toBeGreaterThanOrEqual(4 + 10 * 2);
+    // The mine’s own blow, and then eight fragments of the blast, which start inside it.
+    expect(enemy.harm).toBeGreaterThanOrEqual(2 + 8 * 2);
     expect(world.playerBullets.count).toBeLessThan(11);
   });
 });

@@ -56,14 +56,14 @@
   },
   {
     "id": "thunder-ring",
-    "bulletsPerVolley": 10,
+    "bulletsPerVolley": 8,
     "spreadDeg": 360,
     "speed": 460,
     "volleys": 1,
     "volleyIntervalMs": 0,
     "aim": "fixed",
     "bulletRadius": 3.5,
-    "damage": 3,
+    "damage": 2,
     "range": 170
   },
   {
@@ -156,14 +156,14 @@
     "lob": {
       "flightMs": 420,
       "landRadius": 34,
-      "landDamage": 3,
+      "landDamage": 2,
       "reach": 110
     },
     "burst": "cluster-burst"
   },
   {
     "id": "cluster-burst",
-    "bulletsPerVolley": 5,
+    "bulletsPerVolley": 3,
     "spreadDeg": 360,
     "speed": 380,
     "volleys": 1,
@@ -181,14 +181,14 @@
     "volleyIntervalMs": 0,
     "aim": "fixed",
     "bulletRadius": 11,
-    "damage": 4,
+    "damage": 2,
     "lifeMs": 15000,
     "burst": "mine-blast",
     "burstOnHit": true
   },
   {
     "id": "mine-blast",
-    "bulletsPerVolley": 10,
+    "bulletsPerVolley": 8,
     "spreadDeg": 360,
     "speed": 440,
     "volleys": 1,

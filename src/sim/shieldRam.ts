@@ -37,5 +37,6 @@ export function ramWithShield(world: World, stats: MechStats): number {
       hits += 1;
     }
   }
+  world.tally.rams += hits;
   return hits;
 }

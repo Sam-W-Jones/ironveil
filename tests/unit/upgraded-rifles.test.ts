@@ -139,7 +139,7 @@ describe('the charge lance’s thunderhead', () => {
     expect(strike(part, 0.25)).toBe(0);
     const world = range('charge-lance^thunderhead');
     // Nothing in the way, so that it strikes the far wall and the ring is there to count.
-    expect(strike(world, 1)).toBe(10);
+    expect(strike(world, 1)).toBe(8);
   });
 
   it('does harm with the ring to the enemy it strikes, over the bolt’s own', () => {
@@ -185,13 +185,13 @@ describe('the rotary cannon’s grindstone', () => {
     incoming(slow, 40);
     cold(slow, 1);
     // At rest, a bullet only just in front reaches the mech's own hitbox.
-    expect(slow.tally.cuts).toBe(0);
+    expect(slow.tally.ground).toBe(0);
     const world = range('rotary-cannon^grindstone');
     spinUp(world);
     expect(world.player.weapon.guns.leftArm.spin).toBeGreaterThan(0.9);
     incoming(world, 45);
     cold(world, 3);
-    expect(world.tally.cuts).toBe(1);
+    expect(world.tally.ground).toBe(1);
     expect(world.enemyBullets.count).toBe(0);
   });
 

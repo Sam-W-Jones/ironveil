@@ -51,7 +51,7 @@
     },
     "pattern": {
       "lob": {
-        "landDamage": 3
+        "landDamage": 2
       },
       "burst": "mortar-cluster"
     }
@@ -62,8 +62,8 @@
     "name": "Minelayer",
     "line": "Its shells lie where they land, and wait for an enemy to touch them.",
     "set": {
-      "fireRate": 0.9,
-      "heatPerShot": 16
+      "fireRate": 0.7,
+      "heatPerShot": 20
     },
     "pattern": {
       "lob": {

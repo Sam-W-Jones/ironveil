@@ -40,6 +40,6 @@ export function grindBullets(world: World, stats: MechStats): void {
     addShotHeat(heat, grind.heatPerBullet * ground, stats.heat, false);
     gun.sinceShot = 0;
     gun.shotAngle = aim;
-    tally.cuts += ground;
+    tally.ground += ground;
   }
 }
