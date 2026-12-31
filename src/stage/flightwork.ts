@@ -117,6 +117,12 @@ export class Flightwork {
     this.hang(motion, time, wounded, settings);
   }
 
+  /** Has the thrusters push (x, z) for a moment, over what its speed asks of them: 1 is setting off at full speed. */
+  flare(x: number, z: number): void {
+    this.kickX += x;
+    this.kickZ += z;
+  }
+
   /** Puts a mech straight up in the air or on its feet, as when it has just been built. */
   settle({ flight }: Motion, up: boolean, settings: FlightSettings): void {
     flight.air = up ? 1 : 0;

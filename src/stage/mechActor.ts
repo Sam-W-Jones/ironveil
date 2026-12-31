@@ -12,12 +12,13 @@ import { flashStrength } from './effects';
 import { closed, Footwork } from './footwork';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
-import { depthOf, place, yawOf } from './space';
+import { depthOf, place } from './space';
 import { hotLooks } from './tone';
 import { MODEL_SLOT, wearOf } from './wear';
 import { MechBreakup } from './mechBreakup';
 import { MechLegs } from './mechLegs';
 import { MechLights } from './mechLights';
+import { MechMotion } from './mechMotion';
 import type { MechNoise } from './mechNoise';
 import { hurtSparks, swingOf } from './mechShow';
 
@@ -60,6 +61,8 @@ export class MechActor {
   private mech: Mech | null = null;
   private readonly feet = new Footwork(Math.PI);
   private readonly legs = new MechLegs();
+  /** The rest of its body: how it throws itself about. */
+  private readonly body = new MechMotion();
   private readonly arms: Record<Side, ArmShow> = {
     left: { shots: 0, kick: 0, flash: 0 },
     right: { shots: 0, kick: 0, flash: 0 },
@@ -113,6 +116,7 @@ export class MechActor {
     this.root.add(this.mech.rig.root);
     // One built behind the refit bay stands there, and lifts off when that closes.
     this.legs.settle(this.mech, !world.refit, moment);
+    this.body.wear(this.mech);
     return this.mech;
   }
 
@@ -128,7 +132,10 @@ export class MechActor {
     let dx = this.x - this.lastX;
     let dy = this.y - this.lastY;
     // Also when it has never been drawn, since NaN is not under any limit.
-    if (!(Math.hypot(dx, dy) < TELEPORT)) dx = dy = 0;
+    if (!(Math.hypot(dx, dy) < TELEPORT)) {
+      dx = dy = 0;
+      this.body.letGo();
+    }
     this.lastX = this.x;
     this.lastY = this.y;
     if (dt > 0) {
@@ -143,11 +150,13 @@ export class MechActor {
     const usual = dashing
       ? 40 / Math.max(1, stats.dash.distance / (stats.dash.durationMs / 1000) / scale)
       : 1;
+    // The chest comes round to the aim first, and the legs after the chest.
+    this.body.step(mech, moment);
     this.feet.step(
       motion,
       dx / scale,
       depthOf(space, dy) / scale,
-      yawOf(space, player.aim),
+      this.body.faces,
       dt,
       (direction) => rig.longestStride(direction),
       {
@@ -167,6 +176,7 @@ export class MechActor {
       up: !world.refit && !isDown(player.armour),
       out: player.armour.offline.legs,
     };
+    this.legs.flare(this.body.brakeX, this.body.brakeZ);
     this.legs.step(mech, going, moment);
     motion.squat += ((dashing && !flies ? 0.35 : 0) - motion.squat) * closed(dt, 0.06);
     for (const side of SIDES) {
@@ -180,8 +190,10 @@ export class MechActor {
     }
     rig.root.scale.setScalar(scale);
     rig.root.rotation.y = this.feet.yaw;
+    this.body.write(mech, this.feet.yaw, moment);
     place(rig.root.position, space, this.x, this.legs.footing(mech, moment, this.y), 0);
     const depth = depthOf(space, this.y) / scale;
+    this.body.hold(mech, this.x, this.y, moment);
     mech.pose(time, dt, { x: this.x / scale, z: depth, yaw: this.feet.yaw });
   }
 
@@ -204,7 +216,9 @@ export class MechActor {
       const part = mech.parts[side];
       if (!part) continue;
       const { spin, shotAngle } = player.weapon.guns[ARM_OF[side]];
-      animateParts(part, time, dt, 1, { fast: show.flash > 0 || spin > 0.4 });
+      // A gun that nods about is still while it fires, or it would not point where it does.
+      const awake = 1 - this.body.firmness(side);
+      animateParts(part, time, dt, awake, { fast: show.flash > 0 || spin > 0.4 });
       const { recoil } = part.moving;
       if (recoil) recoil.node.position.z = recoil.restPosition.z - show.kick * RECOIL;
       const muzzle = part.muzzles[shots % Math.max(1, part.muzzles.length)];

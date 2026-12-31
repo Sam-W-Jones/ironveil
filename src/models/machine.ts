@@ -127,6 +127,16 @@ export interface MachineMotion {
 /** How little a machine on wheels or tracks shivers over its engine. */
 const SHIVER = 0.03;
 
+/** Where a foot is drawn up to: this far out from under its hip, and this far below it, as a share of where it stands. */
+const UP_CLOSE = { out: 0.62, below: 0.5 } as const;
+
+/** Draws a foot up toward its hip. */
+function drawnUp(foot: Vector3, joint: Vector3, share: number): void {
+  foot.x += (joint.x - foot.x) * (1 - UP_CLOSE.out) * share;
+  foot.z += (joint.z - foot.z) * (1 - UP_CLOSE.out) * share;
+  foot.y += (joint.y - foot.y) * (1 - UP_CLOSE.below) * share;
+}
+
 /** One copy of a machine, walking or floating. Its shapes are shared; its skin is its own. */
 export class Machine {
   /** Stands on the ground where the machine is. Add it to a scene scaled to model units. */
@@ -148,6 +158,11 @@ export class Machine {
   readonly drive: PartDrive = {};
   /** Whether what it stands on has given out: it drags a leg, or the tracks of its right side. */
   limp = false;
+  /** How far its feet are drawn up under it, from 0 to 1, as in a leap: they no longer reach the floor. */
+  tuck = 0;
+  /** How far all its feet are behind where they would be, and to its right of it, as when they all push at once. */
+  behind = 0;
+  beside = 0;
   private casting = true;
   private readonly arms: Arms | null;
   private readonly wheels: Wheels | null;
@@ -282,7 +297,12 @@ export class Machine {
       // From the ground's directions to the body's own.
       const dx = foot.x - motion.x;
       const dz = foot.z - motion.z;
-      ankle.set(dx * cos - dz * sin, foot.lift + legs.ankle, dx * sin + dz * cos);
+      ankle.set(
+        dx * cos - dz * sin - this.beside,
+        foot.lift + legs.ankle,
+        dx * sin + dz * cos - this.behind,
+      );
+      if (this.tuck > 0) drawnUp(ankle, hip, this.tuck);
       const out = toe ?? Math.atan2(at[0], Math.max(0.6, Math.abs(at[2]) + 0.6)) * 0.35;
       layLeg(legs.bones, hip, ankle, out, limb.thigh, limb.shin);
       limb.foot.position.copy(ankle);

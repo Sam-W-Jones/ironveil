@@ -50,6 +50,11 @@ export class MechLegs {
     this.flight.step(mech, { ...going, wounded }, time, dt, tuning, tuning.stage.modelScale);
   }
 
+  /** Has whatever thrusters it has push a moment harder, as to stop at the end of a dash. */
+  flare(x: number, z: number): void {
+    this.flight.flare(x, z);
+  }
+
   /** Flames, dust, smoke and marks. Call it after the pose. */
   draw(mech: Mech, moment: Moment): void {
     const { modelScale } = moment.tuning.stage;

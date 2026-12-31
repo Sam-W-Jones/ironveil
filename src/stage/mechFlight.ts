@@ -8,6 +8,9 @@ import type { Moment } from './moment';
 import { standBelow, type Space } from './space';
 import { Thrusters } from './thrusters';
 
+/** How much of a leap is taken back on the screen, so that the body stays by its hitbox. */
+const LEAP_HELD = 0.7;
+
 /** How one moment moved a mech, in model units a second along the stage. */
 export interface Going {
   readonly vx: number;
@@ -51,6 +54,11 @@ export class MechFlight {
     this.work.step(rig.motion, vx, vz, yaw, time, dt, up, wounded, settings);
   }
 
+  /** Has its thrusters push a moment harder: see Flightwork. */
+  flare(x: number, z: number): void {
+    this.work.flare(x, z);
+  }
+
   /** Its flames, the light under it and the dust. Call it after the pose. */
   draw({ rig }: Mech, moment: Moment, scale: number): void {
     const { work, dashing } = this;
@@ -68,7 +76,12 @@ export const hangBelow = (
   { rig }: Mech,
   { flight }: Pick<Tuning, 'flight'>,
   space: Space,
-): number => standBelow(space, flight.risePx * rig.motion.flight.air);
+): number => {
+  const { flight: hangs, body } = rig.motion;
+  // One that leaps is let up a little of the way, or it would not be seen to.
+  const leaps = Math.max(0, body.shiftY) * rig.root.scale.y * LEAP_HELD;
+  return standBelow(space, flight.risePx * hangs.air + leaps);
+};
 
 /** The soft shadow under a mech at room point (x, y). In the air it is a small dark one, under it and apart from its feet, in a faint wide one. */
 export function shadeMech(

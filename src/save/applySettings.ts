@@ -24,7 +24,12 @@ export function applySettings(change: Partial<Settings>, tuning: Tuning): void {
     tuning.light.edgeDark = usual.light.edgeDark * edge;
     tuning.veil.stillDrain = usual.veil.stillDrain * edge;
   }
-  if (shake !== undefined) tuning.camera.shake = shake ? usual.camera.shake : 0;
+  if (shake !== undefined) {
+    tuning.camera.shake = shake ? usual.camera.shake : 0;
+    // A mech still leans the way it goes, but hardly sways, and never spins.
+    tuning.body.amount = usual.body.amount * (shake ? 1 : tuning.body.calmShare);
+    tuning.body.spins = shake ? usual.body.spins : 0;
+  }
   if (flashes !== undefined) {
     // A hit still throws sparks, and what it cost still shows in the HUD.
     tuning.mech.hitFlashMs = flashes ? usual.mech.hitFlashMs : 0;

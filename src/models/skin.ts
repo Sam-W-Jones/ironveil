@@ -185,6 +185,15 @@ export class Skin {
   }
 
   /**
+   * Bends whatever sticks out further than `from` of its joint toward (x, y, z),
+   * in the piece's own directions: by that much one unit further out, and by
+   * the square of the way there. For aerials and fins, which are drawn as one with the rest.
+   */
+  bendTips(x: number, y: number, z: number, from: number): void {
+    this.uniforms.uLimp.value.set(x, y, z, from);
+  }
+
+  /**
    * Burns the piece away at height `y`, with a ragged glowing edge. `keep`
    * says which side is left: 'below' to print a part from the ground up as
    * `y` rises, 'above' to burn one away from the ground up.

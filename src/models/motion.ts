@@ -1,3 +1,4 @@
+import { calmBody, createBodyMotion, type BodyMotion } from './bodyMotion';
 import type { MovingPiece, Part } from './part';
 
 /** The two arms, or legs, by the mech's own left and right. */
@@ -47,6 +48,10 @@ export interface HangingLeg {
   across: number;
   /** 1 for a leg whose thrusters are out: it hangs down, nearly straight. */
   dead: number;
+  /** What the rest of the body makes of that: it throws the leg further ahead and across, and draws it up (1) or stretches it (-1). */
+  throwAhead: number;
+  throwAcross: number;
+  tuck: number;
 }
 
 /** A mech held up by its thrusters. With `air` at 0 it stands on its feet and the rest counts for nothing. */
@@ -75,6 +80,8 @@ export interface Motion {
   readonly walk: WalkMotion;
   readonly flight: FlightMotion;
   readonly arms: Readonly<Record<Side, ArmMotion>>;
+  /** How it throws itself about: see bodyMotion.ts. At rest it changes nothing. */
+  readonly body: BodyMotion;
 }
 
 /** How far the elbow of an empty hand bends: the least any weapon is carried at. */
@@ -90,7 +97,14 @@ const restingArm = (): ArmMotion => ({
   roll: 1,
 });
 
-const hangingLeg = (): HangingLeg => ({ ahead: 0, across: 0, dead: 0 });
+const hangingLeg = (): HangingLeg => ({
+  ahead: 0,
+  across: 0,
+  dead: 0,
+  throwAhead: 0,
+  throwAcross: 0,
+  tuck: 0,
+});
 
 /** A mech standing idle with nothing in its hands. */
 export const createMotion = (): Motion => ({
@@ -108,7 +122,18 @@ export const createMotion = (): Motion => ({
     legs: { left: hangingLeg(), right: hangingLeg() },
   },
   arms: { left: restingArm(), right: restingArm() },
+  body: createBodyMotion(),
 });
+
+/** Lets a mech stand as it is built, but for its walk, its flight and its arms: as when it is set down, or a scene is to pose it. */
+export function restMotion(motion: Motion): void {
+  motion.look = 0;
+  calmBody(motion.body);
+  for (const side of SIDES) {
+    const leg = motion.flight.legs[side];
+    leg.throwAhead = leg.throwAcross = leg.tuck = 0;
+  }
+}
 
 /** How a part's moving pieces are driven beyond idling: what the reference's effects set. */
 export interface PartDrive {
