@@ -53,6 +53,11 @@ for (const [id, want] of Object.entries(PRESETS)) {
       now.picture.fight.mech.dark.filter((slot) => want.build[slot] !== null),
       'fitted parts drawn dark',
     ).toEqual([]);
+    // The world can have stepped before the HUD is first drawn, on a slow
+    // machine: every build has a core, so its mark says that it is.
+    await expect
+      .poll(async () => near(await slotMarkAt(page, 0), rgb(tuning.hud.slotColor)))
+      .toBe(true);
     // A lit mark for each part fitted, and only an outline for an empty slot.
     for (const [i, slot] of SLOT_NAMES.entries()) {
       const fitted = want.build[slot] !== null;
