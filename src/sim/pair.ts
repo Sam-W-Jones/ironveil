@@ -129,6 +129,8 @@ function stepPair(
   pair.sign += 1;
   if (pair.sign < stepsIn(def.signMs)) return;
   pair.firstNear = !pair.firstNear;
+  // Each has the other's attacks from here on, and there may be fewer of them.
+  for (const one of both) one.next = one.last = 0;
   if (def.cross) {
     pair.sign = null;
     pair.crossing = true;

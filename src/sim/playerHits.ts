@@ -30,10 +30,12 @@ import type { World } from './world';
  */
 export function takeHits(world: World, stats: MechStats): boolean {
   // What would hit you hits a mech of yours across the room as well: see doubles.ts.
-  return (
+  const met =
     hitAt(world, stats, world.player) ||
-    world.player.strange.doubles.some((double) => hitAt(world, stats, double))
-  );
+    world.player.strange.doubles.some((double) => hitAt(world, stats, double));
+  // The bullet has gone, and what an aegis does about it may have cleared others.
+  if (met) buildBulletGrid(world.enemyGrid, world.enemyBullets);
+  return met;
 }
 
 /** The same for one place you can be hit at: your own, or a double's. */
@@ -42,13 +44,11 @@ function hitAt(world: World, stats: MechStats, at: Mover): boolean {
   const radius = stats.player.hitboxRadius;
   const hit = findHit(world.enemyGrid, enemyBullets, at, radius, world.found);
   if (hit >= 0) {
-    hurt(world, enemyBullets.damage[hit], stats, {
-      kind: 'bullet',
-      enemyId: makerOf(enemyBullets, hit),
-    });
+    const damage = enemyBullets.damage[hit];
+    const enemyId = makerOf(enemyBullets, hit);
+    // First, as what the hit sets off may move every bullet to another place in the store.
     endBullet(enemyBullets, hit, true);
-    // The removal moved a bullet, so the grid no longer matches the store.
-    buildBulletGrid(world.enemyGrid, enemyBullets);
+    hurt(world, damage, stats, { kind: 'bullet', enemyId });
     return true;
   }
   const shell = shellOnPlayer(world, radius, at);

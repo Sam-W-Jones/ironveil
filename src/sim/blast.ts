@@ -43,7 +43,7 @@ export function blastAt(
   return strikeRound(world, at, settings, stats);
 }
 
-/** The blow by itself, for what is shown some other way: see riposte.ts and pyrometer.ts. */
+/** The blow by itself, for what is shown some other way: see riposte.ts, pyrometer.ts and dashLand.ts. */
 export function strikeRound(
   world: World,
   at: Point,
@@ -52,13 +52,12 @@ export function strikeRound(
 ): number {
   const { enemies, enemyBullets, tuning } = world;
   clearBullets(enemyBullets, at.x, at.y, radius);
-  const near = enemies.filter(
-    (enemy) =>
-      isTarget(enemy, tuning.enemies) &&
-      Math.hypot(enemy.x - at.x, enemy.y - at.y) < radius + enemy.def.radius,
-  );
-  for (const enemy of near) shoveEnemy(enemy, Math.atan2(enemy.y - at.y, enemy.x - at.x), shove);
-  return hurtNear(near, at.x, at.y, radius, damage * hitScale(world.player, stats));
+  const foes = enemies.filter((enemy) => isTarget(enemy, tuning.enemies));
+  for (const enemy of foes) {
+    if (Math.hypot(enemy.x - at.x, enemy.y - at.y) >= radius + enemy.def.radius) continue;
+    shoveEnemy(enemy, Math.atan2(enemy.y - at.y, enemy.x - at.x), shove);
+  }
+  return hurtNear(foes, at.x, at.y, radius, damage * hitScale(world.player, stats));
 }
 
 /** Rings a place for the stage, as a part shows what it has done there. It hurts nothing. */

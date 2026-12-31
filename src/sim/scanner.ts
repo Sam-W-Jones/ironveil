@@ -3,6 +3,7 @@ import type { Content } from '../data/content';
 import type { PatternDef, Point } from '../data/schemas';
 import { headingOf, windupSteps } from './attacks';
 import { attacksOf, plateOf, restAfter, warmupMsOf, type Enemy } from './enemy';
+import { isChangingPlaces } from './pair';
 import { spreadOffset } from './patterns';
 import { stepsIn } from './time';
 import { facingAfter, turnsItself } from './turning';
@@ -31,14 +32,17 @@ export interface Forecast {
  * stepEnemies will run it: after any warmup left, once the cooldown of the
  * attack before has passed and its own windup is over. Null while a pattern
  * is under way, since the scanner warns before a pattern, not between its
- * volleys, and null when what comes next fires nothing. An attack that waits
- * for you, by range or sight, may come later than this says.
+ * volleys, null when what comes next fires nothing, and null for one of a pair
+ * that is about to change places: it begins nothing until then, and has other
+ * attacks after. An attack that waits for you, by range or sight, may come later
+ * than this says.
  */
 export function nextPattern(
   enemy: Enemy,
   content: Content,
   settings: Tuning['enemies'],
 ): { readonly pattern: PatternDef; readonly steps: number } | null {
+  if (!enemy.attack && isChangingPlaces(enemy)) return null;
   const attacks = attacksOf(enemy);
   const attack = enemy.attack ?? attacks[enemy.next];
   if (attack.kind !== 'fire' || enemy.stun > 0) return null;

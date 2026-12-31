@@ -71,7 +71,8 @@ export function takePlayerFire(
 /**
  * Harms every one of `enemies` that reaches into a circle, as where your
  * shell lands, and a pair once. It comes from above, so no plate stops it.
- * Returns how many.
+ * `enemies` are all there are to hurt, and not only those near: the other of a
+ * pair may be far off, and is found among them. Returns how many.
  */
 export function hurtNear(
   enemies: readonly Enemy[],
