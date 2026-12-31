@@ -202,6 +202,23 @@ describe('the cold core’s cold snap', () => {
     expect(snapShare(world, statsOf(world))).toBeNull();
   });
 
+  it('shows nothing for arms that have no volley to repeat, and forgets it as they cool', () => {
+    for (const arm of ['arc-blade', 'missile-pod^painted']) {
+      const world = room('cold-core^coldsnap', { leftArm: arm, rightArm: null });
+      expect(world.content.parts.has(arm)).toBe(true);
+      ease(world, 60, 10);
+      expect(world.player.frame.hot, arm).toBe(true);
+      expect(snapShare(world, statsOf(world)), arm).toBeNull();
+      const { rings } = world.tally;
+      rest(world, 90);
+      expect(heatOf(world).value).toBe(statsOf(world).heat.floor);
+      expect(world.player.frame.hot, arm).toBe(false);
+      expect(Object.values(world.player.frame.triple)).toEqual([false, false, false, false]);
+      expect(snapShare(world, statsOf(world)), arm).toBeNull();
+      expect(world.tally.rings, arm).toBe(rings);
+    }
+  });
+
   it('owes nothing for heat under half, nor for an overheat, which drains by itself', () => {
     const world = room('cold-core^coldsnap');
     ease(world, 30, 120);

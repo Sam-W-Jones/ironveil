@@ -5,6 +5,7 @@ import { isDown } from './armour';
 import { isOverheated, looseShare, shedHeat, type Heat, type HeatSettings } from './heat';
 import { GEAR_SLOTS } from './slots';
 import { sprayFrom } from './sprays';
+import type { GunSettings } from './weapon';
 import type { World } from './world';
 
 /**
@@ -48,6 +49,9 @@ export function burstOnOverheat(world: World, stats: MechStats): number {
   return blastAt(world, player, quirks.overheatBurst, stats);
 }
 
+/** Whether an arm can fire a volley of three. One that marks has a volley for each mark, and no pattern to repeat. */
+const repeats = (gun: GunSettings | null): boolean => gun?.patternId !== undefined && !gun.paint;
+
 /**
  * A core that has run hot and then cools right down owes each arm that fires a
  * pattern a volley of three. Whatever takes the heat off will do, but not an
@@ -68,23 +72,22 @@ export function snapHeat(world: World, stats: MechStats): void {
   else if (value > heat.floor && value >= snap.above * heat.capacity) frame.hot = true;
   if (!frame.hot || value > heat.floor + 1e-9) return;
   frame.hot = false;
-  showRing(world, world.player, world.tuning.gear.markRadius);
-  for (const slot of GEAR_SLOTS) {
-    const gun = guns[slot];
-    // One that marks has a volley for each mark, and no pattern to repeat.
-    frame.triple[slot] = gun?.patternId !== undefined && !gun.paint;
-  }
+  for (const slot of GEAR_SLOTS) frame.triple[slot] = repeats(guns[slot]);
+  // With nothing but blades there is no volley to tell of.
+  if (GEAR_SLOTS.some((slot) => frame.triple[slot]))
+    showRing(world, world.player, world.tuning.gear.markRadius);
 }
 
 /**
  * How far a core that has run hot has cooled toward its volleys of three, from
- * 0 to 1, and 1 while any arm still owes one. Null when there is nothing to show.
+ * 0 to 1, and 1 while any arm still owes one. Null when there is nothing to show,
+ * as with no arm that could fire one.
  */
-export function snapShare({ player }: World, { heat, quirks }: MechStats): number | null {
+export function snapShare({ player }: World, { guns, heat, quirks }: MechStats): number | null {
   const { snap } = quirks;
   if (!snap) return null;
   if (GEAR_SLOTS.some((slot) => player.frame.triple[slot])) return 1;
-  if (!player.frame.hot) return null;
+  if (!player.frame.hot || !GEAR_SLOTS.some((slot) => repeats(guns[slot]))) return null;
   const from = Math.max(heat.floor + 1, snap.above * heat.capacity);
   return Math.min(1, Math.max(0, (from - player.weapon.heat.value) / (from - heat.floor)));
 }
