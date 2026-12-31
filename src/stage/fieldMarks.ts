@@ -12,6 +12,8 @@ import { yourLooks } from './yourLooks';
 
 const at = new Vector3();
 const UP = new Vector3(0, 1, 0);
+/** The lengths a thrown shield's tail is drawn in. */
+const TAIL = 7;
 
 /**
  * What your heads and back parts have put in the room (Phase 12): rings and
@@ -122,8 +124,14 @@ export class FieldMarks {
       const angle = time * 22 + (turn * 2 * Math.PI) / 3;
       marks.arc(x, y, angle, 0.8, radius, ringOf(edge, 4, radius), 1);
     }
-    const tail = Math.min(90, Math.hypot(dx, dy) * 9);
-    marks.band(x, y, Math.atan2(-dy, -dx), tail, radius * 1.1, line, 0.45);
+    // Its tail thins as it goes, in short lengths that each end where the next begins.
+    const [speed, back] = [Math.hypot(dx, dy), Math.atan2(-dy, -dx)];
+    for (let k = 0; k < TAIL; k++) {
+      const left = 1 - k / TAIL;
+      const far = k * speed * 1.4;
+      const [fromX, fromY] = [x + Math.cos(back) * far, y + Math.sin(back) * far];
+      marks.band(fromX, fromY, back, speed * 1.4, radius * 1.2 * left, line, 0.5 * left);
+    }
     marks.light(x, y, radius * 3.2, pool, 1);
     place(at, space, x, y, space.plane);
     marks.inAir(at, radius * 1.2, glow, 0.35);
