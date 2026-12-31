@@ -173,8 +173,9 @@ export class SceneRun implements Staging {
     return this.time - this.from * this.seconds;
   }
 
-  /** How far the picture has come up out of the dark. */
+  /** How far the picture has come up out of the dark. After the launch there is none: it is a cut like any other. */
   get light(): number {
+    if (this.show.joins) return 1;
     const { openMs } = this.show.tuning.scenes;
     return openMs > 0 ? Math.min(1, (this.shownFor * 1000) / openMs) : 1;
   }

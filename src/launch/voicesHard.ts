@@ -1,7 +1,7 @@
 import { filter, gainOf, hiss, hzOf, shape, struck, tone } from './sources';
 import type { Play } from './voices';
 
-/** The voices that strike: a kick, a snare, a hat and a piece of metal. */
+/** The voices that strike: a kick, a snare and a piece of metal. */
 
 export const kick: Play<'kick'> = (place, note, at, long, look) => {
   const { context, desk } = place;
@@ -27,13 +27,6 @@ export const snare: Play<'snare'> = (place, note, at, long, look) => {
   frequency.exponentialRampToValueAtTime(look.snareHz, at + 0.035);
   const wires = shape(into, at, long, 1.3, 0.001, long * 0.95);
   hiss(place, filter(context, wires, 'bandpass', look.snareWires, 0.6), at, at + long);
-};
-
-export const hat: Play<'hat'> = (place, note, at, long, look) => {
-  const { context, desk } = place;
-  const gain = shape(place, at, long, note.vel * look.hat, 0.0008, long * 0.96);
-  const thin = filter(context, gain, 'highpass', look.hatHz, 0.9);
-  hiss({ context, noise: desk.tin }, thin, at, at + long);
 };
 
 export const metal: Play<'metal'> = (place, note, at, long, look) => {

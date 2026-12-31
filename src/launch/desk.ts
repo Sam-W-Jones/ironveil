@@ -1,6 +1,6 @@
 import type { Tuning } from '../config/tuning';
-import type { Bus, Choke, Mix } from './score';
-import { darkRoom, shortRoom, tinOf, wideNoise } from './rooms';
+import { darkRoom, shortRoom, wideNoise } from './rooms';
+import type { Bus, Choke } from './score';
 import { filter, gainOf } from './sources';
 
 type Look = Tuning['launchMusic'];
@@ -13,9 +13,8 @@ type Look = Tuning['launchMusic'];
  */
 export interface Desk {
   readonly context: BaseAudioContext;
-  /** Noise in both ears, each its own, and thin metal, for the hats. */
+  /** Noise in both ears, each its own. */
   readonly noise: AudioBuffer;
-  readonly tin: AudioBuffer;
   readonly buses: Readonly<Record<Bus, AudioNode>>;
   /** More of the dark room for one note, and the short room that is cut off, for the snare. */
   readonly room: AudioNode;
@@ -24,6 +23,8 @@ export interface Desk {
   dip(at: number, depth: number): void;
   /** Shuts the music, or most of it, and lets it back. Both in seconds on the audio clock. */
   choke(at: number, long: number, choke: Pick<Choke, 'left' | 'slide'>): void;
+  /** Cuts off every voice there is, and opens whatever was shut for what comes after it. The room rings on. */
+  cut(at: number): void;
 }
 
 /** A curve for a WaveShaper: `f` of -1 to 1. */
@@ -73,10 +74,10 @@ export function dirt(
 /** What a voice driven `times` too loud is turned down by, so that it stays about as loud. */
 export const eased = (times: number): number => 0.6 / Math.tanh(0.6 * times);
 
-export function deskOf(context: BaseAudioContext, to: AudioNode, look: Look, mix: Mix): Desk {
+export function deskOf(context: BaseAudioContext, to: AudioNode, look: Look): Desk {
   const noise = wideNoise(context);
   // From the end to the beginning, as each needs what it plays into.
-  const volume = gainOf(context, to, look.volume * (mix.volume ?? 1));
+  const volume = gainOf(context, to, look.volume);
   const ceiling = context.createWaveShaper();
   ceiling.curve = CEILING;
   ceiling.connect(volume);
@@ -88,7 +89,7 @@ export function deskOf(context: BaseAudioContext, to: AudioNode, look: Look, mix
   const highTone = filter(context, tape, 'lowpass', look.toneHigh, 0.5);
   const duckHigh = gainOf(context, highTone, 1);
   const driven = (out: AudioNode, drive: number): GainNode => {
-    const times = pushOf(drive * (mix.drive ?? 1), MOST);
+    const times = pushOf(drive, MOST);
     return dirt(context, gainOf(context, out, eased(times)), times, true);
   };
   const drums = driven(filter(context, tape, 'lowpass', look.toneDrums, 0.5), look.driveDrums);
@@ -97,29 +98,29 @@ export function deskOf(context: BaseAudioContext, to: AudioNode, look: Look, mix
   // The room dips with the held voices, or a kick would drown in what it set ringing.
   const convolver = context.createConvolver();
   convolver.buffer = darkRoom(noise, context, look.roomS, look.roomHz);
-  convolver.connect(gainOf(context, duckHigh, look.room * (mix.room ?? 1)));
+  convolver.connect(gainOf(context, duckHigh, look.room));
   const gate = context.createConvolver();
   gate.buffer = shortRoom(noise, context, look.gateMs / 1000, look.gateHz);
   gate.connect(gainOf(context, drums, look.gate));
 
-  const bus = (level = 1, into: AudioNode, room: number): GainNode => {
-    const node = gainOf(context, into, level);
+  const bus = (into: AudioNode, room: number): GainNode => {
+    const node = gainOf(context, into, 1);
     if (room > 0) node.connect(gainOf(context, convolver, room));
     return node;
   };
+  const open = (): Record<Bus, GainNode> => ({
+    drums: bus(drums, look.roomDrums),
+    low: bus(duckLow, look.roomLow),
+    high: bus(duckHigh, look.roomHigh),
+  });
+  let buses = open();
   return {
-    context,
-    noise,
-    tin: tinOf(noise, context),
-    room: convolver,
-    gate,
-    buses: {
-      drums: bus(mix.drums, drums, look.roomDrums),
-      low: bus(mix.low, duckLow, look.roomLow),
-      high: bus(mix.high, duckHigh, look.roomHigh),
+    ...{ context, noise, room: convolver, gate },
+    get buses() {
+      return buses;
     },
     dip: (at, depth) => {
-      const deep = Math.min(1, depth * look.dip * (mix.dip ?? 1));
+      const deep = Math.min(1, depth * look.dip);
       for (const [{ gain }, share] of [
         [duckLow, 1],
         [duckHigh, look.dipHigh],
@@ -143,6 +144,12 @@ export function deskOf(context: BaseAudioContext, to: AudioNode, look: Look, mix
       if (slid > 0) gain.setTargetAtTime(left / HEAD, at + slid, 0.003);
       const back = look.backMs / 1000;
       gain.setTargetAtTime(1 / HEAD, at + long - back, back / 4);
+    },
+    cut: (at) => {
+      for (const { gain } of Object.values(buses)) gain.setTargetAtTime(0, at, look.chokeMs / 3000);
+      buses = open();
+      shut.gain.cancelScheduledValues(at);
+      shut.gain.setTargetAtTime(1 / HEAD, at, 0.001);
     },
   };
 }

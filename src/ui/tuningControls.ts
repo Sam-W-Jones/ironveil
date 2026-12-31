@@ -11,8 +11,8 @@ export interface TuningControls {
 
 /**
  * One collapsible group per tuning group, with a control for each value:
- * a slider for numbers, a colour picker for colours, a list for a choice of
- * names, and plain text for values that cannot change while the game runs. Changes write straight into
+ * a slider for numbers, a colour picker for colours, and plain text for
+ * values that cannot change while the game runs. Changes write straight into
  * the live values, which the game reads every frame.
  */
 export function tuningControls(
@@ -28,7 +28,7 @@ export function tuningControls(
       const name = `${group}.${key}`;
       const readout = el('span', { className: 'value' });
       let control: HTMLElement;
-      let input: HTMLInputElement | HTMLSelectElement | null = null;
+      let input: HTMLInputElement | null = null;
       let show = (): void => undefined;
 
       if (entry.kind === 'number') {
@@ -53,17 +53,6 @@ export function tuningControls(
           changed();
         });
         control = input = picker;
-      } else if (entry.kind === 'choice') {
-        const names = entry.options.map((name) => el('option', { value: name, textContent: name }));
-        const list = el('select', {}, ...names);
-        list.value = String(values[key]);
-        list.addEventListener('change', () => {
-          values[key] = list.value;
-          changed();
-          // Let go of the list, so that the next key reaches the game.
-          list.blur();
-        });
-        control = input = list;
       } else {
         control = el('span', { className: 'fixed', textContent: String(entry.value) });
       }

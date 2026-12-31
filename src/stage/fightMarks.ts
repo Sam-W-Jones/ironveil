@@ -70,6 +70,12 @@ export class FightMarks {
     this.sparks.step(dt, flight);
   }
 
+  /** Takes away everything there is, on the floor and in the air. */
+  clear(): void {
+    this.sparks.clear();
+    this.scars.clear();
+  }
+
   /** Adds what `draw` does with only `share` of its strength, and nothing at all at 0. */
   faded(share: number, draw: () => void): void {
     if (share <= 0) return;

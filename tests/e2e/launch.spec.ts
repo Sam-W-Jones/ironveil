@@ -2,6 +2,7 @@ import { expect, test, type Page } from 'playwright/test';
 import { defaultTuning } from '../../src/config/tuning';
 import { drawLaunch } from '../../src/launch/draw';
 import launchesFile from '../../src/data/launches.json' with { type: 'json' };
+import { firstLanding, loadBuiltInScenes } from '../../src/data/sceneContent';
 import { noMemory } from '../../src/launch/memory';
 import { parseLaunches } from '../../src/launch/schema';
 import { state, waitSteps } from './game';
@@ -349,6 +350,45 @@ test('is now and then an odd one, staged as the others are', async ({ page }) =>
   await expect(page.locator('.launch-text')).not.toBeEmpty();
   await expect.poll(() => launch(page), { timeout: 120_000 }).toBeNull();
   await waitSteps(page, 3);
+  expect(errors).toEqual([]);
+});
+
+test('watched to its end, it goes straight on into the landing, with no dark between', async ({
+  page,
+}) => {
+  const errors = await openTitle(page, `?scenes=1&launch=3${FAST}`);
+  // What each frame of the landing shows, how much of the picture is up, and how loud the run's music is.
+  await page.evaluate(() => {
+    const log: { share: number; up: number; music: number }[] = [];
+    Object.assign(window, { log });
+    const look = (): void => {
+      requestAnimationFrame(look);
+      const now = window.ironveil?.state();
+      if (!now || now.menu || !now.cutscene.playing) return;
+      const up = document.getElementById('stage')?.style.opacity || '1';
+      log.push({
+        ...{ share: now.cutscene.share, up: Number(up) },
+        music: now.sound.music?.volume ?? 0,
+      });
+    };
+    look();
+  });
+  await begin(page);
+  await playing(page, 'first-landing');
+  await playing(page, null);
+  const log = await page.evaluate(
+    () => (window as unknown as { log: { share: number; up: number; music: number }[] }).log,
+  );
+  const scene = firstLanding(loadBuiltInScenes())!;
+  expect(log[0]!.share).toBeGreaterThanOrEqual(scene.joins! - 0.001);
+  expect(log[0]!.share).toBeLessThan(0.3);
+  expect(Math.min(...log.map(({ up }) => up))).toBe(1);
+  // The run's music has waited for the blow, and has come in before the end of the scene.
+  const blow = scene.cues.find(({ kind }) => kind === 'blow')!.at;
+  const before = log.filter(({ share }) => share < blow);
+  expect(before.every(({ music }) => music < 0.001)).toBe(true);
+  expect(log.at(-1)!.music).toBeGreaterThan(0.01);
+  expect((await state(page)).cutscene).toMatchObject({ played: 1, skipped: 0 });
   expect(errors).toEqual([]);
 });
 

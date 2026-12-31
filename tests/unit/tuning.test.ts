@@ -13,10 +13,6 @@ const numbers = entries.flatMap(({ name, spec }) =>
 );
 const colors = entries.flatMap(({ name, spec }) => (spec.kind === 'color' ? [{ name, spec }] : []));
 
-const choices = entries.flatMap(({ name, spec }) =>
-  spec.kind === 'choice' ? [{ name, spec }] : [],
-);
-
 describe('tuning spec', () => {
   it.each(numbers)('$name starts inside its slider range', ({ spec }) => {
     expect(spec.step).toBeGreaterThan(0);
@@ -34,13 +30,6 @@ describe('tuning spec', () => {
 
   it.each(colors)('$name is a #rrggbb colour', ({ spec }) => {
     expect(spec.value).toMatch(/^#[0-9a-f]{6}$/);
-  });
-});
-
-describe('tuning choices', () => {
-  it.each(choices)('$name starts as one of its names, each there once', ({ spec }) => {
-    expect(spec.options).toContain(spec.value);
-    expect(new Set(spec.options).size).toBe(spec.options.length);
   });
 });
 

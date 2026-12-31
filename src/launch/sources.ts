@@ -69,10 +69,15 @@ export function filter(
   return node;
 }
 
-export function gainOf(context: BaseAudioContext, to: AudioNode, level: number): GainNode {
+export function gainOf(
+  context: BaseAudioContext,
+  to: AudioNode | AudioParam,
+  level: number,
+): GainNode {
   const node = context.createGain();
   node.gain.value = level;
-  node.connect(to);
+  // As in `tone`.
+  node.connect(to as AudioNode);
   return node;
 }
 

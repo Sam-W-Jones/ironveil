@@ -2,8 +2,8 @@ import type { Tuning } from '../config/tuning';
 import type { Desk } from './desk';
 import type { Bus, Note, Timed, Voice } from './score';
 import { gainOf, type Outlet } from './sources';
-import { hat, kick, metal, snare } from './voicesHard';
-import { brass, lead, pad, sweep } from './voicesHeld';
+import { kick, metal, snare } from './voicesHard';
+import { brass, sweep } from './voicesHeld';
 import { bass, drone, pulse, sub } from './voicesLow';
 
 /** What plays each voice, and which bus it goes to. */
@@ -23,21 +23,21 @@ export type Play<V extends Voice> = (
 
 const PLAY: { readonly [V in Voice]: Play<V> } = {
   ...{ sub, bass, pulse, drone },
-  ...{ kick, snare, hat, metal },
-  ...{ brass, pad, lead, sweep },
+  ...{ kick, snare, metal },
+  ...{ brass, sweep },
   own: (place, note, at, long, look) => note.make(place, at, long, note.vel, look),
 };
 
 const BUS: Readonly<Record<Voice, Bus>> = {
   ...{ sub: 'low', bass: 'low', pulse: 'low', drone: 'low' },
-  ...{ kick: 'drums', snare: 'drums', hat: 'drums', metal: 'drums' },
-  ...{ brass: 'high', pad: 'high', lead: 'high', sweep: 'high', own: 'high' },
+  ...{ kick: 'drums', snare: 'drums', metal: 'drums' },
+  ...{ brass: 'high', sweep: 'high', own: 'high' },
 };
 
 /** Plays one note, `at` in seconds on the audio clock. */
 export function playNote(desk: Desk, note: Timed, at: number, look: Tuning['launchVoices']): void {
   const { context, noise } = desk;
-  let out = desk.buses[note.voice === 'own' ? (note.bus ?? BUS.own) : BUS[note.voice]];
+  let out = desk.buses[BUS[note.voice]];
   if (note.pan) {
     const panner = context.createStereoPanner();
     panner.pan.value = note.pan;

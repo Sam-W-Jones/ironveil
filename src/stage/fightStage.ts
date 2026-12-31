@@ -261,6 +261,11 @@ export class FightStage {
     this.mech.release(cutShort);
   }
 
+  /** Takes away every mark and spark there is, as though nothing had happened here yet. */
+  wipe(): void {
+    this.marks.clear();
+  }
+
   /** Something else has your mech for now, and stands it still: it is at rest when it is seen here again. */
   settle(): void {
     this.mech.settle();

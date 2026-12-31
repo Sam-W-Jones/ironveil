@@ -32,10 +32,14 @@ export interface CutsceneGame {
   /** Holds the world still, or lets it go. */
   hold(on: boolean): void;
   /** The stage they play on, once there is one. */
-  stage(): Pick<Pictures, 'beginScene' | 'endScene'> | null;
+  stage(): Pick<Pictures, 'beginScene' | 'endScene' | 'rehearse'> | null;
   heard(sound: SceneSound): void;
   /** Told as a scene's own blow lands, with how hard it is from 0 to 1, for whatever else is to be struck by it. */
   struck?(strength: number): void;
+  /** Told as a scene is over, and whether a press ended it, for whatever sounds on from it. */
+  ended?(skipped: boolean): void;
+  /** Whether the launch is up, that a run's first landing goes straight on from. */
+  launching(): boolean;
   /** Whether the launch has just been watched to its end, for the landing that goes straight on from it. Asked once for each run's first. */
   launched(): boolean;
   /** The landings shown lately, the last one last, and keeps a new list. */
@@ -81,6 +85,8 @@ export class Cutscenes {
   /** The room the world was last seen in. */
   private at: { world: World; sector: number; roomId: number } | null = null;
   private due: Due | null = null;
+  /** The one the stage has gone through unseen. */
+  private ready: Due | null = null;
   /** Whether the line about skipping is shown with the one that plays. */
   private hint = false;
   private kind: SceneKind = 'landing';
@@ -122,6 +128,11 @@ export class Cutscenes {
     return this.named;
   }
 
+  /** Whether one is about to begin: whatever waits for it to end need not be up for the frame before it. */
+  get isDue(): boolean {
+    return this.due !== null;
+  }
+
   /** Whether the music is to wait: from when you come to a boss's room until its entrance is over. */
   isHushed(world: World | undefined): boolean {
     const { running, due, game } = this;
@@ -159,11 +170,23 @@ export class Cutscenes {
       this.pressed = false;
       if (this.running) return;
     }
-    // One that is due while a menu is open waits for it.
-    if (!world || !this.due || game.held()) return;
     const { due } = this;
+    if (!world || !due) return;
+    // One that is due while a menu is open waits for it. Under the launch, it is made ready.
+    if (game.held()) {
+      this.rehearse(due);
+      return;
+    }
     this.due = null;
     if (game.wanted()) this.begin(world, alpha, due);
+  }
+
+  /** Has the stage go through a run's first landing before it is seen, once: the launch, if it is that, goes straight on into it. */
+  private rehearse(due: Due): void {
+    const { game } = this;
+    if (this.ready === due || !due.scene.first || !game.launching()) return;
+    this.ready = due;
+    game.stage()?.rehearse({ ...due, book: game.book, still: game.still(), joins: true });
   }
 
   /** Whether the world is in another room than it was, or is another world. */
@@ -255,6 +278,7 @@ export class Cutscenes {
     this.played += 1;
     if (skipped) this.skipped += 1;
     game.stage()?.endScene(running, skipped);
+    game.ended?.(skipped);
     game.frame(null, false);
     game.listen(false);
     game.hold(false);

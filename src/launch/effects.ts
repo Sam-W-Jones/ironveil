@@ -21,6 +21,8 @@ export const EFFECTS = [
   'by',
   'engines',
   'wind',
+  'burn',
+  'cloud',
   'rush',
   'brake',
 ] as const;
@@ -37,7 +39,9 @@ export interface EffectCue {
 
 /** Every sound of a launch, in order. */
 export function effectsOf(cues: Cues, quirk: Quirk | null, dark = -1): readonly EffectCue[] {
-  const { shots, beat, touch, rings, fire, muzzle, tip, clear, brake, end } = cues;
+  const { shots, beat, touch, rings, fire, muzzle, tip, burn, cloud, clear, brake, end } = cues;
+  // The landing's blow, a beat after the last picture, cuts off what is left of the fall. It may come late.
+  const down = end + beat * 3;
   const list: EffectCue[] = [
     { what: 'hoist', at: 0, ms: touch },
     { what: 'land', at: touch, ms: 900 },
@@ -53,10 +57,13 @@ export function effectsOf(cues: Cues, quirk: Quirk | null, dark = -1): readonly 
     { what: 'muzzle', at: muzzle, ms: 900 },
     { what: 'by', at: muzzle + beat, ms: 700 },
     { what: 'engines', at: muzzle, ms: tip - muzzle },
-    // The air it falls into: a breath of it at first, and a roar by the time it is out under the cloud.
-    { what: 'wind', at: tip + beat, ms: clear - tip - beat },
-    { what: 'rush', at: clear, ms: end - clear },
-    { what: 'brake', at: brake, ms: end - brake },
+    // The air it falls into: a breath of it at first; then it burns; then nothing but the cloud
+    // going by; and a roar once it is out under that.
+    { what: 'wind', at: tip + beat, ms: burn - tip - beat / 2 },
+    { what: 'burn', at: burn, ms: cloud - burn },
+    { what: 'cloud', at: cloud, ms: clear - cloud },
+    { what: 'rush', at: clear, ms: down - clear },
+    { what: 'brake', at: brake, ms: down - brake },
   ];
   rings.forEach((at, i) => {
     if (i === dark) return;

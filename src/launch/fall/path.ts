@@ -17,12 +17,12 @@ export const sizeFrom = (high: number): number => (Math.asin(1 / (1 + high)) * 1
 /** How fast it goes down through the cloud, in model units for each beat. */
 export const SINKS = 190;
 
-/** How high over the yard its feet are as it comes into the thick of the cloud, as it begins to brake, and as the picture ends. */
+/** How high over the yard its feet are as it comes into the thick of the cloud, as it begins to brake, and as the picture ends: the first landing (scenes.json) takes it up there. */
 const OUT_AT = 1500;
 const BRAKES_AT = 300;
-const LEFT = 7;
+export const LEFT = 42;
 /** How much of its fall it still has as the picture ends, beside what it would need to come down there evenly. */
-const STILL_FALLS = 0.14;
+const STILL_FALLS = 0.36;
 
 /** How high over the yard its feet are: one speed down to where it brakes, and from that speed slower and slower. */
 export function aboveAt(ms: number, { clear, brake, end, beat }: Cues): number {

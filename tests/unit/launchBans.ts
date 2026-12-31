@@ -2,7 +2,7 @@ import type { Note } from '../../src/launch/score';
 import type { Cues } from '../../src/launch/timeline';
 
 /**
- * What no take may have, as far as its notes can show it. The owner found the launch's first
+ * What the launch's music may not have, as far as its notes can show it. The owner found the launch's first
  * piece too cheerful and too much like an old platform game: these are the things that made it so.
  */
 
@@ -38,14 +38,15 @@ export function tonesOf(note: Note): readonly Tone[] {
     case 'drone':
       return all([note.pitch, note.pitch + (note.apart ?? 1)]);
     case 'brass':
-    case 'pad':
-    case 'own':
       return all(note.pitches);
-    case 'lead':
-      return note.line.map(([after, pitch], i) => ({
+    case 'own': {
+      const { line, pitches } = note;
+      if (!line) return all(pitches);
+      return line.map(([after, pitch], i) => ({
         ...{ at: at + after, pitch, vel },
-        end: at + (note.line[i + 1]?.[0] ?? note.ms),
+        end: at + (line[i + 1]?.[0] ?? note.ms),
       }));
+    }
     default:
       return [];
   }
@@ -54,14 +55,19 @@ export function tonesOf(note: Note): readonly Tone[] {
 /** Which of the twelve a pitch is, to the nearest. */
 const pitchClass = (pitch: number): number => ((Math.round(pitch) % 12) + 12) % 12;
 
-/** The notes that are heard as a tune: the lead's, and any held voice's that change within a beat and a half. */
+/** Whether a note is one voice that goes from one pitch to the next. */
+const isLine = (note: Note): boolean => note.voice === 'own' && note.line !== undefined;
+
+/** The notes that are heard as a tune: a line's, and any held voice's that change within a beat and a half. */
 function tunes(notes: readonly Note[], beat: number): readonly (readonly Tone[])[] {
-  return (['lead', 'brass', 'pad', 'own'] as const).flatMap((voice) => {
+  return (['line', 'brass', 'own'] as const).flatMap((kind) => {
     const tones = notes
-      .filter((note) => note.voice === voice && (voice === 'lead' || (note.ms ?? 0) < beat * 1.5))
+      .filter((note) =>
+        isLine(note) ? kind === 'line' : note.voice === kind && (note.ms ?? 0) < beat * 1.5,
+      )
       .flatMap((note) => {
         const all = tonesOf(note);
-        return voice === 'lead' ? all : [all.reduce((a, b) => (b.pitch > a.pitch ? b : a))];
+        return kind === 'line' ? all : [all.reduce((a, b) => (b.pitch > a.pitch ? b : a))];
       });
     const phrases: Tone[][] = [];
     for (const tone of tones) {
@@ -93,7 +99,7 @@ export function faultsIn(notes: readonly Note[], cues: Cues): readonly string[] 
 
   // The lowest thing that sounds, as it changes: B flat, C, D is the fanfare.
   const roots: number[] = [];
-  const held = notes.filter(({ voice }) => voice !== 'lead').flatMap(tonesOf);
+  const held = notes.filter((note) => !isLine(note)).flatMap(tonesOf);
   for (const { at } of held) {
     const under = held.filter((tone) => tone.at <= at && tone.end > at + 1);
     if (under.length === 0) continue;

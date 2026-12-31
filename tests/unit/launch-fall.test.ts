@@ -3,7 +3,8 @@ import { defaultTuning } from '../../src/config/tuning';
 import { through } from '../../src/launch/curve';
 import { greyAt } from '../../src/launch/fall/clouds';
 import { layLand, STREETS, YARD } from '../../src/launch/fall/land';
-import { aboveAt, highAt, sizeFrom } from '../../src/launch/fall/path';
+import { firstLanding, loadBuiltInScenes } from '../../src/data/sceneContent';
+import { aboveAt, highAt, LEFT, sizeFrom, SLANT } from '../../src/launch/fall/path';
 import { cuesOf } from '../../src/launch/timeline';
 
 const cues = cuesOf(5000, defaultTuning().launch);
@@ -32,11 +33,35 @@ describe('how far it has fallen', () => {
     slower.slice(1).forEach((now, i) => expect(now).toBeLessThan(slower[i]! + 1e-9));
     // The burn takes hold, and does not strike: there is no step in how fast it falls.
     expect(slower[0]! / free).toBeGreaterThan(0.94);
-    expect(slower.at(-1)! / free).toBeGreaterThan(0.02);
-    expect(slower.at(-1)! / free).toBeLessThan(0.15);
-    // It is cut before it touches.
-    expect(aboveAt(end, cues)).toBeGreaterThan(3);
-    expect(aboveAt(end, cues)).toBeLessThan(12);
+    expect(slower.at(-1)! / free).toBeGreaterThan(0.1);
+    expect(slower.at(-1)! / free).toBeLessThan(0.25);
+    // It is cut before it touches, with the whole of it still over the floor.
+    expect(aboveAt(end, cues)).toBeCloseTo(LEFT, 6);
+    expect(LEFT).toBeGreaterThan(20);
+  });
+
+  it('goes on in the landing from where it was cut: as high, on the same slant and as fast', () => {
+    const scene = firstLanding(loadBuiltInScenes())!;
+    const { scenes } = defaultTuning();
+    const seconds = (scenes.landingMs * scene.length) / 1000;
+    const { path } = scene.cast.mech!;
+    const from = path.find(({ at }) => at === scene.joins)!;
+    const down = path.find(({ at, up }) => at > scene.joins && up === 0)!;
+    expect(from.up).toBeCloseTo(LEFT, 6);
+    expect(from.ahead).toBeCloseTo(-LEFT * SLANT, 0);
+    expect(from.hidden).toBe(false);
+    // The blow is a beat after the cut.
+    const falls = (down.at - from.at) * seconds;
+    expect(falls * 1000).toBeGreaterThan(beat * 0.95);
+    expect(falls * 1000).toBeLessThan(beat * 1.05);
+    const before = (aboveAt(end - FRAME, cues) - aboveAt(end, cues)) / (FRAME / 1000);
+    expect(LEFT / falls / before).toBeGreaterThan(0.8);
+    expect(LEFT / falls / before).toBeLessThan(1.25);
+    // And its fire is lit across the cut, until just before it touches.
+    const fire = scene.cues.find(({ kind }) => kind === 'jets') as { at: number; until: number };
+    expect(fire.at).toBeLessThan(scene.joins);
+    expect(fire.until).toBeGreaterThan(scene.joins + 0.05);
+    expect(fire.until).toBeLessThan(down.at);
   });
 
   it('is all grey in the thick of the cloud, for a moment, and nowhere else', () => {

@@ -19,12 +19,21 @@ const plan: Plan = {
 };
 
 describe('the end of a launch', () => {
-  it('leaves the canvas black, so that no picture flashes up between it and the run', () => {
+  /** What is drawn as it goes. */
+  const cleared = (dark: boolean) => {
     const draw = vi.fn<Studio['draw']>();
     const camera = new PerspectiveCamera();
     const studio = { camera, draw, dim: vi.fn(), stand: vi.fn() } as unknown as Studio;
     const wear = wearOf(content.builds.get('start')!.slots, content);
-    new LaunchStage(wear, plan, cuesOf(4000, tuning.launch)).clear(studio, tuning);
-    expect(draw.mock.lastCall?.[2]).toMatchObject({ exposure: 0 });
+    new LaunchStage(wear, plan, cuesOf(4000, tuning.launch)).clear(studio, tuning, dark);
+    return draw.mock;
+  };
+
+  it('leaves the canvas black where it was cut short, so that no picture flashes up between it and the run', () => {
+    expect(cleared(true).lastCall?.[2]).toMatchObject({ exposure: 0 });
+  });
+
+  it('leaves its last picture where it was seen to its end, for the landing to cut in on', () => {
+    expect(cleared(false).calls).toEqual([]);
   });
 });

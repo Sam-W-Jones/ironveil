@@ -1,7 +1,7 @@
 import { createRng } from '../sim/rng';
 
 /**
- * The noise, the metal and the two rooms the launch's music is made with. They are worked out
+ * The noise and the two rooms the launch's music is made with. They are worked out
  * sample by sample as a launch begins, so all of them draw on one stretch of noise.
  */
 
@@ -13,23 +13,6 @@ export function wideNoise(context: BaseAudioContext): AudioBuffer {
     const samples = buffer.getChannelData(side);
     const rng = createRng(side + 1);
     for (let i = 0; i < samples.length; i++) samples[i] = rng.next() * 2 - 1;
-  }
-  return buffer;
-}
-
-/** The six square tones of the metal, in Hz: they agree on nothing. */
-const TIN = [811, 1187, 1493, 2119, 2741, 3533] as const;
-
-/** Thin metal, for the hats: those tones, and a little noise. */
-export function tinOf(noise: AudioBuffer, context: BaseAudioContext): AudioBuffer {
-  const { sampleRate: rate } = context;
-  const buffer = context.createBuffer(1, Math.round(rate * 0.4), rate);
-  const samples = buffer.getChannelData(0);
-  const hiss = noise.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) samples[i] = hiss[i] * 0.45;
-  for (const hz of TIN) {
-    const step = (hz * 2) / rate;
-    for (let i = 0; i < samples.length; i++) samples[i] += (i * step) & 1 ? -0.125 : 0.125;
   }
   return buffer;
 }

@@ -197,22 +197,52 @@ const MAKE: Readonly<Record<Exclude<Effect, 'hush'>, Make>> = {
     gust(desk, at, long, look.engines * 0.05, 'highpass', 5200, 6400, { rise: 1, fall: 0.8 });
   },
   wind: (desk, at, long, look) => {
-    gust(desk, at, long, look.wind, 'lowpass', 90, 620, { rise: long * 0.9, fall: long * 0.08 });
-    gust(desk, at, long, look.wind * 0.5, 'bandpass', 240, 1150, {
-      rise: long * 0.94,
-      fall: long * 0.05,
+    gust(desk, at, long, look.wind, 'lowpass', 90, 420, { rise: long * 0.8, fall: long * 0.18 });
+    gust(desk, at, long, look.wind * 0.4, 'bandpass', 240, 700, {
+      rise: long * 0.8,
+      fall: long * 0.18,
       q: 1.8,
     });
   },
+  // Air that burns: a roar with no edge to it that flutters like a flame, and a plate that shakes in it.
+  burn: (desk, at, long, look) => {
+    const { context } = desk;
+    const torn = gainOf(context, desk.out, 0.72);
+    for (const [hz, deep] of [
+      [13, 0.16],
+      [31, 0.12],
+    ] as const)
+      tone(context, gainOf(context, torn.gain, deep), 'sine', hz, at, at + long);
+    const fire = { ...desk, out: torn };
+    gust(fire, at, long, look.burn * 1.5, 'lowpass', 160, 760, { rise: long * 0.6, fall: 0.05 });
+    gust(fire, at, long, look.burn * 0.7, 'bandpass', 420, 1500, {
+      rise: long * 0.75,
+      fall: 0.05,
+      q: 0.9,
+    });
+    motor(fire, at, long, look.burn * 0.5, 41, 37, 420, long * 0.5, 0.05);
+  },
+  // It goes in with a soft blow, and then there is only something close and thick going by.
+  cloud: (desk, at, long, look) => {
+    thump(desk, at, 0.5, 34, look.cloud * 1.4);
+    gust(desk, at, 0.35, look.cloud, 'lowpass', 900, 150, { rise: 0.015 });
+    gust(desk, at, long, look.cloud, 'lowpass', 210, 330, { rise: 0.1, fall: 0.03 });
+    gust(desk, at, long, look.cloud * 0.35, 'bandpass', 520, 420, {
+      rise: 0.3,
+      fall: 0.05,
+      q: 2.5,
+    });
+  },
   rush: (desk, at, long, look) => {
-    gust(desk, at, long, look.wind, 'lowpass', 520, 1300, { rise: 0.12, fall: 0.04 });
-    gust(desk, at, long, look.wind * 0.4, 'bandpass', 700, 1700, { rise: 0.3, fall: 0.04, q: 1.6 });
+    gust(desk, at, 0.5, look.wind * 0.8, 'lowpass', 2600, 500, { rise: 0.012 });
+    gust(desk, at, long, look.wind, 'lowpass', 520, 1300, { rise: 0.12, fall: 1 });
+    gust(desk, at, long, look.wind * 0.4, 'bandpass', 700, 1700, { rise: 0.3, fall: 1, q: 1.6 });
   },
   brake: (desk, at, long, look) => {
     struck(desk, at, 0.4, 82, look.brake * 0.3, 1.83, look.metal);
     thump(desk, at, 0.5, 40, look.brake);
-    motor(desk, at, long, look.brake * 0.4, 55, 41, 520, 0.05, 0.03);
-    gust(desk, at, long, look.brake * 0.9, 'lowpass', 1300, 420, { rise: 0.03, fall: 0.03 });
+    motor(desk, at, long, look.brake * 0.4, 55, 41, 520, 0.05, 1);
+    gust(desk, at, long, look.brake * 0.9, 'lowpass', 1300, 420, { rise: 0.03, fall: 1 });
   },
 };
 

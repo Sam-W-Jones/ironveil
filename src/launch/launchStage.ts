@@ -171,12 +171,13 @@ export class LaunchStage {
   }
 
   /**
-   * Takes everything away and gives the studio back as it was. The canvas is left black: the shade
-   * the words lay over it goes now, and the run is drawn a frame later, so whatever was left would flash up.
+   * Takes everything away and gives the studio back as it was. What comes next is drawn a frame
+   * later. With `dark` the canvas is black until then: a launch cut short may be shaded by its
+   * words, which go now, and what was left would flash up. Without it the last picture stays.
    */
-  clear(studio: Studio, tuning: Tuning): void {
+  clear(studio: Studio, tuning: Tuning, dark: boolean): void {
     if (this.scene) this.scene.root.visible = false;
-    studio.draw(tuning, 0, { exposure: 0 });
+    if (dark) studio.draw(tuning, 0, { exposure: 0 });
     this.scene?.dispose();
     this.scene = null;
     studio.dim(1, 1);

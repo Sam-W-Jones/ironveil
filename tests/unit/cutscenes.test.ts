@@ -169,6 +169,41 @@ describe('when a landing plays', () => {
     expect(asked).toHaveLength(2);
   });
 
+  it('is gone through unseen once while the launch has the picture, as it will then be seen', () => {
+    const { cutscenes, log, frames } = game({ launched: () => true });
+    const world = newRun();
+    log.launching = true;
+    frames(world, 5);
+    expect(log.readied).toHaveLength(1);
+    expect(cutscenes.isDue).toBe(true);
+    log.launching = false;
+    frames(world, 100);
+    const { scene, seed, joins } = log.begun[0]!;
+    expect(log.readied[0]).toMatchObject({ scene, seed, joins });
+    // Whatever that does is not heard, and strikes nothing.
+    expect(log.readied[0]!.heard ?? log.readied[0]!.struck).toBeUndefined();
+    expect(cutscenes.isDue).toBe(false);
+    // Any other landing waits for its own moment, and so does a first one that waits for a menu.
+    log.launching = true;
+    visit(world, 1, 'start');
+    frames(world, 5);
+    [log.launching, log.busy] = [false, true];
+    frames(newRun(2), 5);
+    expect(log.readied).toHaveLength(1);
+  });
+
+  it('tells of its end, and whether a press brought it', () => {
+    const ends: boolean[] = [];
+    const { cutscenes, frames } = game({ ended: (skipped) => ends.push(skipped) });
+    frames(newRun(), 100);
+    expect(ends).toEqual([false]);
+    const world = newRun(2);
+    frames(world, 5);
+    cutscenes.skip();
+    frames(world, 1);
+    expect(ends).toEqual([false, true]);
+  });
+
   it('tells of its own blow', () => {
     const blows: number[] = [];
     const { log, frames } = game({ struck: (strength) => blows.push(strength) });

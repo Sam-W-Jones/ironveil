@@ -4,7 +4,7 @@ import { deskOf, type Desk } from './desk';
 import type { Plan } from './draw';
 import { effectsOf, type EffectCue } from './effects';
 import { playEffect } from './effectVoices';
-import { scoreOf, type Mix, type Score } from './score';
+import { scoreOf, type Score } from './score';
 import { gainOf, type Outlet } from './sources';
 import type { Cues } from './timeline';
 import { playNote } from './voices';
@@ -19,7 +19,7 @@ interface Rig {
   readonly context: BaseAudioContext;
   readonly effects: Outlet;
   readonly music: Desk;
-  /** What is turned down under the effects for the held breath. */
+  /** What is turned down under the effects for the held breath, and for good by the blow of the landing. */
   readonly breath: GainNode;
   /** What the last word on their volume is, and what to take off the page at the end: the effects', and the music's. */
   readonly gates: readonly GainNode[];
@@ -28,7 +28,9 @@ interface Rig {
 /**
  * Plays a launch's sounds and its music. Each frame says where the launch is,
  * and whatever falls due shortly after is put on the audio clock, so that a
- * slow frame moves no note. It makes nothing until the audio context runs.
+ * slow frame moves no note. After its last picture both go on by themselves,
+ * until the landing's blow strikes them. It makes nothing until the audio
+ * context runs.
  */
 export class LaunchAudio {
   private readonly effects: readonly EffectCue[];
@@ -37,7 +39,10 @@ export class LaunchAudio {
   private nextNote = 0;
   private nextChoke = 0;
   private rig: Rig | null = null;
-  private stopped = false;
+  private stage: 'plays' | 'waits' | 'over' = 'plays';
+  /** From when on it has room for other music, on the audio clock, once its last picture is gone. */
+  private free = 0;
+  private leaving: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly bench: () => SoundBench | null,
@@ -47,18 +52,77 @@ export class LaunchAudio {
   ) {
     const dark = quirk === 'ring-out' ? look.ring : -1;
     this.effects = effectsOf(cues, quirk, dark);
-    this.score = scoreOf(tuning().launchMusic.take, cues, tuning(), dark);
+    this.score = scoreOf(cues, tuning(), dark);
   }
 
   /** Each frame, with the launch `ms` in. */
   update(ms: number): void {
-    const bench = this.bench();
-    if (!bench || this.stopped) return;
-    const { launchSound, launchMusic, launchVoices } = this.tuning();
-    const { notes, chokes, mix } = this.score;
-    const rig = (this.rig ??= rigOf(bench, launchSound, launchMusic, mix));
+    if (this.stage === 'plays') this.play(ms, ms + this.tuning().launchMusic.aheadMs);
+  }
+
+  /** Its last picture has been drawn, `ms` in: what is written past it goes on, and the blow is waited for. */
+  over(ms: number): void {
+    if (this.stage !== 'plays') return;
+    this.play(ms, Infinity);
+    this.stage = 'waits';
+    if (!this.rig) return;
+    const wait = this.tuning().launchMusic.waitMs / 1000;
+    this.free = this.rig.context.currentTime + wait;
+    // If nothing strikes, all of it has died away by itself soon after.
+    this.leave(wait * 2);
+  }
+
+  /** The landing's blow, `strength` hard from 0 to 1: it cuts off the fall, and strikes the last of the music. */
+  strike(strength: number): void {
+    const { rig } = this;
+    if (this.stage !== 'waits' || !rig) return;
+    this.stage = 'over';
+    const { launchMusic, launchVoices } = this.tuning();
     const now = rig.context.currentTime;
-    const until = ms + launchMusic.aheadMs;
+    rig.breath.gain.setTargetAtTime(0, now, launchMusic.chokeMs / 3000);
+    rig.music.cut(now);
+    let rings = 0;
+    for (const note of this.score.last) {
+      playNote(
+        rig.music,
+        { ...note, vel: note.vel * strength },
+        now + note.at / 1000,
+        launchVoices,
+      );
+      rings = Math.max(rings, (note.at + note.ms) / 1000);
+    }
+    this.free = now + launchMusic.comesMs / 1000;
+    this.leave(rings + launchMusic.roomS);
+  }
+
+  /** Whether other music is to wait for it, once its last picture is gone. */
+  get holds(): boolean {
+    return this.rig !== null && this.rig.context.currentTime < this.free;
+  }
+
+  /** Cut short: it falls away at once. */
+  stop(): void {
+    const { rig } = this;
+    this.stage = 'over';
+    this.free = 0;
+    if (!rig) return;
+    const fade = this.tuning().launchMusic.stopMs / 1000;
+    const now = rig.context.currentTime;
+    for (const { gain } of rig.gates) {
+      gain.cancelScheduledValues(now);
+      gain.setTargetAtTime(0, now, fade / 4);
+    }
+    this.leave(fade * 1.6);
+  }
+
+  /** Puts on the audio clock whatever falls due until `until`, with the launch `ms` in. */
+  private play(ms: number, until: number): void {
+    const bench = this.bench();
+    if (!bench) return;
+    const { launchSound, launchMusic, launchVoices } = this.tuning();
+    const { notes, chokes } = this.score;
+    const rig = (this.rig ??= rigOf(bench, launchSound, launchMusic));
+    const now = rig.context.currentTime;
     for (; this.nextEffect < this.effects.length; this.nextEffect++) {
       const cue = this.effects[this.nextEffect];
       if (cue.at > until) break;
@@ -86,20 +150,14 @@ export class LaunchAudio {
     }
   }
 
-  /** Lets everything die away: at once if it was skipped, and in its own time if it was over. */
-  stop(skipped: boolean): void {
+  /** Takes it off the page, `after` so many seconds, once there is nothing left of it to hear. */
+  private leave(after: number): void {
     const { rig } = this;
-    this.stopped = true;
-    this.rig = null;
-    if (!rig) return;
-    const { launchMusic: look } = this.tuning();
-    const fade = skipped ? look.stopMs / 1000 : look.overS;
-    const now = rig.context.currentTime;
-    for (const { gain } of rig.gates) {
-      gain.cancelScheduledValues(now);
-      gain.setTargetAtTime(0, now, fade / 4);
-    }
-    setTimeout(() => rig.gates.forEach((gate) => gate.disconnect()), fade * 1600);
+    clearTimeout(this.leaving);
+    this.leaving = setTimeout(() => {
+      this.rig = null;
+      rig?.gates.forEach((gate) => gate.disconnect());
+    }, after * 1000);
   }
 }
 
@@ -110,7 +168,6 @@ function rigOf(
   { context, noise, out, score }: SoundBench,
   sound: Tuning['launchSound'],
   music: Tuning['launchMusic'],
-  mix: Mix,
 ): Rig {
   // Each has a gate of its own, which nothing else moves, for a skip to shut.
   const effectsGate = gainOf(context, out, 1);
@@ -119,7 +176,7 @@ function rigOf(
   return {
     ...{ context, breath: effects },
     effects: { context, noise, out: gainOf(context, effects, sound.volume) },
-    music: deskOf(context, musicGate, music, mix),
+    music: deskOf(context, musicGate, music),
     gates: [effectsGate, musicGate],
   };
 }
