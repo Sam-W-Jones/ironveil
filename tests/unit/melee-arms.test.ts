@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ballShare } from '../../src/sim/ball';
 import { bodyFits } from '../../src/sim/body';
 import { spawnBullet } from '../../src/sim/bullets';
 import { stopsFrom } from '../../src/sim/enemyHits';
@@ -20,6 +21,8 @@ function block(world: World, dx: number, dy: number, w: number, h: number): void
 
 describe('the wrecking ball', () => {
   const ball = (world: World) => world.player.weapon.guns.leftArm.ball;
+  const isWound = (world: World): boolean =>
+    ballShare(ball(world), statsOf(world).guns.leftArm!.ball!) === 1;
 
   it('swings round you while you hold fire, wider and harder the longer it goes', () => {
     const world = ring({ leftArm: 'wrecking-ball' });
@@ -45,10 +48,13 @@ describe('the wrecking ball', () => {
   it('strikes each enemy once a turn', () => {
     const world = ring({ leftArm: 'wrecking-ball' });
     const enemy = addTarget(world, 80, 10_000);
-    until(world, () => ball(world).wind >= 90, FIRE);
+    until(world, () => isWound(world), FIRE);
+    // From one strike to half a turn after the third that follows it.
+    const before = world.tally.enemyHits;
+    until(world, () => world.tally.enemyHits > before, FIRE);
     const { turned } = ball(world);
     const hits = world.tally.enemyHits;
-    until(world, () => ball(world).turned >= turned + 6 * Math.PI, FIRE);
+    until(world, () => ball(world).turned >= turned + 7 * Math.PI, FIRE);
     expect(world.tally.enemyHits - hits).toBe(3);
     expect(enemy.harm).toBeGreaterThan(0);
   });
@@ -56,7 +62,7 @@ describe('the wrecking ball', () => {
   it('flies where you point when you let go, strikes on the way out and back, and comes home', () => {
     const world = ring({ leftArm: 'wrecking-ball' });
     const enemy = addTarget(world, 180, 10_000);
-    until(world, () => ball(world).wind >= 90, FIRE, { x: 220, y: 0 });
+    until(world, () => isWound(world), FIRE, { x: 220, y: 0 });
     expect(enemy.harm).toBe(0);
     let most = 0;
     act(world, {}, { x: 220, y: 0 });

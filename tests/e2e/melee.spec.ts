@@ -42,7 +42,7 @@ test('a weight that swings hurts what is near and gives guard, a strip over the 
   const strip = guardSpan({ ...look, hud: { ...look.hud, pipHeight: 8 } }, hudRows(false), 0, most);
   const middle = [strip.x + strip.width / 2, strip.y + strip.height / 2] as const;
   expect(segments).toBeGreaterThan(0);
-  expect(near(await hudPixel(page, ...middle), rgb(tuning.guardLook.stripColor))).toBe(true);
+  expect(near(await hudPixel(page, ...middle), rgb(tuning.bullets.playerColor))).toBe(true);
   await unfreeze(page);
   await page.mouse.up();
 

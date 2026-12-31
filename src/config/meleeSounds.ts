@@ -7,13 +7,13 @@ export const meleeSounds = {
   /** A hit breaking one: brittle, and well over the sound of a hit on you. */
   guardBreakSound: sound(0.42, 1300, 220, 0.3, 0.6),
   /** A pile driver going home. */
-  pileSound: sound(0.55, 95, 300, 0.25, 0.75),
+  pileSound: sound(0.55, 90, 300, 0.25, 0.75),
   /** An enemy thrown against something hard. */
-  slamSound: sound(0.45, 75, 260, 0.4, 0.9),
+  slamSound: sound(0.45, 80, 260, 0.4, 0.9),
   /** A maul coming down. */
-  maulSound: sound(0.6, 58, 520, 0.4, 0.65),
+  maulSound: sound(0.6, 60, 520, 0.4, 0.65),
   /** A thrown weight bursting. */
-  burstSound: sound(0.45, 85, 420, 0.3, 0.9),
+  burstSound: sound(0.45, 90, 420, 0.3, 0.9),
   /** A hook biting into something, what it brought together being struck, and a slingshot's launch. */
   biteSound: sound(0.28, 760, 90, 0.5, 0.45),
   strikeSound: sound(0.38, 140, 160, 0.4, 0.7),

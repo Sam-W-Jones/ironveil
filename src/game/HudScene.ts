@@ -153,7 +153,7 @@ export class HudScene extends Phaser.Scene {
     }
 
     // Your guard, over them: a strip for each segment there is, with room left for the most there may be.
-    g.fillStyle(toColor(tuning.guardLook.stripColor));
+    g.fillStyle(toColor(tuning.bullets.playerColor));
     for (let i = 0; i < guard.segments; i++) {
       const strip = guardSpan(tuning, rows, i, stats.guard.most);
       const left = i === guard.segments - 1 ? drainShare(guard, stats.guard) : 1;

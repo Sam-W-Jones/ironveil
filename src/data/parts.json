@@ -465,11 +465,11 @@
     "weight": 6,
     "heatLoad": 0,
     "fireRate": 1.8,
-    "heatPerShot": 7,
+    "heatPerShot": 4,
     "ball": {
       "near": 46,
       "far": 88,
-      "upMs": 1500,
+      "upMs": 1100,
       "radius": 10,
       "damage": 2,
       "fullDamage": 5,
@@ -477,7 +477,6 @@
       "throwRange": 250,
       "throwSpeed": 780
     },
-    "guardWorth": 0.8,
     "sound": {
       "wave": "sine",
       "volume": 0.24,

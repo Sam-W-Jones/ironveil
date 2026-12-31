@@ -1,4 +1,4 @@
-import { color, num } from './spec';
+import { num } from './spec';
 
 /**
  * The tuning of close fighting that no one part owns: guard, stagger, and how
@@ -64,7 +64,6 @@ export const meleeSpec = {
     /** The strips over the armour pips. */
     stripHeight: num(3, 1, 12, 0.5, 'px'),
     stripGap: num(2, 0, 10, 0.5, 'px'),
-    stripColor: color('#5fe4ff'),
   },
   /** What the melee arms and the rush leave in the air. How far each reaches is the arm's own. */
   meleeLook: {
