@@ -67,3 +67,25 @@ test('a part says what it works with, in any window, beside a coupling', async (
   }
   expect(errors).toEqual([]);
 });
+
+test('two couplings found at once leave the mech to be seen', async ({ page }) => {
+  // What it had when the bay was opened is not news: these are put on while it is open.
+  const errors = await bayWith(page, { rightArm: 'pile-driver' });
+  for (const [slot, id] of [
+    ['leftArm', 'bulwark-shield'],
+    ['legs', 'slip-legs'],
+  ] as const) {
+    await page.getByLabel(`build.${slot}`).selectOption(id);
+    await poll(async () => (await state(page)).build[slot]).toBe(id);
+  }
+  await page.keyboard.press('Backquote');
+  const [width, height] = [960, 540];
+  await page.setViewportSize({ width, height });
+  await expect(couplings(page)).toContainText('Discus');
+  await expect(couplings(page)).toContainText('Through-wall');
+  await expect(couplings(page).getByText('Found', { exact: true })).toHaveCount(2);
+  await poll(async () => wordProblems(await readLayout(page))).toEqual([]);
+  const box = await couplings(page).boundingBox();
+  expect(box!.height).toBeLessThan(height * 0.21);
+  expect(errors).toEqual([]);
+});
