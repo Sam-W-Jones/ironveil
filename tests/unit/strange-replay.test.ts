@@ -63,6 +63,44 @@ const BUILDS: Record<string, Partial<Build>> = {
     ...{ core: 'lean-core', legs: 'fold-legs', leftArm: 'orrery', rightArm: 'sinkhole' },
     ...{ head: 'afterthought', back: 'exchange' },
   },
+  // And with the parts that go together, melee arms and upgrades.
+  'blows by themselves, across the room': {
+    ...{ leftArm: 'shock-maul^aftershock', rightArm: 'wrecking-ball^weights' },
+    ...{ head: 'near-sight^followup', back: 'opposite-number' },
+  },
+  'four arms of other kinds': {
+    ...{ core: 'open-frame', legs: 'quad-legs^leap', leftArm: 'bulwark-shield' },
+    ...{ rightArm: 'pile-driver^counterweight', head: 'spotter-drone^pair' },
+    ...{ back: 'missile-pod^painted' },
+  },
+  'three back parts for one arm': {
+    ...{ core: 'unison-frame', leftArm: 'missile-pod^painted', rightArm: 'missile-rack^decoys' },
+    ...{ head: 'opposite-number', back: 'drone-cradle' },
+  },
+  'a bank that fires both ways': {
+    ...{ core: 'unison-frame', legs: 'quad-legs^turntable', leftArm: 'beam-cutter' },
+    ...{ rightArm: 'capacitor-bank^split', head: 'opposite-number', back: 'cross-feed' },
+  },
+  'heat let out at once': {
+    ...{ core: 'cold-core^coldsnap', leftArm: 'charge-lance', rightArm: 'arc-blade' },
+    ...{ head: 'pyrometer^bloom', back: 'capacitor-bank^overcharge' },
+  },
+  'shells called down': {
+    ...{
+      legs: 'hover-legs^wake',
+      leftArm: 'siege-mortar^cluster',
+      rightArm: 'spotter-drone^sentout',
+    },
+    ...{ head: 'fire-director^relay', back: 'drone-cradle^expendable' },
+  },
+  'arms that carry you': {
+    ...{ legs: 'sprint-legs^cuttingpass', leftArm: 'rip-saw^kickback', rightArm: 'grapple^tether' },
+    ...{ head: 'near-sight^reflex', back: 'rush-pack^chain' },
+  },
+  'shots that come back': {
+    ...{ legs: 'fold-legs', leftArm: 'echo-carbine', rightArm: 'homecoming' },
+    ...{ head: 'tracker^returnpath', back: 'vector-jets^updraft' },
+  },
 };
 
 const SECONDS = 25;
