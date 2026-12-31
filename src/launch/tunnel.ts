@@ -28,6 +28,7 @@ export class Tunnel {
       uniforms: {
         uShift: { value: 0 },
         uGate: { value: 0 },
+        uLanes: { value: 150 },
         uGap: { value: 100 },
         uBlur: { value: 4 },
         uRing: { value: new Color() },
@@ -69,6 +70,7 @@ export class Tunnel {
     uniforms.uRing.value.set(light.ringColour);
     uniforms.uBar.value = light.ringBar;
     uniforms.uStreaks.value = world.streaks;
+    uniforms.uLanes.value = world.lanes;
     uniforms.uFire.value = fire;
   }
 
@@ -91,7 +93,7 @@ void main() {
 
 const FRAGMENT = `
 uniform vec3 uRing;
-uniform float uShift, uGate, uGap, uBlur, uBar, uStreaks, uFire;
+uniform float uShift, uGate, uGap, uBlur, uBar, uStreaks, uFire, uLanes;
 varying vec3 vAt;
 varying float vFlat;
 float hash(vec2 p) {
@@ -117,7 +119,7 @@ void main() {
   float open = uBlur + fwidth(vAt.z) * 1.5;
   float around = atan(vAt.x, vAt.y - ${BARREL.axis.toFixed(2)}) / 6.2831853 + .5;
   float across = vFlat > .5 ? vAt.x / 16. : around;
-  float lanes = vFlat > .5 ? 26. : 150.;
+  float lanes = vFlat > .5 ? 26. : uLanes;
   float block = fract(around * 10.);
   float edge = smoothstep(.1, .17, block) * smoothstep(.9, .83, block);
   if (vFlat > .5) edge = .0;

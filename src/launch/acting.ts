@@ -214,16 +214,16 @@ function flown(out: Act, ms: number, flow: number, cues: Cues, side: 1 | -1, lea
   out.yaw = mix(0.1, -0.1, opened) * side;
   out.thrust = mix(0.5, 1, clamp01(opened));
   out.wings = opened;
-  if (ms > dive - beat * 0.35) over(out, ms, { dive, beat, end });
+  if (ms > dive - beat * 0.35) over(out, ms, { dive, beat, end, flipped: cues.flipped });
 }
 
 /** It goes over sideways until its head is down, and falls away from the camera the way its head points. */
 function over(
   out: Act,
   ms: number,
-  { dive, beat, end }: Pick<Cues, 'dive' | 'beat' | 'end'>,
+  { dive, beat, end, flipped }: Pick<Cues, 'dive' | 'beat' | 'end' | 'flipped'>,
 ): void {
-  const turn = smooth(span(ms, dive - beat * 0.35, dive + beat * 0.95));
+  const turn = smooth(span(ms, dive - beat * 0.35, flipped));
   mixStance(out.stance, { ...out.stance }, DIVING, turn);
   out.roll = mix(out.roll, Math.PI * 0.97, turn);
   out.pitch = mix(out.pitch, STEEP, turn);

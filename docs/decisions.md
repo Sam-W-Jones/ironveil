@@ -1046,3 +1046,9 @@ A body in motion, and what else has the mech:
 - **What it was doing before a scene is not felt after it:** no lean from a run it had broken off, no kick from a shot or a hit of the last moment. Its arms take a moment to go from how the scene held them to how a fight has them (`body.wakeMs`).
 - **A scene cut short sets it down at once,** facing its aim, as the picture is cut there anyway.
 - **It comes out of the refit bay at rest,** whether or not a part was changed. Behind the codex and the pause menu it goes on as it was.
+
+The launch, and pictures that flash:
+
+- **It was measured against the published rule for flashing pictures** (WCAG 2.3.1, general and red flashes) on films of it at 60 frames a second, with a margin kept under the limit. It had been over it for much of the ride, with flashes off as well.
+- **What flickered was fast movement over fine, bright detail,** not the great flashes. Those, the cuts and the beat are as they were. The barrel is hazed with distance, the camera shivers more slowly and does not roll, and the sun, the flames and what flies past are dimmer.
+- **`launch-flashes.test.ts` holds the numbers that keep it calm,** but it sees no picture. The measure needs Python, which the project does not have. Whoever makes the launch brighter should film and measure it again.

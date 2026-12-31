@@ -30,8 +30,8 @@ export function shakeAt(
   const all = (kick + strain) * look.shake;
   const held = 0.06 * look.shake;
   return [
-    shiver(seconds, 11) * all + wander(seconds, 1) * held,
-    shiver(seconds, 12) * all + wander(seconds, 2) * held,
-    shiver(seconds, 13) * all * 0.8 + wander(seconds, 3) * held,
+    shiver(seconds, 11, look.shiverRate) * all + wander(seconds, 1) * held,
+    shiver(seconds, 12, look.shiverRate) * all + wander(seconds, 2) * held,
+    shiver(seconds, 13, look.shiverRate) * all * 0.8 + wander(seconds, 3) * held,
   ];
 }

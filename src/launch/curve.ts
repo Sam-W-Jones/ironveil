@@ -35,11 +35,11 @@ export const spread = (i: number, salt = 0): number => {
   return x - Math.floor(x);
 };
 
-/** A shiver from -1 to 1 that never repeats itself to the eye. */
-export const shiver = (t: number, salt = 0): number =>
-  Math.sin(t * 61 + salt * 2.1) * 0.5 +
-  Math.sin(t * 97 + salt * 4.7) * 0.32 +
-  Math.sin(t * 37 + salt) * 0.18;
+/** A shiver from -1 to 1 that never repeats itself to the eye. `rate` scales how fast it goes. */
+export const shiver = (t: number, salt = 0, rate = 1): number =>
+  Math.sin(t * 61 * rate + salt * 2.1) * 0.5 +
+  Math.sin(t * 97 * rate + salt * 4.7) * 0.32 +
+  Math.sin(t * 37 * rate + salt) * 0.18;
 
 /** A slow wander from -1 to 1. */
 export const wander = (t: number, salt = 0): number =>
