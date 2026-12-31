@@ -363,7 +363,7 @@ as a run artifact for 14 days.
 - **Phase 8 (choices):** built. The plan is `docs/plans/phase-8.md`.
 - **Phase 9 (places):** built. The plan is `docs/plans/phase-9.md`.
 - **Phase 10 (reasons to return):** built. The plan is `docs/plans/phase-10.md`.
-- **Phase 11 (arrivals):** built, on the branch `wip/p11-shared`, and not yet on `main`. The plan is `docs/plans/phase-11.md`.
+- **Phase 11 (arrivals):** built. The plan is `docs/plans/phase-11.md`.
 
 Phases 2b to 6 were built in one long unattended run: see
 `docs/plans/roadmap.md`. Phase 7 began a second one, after five reviews of the

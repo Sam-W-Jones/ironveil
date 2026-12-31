@@ -107,8 +107,7 @@ Added by the human on 30 Dec 2026: your mech should look as if it floats on thru
 
 ## As built
 
-Built on 30 and 31 Dec 2026 on `wip/p11-shared`, and not yet on `main`. How it was
-made is in [log.md](../log.md), and the choices nobody had planned are in
+Built on 30 and 31 Dec 2026. How it was made is in [log.md](../log.md), and the choices nobody had planned are in
 [decisions.md](../decisions.md). Where it differs from the plan:
 
 - **Sections 1, 2 and 4 are as planned:** scenes are data in `scenes.json`; the
@@ -158,3 +157,5 @@ made is in [log.md](../log.md), and the choices nobody had planned are in
 - **Not done:** the frame rate and the feel of any of it, and how it sounds.
   What is left is in [log.md](../log.md) and in `docs/dev-handover.md`, under
   known issues.
+- **Two things the human asked for on the way:** dark synth music for the launch, in
+  three takes to choose from, and a room with a fight that locks as you enter it.
