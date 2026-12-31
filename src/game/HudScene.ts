@@ -21,7 +21,6 @@ import {
   HUD_ROWS,
   hudRows,
   markX,
-  guardSpan,
   pipSpan,
   rowY,
   type HudRow,
@@ -81,7 +80,7 @@ export class HudScene extends Phaser.Scene {
     const stats = statsOf(world);
     g.clear();
     const abilities = abilitiesOf(world.player, stats);
-    const rows = hudRows(abilities.length > 0);
+    const rows = hudRows(abilities.length > 0, stats.guard.most > 0);
     const pixels = this.pixels();
     // Text is drawn once at a size, so a sharper canvas needs it drawn again.
     const redraw = pixels !== this.sharpness;
@@ -155,12 +154,10 @@ export class HudScene extends Phaser.Scene {
       g.fillRect(pip.x, at('ARMOUR') - look.pipHeight / 2, pip.width, look.pipHeight);
     }
 
-    // Your guard, over them: a strip for each segment there is, with room left for the most there may be.
-    g.fillStyle(toColor(tuning.bullets.playerColor));
-    for (let i = 0; i < guard.segments; i++) {
-      const strip = guardSpan(tuning, rows, i, stats.guard.most);
+    // Your guard in the same way, each piece a segment: the last runs down as they go.
+    for (let i = 0; i < stats.guard.most; i++) {
       const left = i === guard.segments - 1 ? drainShare(guard, stats.guard) : 1;
-      g.fillRect(strip.x, strip.y, strip.width * left, strip.height);
+      part('GUARD', i, stats.guard.most, i < guard.segments ? left : 0, tuning.bullets.playerColor);
     }
 
     // A mark for each slot, in slot order: lit while its part works, dark

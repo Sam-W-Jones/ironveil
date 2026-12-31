@@ -263,6 +263,41 @@ describe('the hints', () => {
     }
   });
 
+  it('say what guard is, the first time there is some', () => {
+    const { world, kept, next } = start(['move', 'fire', 'dash', 'ability']);
+    expect(next()).toBe('');
+    world.player.guard.segments = 1;
+    expect(next()).toBe('Melee hits build guard. One segment takes one hit');
+    world.tick += 1;
+    next(look.tellMs);
+    expect(kept.at(-1)).toContain('guard');
+    expect(next()).toBe('');
+  });
+
+  it('speak of all your back parts when Q uses more than one, wherever they are', () => {
+    for (const [parts, line] of [
+      [{ back: 'pulse' }, 'Q to use the part on your back'],
+      [{ back: 'pulse', head: 'aegis-projector' }, 'Q to use all your back parts'],
+      // The jets do nothing with Q.
+      [{ back: 'pulse', head: 'vector-jets' }, 'Q to use the part on your back'],
+    ] as const) {
+      const { world, next } = start(['move', 'fire', 'dash', 'graze']);
+      Object.assign(world.player.build, { core: 'unison-frame', head: null, ...parts });
+      spawnBullet(world.enemyBullets, world.player.x + 60, world.player.y, 0, 10, 5);
+      expect(next()).toBe(line);
+    }
+  });
+
+  it('leave the one about Q once jets have lifted you with it', () => {
+    const { world, kept, next } = start(['move', 'fire', 'dash']);
+    world.player.build.back = 'vector-jets^updraft';
+    spawnBullet(world.enemyBullets, world.player.x + 60, world.player.y, 0, 10, 5);
+    expect(next()).toMatch(/^Q to use/);
+    press(world, { ability: true });
+    next();
+    expect(kept.at(-1)).toContain('ability');
+  });
+
   it('leave a line that only tells you something for one that asks something of you', () => {
     const { world, next } = start(['move', 'fire']);
     world.grazes.push({ x: 0, y: 0, age: 0 });

@@ -61,9 +61,6 @@ export const meleeSpec = {
     /** How long a new one takes to close in, and a broken one to fly off. */
     closeMs: num(260, 20, 1000, 10, 'ms'),
     breakMs: num(380, 20, 1500, 10, 'ms'),
-    /** The strips over the armour pips. */
-    stripHeight: num(3, 1, 12, 0.5, 'px'),
-    stripGap: num(2, 0, 10, 0.5, 'px'),
   },
   /** What the melee arms and the rush leave in the air. How far each reaches is the arm's own. */
   meleeLook: {

@@ -11,7 +11,7 @@ import { signsShown } from './doorSigns';
 import { isPaid, signOf, type SignId } from './signs';
 
 /**
- * Ten short lines for someone new (plans, Phases 6 to 8), each shown when
+ * Eleven short lines for someone new (plans, Phases 6 to 8), each shown when
  * it first matters and gone for good once you have done what it says, or for
  * one that only tells you something, once you have had time to read it. There
  * is no room to learn in: the first fight is one. A hint whose thing never
@@ -60,12 +60,21 @@ export const HINTS: readonly Hint[] = [
   },
   {
     id: 'ability',
-    text: ({ ability }) => `${ability} to use the part on your back`,
+    // Some cores and heads take them in other slots, and Q uses all of them at once.
+    text: ({ ability }, world) =>
+      `${ability} to use ${usable(world) > 1 ? 'all your back parts' : 'the part on your back'}`,
     due: (world, { nearBullet }) =>
       abilitiesOf(world.player, statsOf(world)).some((a) => !a.passive && a.charge === 1) &&
       bulletWithin(world, nearBullet * 1.5),
-    count: ({ pulses, vents, aegisRaised, stills, rushes, strange }) =>
-      pulses + vents + aegisRaised + stills + rushes + strange.exchanges,
+    count: ({ pulses, vents, aegisRaised, stills, rushes, strange, moments }) => {
+      const { lift = 0, sent = 0 } = moments;
+      return pulses + vents + aegisRaised + stills + rushes + strange.exchanges + lift + sent;
+    },
+  },
+  {
+    id: 'guard',
+    text: () => 'Melee hits build guard. One segment takes one hit',
+    due: ({ player }) => player.guard.segments > 0,
   },
   {
     id: 'offline',
@@ -99,12 +108,16 @@ export const HINTS: readonly Hint[] = [
   {
     id: 'graze',
     text: (_names, world) =>
-      abilitiesOf(world.player, statsOf(world)).some(({ passive }) => !passive)
+      usable(world) > 0
         ? 'A near miss cools your arms and speeds up your back part'
         : 'A near miss cools your arms',
     due: ({ grazes }) => grazes.length > 0,
   },
 ];
+
+/** How many parts Q uses. */
+const usable = (world: World): number =>
+  abilitiesOf(world.player, statsOf(world)).filter(({ passive }) => !passive).length;
 
 /** Whether the doors are open and their signs show. */
 const signsUp = (world: World): boolean => signsShown(world, world.tuning.runHud) > 0;

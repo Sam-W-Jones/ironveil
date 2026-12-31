@@ -1,5 +1,5 @@
 import { expect, test } from 'playwright/test';
-import { guardSpan, hudRows } from '../../src/game/hudLayout';
+import { hudRows, pipSpan, rowY } from '../../src/game/hudLayout';
 import { aimAtEnemy, fit, gapTo, oneHusk, poll, tapKey, theEnemy } from './foes';
 import {
   freeze,
@@ -23,7 +23,6 @@ test('a weight that swings hurts what is near and gives guard, a strip over the 
   const errors = await start(page, '&debug=1');
   await quietRoom(page);
   await thickBars(page);
-  await page.getByLabel('guardLook.stripHeight').fill('6');
   await fit(page, { leftArm: 'wrecking-ball', rightArm: '' });
   expect((await state(page)).guard.most).toBe(tuning.guard.perArm);
   await oneHusk(page, { range: 40 });
@@ -38,9 +37,8 @@ test('a weight that swings hurts what is near and gives guard, a strip over the 
   await freeze(page);
   // It looks at whatever there is once the page has stopped, as they come and go.
   const { segments, most } = (await state(page)).guard;
-  const look = { ...tuning, guardLook: { ...tuning.guardLook, stripHeight: 6 } };
-  const strip = guardSpan({ ...look, hud: { ...look.hud, pipHeight: 8 } }, hudRows(false), 0, most);
-  const middle = [strip.x + strip.width / 2, strip.y + strip.height / 2] as const;
+  const piece = pipSpan(tuning, 0, most);
+  const middle = [piece.x + piece.width / 2, rowY(tuning, hudRows(false, true), 'GUARD')] as const;
   expect(segments).toBeGreaterThan(0);
   expect(near(await hudPixel(page, ...middle), rgb(tuning.bullets.playerColor))).toBe(true);
   await unfreeze(page);

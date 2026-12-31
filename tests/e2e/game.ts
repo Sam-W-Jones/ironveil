@@ -150,9 +150,10 @@ export async function hudPixel(page: Page, x: number, y: number): Promise<number
   return colourAt(page, { x: Math.floor(at.x), y: Math.floor(at.y) });
 }
 
-/** The HUD's rows now: the pulse has one only with a back part fitted. */
+/** The HUD's rows now: one for Q only with a back part fitted, and one for the guard only with a melee arm. */
 async function rowsNow(page: Page) {
-  return hudRows((await state(page)).ability !== null);
+  const { ability, guard } = await state(page);
+  return hudRows(ability !== null, guard.most > 0);
 }
 
 /**

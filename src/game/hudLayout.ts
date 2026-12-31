@@ -3,12 +3,16 @@ import type { MapPicture } from './runMap';
 
 /** Where things sit in the HUD, in the view's pixels. Free of Phaser, so that the browser tests can use it. */
 
-/** The rows, from the top. The last is for what Q does, and is there only while it does something. */
-export const HUD_ROWS = ['PARTS', 'ARMOUR', 'HEAT', 'DASH', 'ABILITY'] as const;
+/**
+ * The rows, from the top. The guard stands over the armour, as a hit goes to
+ * it first, and is there only with an arm that can hold some. The last is for
+ * what Q does, and is there only while it does something.
+ */
+export const HUD_ROWS = ['PARTS', 'GUARD', 'ARMOUR', 'HEAT', 'DASH', 'ABILITY'] as const;
 export type HudRow = (typeof HUD_ROWS)[number];
 
-export const hudRows = (ability: boolean): readonly HudRow[] =>
-  HUD_ROWS.filter((row) => row !== 'ABILITY' || ability);
+export const hudRows = (ability: boolean, guard = false): readonly HudRow[] =>
+  HUD_ROWS.filter((row) => (row !== 'ABILITY' || ability) && (row !== 'GUARD' || guard));
 
 /** The middle of a row. The last one stands on the bottom margin. */
 export function rowY({ hud, view }: Tuning, rows: readonly HudRow[], row: HudRow): number {
@@ -28,18 +32,6 @@ export function pipSpan(tuning: Tuning, i: number, pips: number): { x: number; w
   const { barWidth, pipGap } = tuning.hud;
   const width = (barWidth - pipGap * (pips - 1)) / pips;
   return { x: barX(tuning) + i * (width + pipGap), width };
-}
-
-/** Segment `i` of your guard, a strip over the armour pips: as wide as it would be with `most` of them. */
-export function guardSpan(
-  tuning: Tuning,
-  rows: readonly HudRow[],
-  i: number,
-  most: number,
-): { x: number; y: number; width: number; height: number } {
-  const { stripGap, stripHeight } = tuning.guardLook;
-  const y = rowY(tuning, rows, 'ARMOUR') - tuning.hud.pipHeight / 2 - stripGap - stripHeight;
-  return { ...pipSpan(tuning, i, most), y, height: stripHeight };
 }
 
 /** A rectangle in the view's pixels. */
