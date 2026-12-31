@@ -30,6 +30,9 @@ test('two presses of a key upgrade the part you wear, and the bay shows it at on
   await page.keyboard.press('KeyE');
   await bayUp(page);
   const bay = bayOf(page);
+  await expect(bay.current).toContainText('Core');
+  await expect(works(page).getByRole('button').nth(0)).toContainText('Flashpoint');
+  await bay.slot(2).click();
   await expect(bay.current).toContainText('Left arm');
   const [first, second] = [
     works(page).getByRole('button').nth(0),
@@ -63,6 +66,10 @@ test('a controller’s bumper upgrades it too, and the bay names the bumpers', a
   const errors = await runWith(page, 1);
   await tap(page, PAD.x);
   await bayUp(page);
+  // It opens on the core, which could be upgraded too.
+  await tap(page, PAD.down);
+  await tap(page, PAD.down);
+  await expect(bayOf(page).current).toContainText('Left arm');
   await expect(works(page).getByRole('button').nth(0)).toContainText(/^LB.*Flak belt/);
   await expect(works(page).getByRole('button').nth(1)).toContainText(/^RB.*Walking fire/);
   await tap(page, PAD.bumper);
