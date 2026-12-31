@@ -7,12 +7,15 @@ import { drawThreads, THREAD_RISE, threadLook } from '../thrusters';
 
 const from = new Vector3();
 const way = new Vector3();
+const body = new Vector3();
 const DOWN = new Vector3(0, -1, 0);
 const turned = new Quaternion();
 
 /** How long the flames of the calves and the hips are, against those of the soles, and how wide any is for its nozzle. */
 const HIGHER = 0.6;
 const WIDE = 2.7;
+/** How soon a pack's flame that would blow upward is turned along the body: at 1 over this, up the whole way, it is all turned. */
+const UPWARD = 1.8;
 
 /**
  * What a mech comes down on in a scripted scene, at `power`: its back part's
@@ -32,9 +35,12 @@ export function drawLandingJets(
   const { marks, tuning } = moment;
   const { sceneFire } = tuning;
   const full = sceneFire.length * unit * power;
+  body.copy(DOWN).applyQuaternion(mech.rig.nodes.torso.getWorldQuaternion(turned));
   for (const { nozzles, skin } of mech.packs) {
     for (const nozzle of nozzles) {
       placeOutlet(nozzle, from, way);
+      // On a body that is bent far over it would blow up, and hold nothing: it lies back along the body.
+      way.lerp(body, Math.min(1, Math.max(0, way.y) * UPWARD)).normalize();
       marks.jet(from, way, full * 0.7, nozzle.size * unit * 2.6, flame, 0.9);
       marks.inAir(from, nozzle.size * unit * 2.2, flame, power);
     }

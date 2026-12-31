@@ -1,6 +1,7 @@
-import { Quaternion } from 'three';
-import { describe, expect, it } from 'vitest';
+import { Quaternion, Vector3 } from 'three';
+import { describe, expect, it, vi } from 'vitest';
 import { scenesOf } from '../../src/data/sceneContent';
+import { placeOutlet } from '../../src/models/part';
 import { putPart, type Build, type SlotName } from '../../src/sim/build';
 import { stanceOnLegs } from '../../src/stage/scenes/begin';
 import { arrived, book, content, lowestOf, stageScene } from './sceneStage';
@@ -77,6 +78,36 @@ describe('a weapon under a planted hand', () => {
         1 / 60,
       );
       expect(most).toBeLessThan(0.5);
+    },
+  );
+});
+
+describe('a pack that burns to land on', () => {
+  it.each(['rush-pack', 'vector-jets', 'missile-rack'])(
+    'blows behind the mech, not up off its back, as it leaps from a wall: %s',
+    (back) => {
+      const scene = scenesOf(book, 'landing').find(({ id }) => id === 'kick-off')!;
+      const world = arrived(12, 0, 'start');
+      putPart(world.player.build, 'back', back);
+      const { run, mech, marks, playTo } = stageScene(world, { scene, seed: 9 });
+      const jets: { from: Vector3; way: Vector3; long: number }[] = [];
+      vi.spyOn(marks, 'jet').mockImplementation((from, way, long) => {
+        jets.push({ from: from.clone(), way: way.clone(), long });
+      });
+      const [at, way] = [new Vector3(), new Vector3()];
+      let seen = 0;
+      playTo(0.42, () => {
+        for (const nozzle of mech.shown!.packs.flatMap(({ nozzles }) => nozzles)) {
+          placeOutlet(nozzle, at, way);
+          for (const jet of jets) {
+            if (jet.long < 20 || jet.from.distanceTo(at) > 0.01) continue;
+            seen++;
+            expect(jet.way.y, `at ${run.share.toFixed(2)}`).toBeLessThan(0.25);
+          }
+        }
+        jets.length = 0;
+      });
+      expect(seen).toBeGreaterThan(0);
     },
   );
 });
