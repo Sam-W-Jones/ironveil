@@ -24,7 +24,7 @@ Asked for by the human on 30 Dec 2026. The run becomes one journey: down onto th
 
 - **A route** is a drop-site, its acts, and for each act its scene and its sectors in order. The game asks the route what comes next and which sector is the last, and nowhere counts them itself. There is one route for now. Others will open later (see [roadmap-2.md](roadmap-2.md)), and each should then be a new entry.
 - What goes by a sector's number today becomes a field of the sector: how its machines look, how you arrive, the word on the way out, which stream of the seed it draws from, its bed of sound, whether it has a roof.
-- **The plant's maps stay the same for every seed.**
+- **Moving to a route changes no map.** The step after it does: a map that has its miniboss half-way is grown in two halves, so the plant's maps for a given seed are new ones from then on.
 - The save and the record keep a run's route, and its sector by name. Past runs keep what they hold.
 
 ## 3. The map
