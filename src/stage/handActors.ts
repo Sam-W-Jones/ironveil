@@ -6,6 +6,7 @@ import { PART_FORMS, type PartId } from '../models/partForms';
 import { isDown } from '../sim/armour';
 import { landStep } from '../sim/hands';
 import { GEAR_SLOTS, perSlot, type GearSlot } from '../sim/slots';
+import { stepsIn } from '../sim/time';
 import { ringOf } from './looks';
 import type { Moment } from './moment';
 import { place, yawOf } from './space';
@@ -76,7 +77,8 @@ export class HandActors {
 
   private place(shown: Shown, slot: GearSlot, moment: Moment, looks: StrangeLooks): void {
     const { world, stats, tuning, space, marks, alpha, time } = moment;
-    const { handScale, handHeight, handRise } = tuning.strangeLook;
+    const { handScale, handHeight, handRise, handLies } = tuning.strangeLook;
+    const { stayMs } = tuning.strangeHand;
     const { player } = world;
     const settings = stats.guns[slot]?.hand;
     const part = shown.part;
@@ -89,9 +91,9 @@ export class HandActors {
     const flying = age !== null && age < lands;
     const share = flying ? (age + alpha) / lands : 0;
     // Up from where it hung, and down on its target. It lies where it struck for a moment.
-    const down = age !== null && age >= lands && age < lands + 6;
+    const down = age !== null && age >= lands && age < lands + stepsIn(stayMs);
     const height = down
-      ? 10
+      ? handLies
       : handHeight + (flying ? Math.sin(share * Math.PI) * handRise - share * 24 : 0);
     if (shown.age !== null && shown.age < lands && age !== null && age >= lands) {
       this.bursts.add(hand.x, hand.y, settings.radius);

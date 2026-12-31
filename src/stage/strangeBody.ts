@@ -4,7 +4,7 @@ import { airPace } from '../sim/sidePace';
 import { speedShareOf } from '../sim/drift';
 import { stepsIn } from '../sim/time';
 import { ringOf } from './looks';
-import { Bursts, Watch, type StrangeLooks } from './strangeLooks';
+import { Bursts, tailOf, TAILS, Watch, type StrangeLooks } from './strangeLooks';
 import type { Moment } from './moment';
 
 /** Under this the mech has no way to leave a streak along, in pixels a step. */
@@ -15,9 +15,6 @@ const STREAKS = [
   { aside: 11, long: 0.62 },
   { aside: -11, long: 0.62 },
 ] as const;
-
-/** The most of your shots that are given a tail. */
-const TAILS = 60;
 
 /**
  * What your strange core, legs and head show round you: a ring that holds as
@@ -167,8 +164,9 @@ export class StrangeBody {
   }
 
   /** Where your shots turn to: a ring and four ticks round the point, drawn in as they come round. Each has a tail, so that its turning shows. */
-  private guide({ stats, world, marks, time, alpha }: Moment, looks: StrangeLooks): void {
-    const { edge, streak } = looks;
+  private guide(moment: Moment, looks: StrangeLooks): void {
+    const { stats, world, marks, time } = moment;
+    const { edge } = looks;
     const { playerBullets: store, player } = world;
     const { aimAt } = player.strange;
     if (stats.turnDeg <= 0 || !aimAt || store.count === 0) return;
@@ -182,17 +180,7 @@ export class StrangeBody {
       marks.band(atX, atY, angle, 10, 3, edge, 0.5 + 0.5 * flying);
     }
     for (let i = 0; i < Math.min(TAILS, store.count); i++) {
-      if (store.orbit[i] > 0) continue;
-      const x = store.prevX[i] + (store.x[i] - store.prevX[i]) * alpha;
-      const y = store.prevY[i] + (store.y[i] - store.prevY[i]) * alpha;
-      const back = Math.atan2(store.vy[i], store.vx[i]) + Math.PI;
-      // Bent the way it came, which is from the side the point is not on.
-      const off = Math.atan2(aimAt.y - y, aimAt.x - x) - back - Math.PI;
-      const bend = Math.sin(off) * 0.5;
-      const midX = x + Math.cos(back) * 16;
-      const midY = y + Math.sin(back) * 16;
-      marks.band(x, y, back, 18, 4, streak, 0.8);
-      marks.band(midX, midY, back - bend, 18, 3, streak, 0.5);
+      if (store.orbit[i] === 0) tailOf(i, moment, looks, aimAt);
     }
   }
 }

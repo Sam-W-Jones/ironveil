@@ -24,7 +24,7 @@ import { qualityFromQuery } from '../src/stage/quality';
  * the sim as they do in the game. ?scene= picks what it opens on, and
  * ?boxes=1 outlines the areas the 3D stage will draw into. ?scrap=14 plays a
  * run with that much, ?fit.leftArm= fits a part by its id, upgraded or not,
- * and ?ask=0 presses the first upgrade's key once.
+ * ?pick= the slot it shows, and ?ask=0 presses the first upgrade's key once.
  */
 
 const query = new URLSearchParams(location.search);
@@ -80,7 +80,7 @@ function setup(): void {
     drop('scattergun');
     drop('beam-cutter');
     drop('charge-lance');
-    open('leftArm', false);
+    open((query.get('pick') as SlotName | null) ?? 'leftArm', false);
   }
 }
 setup();

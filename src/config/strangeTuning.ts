@@ -23,7 +23,7 @@ export const strangeSpec = {
     /** The share of the way back there it goes in each step. */
     restShare: num(0.16, 0.01, 1, 0.01, ''),
     /** How long it stays where it struck. */
-    stayMs: num(110, 0, 1000, 10, 'ms'),
+    stayMs: num(180, 0, 1000, 10, 'ms'),
   },
   /** A point that draws things in: see sinks.ts. */
   strangeSink: {
@@ -58,5 +58,7 @@ export const strangeSpec = {
     /** How high it hangs, and how high it goes before it comes down. */
     handHeight: num(34, 0, 200, 1, 'px'),
     handRise: num(70, 0, 300, 5, 'px'),
+    /** How high it lies on what it has struck: over it, or what it struck would hide it. */
+    handLies: num(26, 0, 200, 1, 'px'),
   },
 };

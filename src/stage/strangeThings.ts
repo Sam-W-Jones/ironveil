@@ -6,7 +6,7 @@ import { GEAR_SLOTS, perSlot } from '../sim/slots';
 import { stepsIn } from '../sim/time';
 import { ringOf } from './looks';
 import type { Moment } from './moment';
-import { Bursts, Watch, type StrangeLooks } from './strangeLooks';
+import { Bursts, tailOf, TAILS, Watch, type StrangeLooks } from './strangeLooks';
 import { place } from './space';
 
 const at = new Vector3();
@@ -35,7 +35,7 @@ export class StrangeThings {
 
   draw(x: number, y: number, moment: Moment, looks: StrangeLooks): void {
     this.rings(moment, looks);
-    this.fromWalls(moment);
+    this.fromWalls(moment, looks);
     this.sinks(moment, looks);
     this.swaps(x, y, moment, looks);
     this.bursts.draw(moment, looks);
@@ -59,17 +59,29 @@ export class StrangeThings {
     }
   }
 
-  /** A flash at the wall where each shot of a volley that comes back to you begins. */
-  private fromWalls({ world, stats }: Moment): void {
-    const { tally, content, playerBullets: store } = world;
+  /** A flash at the wall where each shot of a volley that comes back to you begins, and a tail on each that is on its way. */
+  private fromWalls(moment: Moment, looks: StrangeLooks): void {
+    const { world, stats } = moment;
+    const { tally, content, player, playerBullets: store } = world;
+    let coming = false;
     for (const slot of GEAR_SLOTS) {
       const pattern = content.patterns.get(stats.guns[slot]?.patternId ?? '');
-      if (!this.volleys[slot].rose(tally.armShots[slot])) continue;
+      const fired = this.volleys[slot].rose(tally.armShots[slot]);
       if (pattern?.begins?.at !== 'wall') continue;
+      coming = true;
+      if (!fired) continue;
       const newest = Math.min(store.count, pattern.bulletsPerVolley);
       for (let i = store.count - newest; i < store.count; i++) {
         this.bursts.add(store.prevX[i], store.prevY[i], pattern.bulletRadius * 6);
       }
+    }
+    for (let i = 0; coming && i < Math.min(TAILS, store.count); i++) {
+      // Another arm's shots fly away from you, and have none.
+      const far = { x: player.x - store.x[i], y: player.y - store.y[i] };
+      const speed = Math.hypot(store.vx[i], store.vy[i]);
+      const toYou =
+        store.vx[i] * far.x + store.vy[i] * far.y > 0.8 * speed * Math.hypot(far.x, far.y);
+      if (toYou && store.orbit[i] === 0) tailOf(i, moment, looks, player);
     }
   }
 

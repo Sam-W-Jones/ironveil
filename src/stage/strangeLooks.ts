@@ -1,5 +1,6 @@
 import { Color } from 'three';
 import type { Tuning } from '../config/tuning';
+import type { Point } from '../data/schemas';
 import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
@@ -37,6 +38,27 @@ const tint = new Color();
 /** White with this much of your bullets' colour in it, to tint something of yours. The next call changes it. */
 export const yours = ({ bullets }: Tuning, share: number): Color =>
   tint.set(bullets.playerColor).lerp(white, 1 - share);
+
+/** The most of your shots that are given a tail. */
+export const TAILS = 60;
+
+/** A tail behind one of your shots, bent as it turns `to` a point: it came from the side the point is not on. */
+export function tailOf(
+  i: number,
+  { world, marks, alpha }: Moment,
+  { streak }: StrangeLooks,
+  to: Point,
+): void {
+  const { playerBullets: store } = world;
+  const x = store.prevX[i] + (store.x[i] - store.prevX[i]) * alpha;
+  const y = store.prevY[i] + (store.y[i] - store.prevY[i]) * alpha;
+  const back = Math.atan2(store.vy[i], store.vx[i]) + Math.PI;
+  const off = Math.atan2(to.y - y, to.x - x) - back - Math.PI;
+  marks.band(x, y, back, 18, 4, streak, 0.8);
+  const midX = x + Math.cos(back) * 16;
+  const midY = y + Math.sin(back) * 16;
+  marks.band(midX, midY, back - Math.sin(off) * 0.5, 18, 3, streak, 0.5);
+}
 
 /** A ring that opens once and is gone. */
 interface Ring {
