@@ -39,7 +39,7 @@ export const sceneSpec = {
     /** How long the room's light takes to go, or to come back, where a scene puts it out. */
     darkMs: num(420, 0, 3000, 10, 'ms'),
     /** How far the camera is on its way back when the bullets and the HUD begin to show. */
-    hudBack: num(0.75, 0, 0.95, 0.05, ''),
+    hudBack: num(0.9, 0, 0.95, 0.05, ''),
     /** The longest step a scene takes in one frame, so that a slow frame does not leap over a landing. */
     longestMs: num(60, 16, 250, 1, 'ms'),
     /** How much later than the body its arms and its head move. */

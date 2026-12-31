@@ -62,9 +62,9 @@ describe("a boss's entrance", () => {
     const before = JSON.stringify([world.tick, world.enemies[0]!.x, world.player]);
     frames(world, 1);
     expect(log.begun[0]).toMatchObject({ brief: false, scene: { kind: 'entrance', boss } });
-    expect(log).toMatchObject({ held: true, met: [boss] });
+    expect(log).toMatchObject({ held: true, met: [] });
     frames(world, 100);
-    expect(log).toMatchObject({ held: false, ended: [false] });
+    expect(log).toMatchObject({ held: false, ended: [false], met: [boss] });
     expect(JSON.stringify([world.tick, world.enemies[0]!.x, world.player])).toBe(before);
 
     const again = atBoss(3);
@@ -89,6 +89,33 @@ describe("a boss's entrance", () => {
     expect(log).toMatchObject({ held: false, ended: [true] });
   });
 
+  it('is not cut short by one slow frame and a press meant for the fight', () => {
+    const { cutscenes, log, frames } = game();
+    const world = atBoss(3);
+    frames(world, 1);
+    // As it takes to build a boss that has not been drawn before.
+    frames(world, 1, { ...FRAME, ms: 900 });
+    expect(cutscenes.skip()).toBe(false);
+    frames(world, 1, { ...FRAME, padPressed: true });
+    expect(log).toMatchObject({ held: true, ended: [] });
+  });
+
+  it('is whole again the next time if it was skipped before the name of it', () => {
+    const { cutscenes, log, frames } = game();
+    const skipAt = (share: number): void => {
+      const world = atBoss(3);
+      frames(world, 1);
+      while (cutscenes.report().share < share) frames(world, 1);
+      expect(cutscenes.skip()).toBe(true);
+      frames(world, 1);
+    };
+    skipAt(tuning.scenes.deafMs / 1000 + 0.03);
+    skipAt(0.7);
+    skipAt(0.7);
+    expect(log.ended).toEqual([true, true, true]);
+    expect(log.begun.map(({ brief }) => brief)).toEqual([false, false, true]);
+  });
+
   it('has named the boss once it has shown its name, and not if you skip it before', () => {
     const { cutscenes, frames } = game();
     const world = atBoss(3);
@@ -98,6 +125,14 @@ describe("a boss's entrance", () => {
     expect(cutscenes.hasNamed).toBe(true);
     visit(world, 0, 'fight');
     frames(world, 1);
+    expect(cutscenes.hasNamed).toBe(false);
+  });
+
+  it('has named no one in a run that is taken up again', () => {
+    const { cutscenes, frames } = game();
+    frames(atBoss(3), 100);
+    expect(cutscenes.hasNamed).toBe(true);
+    cutscenes.resume(atBoss(3));
     expect(cutscenes.hasNamed).toBe(false);
   });
 

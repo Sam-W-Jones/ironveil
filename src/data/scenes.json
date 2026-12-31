@@ -925,11 +925,11 @@
             "over": 4,
             "frame": 20,
             "lens": 46,
-            "look": [0, 5.2, 0]
+            "look": [0, 4.9, 0]
           },
           "to": {
             "frame": 16,
-            "look": [0, 4.6, 0],
+            "look": [0, 4.2, 0],
             "over": 5
           },
           "ease": "brake"
@@ -939,13 +939,13 @@
           "from": {
             "round": -24,
             "over": 3,
-            "frame": 12.5,
+            "frame": 14,
             "lens": 30,
-            "look": [0, 5.2, 1]
+            "look": [0, 3.9, 0.5]
           },
           "to": {
-            "look": [0, 7, 0],
-            "frame": 13.5
+            "look": [0, 4.2, 0],
+            "frame": 15
           },
           "ease": "smooth",
           "still": false
@@ -1166,14 +1166,15 @@
             "over": 5,
             "frame": 20,
             "lens": 34,
-            "look": [0, 6.3, 0]
+            "look": [0, 5, 0]
           },
           "to": {
             "round": -38,
-            "frame": 14.5,
-            "look": [0, 4.8, 0]
+            "frame": 15.5,
+            "look": [0, 4.4, 0]
           },
-          "ease": "smooth"
+          "ease": "smooth",
+          "follow": 0.8
         },
         {
           "at": 0.8,
@@ -1346,9 +1347,9 @@
           },
           "to": {
             "round": 24,
-            "frame": 13.5,
+            "frame": 15.2,
             "over": 7,
-            "look": [0, 4.2, 0]
+            "look": [0, 4, 0]
           },
           "ease": "smooth",
           "follow": 1
@@ -1606,8 +1607,8 @@
             "look": [0, 6.8, -8]
           },
           "to": {
-            "frame": 14.5,
-            "look": [0, 5.4, -1]
+            "frame": 17,
+            "look": [0, 4.2, -1]
           },
           "ease": "smooth"
         },
@@ -1835,8 +1836,8 @@
             "look": [0, 10.5, 0]
           },
           "to": {
-            "frame": 19,
-            "look": [0, 5.6, 0],
+            "frame": 19.5,
+            "look": [0, 4.7, 0],
             "over": 5
           },
           "ease": "smooth"
@@ -1846,13 +1847,13 @@
           "from": {
             "round": -30,
             "over": 4,
-            "frame": 15,
+            "frame": 15.5,
             "lens": 34,
-            "look": [0, 4.2, 0]
+            "look": [0, 3.9, 0]
           },
           "to": {
-            "frame": 13.5,
-            "look": [0, 5.4, 0]
+            "frame": 15,
+            "look": [0, 4.2, 0]
           },
           "ease": "smooth"
         },
@@ -2106,12 +2107,12 @@
             "over": 8,
             "frame": 19,
             "lens": 46,
-            "look": [0, 5.4, 1]
+            "look": [0, 4.8, 1]
           },
           "to": {
             "round": 46,
             "frame": 15,
-            "look": [0, 4.6, 1]
+            "look": [0, 3.6, 1]
           },
           "ease": "smooth",
           "follow": 1
@@ -2123,12 +2124,12 @@
             "over": 4,
             "frame": 18,
             "lens": 44,
-            "look": [0, 7, -3]
+            "look": [0, 8.4, -3]
           },
           "to": {
             "round": 26,
-            "frame": 13.5,
-            "look": [0, 5, 0]
+            "frame": 16.5,
+            "look": [0, 3.4, 0]
           },
           "ease": "smooth"
         },
@@ -2373,16 +2374,24 @@
             "over": 8,
             "frame": 19,
             "lens": 42,
-            "look": [0, 4.8, 0]
+            "look": [0, 4.5, 0]
           },
           "to": {
             "round": -146,
-            "frame": 13,
+            "frame": 15,
             "over": 7,
-            "look": [0, 4, -1.4]
+            "look": [0, 3.9, -1.4]
           },
           "ease": "smooth",
-          "follow": 1
+          "follow": 1,
+          "six": {
+            "from": {
+              "round": 128
+            },
+            "to": {
+              "round": 146
+            }
+          }
         },
         {
           "at": 0.8,
@@ -2634,20 +2643,20 @@
               "ease": "smooth"
             },
             {
-              "at": 0.56,
+              "at": 0.53,
               "pose": "crouch"
             },
             {
-              "at": 0.62,
+              "at": 0.59,
               "pose": "ready",
               "ease": "spring"
             },
             {
-              "at": 0.76,
+              "at": 0.7,
               "pose": "ready"
             },
             {
-              "at": 0.93,
+              "at": 0.9,
               "pose": "stand"
             }
           ]
@@ -2683,13 +2692,13 @@
           },
           "to": {
             "round": 14,
-            "frame": 13.5,
-            "look": [0, 5.6, 0]
+            "frame": 14.5,
+            "look": [0, 4.6, 0]
           },
           "ease": "smooth"
         },
         {
-          "at": 0.78,
+          "at": 0.7,
           "home": true,
           "ease": "smooth"
         }
@@ -2807,7 +2816,7 @@
       "kind": "entrance",
       "name": "The gate gets up",
       "boss": "gatekeeper",
-      "forward": "wall",
+      "forward": "door",
       "brief": 0.52,
       "vary": {
         "forward": 0,
@@ -4684,17 +4693,17 @@
           "path": [
             {
               "at": 0,
-              "up": -0.5,
+              "up": -0.42,
               "turn": -200
             },
             {
               "at": 0.08,
-              "up": -0.5,
+              "up": -0.42,
               "turn": -200
             },
             {
               "at": 0.38,
-              "up": -0.4,
+              "up": -0.36,
               "turn": -60,
               "ease": "fall"
             },
@@ -5242,12 +5251,13 @@
           "from": {
             "round": 28,
             "over": 2,
-            "frame": 18,
+            "frame": 19,
             "lens": 36,
-            "look": [0, 5.4, 0]
+            "look": [0, 5, 0]
           },
           "to": {
-            "frame": 15
+            "frame": 21,
+            "look": [0, 7, 0]
           },
           "ease": "line",
           "follow": 1,
@@ -5258,14 +5268,14 @@
           "from": {
             "round": -22,
             "over": -2,
-            "frame": 20.5,
+            "frame": 26.5,
             "lens": 42,
-            "look": [0, 7.6, 0]
+            "look": [0, 8.6, 0]
           },
           "to": {
             "round": -12,
-            "look": [0, 7.9, 0],
-            "frame": 19.5
+            "look": [0, 8.6, 0],
+            "frame": 26
           },
           "ease": "smooth",
           "follow": 1,
@@ -5489,13 +5499,13 @@
           "from": {
             "round": 54,
             "over": 1,
-            "frame": 22.5,
+            "frame": 26.5,
             "lens": 40,
-            "look": [0, 7.8, 0]
+            "look": [0, 8.2, 0]
           },
           "to": {
-            "look": [0, 6, 0],
-            "frame": 18,
+            "look": [0, 5.2, 0],
+            "frame": 24.5,
             "round": 46
           },
           "ease": "smooth",
@@ -5506,9 +5516,9 @@
           "from": {
             "round": -20,
             "over": 4,
-            "frame": 19,
+            "frame": 21,
             "lens": 38,
-            "look": [0, 5.5, 0]
+            "look": [0, 5, 0]
           },
           "to": {
             "frame": 25,

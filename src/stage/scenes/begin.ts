@@ -7,6 +7,7 @@ import type { EnemyDef, Rect } from '../../data/schemas';
 import type { Build } from '../../sim/build';
 import type { Enemy } from '../../sim/enemies';
 import { isSecond } from '../../sim/pair';
+import { doorZones } from '../../sim/doors';
 import type { World } from '../../sim/world';
 import type { Dust } from '../dust';
 import { yawOf, type Space } from '../space';
@@ -126,6 +127,7 @@ export function beginScene(
     unit: tuning.stage.modelScale,
     floor: arena.floor,
     cover: arena.cover,
+    doors: doorZones(world),
     holds,
   };
   const theirs: Held = twin ? heldBy(twin.slots, content) : holds;

@@ -4,10 +4,14 @@ import { isHome } from '../../data/sceneContent';
 import { depthOf, viewDirection, type Space, type StageView } from '../space';
 import type { Blocking } from './blocking';
 import { eased } from './track';
+import { wayAt } from './ways';
 
 const RADIANS = Math.PI / 180;
 /** The lens on the way home, at its end: so long that the picture has hardly any depth, as the fight's has none. */
 const HOME_LENS = 1.6;
+
+/** The last moment of a shot is just before the next: there may be a cut to another place in between. */
+const LAST = 1e-6;
 
 /** One way of looking: at a point of the stage, from a side and a height, taking in so much. Lengths are in stage pixels. */
 interface View {
@@ -102,7 +106,7 @@ export class SceneCamera {
         ? 1
         : eased(shot.ease, (time - shot.at) / Math.max(1e-6, end - shot.at));
       // Without movement, it stands from the first where it would come to rest.
-      this.shotView(shot, share, this.still ? end : time, place, now);
+      this.shotView(shot, share, this.still ? end - LAST : time, place, now);
     }
     this.point(now, place.play, shake);
   }
@@ -114,7 +118,7 @@ export class SceneCamera {
     { unit, along }: CameraPlace,
     out: View,
   ): void {
-    const { mirrored, forward, round } = this.blocking;
+    const { mirrored, forward, round } = wayAt(this.blocking, shot.at);
     const sign = mirrored ? -1 : 1;
     const end: LookDef = { ...shot.from, ...shot.to };
     const mix = (a: number, b: number): number => a + (b - a) * share;

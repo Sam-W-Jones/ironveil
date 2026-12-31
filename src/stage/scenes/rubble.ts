@@ -8,8 +8,9 @@ import { finish, type InSteps } from '../../models/steps';
 
 /** How a piece falls: from how high, how fast, and how it hops and slides when it lands. In model units and seconds. */
 const FALL = { gravity: 60, high: 44, hop: 0.2, slide: 2.4 };
-/** How far over the floor the middle of a piece lies. */
+/** How far over the floor the middle of a piece lies, and how far down it has to go to be under it. */
 const LIES = 0.42;
+const UNDER = 1.6;
 
 let shapes: readonly Baked[] | null = null;
 
@@ -93,12 +94,12 @@ export class Rubble {
     }
   }
 
-  /** Puts every piece where it is at `time` seconds, with `gone` of it thinned out. Tells `strike` of each that lands. */
+  /** Puts every piece where it is at `time` seconds, with `gone` of it sunk into the floor. Tells `strike` of each that lands. */
   pose(time: number, gone: number, strike: (at: Strike) => void): void {
     const { gravity, high, hop, slide } = FALL;
     const long = Math.sqrt((2 * high) / gravity);
-    this.skin.opacity = 1 - gone;
     this.root.visible = gone < 1;
+    this.root.position.y = -gone * UNDER * this.root.scale.y;
     for (const piece of this.pieces) {
       const { node, x, z, lands, axis, turns, lie, scale } = piece;
       const t = time - lands;

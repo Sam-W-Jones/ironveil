@@ -10,11 +10,11 @@ import type { PathPoint } from './track';
 
 /** What a scene stands and drops on the stage: pods, and pieces of a roof. */
 
-/** How a scene puts something on its path: where it is on the stage, and the way it faces. */
+/** How a scene puts something on its path: where it is on the stage, the way it faces, and 1, or -1 where its left is its right. */
 export type Placing = (
   path: PropDef['path'],
   time: number,
-) => { at: Vector3; yaw: number } & Pick<PathPoint, 'pitch'>;
+) => { at: Vector3; yaw: number; hand: number } & Pick<PathPoint, 'pitch'>;
 
 const at = new Vector3();
 
@@ -50,13 +50,13 @@ export class Scenery {
         this.root.add(each.pod.root);
       }
       const { root } = each.pod;
-      const { at: place, yaw, pitch } = this.placing(def.path, time);
+      const { at: place, yaw, pitch, hand } = this.placing(def.path, time);
       root.position.copy(place);
       root.rotation.set((pitch * Math.PI) / 180, yaw, 0, 'YXZ');
       root.scale.setScalar(stage.unit);
       const [from, to] = def.gone;
       const burnt = Math.min(1, Math.max(0, (time - from) / Math.max(1e-6, to - from)));
-      each.pod.pose((time - def.opens) * stage.seconds, burnt, stage.unit);
+      each.pod.pose((time - def.opens) * stage.seconds, burnt, stage.unit, hand);
     }
     for (const each of this.roofs) this.drop(each, time, stage, moment);
   }

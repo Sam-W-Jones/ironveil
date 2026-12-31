@@ -129,6 +129,23 @@ test('is skipped by a click, which fires nothing in the run', async ({ page }) =
   expect((await state(page)).bullets.player).toBe(0);
 });
 
+test('is not skipped by a key for something else, or by the click that comes back to it', async ({
+  page,
+}) => {
+  await openTitle(page, `?scenes=1&launch=3&launchstep=40`);
+  await begin(page);
+  await untilArmed(page);
+  for (const key of ['CapsLock', 'AudioVolumeUp', 'F9', 'Shift']) await page.keyboard.press(key);
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('focus'));
+    document.elementFromPoint(400, 300)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  await page.waitForTimeout(400);
+  expect(await launch(page)).not.toBeNull();
+  await page.mouse.click(400, 300);
+  await expect.poll(() => launch(page)).toBeNull();
+});
+
 test('is skipped by a controller button', async ({ page }) => {
   await page.addInitScript(() => {
     const buttons = Array.from({ length: 17 }, () => ({

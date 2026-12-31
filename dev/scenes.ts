@@ -20,7 +20,7 @@ import { destroy, runThatMeets } from './bossRoom';
  * ?head= and ?back= with what mech. ?still=1 is as with less movement, and
  * ?brief=1 as when it has been seen before. A boss's entrance and end are
  * in the first run from ?seed= on that meets that boss, ?wait= seconds
- * after the doors lock. ?pose= holds one pose instead, with ?round=, ?over=
+ * after the doors lock, and with ?door=1 you have just walked in. ?pose= holds one pose instead, with ?round=, ?over=
  * and ?frame= for the camera, and ?strip= goes round it. ?poses= gives a
  * pose more numbers, as JSON.
  */
@@ -59,7 +59,7 @@ const begun = (seed: number): World =>
 const pose = text('pose');
 const wanted = pose ? undefined : loadBuiltInScenes().scenes.get(text('scene') ?? '');
 const world = wanted?.boss
-  ? runThatMeets(wanted.boss, number('seed', 3), begun)
+  ? runThatMeets(wanted.boss, number('seed', 3), begun, query.has('door'))
   : begun(number('seed', 3));
 if (!wanted?.boss) visit(world, number('sector', 0), 'start');
 for (let i = 0; i <= 60 * number('wait', 0); i++) step(world, NO_INPUT);

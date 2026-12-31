@@ -2,37 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { scenesOf } from '../../src/data/sceneContent';
 import { STANCES, type StanceKind } from '../../src/data/sceneSchemas';
 import { ModelRandom } from '../../src/models/random';
-import { yawOf } from '../../src/stage/space';
-import { spaceOf } from '../../src/stage/fightStage';
 import { stanceOnLegs } from '../../src/stage/scenes/begin';
-import { blockingOf, faults, type Place } from '../../src/stage/scenes/blocking';
-import { arrived, book, content, LEGS, stageScene } from './sceneStage';
+import { blockingOf, faults } from '../../src/stage/scenes/blocking';
+import { arrived, book, content, LEGS, placeIn, stageScene } from './sceneStage';
 
 /** Where a scene puts its camera and its mech, so that nothing stands in the way of either. */
 
 const landings = scenesOf(book, 'landing');
-
-/** What the blocking knows of the room a run arrives in. */
-function placeIn(seed: number, sector: number): Place {
-  const { player, arena, tuning, content } = arrived(seed, sector);
-  const space = spaceOf(tuning.stage);
-  const home = { x: player.x, y: player.y, yaw: yawOf(space, player.aim) };
-  const stance = stanceOnLegs(player.build, content);
-  return {
-    ...{ space, ...home, stance, unit: tuning.stage.modelScale },
-    homes: { mech: home },
-    floor: arena.floor,
-    cover: arena.cover,
-    holds: { left: true, right: true },
-  };
-}
 
 describe('the way a landing goes', () => {
   it('keeps the walls and the cover out of the picture and out of the way, in every sector', () => {
     let bad = 0;
     for (const sector of [0, 1, 2]) {
       for (let seed = 1; seed <= 12; seed++) {
-        const place = placeIn(seed, sector);
+        const place = placeIn(arrived(seed, sector));
         for (const scene of landings) {
           const random = new ModelRandom(seed * 97);
           const chosen = blockingOf(scene, place, () => random.next());
@@ -47,7 +30,7 @@ describe('the way a landing goes', () => {
   it('gives the work to the arm with nothing in it to break, by mirroring it', () => {
     const handed = landings.filter(({ hand }) => hand);
     expect(handed.length).toBeGreaterThan(0);
-    const place = placeIn(1, 0);
+    const place = placeIn(arrived(1));
     for (const scene of handed) {
       for (const free of ['left', 'right'] as const) {
         const holds = { left: free !== 'left', right: free !== 'right' };

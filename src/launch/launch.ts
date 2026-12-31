@@ -2,6 +2,7 @@ import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { StudioScreen } from '../game/pictures';
 import type { SoundBench } from '../game/synth';
+import { maySkip, WindowReturn } from '../input/skipping';
 import { wearOf } from '../stage/wear';
 import type { Build } from '../sim/build';
 import { span } from './curve';
@@ -63,18 +64,6 @@ export interface LaunchReport {
   readonly shot: string;
 }
 
-/** Keys that are the browser's own, or only change what other keys mean. */
-const SILENT_KEYS = new Set([
-  'ShiftLeft',
-  'ShiftRight',
-  'ControlLeft',
-  'ControlRight',
-  'MetaLeft',
-  'MetaRight',
-  'AltLeft',
-  'AltRight',
-]);
-
 /**
  * The launch from the ship: words and a picture before a new run, which any key,
  * button or click ends. It is a screen of its own over the studio, and it hands
@@ -101,11 +90,14 @@ export class Launch {
   /** Keys that skipped it and are still down: the run must not see them either. */
   private readonly swallow = new Set<string>();
   private studio: Parameters<StudioScreen['draw']>[0] | null = null;
+  private readonly back = new WindowReturn();
 
   constructor(private readonly game: LaunchGame) {
     const options = { capture: true };
     window.addEventListener('keydown', (event) => this.key(event), options);
     window.addEventListener('keyup', ({ code }) => this.swallow.delete(code), options);
+    // A key let go while the window is in the background never reports it. Captured, it would hear of buttons too.
+    window.addEventListener('blur', () => this.swallow.clear());
     window.addEventListener('pointerdown', (event) => this.click(event), options);
   }
 
@@ -254,8 +246,10 @@ export class Launch {
     // The browser's own shortcuts, and keys typed into the debug panel, are not a press.
     const ours =
       target === document.body || (target instanceof Node && this.game.host.contains(target));
-    if (!ours || event.ctrlKey || event.metaKey || event.altKey || SILENT_KEYS.has(code)) return;
+    if (!ours || !maySkip(event)) return;
     event.stopImmediatePropagation();
+    // A controller makes keys up for the menus (screenKeys.ts): its buttons are seen to in padPressed.
+    if (!event.isTrusted) return;
     // A key held down since before it came up repeats: that is not a new press.
     if (event.repeat || !this.armed(visit)) return;
     this.swallow.add(code);
@@ -268,7 +262,7 @@ export class Launch {
     event.stopImmediatePropagation();
     // Cancelled, the mouse events that follow are not sent, so the run does not take them for a shot.
     event.preventDefault();
-    if (this.armed(visit)) this.finish(true);
+    if (this.armed(visit) && !this.back.isNow) this.finish(true);
   }
 
   private finish(skipped: boolean): void {

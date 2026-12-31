@@ -39,6 +39,26 @@ describe('when a landing plays', () => {
     expect(log.seen).toEqual(log.begun.map(({ scene }) => scene.id));
   });
 
+  it('is not when you walk back into the room you landed in', () => {
+    const { cutscenes, log, frames } = game();
+    const world = newRun();
+    frames(world, 100);
+    visit(world, 0, 'fight');
+    frames(world, 5);
+    visit(world, 0, 'start');
+    frames(world, 5);
+    expect(log.begun).toHaveLength(1);
+    // Nor in one that was taken up in the room beside it.
+    visit(world, 1, 'fight');
+    cutscenes.resume(world);
+    visit(world, 1, 'start');
+    frames(world, 5);
+    expect(log.begun).toHaveLength(1);
+    // Another run has a landing of its own in the same room.
+    frames(newRun(), 1);
+    expect(log.begun).toHaveLength(2);
+  });
+
   it('is not when a run is taken up again, but is in the sector after it', () => {
     const { cutscenes, log, frames } = game();
     const world = newRun();

@@ -144,6 +144,11 @@ export class SceneRun implements Staging {
     return this.eye.homeShare(this.share);
   }
 
+  get back(): number {
+    const { hudBack } = this.show.tuning.scenes;
+    return Math.max(0, (this.home - hudBack) / (1 - hudBack));
+  }
+
   /** How long it has played, in seconds. */
   get shownFor(): number {
     const { scene, brief } = this.show;

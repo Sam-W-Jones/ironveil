@@ -4,7 +4,7 @@ import type { Point } from '../data/schemas';
 import { offlineSlots } from '../sim/armour';
 import { SLOT_NAMES, type SlotName } from '../sim/build';
 import { isActive, isElite, warmupMsOf, type Enemy } from '../sim/enemy';
-import { bossOf } from '../sim/runState';
+import { bossOf, type Run } from '../sim/runState';
 import { salvageInReach, type Salvage } from '../sim/salvage';
 import { STEP_MS } from '../sim/time';
 import type { World } from '../sim/world';
@@ -48,6 +48,26 @@ export function bossCard(world: World): BossCard | null {
     age,
     left: total - age,
   };
+}
+
+/**
+ * How long the name of the sector you have come to has been up, in ms. It waits
+ * out the dark on the way there, and all that holds the world: behind the
+ * launch and a landing the HUD is not to be seen.
+ */
+export class SectorNote {
+  private run: Run | null = null;
+  private sector = -1;
+  private age = 0;
+
+  update(run: Run, held: boolean, ms: number): number {
+    if (this.run !== run || this.sector !== run.sector) {
+      this.run = run;
+      this.sector = run.sector;
+      this.age = 0;
+    } else if (!held && !run.transition) this.age += ms;
+    return this.age;
+  }
 }
 
 /** An elite's traits, to show by it. */

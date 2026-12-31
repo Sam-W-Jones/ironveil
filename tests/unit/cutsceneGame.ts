@@ -46,9 +46,9 @@ export function game(change: Partial<CutsceneGame> = {}) {
           get done() {
             return time >= 1;
           },
-          // A name half of the way through.
+          // A name once a press may end it.
           get caption() {
-            return time > 0.5 ? { text: 'NAME', under: '' } : null;
+            return time > 0.6 ? { text: 'NAME', under: '' } : null;
           },
         };
         return run as unknown as SceneRun;

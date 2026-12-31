@@ -1,10 +1,10 @@
 import { isHome } from '../../data/sceneContent';
-import type { Actor, LookDef, SceneDef, ShotDef } from '../../data/sceneSchemas';
+import type { LookDef, SceneDef, ShotDef, StanceKind } from '../../data/sceneSchemas';
 import { turnBetween } from '../footwork';
-import { depthOf } from '../space';
-import { goneOf, type Blocking } from './blocking';
+import type { Blocking } from './blocking';
 import type { Place } from './sceneRoom';
 import { createPathPoint, PATH_NUMBERS, sample } from './track';
+import { goneOf, homeOf } from './ways';
 
 const RADIANS = Math.PI / 180;
 /** The picture's width against its height, as the game is shown. */
@@ -17,17 +17,19 @@ const FAR = 70;
 const ALIKE = 0.5;
 
 /**
- * A shot that takes in another beside the boss has to be made for where the
- * two of them are. This gives a scene's shots for the way it is blocked, with
- * each of those as any other shot: at the middle between the boss, where the
- * shot leaves it, and the other's place, turned to the line between them, and
- * from the side that shows more of the boss's face.
+ * A scene's shots for the way it is blocked, and for your legs. One that waits
+ * for a boss looks as much farther on as that comes farther. One that takes in
+ * another beside the boss has to be made for where the two of them are, as any
+ * other shot: at the middle between the boss, where the shot leaves it, and
+ * the other's place, turned to the line between them, and from the side that
+ * shows more of the boss's face.
  */
 export function shotsFor(scene: SceneDef, place: Place, tried: Blocking): readonly ShotDef[] {
   const sign = tried.mirrored ? -1 : 1;
-  const { shots } = scene;
+  const shots = scene.shots.map((shot) => (isHome(shot) ? shot : onLegs(shot, place.stance)));
   return shots.map((shot, i) => {
-    if (isHome(shot) || !shot.beside) return shot;
+    if (isHome(shot)) return shot;
+    if (!shot.beside) return shot.who === 'mech' ? shot : onto(shot, tried.onward);
     const { from, to, beside } = shot;
     const path = scene.cast.boss?.path ?? [];
     const left = sample(path, PATH_NUMBERS, shots[i + 1]?.at ?? 1, createPathPoint());
@@ -67,15 +69,24 @@ export function shotsFor(scene: SceneDef, place: Place, tried: Blocking): readon
   });
 }
 
-/** Where an actor's place is from the mark, by the scene's own directions, in model units. */
-export function homeOf(
-  { x, y, homes, unit, space }: Place,
-  { forward }: Pick<Blocking, 'forward'>,
-  who: Actor,
-): { ahead: number; side: number } {
-  const home = homes[who] ?? { x, y };
-  const dx = (home.x - x) / unit;
-  const dz = (depthOf(space, home.y) - depthOf(space, y)) / unit;
-  const [sin, cos] = [Math.sin(forward), Math.cos(forward)];
-  return { ahead: sin * dx + cos * dz, side: cos * dx - sin * dz };
+type Shot = Exclude<ShotDef, { home: true }>;
+
+/** A shot as it is for a mech on these legs: six of them are twice as wide as two, and lower. */
+function onLegs(shot: Shot, stance: StanceKind): Shot {
+  const { six } = shot;
+  if (stance !== 'six' || !six) return shot;
+  return { ...shot, from: { ...shot.from, ...six.from }, to: { ...shot.to, ...six.to } };
+}
+
+/** A shot of a boss that comes to rest `onward` beyond its place: where it does not go along, it would look at an empty one, or stand in the way. */
+function onto(shot: Shot, onward: number): Shot {
+  const more = onward * (1 - shot.follow);
+  if (more === 0) return shot;
+  const { from, to } = shot;
+  const moved = ([x, y, z]: LookDef['look']): LookDef['look'] => [x, y, z + more];
+  return {
+    ...shot,
+    from: { ...from, look: moved(from.look) },
+    ...(to && { to: { ...to, ...(to.look && { look: moved(to.look) }) } }),
+  };
 }

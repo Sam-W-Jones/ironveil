@@ -234,7 +234,7 @@ export class LaunchScene {
     air.end();
   }
 
-  /** A still picture has no sparks and no streaks, but outside the ship it keeps the one line the mech leaves. */
+  /** A still picture has no sparks, no streaks and no line behind the mech, which reads as a beam when it does not move. */
   private glowOnly(shot: ShotName, weather: Weather): void {
     if (shot === 'out') outsideAir(this.air, { ...weather, tuning: calm(weather.tuning) });
   }
@@ -257,11 +257,11 @@ export class LaunchScene {
   }
 }
 
-/** The tuning with nothing that flashes or flies. */
+/** The tuning with nothing that flashes, flies or trails. */
 const calm = (tuning: Tuning): Tuning => ({
   ...tuning,
   launchLight: { ...tuning.launchLight, flash: 0 },
-  launchWorld: { ...tuning.launchWorld, sparks: 0 },
+  launchWorld: { ...tuning.launchWorld, sparks: 0, ribbon: 0 },
 });
 
 /** How far off the end of the barrel is, for the camera's far plane. */

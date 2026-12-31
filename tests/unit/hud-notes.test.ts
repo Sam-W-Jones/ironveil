@@ -6,10 +6,12 @@ import {
   footLine,
   nearPart,
   OfflineNotes,
+  SectorNote,
   TraitTags,
   viewPoint,
 } from '../../src/game/hudNotes';
 import { createEnemy } from '../../src/sim/enemies';
+import { visit } from '../../src/sim/run';
 import { dropPart, placeOffer } from '../../src/sim/salvage';
 import { stepsIn } from '../../src/sim/time';
 import { spaceOf } from '../../src/stage/fightStage';
@@ -46,6 +48,32 @@ describe('the card of a boss that is waking', () => {
     startFight(world);
     expect(world.enemies.length).toBeGreaterThan(0);
     expect(bossCard(world)).toBeNull();
+  });
+});
+
+describe('the name of the sector', () => {
+  it('is up from when you come to it, and waits while anything holds the world', () => {
+    const { run } = makeRun(1);
+    const note = new SectorNote();
+    // Behind the launch and the landing, for longer than it stays.
+    for (let i = 0; i < 100; i++) expect(note.update(run, true, look.bannerMs)).toBe(0);
+    expect(note.update(run, false, 16)).toBe(16);
+    expect(note.update(run, true, 500)).toBe(16);
+    expect(note.update(run, false, 16)).toBe(32);
+  });
+
+  it('is up again in the next sector once the dark is over, and in another run', () => {
+    const { world, run } = makeRun(1);
+    const note = new SectorNote();
+    note.update(run, false, 16);
+    note.update(run, false, look.bannerMs);
+    visit(world, 1, 'start');
+    run.transition = { age: 0, to: 0, side: null, swapped: true };
+    expect(note.update(run, false, 16)).toBe(0);
+    expect(note.update(run, false, 16)).toBe(0);
+    run.transition = null;
+    expect(note.update(run, false, 16)).toBe(16);
+    expect(note.update(makeRun(1).run, false, 16)).toBe(0);
   });
 });
 

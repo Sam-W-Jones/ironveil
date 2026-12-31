@@ -88,6 +88,9 @@ export class Marks {
     this.count = 0;
   }
 
+  /** How much of each mark's own strength it is added with. */
+  strength = 1;
+
   /**
    * Adds one mark, its `across` and `along` reaching from its middle to its
    * edges. `share` scales its look's alpha, so that one look can fade. A
@@ -102,13 +105,14 @@ export class Marks {
     half = Math.PI,
   ): void {
     const i = this.count;
-    if (i >= this.most || look.alpha * share <= 0) return;
+    const alpha = look.alpha * share * this.strength;
+    if (i >= this.most || alpha <= 0) return;
     this.count += 1;
     this.middle.setXYZ(i, at.x, at.y, at.z);
     this.across.setXYZ(i, across.x, across.y, across.z);
     this.along.setXYZ(i, along.x, along.y, along.z);
     const { r, g, b } = look.colour;
-    this.colour.setXYZW(i, r, g, b, look.alpha * share);
+    this.colour.setXYZW(i, r, g, b, alpha);
     const hole = look.flame ? -2 : look.band ? -1 : (look.hole ?? 0);
     // Past any cosine, so that a whole one has no seam behind.
     const angle = half < Math.PI ? Math.cos(half) : -2;

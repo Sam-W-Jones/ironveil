@@ -1,4 +1,5 @@
 import { el } from '../bay/bayDom';
+import { SKIP_HINT } from '../input/skipping';
 import type { LaunchLine } from './schema';
 import './launch.css';
 
@@ -32,8 +33,7 @@ export class Words {
     this.who = el('p', 'launch-who', {}, this.shown);
     this.text = el('p', 'launch-text', {}, this.shown);
     if (remind) {
-      el('p', 'launch-skip', { 'aria-hidden': 'true' }, this.root).textContent =
-        'Any key or button skips';
+      el('p', 'launch-skip', { 'aria-hidden': 'true' }, this.root).textContent = SKIP_HINT;
     }
     this.live = el('p', 'launch-live', { role: 'status', 'aria-live': 'polite' }, this.root);
     this.shown.hidden = true;

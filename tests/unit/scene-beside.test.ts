@@ -5,7 +5,7 @@ import { visit } from '../../src/sim/run';
 import type { World } from '../../src/sim/world';
 import { STANCES } from '../../src/data/sceneSchemas';
 import { depthOf } from '../../src/stage/space';
-import { goneOf } from '../../src/stage/scenes/blocking';
+import { goneOf } from '../../src/stage/scenes/ways';
 import { poseOfYours, swapped, type Held } from '../../src/stage/scenes/yours';
 import { makeRun, startFight } from './runWorlds';
 import { book, stageScene } from './sceneStage';
@@ -55,7 +55,7 @@ describe('a shot of two', () => {
 
 describe('the way a boss goes', () => {
   it('is cut to the room there is, from its place or up to it', () => {
-    const blocking = { mirrored: false, forward: 0, round: 0, pace: 1 };
+    const blocking = { mirrored: false, forward: 0, round: 0, aside: 0, before: null, pace: 1 };
     const cut = { ...blocking, reach: 0.5, onward: 0 };
     expect([goneOf(cut, -20), goneOf(cut, 0)]).toEqual([-10, 0]);
     // With a wall behind it, an end begins where it stood and comes on.

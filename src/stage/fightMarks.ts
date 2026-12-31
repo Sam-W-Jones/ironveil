@@ -70,6 +70,15 @@ export class FightMarks {
     this.sparks.step(dt, flight);
   }
 
+  /** Adds what `draw` does with only `share` of its strength, and nothing at all at 0. */
+  faded(share: number, draw: () => void): void {
+    if (share <= 0) return;
+    const all = [this.lights, this.floor, this.air];
+    for (const marks of all) marks.strength = share;
+    draw();
+    for (const marks of all) marks.strength = 1;
+  }
+
   /** Ends a frame: everything added since `begin` is drawn. */
   end(): void {
     if (this.flight) this.sparks.draw(this.air, this.view, this.flight);

@@ -1,4 +1,5 @@
 import type { Tuning } from '../config/tuning';
+import { SKIP_HINT } from '../input/skipping';
 import type { SceneRun } from '../stage/scenes/sceneRun';
 import { frameOf } from './pageLayers';
 import './sceneFrame.css';
@@ -46,7 +47,7 @@ export class SceneFrame {
     const caption = run.caption;
     write(this.words, caption?.text ?? '');
     write(this.under, caption?.under ?? '');
-    write(this.skip, hint ? 'Any key skips' : '');
+    write(this.skip, hint ? SKIP_HINT : '');
     this.skip.style.opacity = (1 - run.home).toFixed(2);
   }
 

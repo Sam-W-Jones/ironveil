@@ -2,6 +2,7 @@ import { PointLight, Vector3, type BufferGeometry } from 'three';
 import { defaultTuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import { loadBuiltInScenes } from '../../src/data/sceneContent';
+import { doorZones } from '../../src/sim/doors';
 import { NO_INPUT } from '../../src/sim/player';
 import { visit } from '../../src/sim/run';
 import { createWorld, statsOf, step, type World } from '../../src/sim/world';
@@ -11,9 +12,10 @@ import { FightMarks } from '../../src/stage/fightMarks';
 import { spaceOf } from '../../src/stage/fightStage';
 import { MechActor } from '../../src/stage/mechActor';
 import type { Moment } from '../../src/stage/moment';
-import { beginScene, type SceneWish } from '../../src/stage/scenes/begin';
+import { beginScene, stanceOnLegs, type SceneWish } from '../../src/stage/scenes/begin';
+import type { Place } from '../../src/stage/scenes/blocking';
 import type { SceneRun } from '../../src/stage/scenes/sceneRun';
-import type { StageView } from '../../src/stage/space';
+import { yawOf, type StageView } from '../../src/stage/space';
 
 /** Plays the scripted scenes with everything they need but a picture. */
 
@@ -31,6 +33,22 @@ export function arrived(seed: number, sector = 0, build = 'start', legs?: string
   visit(world, sector, 'start');
   step(world, NO_INPUT);
   return world;
+}
+
+/** What the blocking knows of the room a run has just arrived in. */
+export function placeIn(world: World): Place {
+  const { player, arena, tuning } = world;
+  const space = spaceOf(tuning.stage);
+  const home = { x: player.x, y: player.y, yaw: yawOf(space, player.aim) };
+  return {
+    ...{ space, ...home, unit: tuning.stage.modelScale },
+    stance: stanceOnLegs(player.build, content),
+    homes: { mech: home },
+    floor: arena.floor,
+    cover: arena.cover,
+    doors: doorZones(world),
+    holds: { left: true, right: true },
+  };
 }
 
 /** What the fight's own camera would show: the mech in the middle. */

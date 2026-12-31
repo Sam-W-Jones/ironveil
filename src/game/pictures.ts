@@ -206,8 +206,7 @@ export class Pictures {
     const { scripted } = this;
     fade(this.layers.stage, up * bright * (scripted?.light ?? 1 - this.darkOf(world, now)));
     // The bullets and the HUD come back as the camera does.
-    const { hudBack } = this.tuning.scenes;
-    const back = scripted ? Math.max(0, (scripted.home - hudBack) / (1 - hudBack)) : 1;
+    const back = scripted?.back ?? 1;
     fade(this.layers.game, share < 0.5 ? up * bright * back : 0);
     this.ready(world);
     if (this.showing === 'bay') this.drawBay(world, bright, frameMs / 1000);

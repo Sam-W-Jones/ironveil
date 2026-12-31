@@ -1,5 +1,6 @@
 import type { Actor, StanceKind } from '../../data/sceneSchemas';
 import type { Rect } from '../../data/schemas';
+import type { DoorZone } from '../../sim/doors';
 import { depthOf, roomYOf, type Space } from '../space';
 
 /** The room a scene is played in, as far as it has to fit there. */
@@ -11,6 +12,8 @@ export interface Place {
   readonly unit: number;
   readonly floor: Rect;
   readonly cover: readonly Rect[];
+  /** The strips of floor before its doors, and which walls those are in. */
+  readonly doors: readonly Pick<DoorZone, 'side' | 'rect'>[];
   /** The mark: where the simulation has the mech, and the way it faces there, as a model's turn. */
   readonly x: number;
   readonly y: number;

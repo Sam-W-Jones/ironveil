@@ -45,7 +45,7 @@ export class Glows {
   readonly lamp = new PointLight(0xffffff, 0, 1, 0);
 
   /** Lights the floor under every real bullet. Drawn before all other marks on the floor, so it covers none of them. */
-  shots({ world, tuning, marks, alpha }: Moment): void {
+  shots({ world, tuning, marks, alpha, staging }: Moment): void {
     const { shotRadius } = tuning.light;
     const { theirs, yours } = floorLights(tuning);
     const under = (bullets: BulletStore, look: MarkLook): void => {
@@ -58,8 +58,11 @@ export class Glows {
         marks.onFloor(px, py, shotRadius, look);
       }
     };
-    under(world.playerBullets, yours);
-    under(world.enemyBullets, theirs);
+    // Without the bullets themselves these would be spots with nothing over them.
+    marks.faded(staging?.back ?? 1, () => {
+      under(world.playerBullets, yours);
+      under(world.enemyBullets, theirs);
+    });
   }
 
   /** The lamp's light from (x, y), where your mech is drawn, toward where it aims. */

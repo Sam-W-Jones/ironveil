@@ -81,6 +81,8 @@ export class Cutscenes {
   private pressed = false;
   /** How long the one that plays has done so, in ms. */
   private since = 0;
+  /** The boss whose entrance plays, or played last. */
+  private boss: string | null = null;
   /** Whether an entrance has shown the name of the boss in this room. */
   private named = false;
   private readonly bosses = new BossWatch();
@@ -94,11 +96,19 @@ export class Cutscenes {
     this.arrive(world);
     this.bosses.look(world);
     this.due = null;
+    this.named = false;
   }
 
-  /** A press ends the one that plays. */
-  skip(): void {
+  /** A press ends the one that plays, and this gives back true, unless your hands may still be in the fight. */
+  skip(): boolean {
+    if (this.isDeaf) return false;
     this.pressed = true;
+    return true;
+  }
+
+  /** Whether a press now may have been meant for the fight, as when a boss has just come or gone. */
+  private get isDeaf(): boolean {
+    return this.kind !== 'landing' && this.since <= this.game.tuning.scenes.deafMs;
   }
 
   /** Whether the boss has been named already, so that the HUD need not. */
@@ -117,24 +127,26 @@ export class Cutscenes {
 
   update(world: World | undefined, { ms, alpha, padPressed }: Beat): void {
     const { game } = this;
+    const last = this.at;
     if (world && this.arrive(world)) {
       // The debug panel can leave the room in the middle of one.
       this.end(true);
-      this.due = this.landingIn(world);
+      // Back in the room you landed in, you are on the floor already.
+      const isNew = last?.world !== world || last.sector !== world.run?.sector;
+      this.due = isNew ? this.landingIn(world) : null;
       this.named = false;
     }
     const news = world && this.bosses.look(world);
     if (news) this.due = this.sceneOf(world, news);
     const { running } = this;
     if (running) {
-      this.since += ms;
-      // Your hands are still in the fight when a boss comes or goes.
-      const deaf = this.kind !== 'landing' && this.since <= game.tuning.scenes.deafMs;
-      if ((this.pressed || padPressed) && !deaf) this.end(true);
+      // A slow frame leaves the scene slow, rather than jump over a landing.
+      const passed = Math.min(ms, game.tuning.scenes.longestMs);
+      this.since += passed;
+      if (this.pressed || (padPressed && !this.isDeaf)) this.end(true);
       else {
-        // A slow frame leaves the scene slow, rather than jump over a landing.
-        running.advance(Math.min(ms, game.tuning.scenes.longestMs) / 1000);
-        this.named ||= this.kind === 'entrance' && running.caption !== null;
+        running.advance(passed / 1000);
+        if (this.kind === 'entrance' && running.caption !== null) this.meet();
         if (running.done) this.end(false);
         else game.frame(running, this.hint);
       }
@@ -210,10 +222,18 @@ export class Cutscenes {
       heard: (sound) => game.heard(sound),
     });
     const { id, kind, boss } = due.scene;
+    this.boss = boss ?? null;
     this.hint = game.landings().length + game.entrances().length === 0;
     if (kind === 'landing') game.keepLandings(shownAfter(game.landings(), id));
-    if (kind === 'entrance' && boss && !due.brief) game.keepEntrances([...game.entrances(), boss]);
     game.frame(this.running, this.hint);
+  }
+
+  /** The boss's name is up: only now have you met it, and see the short of its entrance the next time. */
+  private meet(): void {
+    const { game, boss } = this;
+    this.named = true;
+    const known = game.entrances();
+    if (boss && !known.includes(boss)) game.keepEntrances([...known, boss]);
   }
 
   private end(skipped: boolean): void {

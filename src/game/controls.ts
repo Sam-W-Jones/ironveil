@@ -67,8 +67,12 @@ export class Controls {
   private resting = false;
   /** The refit keys pressed since the game last asked. Of two that ask for the same thing, the last wins. */
   private refitKeys = NO_REFIT_KEYS;
-  /** Whether the left button is down, after being pressed over the game area. */
+  /** Whether the left button is down, after being pressed over the game area: also while a screen lies over it. */
   private fireHeld = false;
+  /** Whether the trigger that is held has ended a screen or a cutscene, and so does nothing else until it is let go. */
+  private triggerSpent = false;
+  /** Whether the controller in use has gone, and you have touched nothing else since. */
+  private lost = false;
   private readonly controllers = new Controllers();
   /** The controller this frame, or null without one. */
   private pad: PadFrame | null = null;
@@ -106,17 +110,22 @@ export class Controls {
       if ((event.buttons & 1) === 0) this.fireHeld = false;
     };
     window.addEventListener('pointermove', track, options);
-    window.addEventListener('pointerdown', track, options);
+    window.addEventListener(
+      'pointerdown',
+      (event) => {
+        track(event);
+        this.lost = false;
+      },
+      options,
+    );
     // mousedown, not pointerdown, which skips a button pressed while another
     // is held.
     const button = (event: MouseEvent): void => {
+      if (event.button === LEFT_BUTTON) this.fireHeld = true;
       if (this.resting) return;
       this.device = 'keys';
       if (event.button === RIGHT_BUTTON) this.pressed.add('dash');
-      if (event.button === LEFT_BUTTON) {
-        this.fireHeld = true;
-        this.pressed.add('fire');
-      }
+      if (event.button === LEFT_BUTTON) this.pressed.add('fire');
     };
     gameArea.addEventListener('mousedown', button, options);
     // Letting go anywhere stops firing, even over the debug panel.
@@ -141,15 +150,20 @@ export class Controls {
     // Also where there is a second one: nobody may be holding that.
     if (this.controllers.hasLost(pads) && this.device === 'pad') {
       this.device = 'keys';
-      if (!this.resting && !inBay) this.pressed.add('pause');
+      // In a cutscene the pause waits until it is over.
+      this.lost = !inBay;
     }
     // The stick you walked to the part with must not walk through the bay too.
     if (inBay && !this.wasInBay) this.controllers.forget();
     this.wasInBay = inBay;
     const frame = this.controllers.read(pads, ms, this.tuning);
     this.pad = frame;
+    if (!frame?.firing) this.triggerSpent = false;
     if (!frame) return;
-    if (frame.active) this.device = 'pad';
+    if (frame.active) {
+      this.device = 'pad';
+      this.lost = false;
+    }
     const { pressed, right } = frame;
     if (this.resting) {
       pressScreenKeys(frame, this.page.screens);
@@ -180,10 +194,17 @@ export class Controls {
     this.refitKeys = NO_REFIT_KEYS;
   }
 
-  /** Stops taking presses while a screen lies over the game, or starts again with none waiting. */
+  /**
+   * Stops taking presses while a screen lies over the game, or starts again
+   * with none waiting. What is held all through it, or pressed meanwhile and
+   * taken by nothing else, then does again what holding it does.
+   */
   rest(on: boolean): void {
+    // A pull seen in the same frame as the end is the one that made it end.
+    const { pressed } = this.pad ?? {};
+    const pulled = pressed?.has('rightTrigger') || pressed?.has('leftTrigger');
+    if (!on && this.resting && pulled) this.triggerSpent = true;
     this.resting = on;
-    this.fireHeld = false;
     this.controllers.forget();
     this.forget();
   }
@@ -199,7 +220,10 @@ export class Controls {
    * press. A press and release between two frames still counts.
    */
   take(press: Exclude<Press, 'fire'>): boolean {
-    return this.pressed.delete(press);
+    const pressed = this.pressed.delete(press);
+    if (press !== 'pause' || !this.lost) return pressed;
+    this.lost = false;
+    return true;
   }
 
   /** The refit keys pressed since this was last asked, and forgets them. */
@@ -225,7 +249,7 @@ export class Controls {
 
   /** Whether the left button or a trigger is held, without taking a click. */
   holdingFire(): boolean {
-    return this.fireHeld || (this.pad?.firing ?? false);
+    return this.fireHeld || (!this.triggerSpent && (this.pad?.firing ?? false));
   }
 
   /** Where the controller aims from `from`, helped toward `targets`, or null before it first aims. */
@@ -259,16 +283,20 @@ export class Controls {
 
   private press(event: KeyboardEvent): void {
     // A controller works the screens by keys it makes up: see screenKeys.ts.
-    if (event.isTrusted) this.device = 'keys';
+    if (event.isTrusted) {
+      this.device = 'keys';
+      this.lost = false;
+    }
     const { code, repeat, target } = event;
     // Keys typed into a box are meant for the box, and one a screen has
     // already acted on, such as the Esc that closed it, is not for the game.
     // The debug panel keeps letters from its pickers, but for the game's sake.
     const spent = event.defaultPrevented && !(target instanceof HTMLSelectElement);
-    if (this.resting || spent || takesTyping(target)) return;
+    if (spent || takesTyping(target)) return;
     // Enter and Space on a button of the bay's, reached by Tab, press that button.
     if (target instanceof HTMLButtonElement && PRESSES.has(code)) return;
     this.held.add(code);
+    if (this.resting) return;
     const keys = this.page.keys();
     const dash = isBound(keys, 'dash', code);
     // Holding a key presses it once, not again with every repeat.

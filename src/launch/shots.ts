@@ -109,9 +109,10 @@ const SHOTS: Readonly<Record<ShotName, Framing>> = {
       roll: mix(0, -7, snap(t)),
     };
   },
+  // From a little over them, as a deep chest hides a head that sits low behind it.
   eyes: ({ spots: { head }, side }, t) => ({
-    at: [head[0] + side * mix(3.8, 1.4, snap(t)), head[1] - 0.5, head[2] + mix(9.4, 5.2, snap(t))],
-    to: [head[0], head[1] - 0.12, head[2]],
+    at: [head[0] + side * mix(3.8, 1.4, snap(t)), head[1] + 0.3, head[2] + mix(9.4, 5.2, snap(t))],
+    to: [head[0], head[1] + 0.16, head[2]],
     fov: 25,
     roll: side * mix(4, -4, snap(t)),
   }),

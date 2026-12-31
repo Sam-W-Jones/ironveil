@@ -94,6 +94,8 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
   transition: opacity 500ms linear;
+  /* The picture that was up before the launch stays a moment, and this is not about that one. */
+  animation: launch-line 300ms linear 700ms backwards;
 }
 
 /* Read out by the live region, and never seen. */

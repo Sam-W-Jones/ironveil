@@ -45,7 +45,7 @@ test('a landing plays as a run begins, holds the world, and hands it back as it 
 
 test('any key ends it, and does nothing else however long it is held', async ({ page }) => {
   const errors = await openLanding(page);
-  await expect(over(page)).toContainText('Any key skips');
+  await expect(over(page)).toContainText('Any key or button skips');
   // The key that dashes. Playwright repeats a key that is pressed again while it is down.
   await page.keyboard.down('Space');
   await playing(page, null);
@@ -83,6 +83,18 @@ test('a mouse button ends it and fires no shot, held or let go', async ({ page }
   await page.mouse.down();
   await expect.poll(async () => (await state(page)).bullets.player).toBeGreaterThan(0);
   await page.mouse.up();
+});
+
+test('after a click that ends it the menus take the keys at once', async ({ page }) => {
+  await openLanding(page, 'skid');
+  await page.mouse.click(400, 300);
+  await playing(page, null);
+  await waitSteps(page, 5);
+  await page.keyboard.press('Escape');
+  await untilMenu(page, 'pause');
+  await expect(page.getByRole('button', { name: 'Resume' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await untilMenu(page, null);
 });
 
 test('a controller button ends it and opens no menu', async ({ page }) => {
@@ -132,6 +144,9 @@ test('there is one in each sector, never the one before, and none in other rooms
   };
   await skip();
   await goTo(page, 0, 'fight');
+  expect((await waitSteps(page, 5)).cutscene.played).toBe(1);
+  // Nor in the first room again, when you come back to it.
+  await goTo(page, 0, 'start');
   expect((await waitSteps(page, 5)).cutscene.played).toBe(1);
   await goTo(page, 1, 'start');
   await skip();

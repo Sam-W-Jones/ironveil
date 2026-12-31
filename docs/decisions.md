@@ -1031,6 +1031,30 @@ Cover in the way of a scene:
 The start of a run:
 
 - **The launch, the landing and play each take a press of their own.** A key held down through one does not end the next, nor does it dash or fire.
+- **A landing plays only in a sector that is new to the run,** and not in its first room again when you walk back into it.
+- **The first sector's name waits for the picture to be the fight's,** as its time on the screen used to run out behind the launch.
+
+What a press does in a scene:
+
+- **What you hold as a boss comes goes on once its scene is over: a key, the mouse button and a trigger alike.** Only the press that ended the scene is spent until you let it go. So a finger kept on the fire button still fires.
+- **In the half second in which a boss's scene cannot be ended yet, a press counts as held,** and does nothing else.
+- **Keys that are not for the game end nothing:** those with an F and a number, for the sound, the player or the browser, the locks, and Shift, Ctrl, Alt or Cmd alone. One list serves the launch and the scenes (`src/input/skipping.ts`).
+- **A click in the first quarter of a second after the window comes back ends nothing,** in the launch as in the scenes.
+- **A boss is kept as met only once its name has been shown,** so an entrance that was ended before that plays whole the next time.
+- **A controller lost in a scene pauses the game as soon as the scene is over.**
+
+What a scene has in its picture:
+
+- **Play's own marks go out with the bullets:** a blade's sweep, a raised shield, and the light of shots on the floor. All come back in the last tenth of the way home (`scenes.hudBack`), when the camera is nearly there, so that the hitbox is not drawn beside the mech.
+- **A body between the camera and a boss counts three times what a crate does,** as a crate can be left out of the picture and a body cannot. A camera inside the boss counts the same.
+- **A boss that comes to rest beyond its place takes the camera's aim with it.** The Drover does, where there was no room behind it.
+- **The kick off a wall is done beside a door, or at a wall without one.** A room may have doors in all four walls, and you come down in line with them.
+- **The Gatekeeper is folded across the door you came in by.** It is the only one in the room of a boss, so there is no far door for it. Where you are still in that doorway it is folded against a wall without a door, or it would stand on you. The rest of its scene is in its own place.
+- **In a still picture that ends as its boss is moved to another place, the camera looks at where it was,** and not at the empty floor it goes to.
+- **A shot can be made otherwise for six legs** (`six`, in `scenes.json`): the anchor is seen from the side of the hand that does it.
+- **All the feet and the head stay between the bars once a landing is down,** on every kind of legs, and while the Paragon kneels. `scene-frame.test.ts` measures it.
+- **Rubble and the sides of the pod sink into the floor when they are done with.** They used to thin out in a pattern of dots.
+- **With reduced motion the picture outside the ship has no line of light behind the mech.** Held still, it looked like a beam.
 
 How the whole body moves:
 

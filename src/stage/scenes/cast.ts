@@ -16,7 +16,7 @@ import type { Enemy } from '../../sim/enemies';
 import { turnBetween } from '../footwork';
 import { depthOf, roomYOf, type Space } from '../space';
 import type { StagedBody, StagedEnemy, StagedMech } from '../staging';
-import { goneOf, type Blocking } from './blocking';
+import type { Blocking } from './blocking';
 import type { Placing } from './scenery';
 import {
   actKeys,
@@ -30,6 +30,7 @@ import {
   type ActKey,
   type PathPoint,
 } from './track';
+import { asideOf, goneOf, wayAt } from './ways';
 
 const RADIANS = Math.PI / 180;
 /** How high a mech's chest and head are, in model units. */
@@ -67,6 +68,8 @@ interface Player {
 export class Cast {
   mech: StagedMech | null = null;
   private time = 0;
+  /** The way the scene runs now. */
+  private blocking: Blocking;
   private readonly foes: Partial<Record<Actor, StagedEnemy | null>> = {};
   private readonly players: Partial<Record<Actor, Player>> = {};
 
@@ -74,19 +77,20 @@ export class Cast {
     private readonly scene: SceneDef,
     poses: SceneBook['poses'],
     private readonly homes: Homes,
-    private readonly blocking: Blocking,
+    private readonly showing: Blocking,
     private readonly space: Space,
     /** Stage pixels to one model unit. */
     private readonly unit: number,
     /** The scene's mark, on the stage's floor. */
     private readonly mark: Vector3,
   ) {
+    this.blocking = wayAt(showing, 0);
     for (const who of ACTORS) {
       const [part, home] = [scene.cast[who], homes[who]];
       if (!part || !home) continue;
       this.players[who] = {
         part,
-        poses: actKeys(part.pose, poses, home.stance, blocking.mirrored),
+        poses: actKeys(part.pose, poses, home.stance, showing.mirrored),
         act: createAct(),
         path: createPathPoint(),
       };
@@ -96,6 +100,7 @@ export class Cast {
   /** Puts everyone where they are at `time`, a share of the scene. Arms and heads run `lag` of it late. */
   follow(time: number, lag: number): void {
     this.time = time;
+    this.blocking = wayAt(this.showing, time);
     for (const who of ACTORS) {
       const [player, home] = [this.players[who], this.homes[who]];
       if (!player || !home) continue;
@@ -133,7 +138,7 @@ export class Cast {
     if (!path || share === 0) return at;
     const point = sample(path, PATH_NUMBERS, time, createPathPoint());
     at.lerp(this.mark, point.joined * share);
-    return at.addScaledVector(this.offset(point, who), share);
+    return at.addScaledVector(this.offset(point, who, wayAt(this.showing, time)), share);
   }
 
   /** Where an actor will have gone from where it is now, by `at`. */
@@ -145,9 +150,11 @@ export class Cast {
   readonly placed: Placing = (path: readonly PathKey[], time) => {
     const point = sample(path, PATH_NUMBERS, time, createPathPoint());
     const { forward, mirrored } = this.blocking;
+    const hand = mirrored ? -1 : 1;
     return {
       at: this.offset(point).add(this.mark),
-      yaw: forward + (mirrored ? -1 : 1) * point.turn * RADIANS,
+      yaw: forward + hand * point.turn * RADIANS,
+      hand,
       pitch: point.pitch,
     };
   };
@@ -167,8 +174,8 @@ export class Cast {
   }
 
   /** A direction by the scene's own, on the stage. */
-  directed(side: number, up: number, ahead: number): Vector3 {
-    const { forward, mirrored } = this.blocking;
+  directed(side: number, up: number, ahead: number, way = this.blocking): Vector3 {
+    const { forward, mirrored } = way;
     const [sin, cos] = [Math.sin(forward), Math.cos(forward)];
     const left = mirrored ? -side : side;
     return new Vector3(sin * ahead + cos * left, up, cos * ahead - sin * left);
@@ -197,11 +204,12 @@ export class Cast {
   }
 
   /** How far along the scene's directions a point of a path is from its owner's place, in stage pixels. */
-  private offset({ ahead, side, up }: PathPoint, who?: Actor): Vector3 {
+  private offset({ ahead, side, up }: PathPoint, who?: Actor, way = this.blocking): Vector3 {
     // It is a boss that is cut to the room there is, not the mech it has come to.
     const own = who === 'mech' && this.scene.kind !== 'landing';
-    const gone = own ? ahead : goneOf(this.blocking, ahead);
-    return this.directed(side, up, gone).multiplyScalar(this.unit);
+    const gone = own ? ahead : goneOf(way, ahead);
+    const left = own ? side : side + asideOf(way, ahead);
+    return this.directed(left, up, gone, way).multiplyScalar(this.unit);
   }
 }
 

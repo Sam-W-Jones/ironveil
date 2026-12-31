@@ -27,6 +27,11 @@ export class GearMarks {
 
   /** Draws it all, with the mech shown at (x, y). */
   draw(x: number, y: number, moment: Moment): void {
+    // A scene holds a sweep and a shield as they were, and your mech may be elsewhere.
+    moment.marks.faded(moment.staging?.back ?? 1, () => this.all(x, y, moment));
+  }
+
+  private all(x: number, y: number, moment: Moment): void {
     if (!isDown(moment.world.player.armour)) {
       this.arms(x, y, moment);
       this.aegis(x, y, moment);

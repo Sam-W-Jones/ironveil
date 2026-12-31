@@ -177,6 +177,10 @@ export const ShotSchema = z.union([
      * from the boss to the other, and `frame` the least it takes in.
      */
     beside: z.enum(['mech', 'second']).optional(),
+    /** What is another way with your mech on six legs, which are far wider than two. */
+    six: z
+      .strictObject({ from: some(LookShape).optional(), to: some(LookShape).optional() })
+      .optional(),
     /** Whether it is one of the shots shown, without moving, to those who asked for less movement. */
     still: z.boolean().default(true),
   }),
@@ -204,10 +208,11 @@ export const SceneSchema = z.strictObject({
   secondFalls: z.tuple([at, at]).optional(),
   /**
    * The way the mech travels, in degrees from the way it will face; or `wall`
-   * for straight away from the nearest wall, `mech` for straight at your mech,
-   * and `second` for the way from the second of a pair to the first.
+   * for straight away from the nearest wall, `door` for the same from across a
+   * door if there is room there, `mech` for straight at your mech, and
+   * `second` for the way from the second of a pair to the first.
    */
-  forward: z.union([turn, z.enum(['wall', 'mech', 'second'])]).default(0),
+  forward: z.union([turn, z.enum(['wall', 'door', 'mech', 'second'])]).default(0),
   /** The legs it does not suit. */
   unfit: z.array(z.enum(STANCES)).default([]),
   /** The arm that does the work: the scene is mirrored if that gives the job to a hand with no gun in it. */

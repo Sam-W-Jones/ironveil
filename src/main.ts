@@ -184,7 +184,7 @@ const hud = new HudScene(
   (world, frameMs) => {
     const now = names();
     const hint = hints.next(world, now, tuning.hints, frameMs);
-    return { names: now, hint, named: cutscenes.hasNamed };
+    return { names: now, hint, named: cutscenes.hasNamed, held: scene.held };
   },
 );
 const audio = new GameAudio(tuning, loadBuiltInMusic(content.sectors));

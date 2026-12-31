@@ -78,6 +78,12 @@ export interface Staging {
   readonly dark: number;
   /** How far the camera is on its way back to the fight, from 0 to 1. */
   readonly home: number;
+  /**
+   * How much of what shows how a fight stands is back, from 0 to 1: your
+   * bullets, the HUD, and what your parts and your shots draw on the stage.
+   * The simulation holds all of that still, and in the scene it would hang there.
+   */
+  readonly back: number;
   /** Adds what the scene throws about, once everything stands where this frame has it. */
   draw(moment: Moment, mech: Mech | null, lamp: PointLight): void;
 }

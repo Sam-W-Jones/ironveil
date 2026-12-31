@@ -192,8 +192,7 @@ export class FightStage {
     this.room?.show(staging && ((rect) => staging.leavesOut(rect)));
     this.fixtures?.draw(moment);
     this.mech.draw(moment);
-    // What your parts draw on the floor would stay behind as a scene carries you about.
-    if (!staging?.mech) this.gear.draw(this.mech.x, this.mech.y, moment);
+    this.gear.draw(this.mech.x, this.mech.y, moment);
     this.glows.carry(this.mech.x, this.mech.y, sectorLight(world), moment);
     this.enemies.draw(moment);
     this.shells.draw(moment);
