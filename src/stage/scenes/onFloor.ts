@@ -1,9 +1,10 @@
-import { Quaternion, Vector3 } from 'three';
+import { Quaternion, Vector3, type Object3D } from 'three';
 import type { Mech } from '../../models/mech';
 import { SIDES } from '../../models/motion';
-import { placeOutlet } from '../../models/part';
+import { placeOutlet, type Part } from '../../models/part';
 import type { BodyPiece } from '../../models/skeleton';
 import type { StagedBody } from '../staging';
+import { farTip, lowestTip } from './tips';
 
 /** How high the middle of a mech is, in model units: it turns over about that. */
 const MIDDLE = 5.4;
@@ -26,6 +27,8 @@ const BULK: readonly (readonly [piece: BodyPiece, radius: number])[] = [
 const FOOT = 0.9;
 /** Turned less than this, in radians, a mech begins to stand on its feet again. */
 const UPRIGHT = 0.5;
+/** How far a part on the body may be pressed into the floor by one that lies on it, in model units. */
+const PRESSED = 1;
 
 const middle = new Vector3();
 const at = new Vector3();
@@ -61,6 +64,10 @@ export function turnOver(mech: Mech, { up, pitch, roll }: StagedBody, unit: numb
     placeOutlet(muzzle, at, way);
     lowest = Math.min(lowest, at.y);
   }
+  // Whatever else is on it may be pressed into the floor a little, and no further.
+  for (const part of [...fast, parts.back, parts.head]) {
+    if (part && lowestTip(part, at)) lowest = Math.min(lowest, at.y + PRESSED * unit);
+  }
   const sole = (mech.under?.tracks ? 0 : FOOT) * unit;
   for (const foot of feet) lowest = Math.min(lowest, foot.getWorldPosition(at).y - sole);
   // The nearer it is to standing, the more its feet decide.
@@ -68,36 +75,85 @@ export function turnOver(mech: Mech, { up, pitch, roll }: StagedBody, unit: numb
   position.y += (up - lowest) * Math.min(1, Math.acos(Math.min(1, middle.y)) / UPRIGHT);
 }
 
-/** How far over the floor the end of a gun is kept, in model units. */
+/** How far over the floor the end of a weapon is kept, in model units. */
 const CLEAR = 0.35;
+/** How far any other point of it may be in the floor. */
+const SUNK = 0.5;
+/** How often it is tipped again, as another point of it is the lowest by then. */
+const TRIES = 3;
+/** How much more it is tipped ahead of the mech than the way that it leans, as a share of its length, */
+const AHEAD = 0.8;
+/** and how far into the floor it is before that counts in full. */
+const DEEP = 0.2;
 
 const grip = new Vector3();
+const end = new Vector3();
+const to = new Vector3();
+const ahead = new Vector3();
 const axis = new Vector3();
 const turn = new Quaternion();
 const frame = new Quaternion();
 
 /**
- * Tips a gun in a hanging or a planted hand up, until its end is clear of the
- * floor. A pose is made for a hand, and a lance is as long as an arm.
+ * Tips a weapon in a hanging or a planted hand up, until its end is clear of
+ * the floor. A pose is made for a hand, and a lance is as long as an arm. A
+ * blade or a plate is broad too, and goes up until no corner of it is deep in
+ * the floor: but for its stock, which would only bring the end down again.
  */
 export function liftGuns(mech: Mech, unit: number): void {
+  const { quaternion } = mech.rig.root;
+  // One that is upside down has nothing ahead of it.
+  const upright = Math.max(0, ahead.set(0, 1, 0).applyQuaternion(quaternion).y);
+  ahead.set(0, 0, upright).applyQuaternion(quaternion);
   for (const side of SIDES) {
-    const muzzle = mech.parts[side]?.muzzles[0];
-    if (!muzzle || !mech.holds(side)) continue;
+    const part = mech.parts[side];
+    if (!part || !mech.holds(side)) continue;
     const mount = mech.rig.mounts[`${side}Grip`];
-    placeOutlet(muzzle, at, way);
-    if (at.y >= CLEAR * unit) continue;
     mount.getWorldPosition(grip);
-    at.sub(grip);
-    const long = at.length();
-    const level = Math.max(-1, Math.min(1, (CLEAR * unit - grip.y) / long));
-    const up = Math.asin(level) - Math.asin(Math.max(-1, Math.min(1, at.y / long)));
-    axis.set(-at.z, 0, at.x);
-    if (up <= 0 || axis.lengthSq() < 1e-9) continue;
-    // The turn is the world's, and the mount hangs from a hand.
-    turn.setFromAxisAngle(axis.normalize(), up);
-    mount.parent?.getWorldQuaternion(frame);
-    turn.multiply(frame).premultiply(frame.invert());
-    mount.quaternion.premultiply(turn);
+    endOf(part);
+    if (end.y < CLEAR * unit) tipEnd(mount, CLEAR * unit);
+    for (let i = 0; i < TRIES; i++) {
+      endOf(part);
+      end.sub(grip).setY(0).normalize();
+      if (!lowestTip(part, at, { from: grip, way: end }) || at.y >= -SUNK * unit) break;
+      tipCorner(mount, -SUNK * unit);
+    }
   }
+}
+
+/** Where a weapon ends, into `end`: at its muzzle, or as far from the hand as it goes. */
+function endOf(part: Part): void {
+  const [muzzle] = part.muzzles;
+  if (muzzle) placeOutlet(muzzle, end, way);
+  else farTip(part, end);
+}
+
+/** Turns what hangs on a mount until its end is as high as `floor`. */
+function tipEnd(mount: Object3D, floor: number): void {
+  end.sub(grip);
+  const long = end.length();
+  // It goes up the way that it leans. One that hangs straight down leans another way in each frame.
+  const deep = Math.min(1, (floor - grip.y - end.y) / (long * DEEP));
+  const lean = AHEAD * long * deep;
+  to.set(end.x + ahead.x * lean, 0, end.z + ahead.z * lean);
+  if (to.lengthSq() < 1e-9) return;
+  const level = Math.max(-1, Math.min(1, (floor - grip.y) / long));
+  to.setLength(Math.sqrt(1 - level * level)).setY(level);
+  turnMount(mount, turn.setFromUnitVectors(end.divideScalar(long), to));
+}
+
+/** Turns it up further the same way, until the corner of it that is at `at` is as high as `floor`. */
+function tipCorner(mount: Object3D, floor: number): void {
+  at.sub(grip);
+  const out = at.x * end.x + at.z * end.z;
+  const level = Math.max(-1, Math.min(1, (floor - grip.y) / Math.hypot(out, at.y)));
+  axis.set(-end.z, 0, end.x);
+  turnMount(mount, turn.setFromAxisAngle(axis, Math.asin(level) - Math.atan2(at.y, out)));
+}
+
+/** Turns a mount as the world has it, though it hangs from a hand. */
+function turnMount(mount: Object3D, by: Quaternion): void {
+  mount.parent?.getWorldQuaternion(frame);
+  by.multiply(frame).premultiply(frame.invert());
+  mount.quaternion.premultiply(by);
 }
