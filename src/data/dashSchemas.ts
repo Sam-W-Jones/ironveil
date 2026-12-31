@@ -21,7 +21,7 @@ export const dashAbilities = {
   ram: z
     .strictObject({
       damage: z.int().min(1),
-      /** How many charges a dash that strikes anything gives back. */
+      /** How many charges a dash that strikes anything wins back. */
       charges: z.int().min(0).default(0),
       /** Crates in the way break rather than stop it. */
       breaks: z.boolean().default(false),
@@ -51,8 +51,10 @@ export const dashAbilities = {
     .optional(),
   /** One dash marks where it began, and the next goes back there, through anything. See fold.ts. */
   folds: z.literal(true).optional(),
-  /** How many times it springs off a wall or cover it runs into, as a new dash that costs nothing. */
+  /** How many times it springs off a wall or cover it runs into, as a new dash, which wins its charge back. */
   springs: z.int().min(1).max(MAX_SPRINGS).optional(),
+  /** The share of the usual recharge that a charge won back by a spring or a ram takes. At once when left out. */
+  backShare: z.number().positive().max(1).optional(),
   /**
    * The dash goes to where you aim, no farther than its distance and no nearer
    * than `least`, over cover: it needs `slips`. Give it an `invulnMs` as long as

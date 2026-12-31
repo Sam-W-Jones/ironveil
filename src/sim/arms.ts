@@ -107,7 +107,7 @@ function setOff(
   if (settings.sink) {
     // A fire director has it thrown at what it has marked, as any shell.
     const muzzle = leaves(world, player, slot, settings, { target: null, aimAt: target ?? aimAt });
-    throwSink(world, muzzle, settings.sink, hard);
+    throwSink(world, muzzle, settings.sink, hard, slot);
     return true;
   }
   return startMelee(world, settings, gun, angle, charge);

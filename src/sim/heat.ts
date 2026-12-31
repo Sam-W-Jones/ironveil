@@ -50,10 +50,12 @@ export interface Heat {
   lockAge: number | null;
   /** Whether it has reached the capacity in this step and burns the armour for it. */
   burns: boolean;
+  /** Whether it has just locked and nothing has been made of that yet: see burstOnOverheat in heatQuirks.ts. */
+  locks: boolean;
 }
 
 export function createHeat(): Heat {
-  return { value: 0, sinceShot: null, lockAge: null, burns: false };
+  return { value: 0, sinceShot: null, lockAge: null, burns: false, locks: false };
 }
 
 /**
@@ -115,7 +117,9 @@ export function addShotHeat(
     return;
   }
   heat.value = settings.capacity;
-  if (!settings.holds) heat.lockAge = 0;
+  if (settings.holds) return;
+  heat.lockAge = 0;
+  heat.locks = true;
 }
 
 /** Fills the heat to its limit at once, with what follows from that. */

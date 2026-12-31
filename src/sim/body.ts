@@ -110,6 +110,23 @@ export function bodyFits(pos: Position, radius: number, arena: Arena): boolean {
   );
 }
 
+/** How finely nearestFit looks: this many pixels farther out each time, at this many places round. */
+const FIT_STEP = 4;
+const FIT_PLACES = 32;
+
+/** The nearest place to `pos` where the body fits, to a few pixels, or `pos` itself in a room with none. */
+export function nearestFit(pos: Position, radius: number, arena: Arena): Position {
+  const { w, h } = arena.floor;
+  for (let far = 0; far <= Math.hypot(w, h); far += FIT_STEP) {
+    for (let k = 0; k < FIT_PLACES; k++) {
+      const angle = (2 * Math.PI * k) / FIT_PLACES;
+      const place = { x: pos.x + Math.cos(angle) * far, y: pos.y + Math.sin(angle) * far };
+      if (bodyFits(place, radius, arena)) return place;
+    }
+  }
+  return { x: pos.x, y: pos.y };
+}
+
 /**
  * Keeps the body on the floor and pushes it out of cover, deepest block
  * first, until it fits. Deepest first means a flat face made of two touching

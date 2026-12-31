@@ -1,3 +1,4 @@
+import type { MechStats } from './build';
 import { isPhantom, removeBullet } from './bullets';
 import { letBurst, type Burst, type CollapseSettings } from './collapse';
 import { isTarget } from './enemy';
@@ -5,6 +6,8 @@ import { hurtNear } from './enemyHits';
 import { pullEnemy, shoveEnemy } from './enemyShove';
 import type { Muzzle } from './patterns';
 import { clearRun } from './sight';
+import type { GearSlot } from './slots';
+import { noteRound } from './struck';
 import { STEPS_PER_SECOND, stepsIn } from './time';
 import { giveBack, takeIn, type Taken } from './turned';
 import type { World } from './world';
@@ -48,6 +51,8 @@ export interface Sink {
   readonly settings: SinkSettings;
   /** What its blow is multiplied by: see hitScale.ts. */
   readonly scale: number;
+  /** The arm it was thrown from. */
+  readonly slot: GearSlot;
 }
 
 /** The most open at once. */
@@ -59,6 +64,7 @@ export function throwSink(
   muzzle: Muzzle,
   settings: SinkSettings,
   scale: number,
+  slot: GearSlot,
 ): void {
   const { sinks, arena, tally } = world;
   const { x, y, facing, target } = muzzle;
@@ -70,13 +76,13 @@ export function throwSink(
     ...{ toX: x + Math.cos(facing) * far, toY: y + Math.sin(facing) * far },
     flight: Math.ceil((far / settings.speed) * STEPS_PER_SECOND),
     ...{ age: 0, steps: Math.max(1, Math.round(stepsIn(settings.holdMs))) },
-    ...{ held: [], bursts: [], settings, scale },
+    ...{ held: [], bursts: [], settings, scale, slot },
   });
   tally.strange.throws += 1;
 }
 
 /** Runs them all for one step. Returns how many enemies those that let go in it hurt. */
-export function stepSinks(world: World): number {
+export function stepSinks(world: World, stats: MechStats): number {
   const { sinks } = world;
   let hits = 0;
   let kept = 0;
@@ -92,7 +98,7 @@ export function stepSinks(world: World): number {
       drag(world, sink);
       drawIn(world, sink);
     } else {
-      hits += openUp(world, sink);
+      hits += openUp(world, stats, sink);
       continue;
     }
     sinks[kept] = sink;
@@ -147,8 +153,8 @@ function drawIn(world: World, { x, y, held, settings }: Sink): void {
 }
 
 /** Lets go of all it holds. */
-function openUp(world: World, sink: Sink): number {
-  const { x, y, held, settings, toX, toY, scale } = sink;
+function openUp(world: World, stats: MechStats, sink: Sink): number {
+  const { x, y, held, settings, toX, toY, scale, slot } = sink;
   const { enemies, tuning, tally } = world;
   const { radius, damage, shove } = settings.letGo;
   held.forEach((taken, k) => {
@@ -162,5 +168,6 @@ function openUp(world: World, sink: Sink): number {
     shoveEnemy(enemy, Math.atan2(enemy.y - y, enemy.x - x), shove);
   }
   tally.strange.letsGo += 1;
+  noteRound(world, stats, slot, near, sink, radius);
   return hurtNear(near, x, y, radius, damage * scale) + letBurst(world, sink, near);
 }

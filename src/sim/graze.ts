@@ -97,7 +97,10 @@ function pay(world: World, stats: MechStats, x: number, y: number): void {
   shedHeat(player.weapon.heat, tuning.graze.heat + (stats.coolsByGraze?.heat ?? 0), stats.heat);
   noteMiss(world, stats);
   const steps = stepsIn(tuning.graze.rechargeMs);
-  for (const slot of GEAR_SLOTS) rechargeBack(player.backs[slot], stats.backs[slot], steps);
+  for (const slot of GEAR_SLOTS) {
+    rechargeBack(player.backs[slot], stats.backs[slot], steps);
+    if (stats.backs[slot].exchange) advance(player.strange.exchanges[slot], steps);
+  }
   world.grazes.push({ x, y, age: 0 });
   tally.grazes += 1;
   if (stats.coolsByGraze) tally.strange.coolings += 1;
@@ -109,9 +112,11 @@ function pay(world: World, stats: MechStats, x: number, y: number): void {
  * recharging: a stillness still at work, or a shield that is up, is not.
  */
 function rechargeBack(back: Back, stats: BackStats, steps: number): void {
-  const { pulse, vent, stillness, aegis } = stats;
+  const { pulse, vent, stillness, aegis, rush } = stats;
+  advance(back.gear.press, steps);
   if (pulse) advance(back.pulse, steps);
   else if (vent) advance(back.vent, steps);
+  else if (rush) advance(back.rush, steps);
   else if (stillness) {
     const done = stepsIn(stillness.slowMs + stillness.easeMs);
     if (back.still.age !== null && back.still.age >= done) advance(back.still, steps);

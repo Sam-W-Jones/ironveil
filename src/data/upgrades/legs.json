@@ -19,10 +19,11 @@
     "id": "kickoff",
     "part": "biped-legs",
     "name": "Kick-off",
-    "line": "A dash that meets a wall or cover springs off it, and costs nothing.",
+    "line": "A dash that meets a wall or cover springs off it, and is ready again in half the time.",
     "set": {
       "dash": {
-        "springs": 2
+        "springs": 2,
+        "backShare": 0.5
       }
     }
   },
@@ -111,7 +112,8 @@
           "damage": 3,
           "charges": 1,
           "breaks": false
-        }
+        },
+        "backShare": 0.25
       }
     }
   },

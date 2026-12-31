@@ -4,6 +4,7 @@ import { moveBody } from './body';
 import type { MechStats } from './build';
 import { isDead, isTarget, type Enemy } from './enemy';
 import { stopsFrom } from './enemyHits';
+import { fireRateScale } from './frameRates';
 import { isHauled } from './haul';
 import { addShotHeat } from './heat';
 import { meleeHit } from './meleeHit';
@@ -80,14 +81,16 @@ export function stepSaw(
     cutBullets(world.enemyBullets, ward, (i) => turnBack(world, i));
   }
   if (saw.due > 0) return;
-  saw.due += STEPS_PER_SECOND / arm.fireRate;
+  // At the rate the core and the legs have every arm at, as a gun's trigger is.
+  const rate = arm.fireRate * fireRateScale(world, stats);
+  saw.due += STEPS_PER_SECOND / rate;
   gun.sinceShot = 0;
   gun.shotAngle = player.aim;
   tally.armShots[slot] += 1;
   addShotHeat(player.weapon.heat, arm.heatPerShot, stats.heat);
   const damage = def.damage * (1 + (def.times - 1) * sawShare(saw, def));
   // Its guard comes by the time it bites, however much is in it.
-  let guard = 1000 / arm.fireRate / tuning.guard.sawMs;
+  let guard = 1000 / rate / tuning.guard.sawMs;
   for (const enemy of found) {
     meleeHit(world, arm, enemy, damage, null, stats, { guard });
     guard = 0;

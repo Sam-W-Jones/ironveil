@@ -91,7 +91,9 @@ export interface Ward extends Point {
 
 /** One wide beam from a bank: see beams.ts. */
 export interface Beam {
-  /** Where it starts, moved with the mech, and the way it points. */
+  /** Whose it is: 0 for you, and 1 up for each mech of yours across the room. */
+  readonly who: number;
+  /** Where it starts, moved with that mech, and the way it points. */
   x: number;
   y: number;
   angle: number;

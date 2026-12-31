@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Build } from '../../src/sim/build';
 import { spawnBullet } from '../../src/sim/bullets';
+import type { Enemy } from '../../src/sim/enemies';
 import { NO_INPUT } from '../../src/sim/player';
-import { statsOf, step, type World } from '../../src/sim/world';
+import { addEnemy } from '../../src/sim/spawning';
+import { enemyContext, statsOf, step, type World } from '../../src/sim/world';
 import { addTarget, fitted, hold, rest, right } from './shootingRange';
 
 /** What each pair in src/data/couplings.json does together, as its line says. */
@@ -105,6 +107,51 @@ describe('Cross-cut', () => {
     };
     // They cross where you point, which is 200 px away.
     expect(harm(200)).toBeGreaterThan(harm(120) * 2.5);
+  });
+});
+
+describe('Cross-cut, where something is in the way', () => {
+  /** What two cutters do in a second to a target where they cross, and what one that is not there loses. */
+  function burn(set: (world: World, target: Enemy) => void): number {
+    const world = range({ leftArm: 'beam-cutter', rightArm: 'beam-cutter' });
+    const target = addTarget(world, 200, 5000);
+    set(world, target);
+    hold(world, 60);
+    return target.harm;
+  }
+
+  it('burns nothing behind cover, or behind a plate', () => {
+    expect(burn(() => {})).toBeGreaterThan(0);
+    const behind = burn((world, { x, y }) => {
+      const cover = [{ x: x - 60, y: y - 60, w: 20, h: 120 }];
+      world.arena = { ...world.arena, cover };
+    });
+    const plated = burn((world, target) => {
+      const { plate } = [...world.content.enemies.values()].find((def) => def.plate)!;
+      Object.assign(target, { def: { ...target.def, plate }, facing: Math.PI });
+    });
+    expect([behind, plated]).toEqual([0, 0]);
+  });
+
+  it('burns the one health of a pair once, though both stand in it', () => {
+    const world = range({ leftArm: 'beam-cutter', rightArm: 'beam-cutter' });
+    addEnemy(world.spawner, 'twain', world.enemies, enemyContext(world));
+    const [one, two] = world.enemies as [Enemy, Enemy];
+    const { x, y } = world.player;
+    const harmWith = (aside: number): number => {
+      const before = one.harm;
+      for (let k = 0; k < 60; k++) {
+        for (const each of [one, two]) Object.assign(each, { idle: -1e9, age: 1e5 });
+        Object.assign(one, { x: x + 200, y: y - 20, prevX: x + 200, prevY: y - 20 });
+        Object.assign(two, { x: x + 200, y: y + aside, prevX: x + 200, prevY: y + aside });
+        world.player.weapon.heat.value = 0;
+        hold(world, 1);
+      }
+      expect(two.harm).toBe(one.harm);
+      return one.harm - before;
+    };
+    const alone = harmWith(-300);
+    expect(harmWith(20)).toBeCloseTo(alone, -1);
   });
 });
 

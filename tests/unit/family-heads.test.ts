@@ -111,6 +111,33 @@ describe('the fire director', () => {
     expect(world.shells[0]!.y1).toBeCloseTo(above.y, -1);
   });
 
+  it.each([
+    ['a mortar’s shell', { rightArm: 'siege-mortar' }],
+    ['what bursts from one', { rightArm: 'siege-mortar^cluster' }],
+    ['a thrown point', { rightArm: 'sinkhole' }],
+    ['an echo', { rightArm: 'echo-carbine' }],
+    ['a shield’s ram', { rightArm: 'bulwark-shield^ram', legs: 'sprint-legs' }],
+  ])('goes by the hit of %s as well', (name, parts) => {
+    const world = range({ leftArm: 'missile-pod', head: 'fire-director', ...parts });
+    world.player.weapon.guns.leftArm.reload = 1e9;
+    const target = addTarget(world, 70, 5000);
+    let hurt = 0;
+    let marked = 0;
+    for (let i = 0; i < 400; i++) {
+      const { harm } = target;
+      Object.assign(target, { x: world.player.x + 70, y: world.player.y });
+      world.player.weapon.heat.value = 0;
+      const dash = name.includes('ram') && i % 60 === 0;
+      const keys = { dash, moveX: dash ? 1 : 0, aimAt: { x: target.x, y: target.y } };
+      step(world, right(world, i % 90 < 80, keys));
+      if (target.harm === harm) continue;
+      hurt += 1;
+      if (world.player.gear.hits.rightArm?.tick === world.tick - 1) marked += 1;
+    }
+    expect(hurt).toBeGreaterThan(1);
+    expect(marked).toBe(hurt);
+  });
+
   it('with Relay, passes the mark on when the marked one goes down', () => {
     const world = range({
       ...{ leftArm: 'missile-pod', rightArm: 'spotter-drone' },

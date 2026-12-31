@@ -40,7 +40,7 @@ export function strikeStrange(
   up: boolean,
 ): void {
   stepHands(world, stats, input.aimAt, up);
-  world.tally.enemyHits += stepSinks(world);
+  world.tally.enemyHits += stepSinks(world, stats);
   if (up) world.tally.enemyHits += ramAtSpeed(world, stats);
 }
 

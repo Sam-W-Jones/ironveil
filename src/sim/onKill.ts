@@ -16,6 +16,6 @@ export function afterKills(world: World, stats: MechStats, kills: number): void 
   const wasHot = isWhiteHot(world, stats);
   rushAgain(world, stats);
   shedHeat(player.weapon.heat, stats.heatPerKill * kills, stats.heat);
-  onKills(world, stats, kills);
+  onKills(world, stats, kills, world.dead.filter(({ owner }) => owner === null).length);
   gearKills(world, stats, wasHot);
 }

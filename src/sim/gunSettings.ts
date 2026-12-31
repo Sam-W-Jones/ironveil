@@ -112,6 +112,8 @@ export interface GunNow {
   readonly fires?: boolean;
   /** It does not fire, whatever the trigger says. */
   readonly rests?: boolean;
+  /** The shots a second it fires, to keep time with another, however far up its own rate has climbed. */
+  readonly beat?: number;
   /** An overheat does not lock it. */
   readonly runsOn?: boolean;
   /** Its bullets' damage, in place of its pattern's own. */

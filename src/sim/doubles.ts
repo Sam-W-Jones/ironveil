@@ -19,7 +19,8 @@ import type { World } from './world';
  * share of the damage: its drones at what yours have found, and what you have
  * painted from where it stands. It sweeps, strikes with a pile driver and
  * brings a maul down with you too, for no guard. What there is one of in the
- * room is yours alone: a swung weight, a saw, a hook, a hand, a thrown point.
+ * room is yours alone: a swung weight, a saw, a hook, a hand, a thrown point,
+ * the place where two beams cross.
  * What would hit you hits it as well, and costs your armour: see playerHits.ts.
  * Nothing aims at it.
  *
@@ -136,7 +137,9 @@ export function fireDoubles(
   after: (who: number, from: number) => void = () => undefined,
 ): void {
   const { playerBullets, arena, rng, shells } = world;
-  const sky = { shells, side: 'player' } as const;
+  // As its bullets are, its shells are the arm's that fires with it.
+  const maker = playerBullets.makerIds.at(playerBullets.maker) ?? null;
+  const sky = { shells, side: 'player', maker } as const;
   for (const [k, { double, does }] of doublesOf(world, stats).entries()) {
     const from = playerBullets.count;
     for (const own of muzzlesOf(double)) {

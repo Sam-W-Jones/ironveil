@@ -5,7 +5,7 @@ import { lightFire } from './fires';
 import { isHauled, stepHaul } from './haul';
 import { sprayOnDash } from './heatQuirks';
 import { stepKick } from './kick';
-import { groundUnder, stepLift } from './lift';
+import { carryOff, groundUnder, stepLift } from './lift';
 import { stepPlayer, type PlayerInput } from './player';
 import { rampPace } from './ramp';
 import { shieldPace } from './shield';
@@ -31,6 +31,7 @@ export function moveMech(world: World, input: PlayerInput, stats: MechStats): vo
   stepPlayer(player, input, groundUnder(player, world.arena), stats, pace);
   stepHaul(world, stats);
   stepKick(world, stats);
+  carryOff(world, stats);
   if (player.dash.age === 0) world.tally.dashes += 1;
   stepStill(world);
   paySkate(world, stats);

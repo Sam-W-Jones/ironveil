@@ -198,8 +198,8 @@ function pullTrigger(
   const dashed = settings?.onDash === 'fire' && dash.begins;
   const fires = free && (dashed || (held && gun.reload <= 0));
   if (fires) {
-    const rate = fireRateNow(settings, gun.spin) * rampRate(settings.ramp, gun.ramp) * scale;
-    gun.reload += stepsIn(1000 / rate);
+    const rate = settings.now?.beat ?? rateNow(settings, gun);
+    gun.reload += stepsIn(1000 / (rate * scale));
   }
   gun.reload -= 1;
   // A shot due part way through a step fires late, and the next one comes
@@ -207,6 +207,12 @@ function pullTrigger(
   if (!held || !free) gun.reload = Math.max(0, gun.reload);
   return fires ? 1 : 0;
 }
+
+/** How many shots a second an arm fires with its spin and its ramp as far up as they are. */
+export const rateNow = (
+  settings: GunSettings,
+  { spin, ramp }: Pick<Gun, 'spin' | 'ramp'>,
+): number => fireRateNow(settings, spin) * rampRate(settings.ramp, ramp);
 
 /** An arm's fire rate with this much spin, from 0 to 1. One that does not spin up always has its full rate. */
 export function fireRateNow({ fireRate, spin }: GunSettings, share: number): number {

@@ -123,6 +123,22 @@ describe('a fight', () => {
     expect(world.playerBullets.count).toBe(0);
   });
 
+  it('leaves behind all that lay on the floor: no smoke hides you in the next, and nothing calls from it', () => {
+    const { world } = atFight();
+    win(world);
+    Object.assign(world.player.build, {
+      ...{ core: 'overclocked-core', legs: 'crawler-legs^smokescreen' },
+      ...{ leftArm: 'echo-carbine', back: 'vector-jets' },
+    });
+    press(world, { moveX: 1, dash: true });
+    wait(world, 5);
+    expect(world.smoke).toHaveLength(1);
+    expect(world.player.gear.dashes.length).toBeGreaterThan(0);
+    leaveBy(world, doorSides(world)[0]!);
+    expect(world.smoke).toEqual([]);
+    expect(world.player.gear.dashes).toEqual([]);
+  });
+
   it('does not come back once it is won', () => {
     const { world, run } = atFight();
     win(world);

@@ -37,7 +37,7 @@ export interface Shell {
   readonly hard?: number;
   /** The id of the pattern fired where it lands, or null. */
   readonly burst: string | null;
-  /** The enemy type that fired it, or null: yours, and any whose maker is not known. */
+  /** The enemy type that fired it, or the slot of your arm that did, or null when neither is known. */
   readonly maker: string | null;
 }
 
@@ -45,8 +45,8 @@ export interface Shell {
 export interface Sky {
   readonly shells: Shell[];
   readonly side: Team;
-  /** The enemy type whose shells these are, as they are fired. */
-  readonly maker?: string;
+  /** Whose shells these are, as they are fired: see the shell's own. */
+  readonly maker?: string | null;
 }
 
 /** How clear of walls and cover a shell lands, so that what bursts from it has room to start. */

@@ -1,4 +1,5 @@
 import type { PatternDef } from '../data/schemas';
+import { setMaker } from './makers';
 import { fireVolley, type Muzzle } from './patterns';
 import type { Sky } from './shells';
 import { stepsIn } from './time';
@@ -40,7 +41,6 @@ export function addEcho(
 
 /** Ages every echo by one step, and fires those that are due. */
 export function stepEchoes({ echoes, playerBullets, arena, rng, shells, tally }: World): void {
-  const sky: Sky = { shells, side: 'player' };
   let kept = 0;
   for (const echo of echoes) {
     echo.age += 1;
@@ -50,7 +50,10 @@ export function stepEchoes({ echoes, playerBullets, arena, rng, shells, tally }:
       continue;
     }
     const { pattern, volley, damage, muzzle } = echo;
+    const sky: Sky = { shells, side: 'player', maker: echo.slot };
+    setMaker(playerBullets, echo.slot);
     fireVolley(pattern, volley, damage, muzzle, playerBullets, arena, rng, sky);
+    setMaker(playerBullets, null);
     tally.echoes += 1;
   }
   echoes.length = kept;

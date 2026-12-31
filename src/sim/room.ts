@@ -35,6 +35,8 @@ export function emptyRoom(world: World): void {
   clearSpawner(world.spawner);
   world.fires.length = 0;
   world.decoys.length = 0;
+  world.smoke.length = 0;
+  world.player.gear.dashes.length = 0;
   restMelee(world.player);
   world.sinks.length = 0;
   leaveRoom(world.player.strange);

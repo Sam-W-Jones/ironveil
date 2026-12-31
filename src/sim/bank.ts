@@ -1,8 +1,10 @@
-import type { BackPart } from '../data/schemas';
+import type { BackPart, Point } from '../data/schemas';
 import type { Aimed } from './aiming';
 import type { MechStats } from './build';
+import { doublesOf } from './doubles';
 import { flare, type Beam } from './gear';
 import { isOverheated, overheat, shedHeat } from './heat';
+import type { Bearing } from './mounts';
 import { hotStep } from './pyrometer';
 import { damageOf } from './shots';
 import { isTarget } from './enemy';
@@ -76,7 +78,7 @@ export function loosenBanks(world: World, stats: MechStats, targets: PerSlot<Aim
   }
 }
 
-/** Turns what a bank holds into a beam, or one for each enemy in reach. */
+/** Turns what a bank holds into a beam, or one for each enemy in reach. Your mechs across the room let theirs go with you: see doubles.ts. */
 function loose(
   world: World,
   slot: GearSlot,
@@ -90,30 +92,37 @@ function loose(
   const { x, y } = player;
   const arm = servedBy(part, stats).at(0) ?? slot;
   const at = targets[arm] ?? player.gear.aimAt;
-  const ahead = at ? Math.atan2(at.y - y, at.x - x) : player.aim;
   const seen = part.split
     ? enemies
         .filter((enemy) => isTarget(enemy, tuning.enemies) && isClear(player, enemy, 0, arena))
         .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
         .slice(0, tuning.together.mostBeams)
     : [];
-  const ways = seen.length > 0 ? seen.map((e) => Math.atan2(e.y - y, e.x - x)) : [ahead];
-  // Legs that fire both ways do it with this too, and no beam is the less for it.
-  const both = stats.guns[arm]?.behind ? [...ways, ...ways.map((way) => way + Math.PI)] : ways;
+  const waysFrom = (mech: Bearing): number[] => {
+    const wayTo = (to: Point): number => Math.atan2(to.y - mech.y, to.x - mech.x);
+    return seen.length > 0 ? seen.map(wayTo) : [at ? wayTo(at) : mech.aim];
+  };
   const share = fillOf(world, slot, part);
   const wide = part.halfWidth * share * (hotStep(world, stats)?.size ?? 1);
   const lasts = stepsIn(round && part.overcharge ? part.overcharge.turnMs : part.beamMs);
-  for (const angle of both) {
-    const beam: Beam = {
-      ...{ x, y, angle, slot: arm, length: 0, age: 0, struck: [] },
-      turn: round ? (2 * Math.PI) / lasts : 0,
-      halfWidth: Math.max(THINNEST, wide / Math.sqrt(ways.length)),
-      damage: gear.store / ways.length,
-      steps: Math.ceil(lasts),
-    };
-    field.beams.push(beam);
-  }
-  flare(world, 'beam', player, share, ways[0]);
+  const letGo = (mech: Bearing, who: number, does: number): void => {
+    const ways = waysFrom(mech);
+    // Legs that fire both ways do it with this too, and no beam is the less for it.
+    const both = stats.guns[arm]?.behind ? [...ways, ...ways.map((way) => way + Math.PI)] : ways;
+    for (const angle of both) {
+      const beam: Beam = {
+        ...{ who, x: mech.x, y: mech.y, angle, slot: arm, length: 0, age: 0, struck: [] },
+        turn: round ? (2 * Math.PI) / lasts : 0,
+        halfWidth: Math.max(THINNEST, wide / Math.sqrt(ways.length)),
+        damage: (gear.store * does) / ways.length,
+        steps: Math.ceil(lasts),
+      };
+      field.beams.push(beam);
+    }
+  };
+  letGo(player, 0, 1);
+  for (const [k, { double, does }] of doublesOf(world, stats).entries()) letGo(double, k + 1, does);
+  flare(world, 'beam', player, share, waysFrom(player)[0]);
   gear.store = gear.filling = 0;
 }
 

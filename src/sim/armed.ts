@@ -10,7 +10,7 @@ import { isLifted } from './lift';
 import { isClear } from './sight';
 import { GEAR_SLOTS, type GearSlot, type PerSlot } from './slots';
 import { stepsIn } from './time';
-import { isHeldUp, type GunNow, type GunSettings } from './weapon';
+import { isHeldUp, rateNow, type GunNow, type GunSettings } from './weapon';
 import { backAs, firstBack, headAs, servedBy, serves } from './worn';
 import type { World } from './world';
 
@@ -182,10 +182,10 @@ function crossFeed({ player }: World, stats: MechStats, hands: Hands): void {
   // The hotter of the two is the one that locks.
   const free = heatOf(one) < heatOf(two) ? one : two;
   if (feed.sync) {
-    const fireRate = (hands.guns[one]!.fireRate + hands.guns[two]!.fireRate) / 2;
-    for (const slot of [one, two]) {
-      hands.set(slot, { fireRate, spin: undefined, ramp: undefined });
-    }
+    // Each still spins up and climbs as it does alone, and both go by the mean of the two.
+    const rateOf = (slot: GearSlot): number => rateNow(hands.guns[slot]!, player.weapon.guns[slot]);
+    const beat = (rateOf(one) + rateOf(two)) / 2;
+    for (const slot of [one, two]) hands.set(slot, {}, { beat });
   }
   for (const slot of [one, two]) {
     const other = slot === one ? two : one;
@@ -203,10 +203,15 @@ function strafe({ player }: World, stats: MechStats, hands: Hands): void {
     if (rate === undefined) continue;
     for (const slot of GEAR_SLOTS) {
       const gun = hands.guns[slot];
+      if (!gun || gun.auto) continue;
+      const faster = { fireRate: gun.fireRate * rate };
+      // A saw and a weight go faster while you hold them at it.
+      if (gun.saw || gun.ball) hands.set(slot, faster);
       // What is held up is not fired, and a hook would carry you out of the dash.
-      if (!gun || gun.auto || isHeldUp(gun)) continue;
+      if (isHeldUp(gun)) continue;
       const charge = gun.charge && { ...gun.charge, minMs: 0, fullMs: FAST_CHARGE_MS };
-      hands.set(slot, { fireRate: gun.fireRate * rate, charge }, { fires: true });
+      const beat = gun.now?.beat && { beat: gun.now.beat * rate };
+      hands.set(slot, { ...faster, charge }, { fires: true, ...beat });
     }
   }
 }

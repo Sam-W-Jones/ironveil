@@ -31,8 +31,12 @@ export function afterHit(world: World, stats: MechStats, pipsBefore: number): vo
   sprayFrom(world, shedPlate.patternId, player, player.aim, stats);
 }
 
-/** What a step's kills give. A mech that is down gets nothing. */
-export function onKills(world: World, stats: MechStats, kills: number): void {
+/**
+ * What a step's kills give. A mech that is down gets nothing. `own` of them had
+ * come by themselves: only those mend a pip, or what a boss calls in would be
+ * armour without end.
+ */
+export function onKills(world: World, stats: MechStats, kills: number, own = kills): void {
   const { player } = world;
   const { killDashes, rebuild } = stats.quirks;
   if (kills === 0 || isDown(player.armour)) return;
@@ -40,9 +44,9 @@ export function onKills(world: World, stats: MechStats, kills: number): void {
     giveCharge(player.dash, player.dash.spent);
     showRing(world, player, world.tuning.gear.markRadius);
   }
-  if (!rebuild) return;
+  if (!rebuild || own === 0) return;
   const { frame, armour } = player;
-  frame.clean += kills;
+  frame.clean += own;
   if (frame.clean < rebuild.kills) return;
   // With nothing to mend, the count waits at full for the next hit.
   if (pipsLeft(armour, stats.armour) >= stats.armour.pips) frame.clean = rebuild.kills;

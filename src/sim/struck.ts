@@ -54,6 +54,23 @@ export function noteBulletHit(world: World, stats: MechStats, enemy: Enemy, i: n
   }
 }
 
+/**
+ * The same for what an arm does all round a place, as a shell or a point that
+ * lets go: of those it reached, the nearest is marked. `slot` is whose it is.
+ */
+export function noteRound(
+  world: World,
+  stats: MechStats,
+  slot: string | null,
+  foes: readonly Enemy[],
+  at: Point,
+  radius: number,
+): void {
+  if (!isSlot(slot)) return;
+  const enemy = nearestTo(foes, at, radius);
+  if (enemy) noteHit(world, stats, enemy, slot, 0);
+}
+
 /** A blow of the melee arm in `slot`, on the first enemy it struck: your other arms may follow it, and a raised shield may fly. */
 export function noteStrike(world: World, stats: MechStats, slot: GearSlot, enemy: Enemy): void {
   const { player } = world;

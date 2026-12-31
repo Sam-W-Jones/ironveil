@@ -7,6 +7,7 @@ import { gatherSpeed, lunge, withSpeed } from './carry';
 import { drawBurst } from './collapse';
 import { settleCrates, smashNear, smashUnder } from './crates';
 import { isTarget, type Enemy } from './enemy';
+import { fireRateScale } from './frameRates';
 import { addShotHeat } from './heat';
 import { moversMeet, type Mover } from './hits';
 import { hitScale } from './hitScale';
@@ -117,7 +118,9 @@ function swing(
   ball.wind = Math.min(ball.wind + 1, Math.ceil(stepsIn(def.upMs)));
   const share = ballShare(ball, def);
   const { ballStartShare } = tuning.melee;
-  const plain = (arm.fireRate * (ballStartShare + (1 - ballStartShare) * share)) / STEPS_PER_SECOND;
+  // At the rate the core and the legs have every arm at, as a gun's trigger is.
+  const rate = arm.fireRate * fireRateScale(world, stats);
+  const plain = (rate * (ballStartShare + (1 - ballStartShare) * share)) / STEPS_PER_SECOND;
   // What your speed adds to it costs no heat.
   const turns = plain * withSpeed(def.carries?.quicker, ball.carried);
   const before = ball.turned;

@@ -18,8 +18,10 @@ export interface DashSettings {
   readonly cooldownMs: number;
   /** How many dashes can be held ready. */
   readonly charges: number;
-  /** The least pause between the end of one dash and the start of the next, when a charge was left. */
+  /** The least pause between the end of one dash and the start of the next, however many charges are left. */
   readonly gapMs: number;
+  /** The share of the recharge that a charge won back takes, as by a spring or a ram. It is back at once when left out. */
+  readonly backShare?: number;
   /** How long a press made before the dash is ready is kept. */
   readonly bufferMs: number;
   /** Whether it goes through cover and ends clear of it. It does not when left out. */
@@ -61,6 +63,8 @@ export interface Dash {
   waiting: number | null;
   /** Charges used and not yet back. */
   spent: number;
+  /** How many of those the dash has won back, so that they come sooner. */
+  won: number;
   /** Steps since the charge now coming back began to: 0 in the step it does, and while none is. */
   recharge: number;
   /** How many times it has sprung off something since the last press. */
@@ -74,7 +78,7 @@ export interface Dash {
 export function createDash(): Dash {
   return {
     ...{ age: null, dirX: 0, dirY: 0, reach: null, waiting: null },
-    ...{ spent: 0, recharge: 0, sprung: 0, struck: [], skating: false },
+    ...{ spent: 0, won: 0, recharge: 0, sprung: 0, struck: [], skating: false },
   };
 }
 
@@ -95,9 +99,9 @@ export function startDashStep(dash: Dash, pressed: boolean, settings: DashSettin
     return false;
   }
   if (dash.spent >= settings.charges) return false;
-  // One charge used straight after another still lets the first dash finish.
+  // One dash straight after another still lets the first finish, though it has cost nothing.
   const over = stepsIn(settings.durationMs) + stepsIn(settings.gapMs);
-  if (dash.spent > 0 && dash.age !== null && dash.age < over) return false;
+  if (dash.age !== null && dash.age < over) return false;
   dash.waiting = null;
   dash.age = 0;
   dash.spent += 1;
@@ -105,20 +109,36 @@ export function startDashStep(dash: Dash, pressed: boolean, settings: DashSettin
   return true;
 }
 
-/** Gives back so many charges, as when a dash has cost nothing. */
+/** Gives back so many charges at once. */
 export function giveCharge(dash: Dash, charges: number): void {
   dash.spent = Math.max(0, dash.spent - charges);
+  dash.won = Math.min(dash.won, dash.spent);
   if (dash.spent === 0) dash.recharge = 0;
 }
 
+/**
+ * Gives back so many charges for what a dash has met. With a `backShare` they
+ * take that much of the recharge, or a wall to spring off, or a body to stay in,
+ * would keep you untouchable for ever.
+ */
+export function winCharge(dash: Dash, charges: number, { backShare }: DashSettings): void {
+  if (backShare === undefined) giveCharge(dash, charges);
+  else dash.won = Math.min(dash.spent, dash.won + charges);
+}
+
 /** Brings charges back, one at a time. */
-function rechargeDash(dash: Dash, { cooldownMs }: DashSettings): void {
+function rechargeDash(dash: Dash, settings: DashSettings): void {
   if (dash.spent === 0) return;
   dash.recharge += 1;
-  if (dash.recharge < stepsIn(cooldownMs)) return;
+  if (dash.recharge < rechargeSteps(dash, settings)) return;
   dash.spent -= 1;
+  dash.won = Math.max(0, dash.won - 1);
   dash.recharge = 0;
 }
+
+/** How many steps the charge now coming back takes in all. */
+const rechargeSteps = ({ won }: Dash, { cooldownMs, backShare = 1 }: DashSettings): number =>
+  stepsIn(cooldownMs) * (won > 0 ? backShare : 1);
 
 /** How many dashes are ready now. */
 export function dashesLeft(dash: Dash, settings: DashSettings): number {
@@ -165,7 +185,7 @@ export function dashCharge(dash: Dash, settings: DashSettings): number {
 
 /** How far the charge now coming back has got, from 0 to 1. It is 1 when none is missing. */
 export function nextCharge(dash: Dash, settings: DashSettings): number {
-  const cooldown = stepsIn(settings.cooldownMs);
+  const cooldown = rechargeSteps(dash, settings);
   if (dash.spent === 0 || cooldown <= 0) return 1;
   return Math.min(1, (dash.recharge + 1) / cooldown);
 }

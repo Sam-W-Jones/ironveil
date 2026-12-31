@@ -8,7 +8,7 @@ import { clearRun } from './sight';
 import { noteHit } from './struck';
 import type { World } from './world';
 
-/** Wide beams: each starts at the mech and moves with it, stops at walls and cover, and hurts each enemy it meets once. */
+/** Wide beams: each starts at the mech it is of and moves with it, stops at walls and cover, and hurts each enemy it meets once. */
 
 /** Runs every beam for one step. Returns the hits. */
 export function stepBeams(world: World, stats: MechStats): number {
@@ -18,11 +18,12 @@ export function stepBeams(world: World, stats: MechStats): number {
   for (const beam of field.beams) {
     if (beam.age > 0) beam.angle += beam.turn;
     beam.age += 1;
-    if (beam.age > beam.steps) continue;
+    const from = beam.who === 0 ? player : player.strange.doubles[beam.who - 1];
+    if (!from || beam.age > beam.steps) continue;
     field.beams[kept] = beam;
     kept += 1;
-    beam.x = player.x;
-    beam.y = player.y;
+    beam.x = from.x;
+    beam.y = from.y;
     beam.length = clearRun(beam, beam.angle, 1, BEAM_REACH, arena);
     const cos = Math.cos(beam.angle);
     const sin = Math.sin(beam.angle);

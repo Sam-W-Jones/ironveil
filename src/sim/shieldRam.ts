@@ -7,6 +7,7 @@ import { shoveEnemy } from './enemyShove';
 import { hitScale } from './hitScale';
 import { hurtId } from './pair';
 import { GEAR_SLOTS } from './slots';
+import { noteHit } from './struck';
 import type { World } from './world';
 
 /**
@@ -35,6 +36,7 @@ export function ramWithShield(world: World, stats: MechStats): number {
       harm(enemy, shield.ram.damage * hitScale(player, stats), false, enemies);
       shoveEnemy(enemy, Math.atan2(enemy.y - y, enemy.x - x), shield.ram.shove);
       player.weapon.guns[slot].sinceShot = 0;
+      noteHit(world, stats, enemy, slot, 0);
       hits += 1;
     }
   }

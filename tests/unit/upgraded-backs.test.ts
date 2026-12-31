@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { bodyFits } from '../../src/sim/body';
 import type { Build } from '../../src/sim/build';
 import { spawnBullet } from '../../src/sim/bullets';
 import { isLifted } from '../../src/sim/lift';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
-import { step, type World } from '../../src/sim/world';
+import { statsOf, step, type World } from '../../src/sim/world';
 import { addTarget, fitted, rest } from './shootingRange';
 
 /** What the upgrades in src/data/upgrades/backs.json do to the older back parts, each as its line says. */
@@ -100,6 +101,25 @@ describe('the vector jets’ updraft', () => {
     expect(isLifted(world.player)).toBe(false);
     expect(world.player.x).toBeGreaterThan(block.x + block.w);
   });
+
+  it('carries you off cover when its second is up, though you walk the other way or stand', () => {
+    for (const back of [-1, 0]) {
+      const world = range('vector-jets^updraft', { legs: 'sprint-legs' });
+      const { x, y } = world.player;
+      const block = { x: x + 40, y: y - 80, w: 260, h: 160 };
+      world.arena = { ...world.arena, cover: [block] };
+      const middle = (): number => Math.sign(block.x + block.w / 2 - world.player.x);
+      step(world, { ...ABILITY, moveX: 1 });
+      let steps = 0;
+      for (; steps < 600 && isLifted(world.player); steps++) {
+        step(world, { ...NO_INPUT, moveX: steps < 40 ? 1 : -back * middle() });
+      }
+      // A second, and a moment more to be carried from the middle of it.
+      expect(steps).toBeGreaterThan(58);
+      expect(steps).toBeLessThan(90);
+      expect(bodyFits(world.player, statsOf(world).player.bodyRadius, world.arena)).toBe(true);
+    }
+  });
 });
 
 describe('the razor fins’ fan', () => {
@@ -142,6 +162,23 @@ describe('the aegis’s riposte', () => {
     };
     expect(harm('aegis-projector')).toBe(0);
     expect(harm('aegis-projector^riposte')).toBeGreaterThan(10);
+  });
+
+  it('takes the hit that met it and no other bullet, though its ring clears those near', () => {
+    for (const others of [0, 1, 3]) {
+      const world = range('aegis-projector^riposte');
+      const { x, y } = world.player;
+      step(world, ABILITY);
+      // Near ones go with the ring, and take the places of others in the store as they do.
+      for (let k = 0; k < others; k++) spawnBullet(world.enemyBullets, x + 60, y + 30, 0, 0, 4);
+      incoming(world, 60);
+      for (let k = 0; k < others; k++) spawnBullet(world.enemyBullets, x + 400, y, 0, 0, 4);
+      rest(world, 40);
+      expect(world.tally.aegisBroken).toBe(1);
+      expect(world.enemyBullets.count).toBe(others);
+      const left = world.enemyBullets.x.slice(0, others);
+      expect(Array.from(left)).toEqual(Array(others).fill(x + 400));
+    }
   });
 });
 

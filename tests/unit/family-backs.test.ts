@@ -3,7 +3,8 @@ import { spawnBullet } from '../../src/sim/bullets';
 import { roundsIn } from '../../src/sim/rack';
 import { backAs } from '../../src/sim/worn';
 import { statsOf, step, type World } from '../../src/sim/world';
-import type { Build } from '../../src/sim/build';
+import { putPart, type Build } from '../../src/sim/build';
+import { NO_INPUT } from '../../src/sim/player';
 import { addTarget, fitted, hold, rest, right } from './shootingRange';
 
 /** What the back parts for a kind of arm do, each as its words say. */
@@ -161,6 +162,35 @@ describe('the capacitor bank', () => {
     hold(world, 100);
     rest(world, 4);
     for (const { harm } of targets) expect(harm).toBeGreaterThan(5);
+  });
+});
+
+describe('a bank in a mech that has another across the room', () => {
+  it('is let go by both, each from where it stands', () => {
+    const world = fitted({ core: 'unison-frame', leftArm: 'beam-cutter', rightArm: null });
+    putPart(world.player.build, 'head', 'opposite-number');
+    putPart(world.player.build, 'back', 'capacitor-bank');
+    world.arena = { ...world.arena, cover: [] };
+    Object.assign(world.player, { x: 300, y: 250, prevX: 300, prevY: 250 });
+    rest(world, 1);
+    const [double] = world.player.strange.doubles;
+    const near = addTarget(world, 70, 9000);
+    const beside = addTarget(world, 0, 9000);
+    // Next to the other mech, on its way to where you point.
+    const angle = Math.atan2(near.y - double!.y, near.x - double!.x);
+    const at = { x: double!.x + 90 * Math.cos(angle), y: double!.y + 90 * Math.sin(angle) };
+    Object.assign(beside, at);
+    for (let k = 0; k < 100; k++) step(world, { ...NO_INPUT, fire: true, aimAt: near });
+    expect([near.harm, beside.harm]).toEqual([0, 0]);
+    step(world, { ...NO_INPUT, aimAt: near });
+    const beams = world.field.beams.map(({ who, x, y }) => ({ who, x, y }));
+    expect(beams).toEqual([
+      { who: 0, x: 300, y: 250 },
+      { who: 1, x: double!.x, y: double!.y },
+    ]);
+    rest(world, 3);
+    expect(near.harm).toBeGreaterThan(20);
+    expect(beside.harm).toBeGreaterThan(0);
   });
 });
 

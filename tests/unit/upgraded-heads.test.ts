@@ -4,8 +4,10 @@ import type { Enemy } from '../../src/sim/enemy';
 import { resumeRun, takeSnapshot, type RunSnapshot } from '../../src/sim/snapshot';
 import { stepsIn } from '../../src/sim/time';
 import { step, type World } from '../../src/sim/world';
+import { NO_INPUT } from '../../src/sim/player';
 import { makeRun, press, wait } from './runWorlds';
 import { addTarget, fitted, hold, rest, right } from './shootingRange';
+import { strangeRoom } from './strangeFit';
 import { openOn } from './worksRoom';
 
 /** What the upgrades in src/data/upgrades/heads.json do to the older heads, each as its line says. */
@@ -72,6 +74,22 @@ describe('the tracker’s fixation', () => {
     for (let i = 0; i < 120; i++) step(world, { ...right(world, true), aimAt });
     expect(aimed.harm).toBeGreaterThan(0);
     expect(near.harm).toBe(0);
+  });
+
+  it('has a bullet that goes round it without a hit end all the same', () => {
+    const world = strangeRoom({ head: 'tracker^fixation', leftArm: 'autocannon' });
+    Object.assign(world.player, { x: 600, prevX: 600 });
+    const target = addTarget(world, 120, 1e6);
+    // Fired wide of it, they turn to it too late to meet it.
+    const aimAt = { x: 600, y: 750 };
+    for (let i = 0; i < 1200; i++) {
+      world.player.weapon.heat.value = 0;
+      step(world, { ...NO_INPUT, fire: true, aimAt });
+    }
+    expect(target.harm).toBe(0);
+    expect(world.playerBullets.count).toBeGreaterThan(0);
+    rest(world, stepsIn(world.tuning.strange.guideMs));
+    expect(world.playerBullets.count).toBe(0);
   });
 });
 

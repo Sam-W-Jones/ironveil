@@ -1,6 +1,6 @@
 import type { MechStats } from './build';
 import { smashUnder, settleCrates } from './crates';
-import { dashShare, dashStepDistance, giveCharge, type Dash, type DashSettings } from './dash';
+import { dashShare, dashStepDistance, winCharge, type Dash, type DashSettings } from './dash';
 import { isTarget, type Enemy } from './enemy';
 import { harm, stopsFrom } from './enemyHits';
 import { moversMeet } from './hits';
@@ -10,8 +10,8 @@ import type { World } from './world';
 
 /**
  * A dash that hurts what it goes through (Phase 12: a dash's `ram`): each
- * enemy the body meets on the way, once a dash, and the first of them may give
- * charges back. One it has struck does not hurt you by touch until the dash is
+ * enemy the body meets on the way, once a dash, and the first of them may win
+ * charges back: see winCharge. One it has struck does not hurt you by touch until the dash is
  * over. A plate that faces the way you came from stops it, as it would a blade.
  */
 export interface RamSettings {
@@ -44,7 +44,7 @@ export function ramThrough(world: World, stats: MechStats): number {
       continue;
     }
     harm(enemy, ram.damage * hitScale(player, stats), false, enemies);
-    if (hits === 0 && dash.struck.length === 1) giveCharge(dash, ram.charges);
+    if (hits === 0 && dash.struck.length === 1) winCharge(dash, ram.charges, stats.dash);
     hits += 1;
   }
   return hits;

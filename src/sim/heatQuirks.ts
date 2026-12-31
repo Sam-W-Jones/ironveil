@@ -34,11 +34,18 @@ export function stillAir({ player }: World, { heat, quirks }: MechStats): SlowFi
   return { x, y, radius: air.radius, pace: air.pace };
 }
 
-/** Overheating bursts, in the step it does. Run after the arms. Returns how many enemies it hurt. */
+/**
+ * Overheating bursts, whatever the heat came from. Run after the arms: a shot
+ * bursts in its own step, and what heats the mech later in a step, as a saw's
+ * bite does, in the next. Returns how many enemies it hurt.
+ */
 export function burstOnOverheat(world: World, stats: MechStats): number {
   const { player } = world;
   const { quirks } = stats;
-  if (!quirks.overheatBurst || isDown(player.armour) || player.weapon.heat.lockAge !== 0) return 0;
+  const { heat } = player.weapon;
+  const { locks } = heat;
+  heat.locks = false;
+  if (!locks || !quirks.overheatBurst || isDown(player.armour)) return 0;
   return blastAt(world, player, quirks.overheatBurst, stats);
 }
 

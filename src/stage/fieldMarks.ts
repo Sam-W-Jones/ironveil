@@ -28,7 +28,18 @@ export class FieldMarks {
   draw(x: number, y: number, moment: Moment): void {
     const { wards, beams } = moment.world.field;
     for (const ward of wards) this.ward(ward, moment);
-    for (const beam of beams) this.beam(beam, x, y, moment);
+    for (const beam of beams) {
+      if (beam.who === 0) {
+        this.beam(beam, x, y, moment);
+        continue;
+      }
+      // It moves with the one of your mechs that let it go.
+      const from = moment.world.player.strange.doubles[beam.who - 1];
+      if (!from) continue;
+      const fromX = from.prevX + (from.x - from.prevX) * moment.alpha;
+      const fromY = from.prevY + (from.y - from.prevY) * moment.alpha;
+      this.beam(beam, fromX, fromY, moment);
+    }
     this.waves(moment);
     this.disc(moment);
     this.cross(moment);

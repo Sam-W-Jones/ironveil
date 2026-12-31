@@ -5,7 +5,7 @@ import { spawnBullet } from '../../src/sim/bullets';
 import { dashesLeft } from '../../src/sim/dash';
 import { quarryOf } from '../../src/sim/decoys';
 import { isOverheated } from '../../src/sim/heat';
-import { NO_INPUT } from '../../src/sim/player';
+import { isInvulnerable, NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { emptyRoom } from '../../src/sim/room';
 import { statsOf, step, type World } from '../../src/sim/world';
 import { openRoom } from './foes';
@@ -29,6 +29,16 @@ function dashRight(world: World, steps = 13): void {
   for (let k = 1; k < steps; k++) step(world, NO_INPUT);
 }
 
+/** The share of 20 seconds in which nothing could hit you, played this way. */
+function safeShare(world: World, keys: (k: number) => Partial<PlayerInput>): number {
+  let safe = 0;
+  for (let k = 0; k < 1200; k++) {
+    step(world, { ...NO_INPUT, ...keys(k) });
+    if (isInvulnerable(world.player, statsOf(world))) safe += 1;
+  }
+  return safe / 1200;
+}
+
 describe('the biped legs’ stomp', () => {
   it('ends a dash in a stamp that clears bullets and shoves enemies back', () => {
     for (const legs of ['biped-legs^stomp', 'biped-legs']) {
@@ -48,16 +58,25 @@ describe('the biped legs’ stomp', () => {
 describe('the biped legs’ kick-off', () => {
   const wall: Rect = { x: 660, y: 300, w: 40, h: 300 };
 
-  it('springs a dash off a wall or cover it meets, for nothing', () => {
+  it('springs a dash off a wall or cover it meets, and has it back in half the time', () => {
     for (const legs of ['biped-legs^kickoff', 'biped-legs']) {
       const world = room(legs, [wall]);
+      const left = (): number => dashesLeft(world.player.dash, statsOf(world).dash);
       dashRight(world, 4);
       const springs = legs.endsWith('kickoff');
       expect(world.player.dash.sprung).toBe(springs ? 1 : 0);
       expect(world.player.dash.dirX).toBe(springs ? -1 : 1);
       for (let k = 0; k < 20; k++) step(world, NO_INPUT);
-      expect(dashesLeft(world.player.dash, statsOf(world).dash)).toBe(springs ? 1 : 0);
+      expect(left()).toBe(0);
+      // Half of the legs' 0.9 s, from where it sprang.
+      for (let k = 0; k < 8; k++) step(world, NO_INPUT);
+      expect(left()).toBe(springs ? 1 : 0);
     }
+  });
+
+  it('does not keep you out of reach beside a wall, however fast you dash at it', () => {
+    const world = room('biped-legs^kickoff', [wall]);
+    expect(safeShare(world, (k) => ({ moveX: 1, dash: k % 6 === 0 }))).toBeLessThan(0.6);
   });
 });
 
@@ -176,6 +195,18 @@ describe('the sprint legs’ afterimage', () => {
 });
 
 describe('the sprint legs’ cutting pass', () => {
+  it('stays in reach of what is fired at you, though you dash about inside a boss', () => {
+    const world = room('sprint-legs^cuttingpass');
+    const boss = addTarget(world, 0, 1e6);
+    Object.assign(boss, { def: { ...boss.def, radius: 34 } });
+    const back = (k: number): Partial<PlayerInput> => {
+      const moveX = boss.x >= world.player.x ? 1 : -1;
+      return { moveX, dash: k % 6 === 0 };
+    };
+    expect(safeShare(world, back)).toBeLessThan(0.6);
+    expect(boss.harm).toBeGreaterThan(100);
+  });
+
   it('hurts what a dash goes through, and gives that dash back', () => {
     for (const legs of ['sprint-legs^cuttingpass', 'sprint-legs']) {
       const world = room(legs);
@@ -183,6 +214,8 @@ describe('the sprint legs’ cutting pass', () => {
       dashRight(world, 10);
       const cuts = legs.endsWith('cuttingpass');
       expect(target.harm).toBe(cuts ? 3 : 0);
+      // A quarter of a second from when it began.
+      for (let k = 0; k < 6; k++) step(world, NO_INPUT);
       expect(dashesLeft(world.player.dash, statsOf(world).dash)).toBe(cuts ? 3 : 2);
     }
   });

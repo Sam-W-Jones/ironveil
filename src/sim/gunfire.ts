@@ -99,7 +99,7 @@ export function fireGun(
   }
   const { pattern, fired: first, damage, hard } = gun.emitter;
   if (!pattern) return 0;
-  const sky: Sky = { shells, side: 'player' };
+  const sky: Sky = { shells, side: 'player', maker: slot };
   const traits = traitsFor(pattern, stats, target);
   const muzzle = { ...fedMuzzle(world, held, settings, gun.volleys), traits };
   const begins = playerBullets.count;

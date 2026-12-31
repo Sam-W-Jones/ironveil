@@ -12,7 +12,7 @@ export const strangeSpec = {
     doubleCatchUp: num(420, 0, 2000, 10, 'px/s'),
     /** How long a bullet a head has taken in is seen on its way there. */
     gulpMs: num(160, 0, 1000, 10, 'ms'),
-    /** How long a bullet that goes where you point, and would fly for ever, flies: or they would go round that place without end. */
+    /** How long a bullet that a head turns to where you point, or to the enemy there, flies if it would fly for ever: or it would go round that place without end. */
     guideMs: num(3000, 100, 20000, 100, 'ms'),
     /** Under this share of its pace a room that goes by you is heard to stop, and over it to go on. */
     heldBelow: num(0.5, 0, 1, 0.05, ''),

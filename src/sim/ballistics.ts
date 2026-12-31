@@ -8,12 +8,13 @@ import { hurtCrate, settleCrates, smashNear } from './crates';
 import { isTarget, type Enemy } from './enemy';
 import { hurtNear } from './enemyHits';
 import { nearestTo } from './gear';
+import { endFixed } from './guide';
 import { stillAir } from './heatQuirks';
 import { noteImpact } from './impacts';
 import { phantomsOf } from './phantoms';
 import { airPace } from './sidePace';
 import { isLanding, stepShells, type Shell, type Sky } from './shells';
-import { dangerClose } from './struck';
+import { dangerClose, noteRound } from './struck';
 import { headAs } from './worn';
 import type { World } from './world';
 
@@ -36,6 +37,7 @@ export function stepBallistics(world: World, stats: MechStats): void {
   const fixed = headAs(stats, 'tracker')?.fixes
     ? nearestTo(foes, player.gear.aimAt ?? player)
     : null;
+  if (fixed) endFixed(world);
   stepBullets(playerBullets, world.arena, fixed ? [fixed] : foes, 1, (store, i, at) => {
     noteImpact(world, 'player', store, i);
     hurtWith(world, store, i, at, store.damage[i]);
@@ -68,15 +70,22 @@ export function stepBallistics(world: World, stats: MechStats): void {
     settleCrates(world);
     const { arena } = world;
     if (yours) {
-      tally.enemyHits += hurtNear(foes, x1, y1, shell.radius, damage, shell.pierces);
+      const hits = hurtNear(foes, x1, y1, shell.radius, damage, shell.pierces);
+      tally.enemyHits += hits;
+      if (hits > 0) noteRound(world, stats, maker, foes, { x: x1, y: y1 }, shell.radius);
       dangerClose(world, stats, null, { x: x1, y: y1 });
     }
     if (burst === null) continue;
     const heading = Math.atan2(y1 - shell.y0, x1 - shell.x0);
     if (yours) {
-      const drawn = { id: burst, heading, hard: hard ?? 1, maker: -1 };
-      if (drawBurst(world, { x: x1, y: y1 }, drawn)) continue;
-      fireBurst(playerBullets, burst, x1, y1, heading, foes, arena, rng, null, yourSky, hard);
+      // What bursts from it is its arm's as well.
+      setMaker(playerBullets, maker);
+      const sky: Sky = { ...yourSky, maker };
+      const drawn = { id: burst, heading, hard: hard ?? 1, maker: playerBullets.maker };
+      if (!drawBurst(world, { x: x1, y: y1 }, drawn)) {
+        fireBurst(playerBullets, burst, x1, y1, heading, foes, arena, rng, null, sky, hard);
+      }
+      setMaker(playerBullets, null);
     } else {
       setMaker(enemyBullets, maker);
       fireBurst(enemyBullets, burst, x1, y1, heading, you, arena, rng, phantoms);

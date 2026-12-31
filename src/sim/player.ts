@@ -242,7 +242,6 @@ export function stepPlayer(
   let dx = player.vx * walk;
   let dy = player.vy * walk;
   const slips = share > 0 && dash.reach !== null;
-  const { springs } = settings.dash;
   if (slips) {
     slipBody(player, dash.dirX * burst, dash.dirY * burst, legs.bodyRadius, arena);
   } else {
@@ -251,8 +250,8 @@ export function stepPlayer(
   }
   // Part way through cover it must not be pushed out: only the end of the dash is clear.
   if (!slips || share < 1) moveBody(player, dx, dy, legs.bodyRadius, arena);
-  if (springs !== undefined && share === 1 && !slips) {
-    springOff(dash, springs, dx, dy, player.x - player.prevX, player.y - player.prevY);
+  if (share === 1 && !slips) {
+    springOff(dash, settings.dash, dx, dy, player.x - player.prevX, player.y - player.prevY);
   }
   if ((legs.glide || drift) && share === 0) {
     const movedX = player.x - player.prevX;

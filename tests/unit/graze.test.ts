@@ -3,9 +3,10 @@ import { spawnBullet } from '../../src/sim/bullets';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { defaultTuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
-import { openRoom } from './foes';
+import { abilitiesOf } from '../../src/sim/abilities';
+import { openRoom, put } from './foes';
 import type { World } from '../../src/sim/world';
-import { createWorld, step } from '../../src/sim/world';
+import { createWorld, statsOf, step } from '../../src/sim/world';
 
 /** Grazes: a bullet that passes close by and misses (graze.ts). */
 
@@ -171,6 +172,33 @@ describe('grazing', () => {
       120 + Math.ceil((world.tuning.graze.rechargeMs / 1000) * 60),
     );
   });
+
+  it.each(['pulse', 'razor-fins', 'stillness', 'rush-pack', 'exchange', 'vector-jets^updraft'])(
+    'has a %s back sooner, whatever Q does with it',
+    (back) => {
+      const charge = (bullets: number): number => {
+        const world = room();
+        Object.assign(world.player.build, { back });
+        const target = put(world, 'husk', { x: 750, y: 450 }, { idle: -1e9 });
+        const aimAt = { x: target.x, y: target.y };
+        const [ability] = abilitiesOf(world.player, statsOf(world));
+        expect(ability!.charge).toBe(1);
+        // Fins have to be hot to do anything.
+        world.player.weapon.heat.value = 60;
+        play(world, 80, { ...NO_INPUT, ability: true, aimAt });
+        play(world, 20);
+        world.enemies.length = 0;
+        for (let k = 0; k < bullets; k++) {
+          const { x, y } = world.player;
+          spawnBullet(world.enemyBullets, x - 100 - 40 * k, y + edge + 10, 0, 300, BULLET);
+        }
+        play(world, 60);
+        expect(world.tally.grazes).toBe(bullets);
+        return abilitiesOf(world.player, statsOf(world))[0]!.charge;
+      };
+      expect(charge(3)).toBeGreaterThan(charge(0) + 0.03);
+    },
+  );
 });
 
 describe('grazing in a run', () => {
