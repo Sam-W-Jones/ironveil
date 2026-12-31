@@ -70,6 +70,8 @@ const CLOSE = 6.5;
 /** How steeply it pulls up once it is by, in radians, and how fast it goes from there beside how it came. */
 const CLIMBS = 0.5;
 const LEAVES = 0.62;
+/** How fast it spins about its length, in radians a beat, as it comes and as it goes by, and how many beats after the muzzle it slows. */
+const SPINS = { from: 2.3, to: 0.35, after: 0.7 } as const;
 
 /** How it goes, `beats` after the muzzle: straight out, and up once it is past the camera. */
 export function flightAt(beats: number, out: { y: number; z: number }): { y: number; z: number } {
@@ -83,6 +85,11 @@ export function flightAt(beats: number, out: { y: number; z: number }): { y: num
   return out;
 }
 
+/** How far it turns to the camera for the pose, in radians: further when its weapon is on that side, or its other wing would be hidden behind it. */
+const FACES = { near: 0.3, far: 0.1 } as const;
+
+/** How many beats before the dive's cut it begins to turn over. */
+export const TURNS = 0.35;
 /** How far from straight down it dives, in radians, and how far it has gone when the picture ends. */
 const STEEP = 1.06;
 const FALLS = 1300;
@@ -157,10 +164,12 @@ export const trembling = (ms: number, { shots, fire }: Cues): number =>
 const flare = (ms: number, { vent, beat }: Cues): number =>
   ms < vent ? 0 : 3 * shock(ms, vent, beat * 1.3, 50) + 0.21 * span(ms, vent, vent + 60);
 
-/** Both arms draw up, hold, and drop back: whatever is on them is tried once. */
-function flex(out: Act, ms: number, { hand, beat }: Cues): void {
+/** Both arms draw up, hold, and drop back in the dark of a cut: whatever is on them is tried once. */
+function flex(out: Act, ms: number, { hand, beat, shots }: Cues): void {
+  const { from } = shots.number;
   const up =
-    smooth(span(ms, hand - 60, hand + 90)) * (1 - smooth(span(ms, hand + beat, hand + beat * 1.8)));
+    smooth(span(ms, hand - 60, hand + 90)) *
+    (1 - smooth(span(ms, from - beat * 0.05, from + beat * 0.35)));
   if (up <= 0) return;
   Object.assign(flexed, out.stance, { own: 1, leftOut: 26, rightOut: 26 });
   Object.assign(flexed, { leftRaise: 4, leftBend: 66, rightRaise: 4, rightBend: 66 });
@@ -194,7 +203,10 @@ function flown(out: Act, ms: number, flow: number, cues: Cues, side: 1 | -1, lea
     mixStance(stance, DRIVEN, THROWN, settle(t / 0.4));
     // Head first, as a shell goes; then its head comes up and it climbs.
     out.pitch = mix(1.25, 0.85, smooth((t - NEARS - 0.05) / 0.6));
-    out.spin = (t - 0.55) * -2.3 * side;
+    // It spins as a shell does, but hardly while it fills the picture: its plates would flicker as they went by.
+    out.spin =
+      -side *
+      ((Math.min(t, SPINS.after) - 0.55) * SPINS.from + Math.max(0, t - SPINS.after) * SPINS.to);
     // Its jets are lower while it fills the picture: at full, they would flash as they turn past the lens.
     out.thrust = t < 0 ? 0 : mix(0.55, 1, smooth(Math.abs(t - NEARS) / 0.5));
     return;
@@ -210,25 +222,30 @@ function flown(out: Act, ms: number, flow: number, cues: Cues, side: 1 | -1, lea
   stance.rightOut += Math.sin(float * 1.4 + 1) * 1.5;
   // It leans at the lens, toward the arm it holds out, and drifts a little.
   out.pitch = mix(mix(1.05, 0.8, gather), 0.5, opened);
-  out.roll = mix(mix(0.75, 0.32, gather), 0.2 * lead, opened) - float * 0.02;
-  out.yaw = mix(0.1, -0.1, opened) * side;
+  // It comes in leaning the way it left the shot before, which goes by the side the camera stood on.
+  out.roll = mix(mix(0.75, 0.32, gather) * side, 0.2 * lead, opened) - float * 0.02;
+  out.yaw = mix(0.1, lead === side ? -FACES.far : -FACES.near, opened) * side;
   out.thrust = mix(0.5, 1, clamp01(opened));
   out.wings = opened;
-  if (ms > dive - beat * 0.35) over(out, ms, { dive, beat, end, flipped: cues.flipped });
+  if (ms > dive - beat * TURNS) over(out, ms, { dive, beat, end, flipped: cues.flipped }, side);
 }
 
-/** It goes over sideways until its head is down, and falls away from the camera the way its head points. */
+/**
+ * It goes over sideways until its head is down, and falls away from the camera the way its head points.
+ * It goes over the way it was flying, so that its jets stream back along the trail it leaves.
+ */
 function over(
   out: Act,
   ms: number,
   { dive, beat, end, flipped }: Pick<Cues, 'dive' | 'beat' | 'end' | 'flipped'>,
+  side: 1 | -1,
 ): void {
-  const turn = smooth(span(ms, dive - beat * 0.35, flipped));
+  const turn = smooth(span(ms, dive - beat * TURNS, flipped));
   mixStance(out.stance, { ...out.stance }, DIVING, turn);
-  out.roll = mix(out.roll, Math.PI * 0.97, turn);
+  out.roll = mix(out.roll, side * Math.PI * 0.97, turn);
   out.pitch = mix(out.pitch, STEEP, turn);
   out.yaw *= 1 - turn;
-  out.wings *= 1 - settle(span(ms, dive - beat * 0.35, dive + beat * 0.3));
+  out.wings *= 1 - settle(span(ms, dive - beat * TURNS, dive + beat * 0.3));
   const gone = span(ms, dive + beat * 0.35, end);
   // Ever faster, so that it grows smaller at one steady rate.
   const fallen = FALLS * rush(gone, 5.2);

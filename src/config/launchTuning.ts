@@ -1,4 +1,5 @@
 import { launchLookSpec } from './launchLookTuning';
+import { launchShotSpec } from './launchShotTuning';
 import { launchSoundSpec } from './launchSoundTuning';
 import { num } from './spec';
 
@@ -57,5 +58,6 @@ export const launchSpec = {
     hissHz: num(2600, 200, 8000, 100, 'Hz'),
   },
   ...launchLookSpec,
+  ...launchShotSpec,
   ...launchSoundSpec,
 };

@@ -4,7 +4,7 @@ import { defaultTuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import type { Plan, Quirk } from '../../src/launch/draw';
 import { QUIRKS } from '../../src/launch/draw';
-import { jetsOf } from '../../src/launch/flames';
+import { jetsOf, MOST } from '../../src/launch/flames';
 import { LaunchScene } from '../../src/launch/launchScene';
 import { viewOf } from '../../src/launch/shots';
 import { cuesOf, SHOTS, stillAt, type ShotName } from '../../src/launch/timeline';
@@ -77,6 +77,7 @@ describe('the launch, for every build', () => {
     const jets = jetsOf(scene.rider);
     expect(jets.filter(({ wing }) => wing).length).toBeGreaterThanOrEqual(6);
     expect(jets.filter(({ wing }) => !wing).length).toBeGreaterThanOrEqual(3);
+    expect(jets.length).toBeLessThan(MOST);
     const at = new Vector3();
     for (const shot of SHOTS) {
       for (const share of [0.05, 0.5, 0.95]) {
@@ -147,6 +148,39 @@ describe('the pose', () => {
       const back = way === 1 ? nodes.rightForeArm : nodes.leftForeArm;
       const { z } = out.getWorldPosition(new Vector3());
       expect(z).toBeGreaterThan(back.getWorldPosition(new Vector3()).z);
+    }
+  });
+});
+
+describe('the way it goes', () => {
+  /** How far to the right a place is on the picture as it was last shown. */
+  const across = (at: Vector3): number => at.clone().project(camera).x;
+  const middle = (scene: LaunchScene): Vector3 =>
+    scene.rider.mech.rig.nodes.pelvis.getWorldPosition(new Vector3());
+  /** Which way it lies across the picture, from its hips to its head: more than 0 for to the right. */
+  const lies = (scene: LaunchScene): number =>
+    across(scene.rider.mech.rig.nodes.head.getWorldPosition(new Vector3())) - across(middle(scene));
+
+  it.each(builds)('is the same across the cut to the pose, from either side: %s', (id, slots) => {
+    for (const side of [1, -1] as const) {
+      const scene = sceneFor(slots, null, side);
+      show(scene, 'out', 0.75);
+      const before = middle(scene);
+      show(scene, 'out', 0.85);
+      const flies = across(middle(scene)) - across(before);
+      show(scene, 'pose', 0.02);
+      expect(lies(scene) * flies, `${id} ${side}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('is head first down its own trail in the dive, from either side', () => {
+    for (const side of [1, -1] as const) {
+      const scene = sceneFor(start, null, side);
+      show(scene, 'pose', 0.7);
+      const from = middle(scene);
+      show(scene, 'dive', 0.35);
+      const falls = across(middle(scene)) - across(from);
+      expect(lies(scene) * falls, `${side}`).toBeGreaterThan(0);
     }
   });
 });

@@ -228,6 +228,7 @@ export class Ship {
   /** Lights the mouth of the barrel: `charge` is how bright the rings in it are. */
   pose(charge: number, look: Tuning['launchLight']): void {
     this.lit.setOwnLight(look.lampColour, 1);
+    this.lit.glow = Math.min(1, look.windows);
     this.lit.heat = look.windows;
     this.cold.setOwnLight(look.ringColour, look.ringBar * 0.31);
     this.cold.heat = charge;

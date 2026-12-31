@@ -15,8 +15,9 @@ export interface Lit {
   readonly side: 1 | -1;
   /** How bright each ring of the barrel is. */
   readonly rings: ArrayLike<number>;
-  /** How high the middle of the mech is over its feet. */
+  /** How high the middle of the mech is over its feet, and how far out it reaches to a side. */
   readonly middle: number;
+  readonly half: number;
   /** Where the sun is, and where the camera. */
   readonly sun: Vector3;
   readonly camera: Vector3;
@@ -25,6 +26,8 @@ export interface Lit {
 
 /** How many point lights there are, wherever they are needed: the number never changes, which would compile every material again. */
 const POINTS = 4;
+/** How many beats after the muzzle its flash has faded, and the light along the mech's far side begins. */
+const RIM_FROM = 0.65;
 
 /** The lights on the mech: lamps and rings in the ship, the sun and its own flames outside. */
 export class Lighting {
@@ -90,19 +93,19 @@ export class Lighting {
     else this.set(3, look.workColour, look.work, side * 5.5, 15, -9.5);
   }
 
-  private outside({ shot, ms, act, cues, side, middle, sun: at, camera, tuning }: Lit): void {
+  private outside(lit: Lit): void {
+    const { shot, ms, act, cues, side, middle, half, sun: at, camera, tuning } = lit;
     const { launchLight: look, launchFlame: flame } = tuning;
     const { sun } = this;
     const out = shot === 'out';
     sun.color.set(look.sunColour);
-    sun.intensity =
-      look.sun * (out ? 0.34 : 0.4 + 0.6 * span(ms, cues.open - 160, cues.open + 220));
+    sun.intensity = look.sun;
     sun.target.position.set(act.x, act.y + middle, act.z);
     sun.position.copy(at).multiplyScalar(100).add(sun.target.position);
     this.set(
       0,
       look.fillColour,
-      look.fill * (out ? 0.6 : 1),
+      look.fill,
       mix(camera.x, act.x, 0.35) + side * 7,
       mix(camera.y, act.y + middle, 0.4) + 7,
       mix(camera.z, act.z, 0.4),
@@ -125,8 +128,18 @@ export class Lighting {
       act.y + middle + (out ? 3 : 1.4),
       act.z - (out ? 8 : 4.2),
     );
-    const flash = shock(ms, cues.muzzle, 460, 16) * look.flash;
-    this.set(3, look.ringColour, out ? look.muzzle * flash : 0, 0, BARREL.axis, 60);
+    // The muzzle's flash; and once that has faded, the same light is the sun's edge on the mech's far side.
+    const beats = (ms - cues.muzzle) / cues.beat;
+    const faded = span(beats, RIM_FROM - 0.3, RIM_FROM);
+    if (out && beats < RIM_FROM) {
+      const flash = shock(ms, cues.muzzle, 460, 16) * look.flash * (1 - faded);
+      this.set(3, look.ringColour, look.muzzle * flash, 0, BARREL.axis, 60);
+      return;
+    }
+    const rim = look.rim * (out ? smooth(span(beats, RIM_FROM, RIM_FROM + 0.3)) : 1);
+    // Farther off from a broad mech than from a slight one: a broad one fills more of the picture with its plates.
+    const off = half * 1.6 + 1.5;
+    this.set(3, look.sunColour, rim, act.x - side * off, act.y + middle + off, act.z);
   }
 
   dispose(): void {

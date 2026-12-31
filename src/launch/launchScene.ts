@@ -19,6 +19,7 @@ import { skyOf } from './backdrop';
 import { breechAir, passAir, rideAir } from './airInside';
 import { outsideAir, poseAir } from './airOutside';
 import { Lighting } from './lighting';
+import { createPlume, plumeAt } from './plume';
 import type { Weather } from './weather';
 import { flowAt } from './tempo';
 import type { Cues, ShotName } from './timeline';
@@ -55,6 +56,7 @@ export class LaunchScene {
   private readonly air = new Air();
   private readonly lighting = new Lighting();
   private readonly back = new Vector3();
+  private readonly plume = createPlume();
 
   constructor(
     choice: MechChoice,
@@ -143,10 +145,12 @@ export class LaunchScene {
     breech.barrel.light(shot === 'pass' ? act.thrust : 0, act.z, tuning.launchLight);
     const ridden = (ms - cues.shots.ride.from) / cues.beat;
     tunnel.pose(ridden, cues.beat, act.thrust, still, tuning);
+    // The rings in its mouth gather, blaze, and are spent: a bright one whipped across the picture would be one flicker more.
+    const spent = 1 - smooth(span(ms, cues.muzzle, cues.muzzle + cues.beat * 0.6));
     ship.pose(
       0.3 +
-        1.6 * lateGo(span(ms, cues.shots.out.from, cues.muzzle), 2) +
-        4 * shock(ms, cues.muzzle, 700, 20) * tuning.launchLight.flash,
+        1.6 * lateGo(span(ms, cues.shots.out.from, cues.muzzle), 2) * spent +
+        4 * shock(ms, cues.muzzle, 700, 20) * spent * tuning.launchLight.flash,
       tuning.launchLight,
     );
     this.standShip(shot, ms);
@@ -165,6 +169,7 @@ export class LaunchScene {
       side: plan.look.side,
       rings: breech.barrel.lit,
       middle: rider.size.top * 0.5,
+      half: rider.size.half,
       sun: sky.sun,
       camera: camera.position,
       tuning,
@@ -172,7 +177,12 @@ export class LaunchScene {
     this.root.updateMatrixWorld(true);
     rider.mech.rig.mounts.back.getWorldPosition(this.back);
     flames.burn(
-      { thrust: act.thrust, wings: act.wings, time: still ? 0 : time },
+      {
+        thrust: act.thrust,
+        wings: act.wings,
+        time: still ? 0 : time,
+        plume: plumeAt(this.plume, { shot, ms, cues, act, size: rider.size }, tuning.launchFlame),
+      },
       tuning.launchFlame,
     );
     this.blow(
@@ -234,7 +244,7 @@ export class LaunchScene {
     air.end();
   }
 
-  /** A still picture has no sparks, no streaks and no line behind the mech, which reads as a beam when it does not move. */
+  /** A still picture has no sparks, no streaks and no line behind the mech, but outside the ship it keeps the cloud at the muzzle. */
   private glowOnly(shot: ShotName, weather: Weather): void {
     if (shot === 'out') outsideAir(this.air, { ...weather, tuning: calm(weather.tuning) });
   }
@@ -261,7 +271,7 @@ export class LaunchScene {
 const calm = (tuning: Tuning): Tuning => ({
   ...tuning,
   launchLight: { ...tuning.launchLight, flash: 0 },
-  launchWorld: { ...tuning.launchWorld, sparks: 0, ribbon: 0 },
+  launchWorld: { ...tuning.launchWorld, sparks: 0, streaks: 0, ribbon: 0 },
 });
 
 /** How far off the end of the barrel is, for the camera's far plane. */

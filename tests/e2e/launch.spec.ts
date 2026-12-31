@@ -252,19 +252,23 @@ test('plays with reduced motion, in still shots, with its words as ever', async 
   await openTitle(page, `?scenes=1&launch=3${FAST}`);
   await begin(page);
   await expect(page.locator('.launch-text')).not.toBeEmpty();
-  const shots = new Set<string>();
-  await expect
-    .poll(
-      async () => {
-        const now = await launch(page);
-        if (now) shots.add(now.shot);
-        return now;
-      },
-      { timeout: 120_000 },
-    )
-    .toBeNull();
+  // Noted at every frame: a quick machine is through a picture in less time than there is between two looks from here.
+  const shots = await page.evaluate(
+    () =>
+      new Promise<string[]>((done) => {
+        const seen = new Set<string>();
+        const look = () => {
+          const now = window.ironveil?.state()?.launch;
+          if (!now) return done([...seen]);
+          // Before its second frame it may not have drawn anything yet.
+          if (now.elapsedMs > 0) seen.add(now.shot);
+          requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
   // Five pictures that do not move, in the order the launch has them.
-  expect([...shots]).toEqual(['stand', 'eyes', 'rails', 'out', 'pose']);
+  expect(shots).toEqual(['stand', 'eyes', 'rails', 'out', 'pose']);
   await waitSteps(page, 3);
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning, tuningSpec } from '../../src/config/tuning';
 import { actAt, createAct, PASS_AT } from '../../src/launch/acting';
-import { ringsAt } from '../../src/launch/barrel';
+import { hazeLit, ringsAt } from '../../src/launch/barrel';
 import { effectsOf } from '../../src/launch/effects';
 import { scoreOf } from '../../src/launch/score';
 import { shakeAt } from '../../src/launch/shake';
@@ -105,6 +105,17 @@ describe('the rings', () => {
     expect(now[5]).toBe(0);
     expect(now[4]).toBeGreaterThan(0.9);
     expect(now[6]).toBeGreaterThan(0.9);
+  });
+
+  it('light the haze in the barrel as they catch: it is dark before them, and never dims again', () => {
+    expect(hazeLit(lit(cues.rings[0] - 1))).toBe(0);
+    let haze = 0;
+    for (let ms = cues.rings[0]; ms < cues.fire; ms += 1000 / 60) {
+      const now = hazeLit(lit(ms));
+      expect(now).toBeGreaterThanOrEqual(haze);
+      haze = now;
+    }
+    expect(haze).toBe(1);
   });
 });
 

@@ -45,6 +45,10 @@ export function ringsAt(
   return out;
 }
 
+/** How far the haze in the barrel is lit, from 0 to 1: it comes up as the rings do, and quicker at first. */
+export const hazeLit = (lit: ArrayLike<number>): number =>
+  Math.sqrt(Array.from(lit).reduce((sum, one) => sum + Math.min(1, one), 0) / lit.length);
+
 /** The barrel ahead of the breech: one length of it drawn many times, lit by its own rings and nothing else. */
 export class Barrel {
   readonly mesh: InstancedMesh;
@@ -91,7 +95,8 @@ export class Barrel {
     uniforms.uBar.value = look.ringBar * kept;
     uniforms.uWalls.value = look.ringOnWalls * kept;
     uniforms.uHaze.value = look.haze;
-    uniforms.uHazeAt.value = look.hazeLevel;
+    // Its haze has no light of its own: with no ring lit, the barrel is dark from end to end.
+    uniforms.uHazeAt.value = look.hazeLevel * (fire > 0 ? 1 : hazeLit(lit));
     uniforms.uFire.value = fire;
     uniforms.uFireAt.value = fireZ;
     uniforms.uLamp.value.set(look.lampColour);

@@ -274,7 +274,7 @@ export class Launch {
     visit.words.dispose();
     // Either way it is known by now that a press ends it, or that it ends.
     if (!game.memory.now.knowsSkip) game.memory.keep({ ...game.memory.now, knowsSkip: true });
-    if (this.studio) visit.stage.clear(this.studio);
+    if (this.studio) visit.stage.clear(this.studio, game.tuning());
     game.present(null);
     game.hold(false);
     visit.done();
