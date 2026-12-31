@@ -31,6 +31,8 @@ export const strangeSpec = {
     bend: num(0.14, 0.01, 1, 0.01, ''),
     /** ...and brings it to this speed. */
     speed: num(230, 0, 1000, 10, 'px/s'),
+    /** How near its middle one is taken in. */
+    mouth: num(14, 1, 60, 1, 'px'),
   },
   /** How what they do is drawn, all in your bullets' colour, so that none of it looks like something to keep away from. */
   strangeLook: {

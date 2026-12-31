@@ -45,8 +45,6 @@ export interface Sink {
   readonly scale: number;
 }
 
-/** How near its middle a bullet is taken in, in pixels. */
-const MOUTH = 14;
 /** The most open at once. */
 const MAX_SINKS = 8;
 
@@ -116,7 +114,7 @@ function drag({ enemies, arena, tuning }: World, { x, y, settings }: Sink): void
 /** Bends the enemy bullets in its reach round into it, and takes in those that are there. */
 function drawIn(world: World, { x, y, held, settings }: Sink): void {
   const { enemyBullets: theirs, tuning } = world;
-  const { bend } = tuning.strangeSink;
+  const { bend, mouth } = tuning.strangeSink;
   // From the end, so the bullet a removal moves into slot i has been seen to.
   for (let i = theirs.count - 1; i >= 0; i--) {
     if (isPhantom(theirs, i) || held.length >= settings.holds) continue;
@@ -124,7 +122,7 @@ function drawIn(world: World, { x, y, held, settings }: Sink): void {
     const dy = y - theirs.y[i];
     const far = Math.hypot(dx, dy);
     if (far >= settings.radius) continue;
-    if (far < MOUTH + theirs.radius[i]) {
+    if (far < mouth + theirs.radius[i]) {
       held.push(takeIn(theirs, i));
       removeBullet(theirs, i);
       continue;
