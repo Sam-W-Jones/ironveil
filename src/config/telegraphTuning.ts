@@ -63,6 +63,8 @@ export const telegraphSpec = {
     /** The tallest the flames of floor a dash has left burning are, and how long it or a decoy takes to fade at its end. */
     fireHeight: num(48, 0, 120, 1, 'px'),
     fireFadeMs: num(350, 0, 2000, 10, 'ms'),
+    /** How high legs that jump over cover have the mech, halfway there. */
+    jumpPx: num(46, 0, 150, 2, 'px'),
     /** How big a drone that is not on the mech's shoulder is drawn, against the usual size of a model, and how high it hovers. */
     droneScale: num(0.55, 0.2, 1.5, 0.05, '×'),
     droneHeight: num(26, 10, 120, 1, 'px'),

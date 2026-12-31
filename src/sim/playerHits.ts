@@ -12,6 +12,7 @@ import { wasRunInto } from './drift';
 import { findHit, moversMeet, type Mover } from './hits';
 import { takeOnGuard } from './guard';
 import { weighDown } from './pile';
+import { answerHit } from './riposte';
 import type { HitCause } from './runState';
 import { isStaggered } from './stagger';
 import type { World } from './world';
@@ -97,8 +98,10 @@ export function takeHeat(world: World, stats: MechStats): void {
  */
 function hurt(world: World, damage: number, stats: MechStats, cause: HitCause): void {
   const { player, tally } = world;
-  if (takeOnBacks(player.backs)) {
+  const shielded = takeOnBacks(player.backs, stats.backs);
+  if (shielded !== null) {
     tally.aegisBroken += 1;
+    answerHit(world, shielded, stats, cause.enemyId);
     return;
   }
   weighDown(world, stats);

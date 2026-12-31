@@ -73,9 +73,10 @@ describe('built-in content', () => {
       ...['wrecking-ball', 'rip-saw', 'pile-driver', 'grapple', 'shock-maul'],
       ...['bulwark-shield', 'spotter-drone'],
       ...['echo-carbine', 'hollow-lance'],
-      ...['scanner', 'tracker', 'prospector', 'coolant-head', 'second-sight'],
+      ...['scanner', 'tracker', 'prospector', 'coolant-head'],
+      ...['laser-sight', 'fire-director', 'near-sight', 'pyrometer', 'second-sight'],
       ...['pulse', 'vector-jets', 'razor-fins', 'rush-pack', 'aegis-projector'],
-      'stillness',
+      ...['missile-rack', 'capacitor-bank', 'cross-feed', 'drone-cradle', 'stillness'],
     ]);
     // The last is what the boss that is a mech wears: no run starts in it.
     expect([...content.builds.keys()]).toEqual(['start', 'light', 'heavy', 'paragon']);

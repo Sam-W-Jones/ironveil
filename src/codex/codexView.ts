@@ -282,11 +282,13 @@ export class CodexView {
    * part may have and the modifiers it has been met with, each with what it
    * does: under a heading, a name and its words.
    */
-  private writeTraits({ traits, traitsNote, upgrades, mods }: CodexPage): void {
+  private writeTraits(page: CodexPage): void {
+    const { traits, traitsNote, upgrades, mods, couplings } = page;
     const lists = [
       { title: 'As an elite', notes: traits },
       { title: 'Upgrades', notes: upgrades },
       { title: 'Met with', notes: mods },
+      { title: 'Couplings', notes: couplings },
     ].filter(({ notes }) => notes.length > 0);
     const same = JSON.stringify([lists, traitsNote]);
     if (this.traits.dataset.written === same) return;

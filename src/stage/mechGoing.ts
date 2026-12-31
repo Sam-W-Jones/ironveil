@@ -6,6 +6,7 @@ import { stepsIn } from '../sim/time';
 import { ArmShows } from './armShows';
 import { closed, Footwork } from './footwork';
 import { MechLegs } from './mechLegs';
+import { MechRise } from './mechRise';
 import { swingNow } from './meleePose';
 import type { Moment } from './moment';
 import { depthOf, place, yawOf } from './space';
@@ -33,6 +34,7 @@ export class MechGoing {
   readonly feet = new Footwork(Math.PI);
   readonly legs = new MechLegs();
   readonly arms = new ArmShows();
+  private readonly rise = new MechRise();
   private lastX = Number.NaN;
   private lastY = Number.NaN;
   /** How far it moved in the last moment that moved it, for the flames behind it. */
@@ -102,8 +104,13 @@ export class MechGoing {
     }
     rig.root.scale.setScalar(scale);
     rig.root.rotation.y = yaw;
-    place(rig.root.position, space, x, this.legs.footing(mech, moment, y), 0);
+    const height = this.rise.step(moment);
+    place(rig.root.position, space, x, this.legs.footing(mech, moment, y), height);
     const ground = { x: x / scale, z: depthOf(space, y) / scale, yaw };
     mech.pose(time, dt, ground, player.side.now);
+  }
+  /** The shadow under it, for a mech the simulation has at (x, y). */
+  shade(mech: Mech, moment: Moment, x: number, y: number): void {
+    this.legs.shade(mech, moment, x, y, this.rise.shadow(moment));
   }
 }

@@ -302,6 +302,24 @@ describe('beginning again', () => {
 });
 
 describe('what you have met', () => {
+  it('keeps the couplings you find, once for each run you make them in', () => {
+    const shelf = memory();
+    const { saves, world, press, look } = page(shelf);
+    saves.newRun({ seed: 7 });
+    world().player.build.rightArm = 'charge-lance';
+    dropPart(world().floor, 'arc-blade', world().player, false, world().tuning.salvage);
+    press({ interact: true });
+    expect(saves.couplings()).toEqual({});
+    press({ confirm: true });
+    expect(saves.couplings()).toEqual({ longedge: 1 });
+    press({ leave: true });
+    for (let i = 0; i < 60; i++) press();
+    look();
+    expect(written(shelf).couplings).toEqual({ longedge: 1 });
+    // The next page knows of it before anything is played.
+    expect(page(shelf).saves.couplings()).toEqual({ longedge: 1 });
+  });
+
   it('counts the parts a run starts with, those you fit, and the enemies you destroy', () => {
     const shelf = memory();
     const { saves, world, press, look } = page(shelf);

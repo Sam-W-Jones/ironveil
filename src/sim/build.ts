@@ -3,10 +3,10 @@ import type { Content } from '../data/content';
 import type { BuildDef, PartDef } from '../data/schemas';
 import type { ArmourSettings } from './armour';
 import { budgetOf, powerLeft, speedShare, type Budget } from './budget';
-import type { DashSettings } from './dash';
+import { coupled, couplingsAmong, type Coupled } from './couplings';
 import type { GuardSettings } from './guard';
-import type { DriftSettings } from './drift';
 import type { HeatSettings } from './heat';
+import { legStats } from './legStats';
 import {
   backStats,
   dashCharges,
@@ -114,6 +114,8 @@ export interface MechStats extends PlayerSettings, HeadStats {
   readonly exposure: number;
   /** What the core and legs do besides their numbers: see quirks.ts. */
   readonly quirks: Quirks;
+  /** The pairs of parts that do something together: see couplings.ts. */
+  readonly couplings: readonly Coupled[];
 }
 
 /**
@@ -141,21 +143,14 @@ export function mechStats(
   // Weight over what the legs carry slows the walk and shortens the dash.
   const share = legs.steady ? 1 : speedShare(budget, tuning.weight);
   const kinds = slotKinds(build, content.parts);
-  const inSlot = perSlot((slot) => gearIn(content, build[slot], kinds[slot]));
+  const gear = perSlot((slot) => gearIn(content, build[slot], kinds[slot]));
+  // Both of a pair have to work. What a pair sets on the core or the legs is not read yet.
+  const up = <T>(slot: SlotName, part: T): T | null => (offline[slot] ? null : part);
+  const workers = { core: up('core', core), legs: up('legs', legs) };
+  const couplings = couplingsAmong({ ...perSlot((s) => up(s, gear[s])), ...workers }, content);
+  const inSlot = coupled({ ...gear, core, legs }, couplings);
   const working = (slot: GearSlot): PartDef | null => (offline[slot] ? null : inSlot[slot]);
-  const dash: DashSettings = {
-    ...legs.dash,
-    distance: legs.dash.distance * share,
-    cooldownMs: legs.dash.cooldownMs * (offline.legs ? weak.legsCooldownScale : 1),
-    charges: GEAR_SLOTS.reduce((sum, slot) => sum + dashCharges(working(slot)), legs.dash.charges),
-    gapMs: tuning.parts.dashGapMs,
-    bufferMs: tuning.dash.bufferMs,
-    // Offline, it is stopped by cover like any other.
-    slips: legs.dash.slips && !offline.legs,
-    ...(offline.legs && { land: undefined, ram: undefined, leaves: undefined, springs: undefined }),
-    folds: legs.dash.folds && !offline.legs,
-    ...(offline.legs && { aimed: undefined, skate: undefined }),
-  };
+  const charges = GEAR_SLOTS.reduce((sum, slot) => sum + dashCharges(working(slot)), 0);
   const quirks = quirksOf(core, legs, offline);
   const armour: ArmourSettings = {
     pips: core.pips,
@@ -170,14 +165,7 @@ export function mechStats(
   const melee = GEAR_SLOTS.filter((slot) => guns[slot]?.guards).length;
   const most = Math.min(tuning.guard.most, melee * tuning.guard.perArm);
   return {
-    player: {
-      moveSpeed: legs.moveSpeed * share * (offline.legs ? weak.legsSpeedShare : 1),
-      glide: legs.glide ?? null,
-      drift: driftNow(legs.drift, share, offline.legs ? weak.legsSpeedShare : null),
-      bodyRadius: tuning.player.bodyRadius,
-      hitboxRadius: tuning.player.hitboxRadius,
-    },
-    dash,
+    ...legStats(legs, { share, charges, offline: offline.legs }, tuning),
     armour,
     heat: {
       capacity: core.heatCapacity * (offline.core ? weak.coreHeatShare : 1),
@@ -202,19 +190,8 @@ export function mechStats(
     quirks,
     // Only the head slot ever takes a head.
     ...headStats(working('head')),
+    couplings,
   };
-}
-
-/** Drifting legs' numbers, with as much of their speed as the weight leaves. Offline ones are slow, and running into things with them is only that. */
-function driftNow(
-  drift: DriftSettings | undefined,
-  share: number,
-  offlineShare: number | null,
-): DriftSettings | null {
-  if (!drift) return null;
-  const topSpeed = drift.topSpeed * share * (offlineShare ?? 1);
-  if (offlineShare === null) return { ...drift, topSpeed };
-  return { ...drift, topSpeed, fastShare: 1, ram: null };
 }
 
 /** The part with this id if its slot takes its kind, or null: the panel can make a build where one does not. */

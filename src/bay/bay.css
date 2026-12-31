@@ -544,6 +544,87 @@
   min-height: 2.9em;
 }
 
+/* What the part goes with of what you wear. It says more than the tier's line, which gives way to it. */
+.bay-goes {
+  text-align: center;
+  color: var(--ink);
+  font-size: max(12px, calc(var(--u) * 14));
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.bay-goes[hidden] {
+  display: none;
+}
+
+.bay-part:has(.bay-goes:not([hidden])) .bay-tierline {
+  display: none;
+}
+
+/* The couplings the mech has, along its feet. */
+.bay-pairs {
+  position: absolute;
+  left: max(calc(var(--u) * 88), 24px);
+  right: max(calc(var(--u) * 78), 24px);
+  bottom: max(calc(var(--u) * 166), 98px);
+  display: grid;
+  gap: 0.35em;
+  text-align: center;
+  font-size: max(12px, calc(var(--u) * 15));
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.bay-pair {
+  color: #c4c3c8;
+  /* The mech's feet stand behind it, and a blade may glow there. */
+  text-shadow:
+    0 0 2px #0b0a0d,
+    0 0 6px #0b0a0d,
+    0 0 12px #0b0a0d;
+  text-wrap: balance;
+}
+
+.bay-pair[hidden] {
+  display: none;
+}
+
+.bay-pair b {
+  margin-right: 0.6em;
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.bay-pair em {
+  font-style: normal;
+}
+
+/* One made for the first time is larger, in the bay's orange, and comes up slowly. */
+.bay-pair.found {
+  color: var(--ink);
+  font-size: max(14px, calc(var(--u) * 19));
+  animation: bay-found 0.9s ease-out;
+}
+
+.bay-pair.found :is(b, em) {
+  color: var(--hot);
+}
+
+.bay-pair.found em {
+  display: block;
+  font-size: 0.8em;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+@keyframes bay-found {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
 .bay-stats {
   display: grid;
   gap: max(5px, calc(var(--u) * 9));
@@ -851,6 +932,12 @@
     font-size: 12px;
   }
 
+  /* The upgrades come down to the couplings' line, so it keeps between them and the part. */
+  .bay-pairs {
+    left: 306px;
+    right: 310px;
+  }
+
   .bay-head {
     top: 26px;
   }
@@ -955,5 +1042,9 @@
   .bay-f *::before,
   .bay-f *::after {
     transition: none !important;
+  }
+
+  .bay-pair.found {
+    animation: none;
   }
 }

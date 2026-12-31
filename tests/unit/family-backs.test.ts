@@ -1,0 +1,260 @@
+import { describe, expect, it } from 'vitest';
+import { spawnBullet } from '../../src/sim/bullets';
+import { roundsIn } from '../../src/sim/rack';
+import { backAs } from '../../src/sim/worn';
+import { statsOf, step, type World } from '../../src/sim/world';
+import type { Build } from '../../src/sim/build';
+import { addTarget, fitted, hold, rest, right } from './shootingRange';
+
+/** What the back parts for a kind of arm do, each as its words say. */
+
+/** A quiet room without cover, and a mech with these parts and one arm. */
+function range(parts: Partial<Build>): World {
+  const world = fitted({ rightArm: null, ...parts });
+  world.arena = { ...world.arena, cover: [] };
+  return world;
+}
+
+const load = (world: World): number =>
+  roundsIn(world, 'back', backAs(statsOf(world), 'back', 'rack')!);
+
+/** Holds the trigger with the heat taken away, and counts the volleys. */
+function volleys(world: World, steps: number): number {
+  const before = world.tally.shots;
+  for (let i = 0; i < steps; i++) {
+    world.player.weapon.heat.value = 0;
+    hold(world, 1);
+  }
+  return world.tally.shots - before;
+}
+
+describe('the missile rack', () => {
+  it('has missile arms fire three times as fast while its rounds last', () => {
+    const plain = range({ leftArm: 'missile-pod', back: null });
+    const fed = range({ leftArm: 'missile-pod', back: 'missile-rack' });
+    const steps = 120;
+    expect(volleys(fed, steps)).toBeGreaterThanOrEqual(volleys(plain, steps) * 2.5);
+    volleys(fed, 600);
+    // Empty, and the trigger still held: it is only the pod.
+    expect(load(fed)).toBeLessThan(1);
+    const slow = volleys(fed, 240);
+    expect(slow).toBe(volleys(plain, 240));
+  });
+
+  it('reloads whenever you hold your fire, and not before', () => {
+    const world = range({ leftArm: 'missile-pod', back: 'missile-rack' });
+    volleys(world, 500);
+    const left = load(world);
+    hold(world, 30);
+    expect(load(world)).toBeLessThanOrEqual(left);
+    rest(world, 80);
+    expect(load(world)).toBeGreaterThan(left + 8);
+    rest(world, 160);
+    expect(load(world)).toBe(24);
+  });
+
+  it('throws most of them over your shoulders, from each side in turn', () => {
+    const world = range({ leftArm: 'missile-pod', back: 'missile-rack' });
+    const sides = new Set<number>();
+    for (let i = 0; i < 90; i++) {
+      hold(world, 1);
+      for (const { kind, angle } of world.field.flares) {
+        if (kind === 'launch') sides.add(Math.sign(Math.round(angle * 2)));
+      }
+    }
+    expect([...sides].sort()).toEqual([-1, 0, 1]);
+  });
+
+  it('launches a slow one by itself with no missile arm, while an enemy is about', () => {
+    const world = range({ leftArm: 'autocannon', back: 'missile-rack' });
+    rest(world, 200);
+    expect(world.playerBullets.count).toBe(0);
+    addTarget(world, 300, 500);
+    rest(world, 3);
+    expect(world.playerBullets.count).toBe(1);
+    rest(world, 100);
+    expect(world.tally.enemyHits).toBe(1);
+  });
+
+  it('with Ripple, empties at once with Q', () => {
+    const world = range({ leftArm: 'missile-pod', back: 'missile-rack^ripple' });
+    step(world, right(world, false, { ability: true }));
+    rest(world, 14);
+    expect(world.tally.moments.launch).toBe(24);
+    expect(load(world)).toBeLessThan(6);
+  });
+
+  it('with Decoys, sends every other one after enemy bullets', () => {
+    const world = range({ leftArm: 'missile-pod', back: 'missile-rack^decoys' });
+    const { x, y } = world.player;
+    for (let k = 0; k < 6; k++) spawnBullet(world.enemyBullets, x + 200, y + 60 - k * 24, 0, 0, 5);
+    hold(world, 100);
+    expect(world.enemyBullets.count).toBeLessThan(4);
+    // They leave your own shots alone: the rest go on as they were.
+    expect(world.tally.shots).toBeGreaterThan(3);
+  });
+});
+
+describe('the capacitor bank', () => {
+  it('holds a beam arm’s shots while the trigger is held, and lets them go as one', () => {
+    const world = range({ leftArm: 'beam-cutter', back: 'capacitor-bank' });
+    const far = addTarget(world, 300, 900);
+    const farther = addTarget(world, 420, 900, 18);
+    hold(world, 100);
+    expect(world.playerBullets.count).toBe(0);
+    expect(far.harm).toBe(0);
+    step(world, right(world, false));
+    expect(world.field.beams).toHaveLength(1);
+    rest(world, 3);
+    // Wide enough for one that the thin beam would have passed.
+    expect(far.harm).toBeGreaterThan(20);
+    expect(farther.harm).toBe(far.harm);
+    rest(world, 40);
+    expect(world.field.beams).toHaveLength(0);
+  });
+
+  it('does more with a longer hold', () => {
+    const harmAfter = (steps: number): number => {
+      const world = range({ leftArm: 'beam-cutter', back: 'capacitor-bank' });
+      const target = addTarget(world, 200, 9000);
+      hold(world, steps);
+      rest(world, 4);
+      return target.harm;
+    };
+    expect(harmAfter(100)).toBeGreaterThan(harmAfter(40) * 2);
+  });
+
+  it('stores a charged arm’s shots as well', () => {
+    const world = range({ leftArm: 'charge-lance', back: 'capacitor-bank' });
+    const target = addTarget(world, 200, 9000);
+    hold(world, 100);
+    rest(world, 4);
+    expect(target.harm).toBeGreaterThan(0);
+  });
+
+  it('cools your arms sooner with no beam arm, while you hold your fire', () => {
+    const heatAfter = (back: string | null): number => {
+      const world = range({ leftArm: 'autocannon', back });
+      world.player.weapon.heat.value = 60;
+      world.player.weapon.heat.sinceShot = 0;
+      rest(world, 20);
+      return world.player.weapon.heat.value;
+    };
+    expect(heatAfter('capacitor-bank')).toBeLessThan(heatAfter(null) - 5);
+  });
+
+  it('with Overcharge, sweeps right round and overheats when it is held past full', () => {
+    const world = range({ leftArm: 'beam-cutter', back: 'capacitor-bank^overcharge' });
+    const behind = addTarget(world, -200, 900);
+    const ahead = addTarget(world, 200, 900);
+    for (let i = 0; i < 400 && world.field.beams.length === 0; i++) hold(world, 1);
+    expect(world.player.weapon.heat.lockAge).not.toBeNull();
+    hold(world, 60);
+    expect(behind.harm).toBeGreaterThan(0);
+    expect(ahead.harm).toBe(behind.harm);
+  });
+
+  it('with Split, sends a share to every enemy in reach', () => {
+    const world = range({ leftArm: 'beam-cutter', back: 'capacitor-bank^split' });
+    const targets = [addTarget(world, 200), addTarget(world, -200), addTarget(world, 0, 10, -180)];
+    for (const target of targets) Object.assign(target, { def: { ...target.def, health: 900 } });
+    hold(world, 100);
+    rest(world, 4);
+    for (const { harm } of targets) expect(harm).toBeGreaterThan(5);
+  });
+});
+
+describe('the cross feed', () => {
+  it('has two guns each fire the other’s rounds as well', () => {
+    const world = range({ leftArm: 'autocannon', rightArm: 'scattergun', back: 'cross-feed' });
+    const plain = range({ leftArm: 'autocannon', rightArm: 'scattergun', back: null });
+    hold(world, 1);
+    hold(plain, 1);
+    expect(world.tally.shots).toBe(plain.tally.shots);
+    expect(world.playerBullets.count).toBe(plain.playerBullets.count + 2);
+  });
+
+  it('has a single gun fire a round behind you too', () => {
+    const world = range({ leftArm: 'autocannon', back: 'cross-feed' });
+    const behind = addTarget(world, -150, 500);
+    hold(world, 60);
+    expect(behind.harm).toBeGreaterThan(0);
+  });
+
+  it('with Hand over, has one gun fire for both while heat locks the other', () => {
+    const world = range({
+      ...{ leftArm: 'autocannon', rightArm: 'scattergun' },
+      back: 'cross-feed^handover',
+    });
+    world.player.weapon.heat.value = 1000;
+    hold(world, 2);
+    expect(world.player.weapon.heat.lockAge).not.toBeNull();
+    const before = world.tally.shots;
+    hold(world, 40);
+    expect(world.tally.shots).toBeGreaterThan(before);
+    expect(world.player.weapon.guns.rightArm.sinceShot! > 30).not.toBe(
+      world.player.weapon.guns.leftArm.sinceShot! > 30,
+    );
+  });
+
+  it('with Sync, fires both on one beat, and counts a hit by both for three', () => {
+    const world = range({
+      ...{ leftArm: 'autocannon', rightArm: 'scattergun' },
+      back: 'cross-feed^sync',
+    });
+    addTarget(world, 120, 5000);
+    for (let i = 0; i < 90; i++) {
+      hold(world, 1);
+      const { leftArm, rightArm } = world.player.weapon.guns;
+      expect(leftArm.sinceShot).toBe(rightArm.sinceShot);
+    }
+    expect(world.tally.moments.both).toBeGreaterThan(0);
+  });
+});
+
+describe('the drone cradle', () => {
+  it('carries a drone of its own, which fires at what is near without the trigger', () => {
+    const world = range({ leftArm: null, back: 'drone-cradle' });
+    const target = addTarget(world, 150, 500);
+    rest(world, 120);
+    expect(target.harm).toBeGreaterThan(0);
+  });
+
+  it('has every drone fire what your other arm fires', () => {
+    const world = range({ leftArm: 'spotter-drone', rightArm: 'scattergun', back: 'drone-cradle' });
+    const { guns } = statsOf(world);
+    expect(guns.back?.patternId).toBe(guns.rightArm?.patternId);
+    expect(guns.leftArm?.patternId).toBe(guns.rightArm?.patternId);
+    addTarget(world, 150, 5000);
+    rest(world, 60);
+    expect(world.tally.armShots.back).toBeGreaterThan(0);
+    expect(world.tally.armShots.leftArm).toBeGreaterThan(0);
+  });
+
+  it('with Screen, flies its drones ahead of you to eat shots while you hold your fire', () => {
+    const through = (fire: boolean): number => {
+      const world = range({ leftArm: null, back: 'drone-cradle^screen' });
+      const { x, y } = world.player;
+      spawnBullet(world.enemyBullets, x + 200, y, Math.PI, 180, 4);
+      for (let i = 0; i < 80; i++) step(world, right(world, fire));
+      return world.tally.playerHits;
+    };
+    expect(through(true)).toBe(1);
+    expect(through(false)).toBe(0);
+  });
+
+  it('with Expendable, sends every drone at what you point at, and builds it again', () => {
+    const world = range({ leftArm: 'spotter-drone', back: 'drone-cradle^expendable' });
+    const target = addTarget(world, 200, 500);
+    // Out of the drones' own reach, so that only what is sent hurts it.
+    target.x += 200;
+    step(world, { ...right(world, false), aimAt: { x: target.x, y: target.y }, ability: true });
+    expect(world.playerBullets.count).toBe(2);
+    expect(statsOf(world).guns.back?.now?.rests).toBe(true);
+    rest(world, 100);
+    expect(target.harm).toBeGreaterThan(10);
+    rest(world, 200);
+    expect(statsOf(world).guns.back?.now?.rests).toBeFalsy();
+    expect(world.tally.moments.built).toBe(1);
+  });
+});

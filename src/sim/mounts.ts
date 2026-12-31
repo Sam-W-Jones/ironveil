@@ -9,6 +9,11 @@ import type { ArmSlot, GunSettings } from './weapon';
 /** What of a mech says where its arms are: a double of yours has it too. */
 export type Bearing = Pick<Player, 'x' | 'y' | 'aim'>;
 
+/** A mech as if it pointed at a place. */
+export const turnedTo = ({ x, y }: Bearing, at: Point): Bearing => ({
+  ...{ x, y, aim: Math.atan2(at.y - y, at.x - x) },
+});
+
 /** How far from the mech's centre the arms are, in each of the slots one may be in. */
 export type ArmPlaces = Pick<Tuning['arms'], 'spread' | 'headAhead' | 'backBehind'>;
 

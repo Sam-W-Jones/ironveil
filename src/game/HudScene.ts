@@ -13,6 +13,7 @@ import type { StageView } from '../stage/space';
 import { toColor } from './color';
 import { DoorSignView } from './doorSignView';
 import { clearOf, edgeMark } from './edgeMarks';
+import { drawHeatSteps } from './gearHud';
 import {
   barX,
   blockBox,
@@ -125,8 +126,8 @@ export class HudScene extends Phaser.Scene {
       const share = i < whole ? 1 : i === whole ? nextCharge(dash, stats.dash) : 0;
       part('DASH', i, charges, share, share >= 1 ? look.readyColor : look.chargingColor);
     }
-    abilities.forEach(({ charge, active, kind }, i) => {
-      const lit = active || charge >= 1;
+    abilities.forEach(({ charge, active, passive, kind }, i) => {
+      const lit = active || passive || charge >= 1;
       const colour = lit ? abilityColour(kind) : look.chargingColor;
       part('ABILITY', i, abilities.length, active ? 1 : charge, colour);
     });
@@ -143,6 +144,7 @@ export class HudScene extends Phaser.Scene {
       g.fillStyle(toColor(look.heatFloorColor));
       g.fillRect(x, at('HEAT') - look.barHeight / 2, look.barWidth * floor, look.barHeight);
     }
+    drawHeatSteps(g, x, at('HEAT'), heatShare(weapon.heat, stats.heat), stats, tuning);
 
     // The bar in as many pieces as there are pips. Those lost show their track, from the right.
     const { pips } = stats.armour;
@@ -241,4 +243,9 @@ const abilityColour = (kind: AbilityState['kind']): string =>
     stillness: tuning.pulse.color,
     rush: tuning.bullets.playerColor,
     exchange: tuning.bullets.playerColor,
+    // These hold your own shots.
+    rack: tuning.bullets.playerColor,
+    bank: tuning.bullets.playerColor,
+    drones: tuning.bullets.playerColor,
+    lift: tuning.bullets.playerColor,
   })[kind];

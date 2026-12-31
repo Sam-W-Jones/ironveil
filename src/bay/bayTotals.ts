@@ -3,7 +3,8 @@ import { isPlain } from '../data/mods';
 import type { PartDef } from '../data/schemas';
 import type { MechStats } from '../sim/build';
 import { GEAR_SLOTS } from '../sim/slots';
-import { armDps, compare, deltaText, fmt, gunDps, type Change } from './bayStats';
+import { compare, deltaText, fmt, type Change } from './bayStats';
+import { armDps, gunDps } from './gunDamage';
 
 /**
  * The totals along the foot of the bay: the mech as it is, and as it would

@@ -138,8 +138,8 @@ export type Target = Point & {
   readonly pair?: { readonly id: number } | null;
 };
 
-/** The target whose id is `id`, or null when it is gone. */
-function lockedOn(targets: readonly Target[], id: number): Target | null {
+/** The target with an id, as a pair or an enemy has it, or null once it is gone. */
+export function targetWith(targets: readonly Target[], id: number): Target | null {
   for (let k = 0; k < targets.length; k++) {
     if ((targets[k].pair?.id ?? targets[k].id) === id) return targets[k];
   }
@@ -196,14 +196,15 @@ export function bulletAfter(
  * next, and does not turn back to the one it can no longer hit.
  */
 function steer(store: BulletStore, i: number, targets: readonly Target[], pace: number): void {
+  // One that hunts bullets is steered elsewhere: see hunters.ts.
+  if (store.seeks[i] < 0) return;
   if (store.wander[i] > 0) {
     drift(store, i, pace);
     return;
   }
   const passed = store.hits[i] > 0 ? (id: number): boolean => hasHit(store, i, id) : undefined;
-  const target =
-    (store.lock[i] > 0 ? lockedOn(targets, store.lock[i] - 1) : null) ??
-    nearestTarget(targets, store.x[i], store.y[i], passed);
+  const sent = store.seeks[i] > 0 ? targetWith(targets, store.seeks[i] - 1) : null;
+  const target = sent ?? nearestTarget(targets, store.x[i], store.y[i], passed);
   if (!target) return;
   const vx = store.vx[i];
   const vy = store.vy[i];

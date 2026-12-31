@@ -56,6 +56,8 @@ export function wearOf(build: Build, content: Content): MechChoice {
     return undefined;
   };
   const head = partIn('head');
+  const helm =
+    head?.slot === 'head' && 'form' in head.model ? { helm: head.model.form } : undefined;
   const back = partIn('back');
   const [neck, rack] = [stand('head'), stand('back')];
   const dress: Partial<Record<'core' | 'legs' | 'head', DressId>> = {};
@@ -69,13 +71,14 @@ export function wearOf(build: Build, content: Content): MechChoice {
       // What is not a pair of legs is measured from the Kestrel's waist.
       legs: under ? 'kestrel' : legs.frame,
       ...(under ? { under } : { jets }),
-      head: head?.slot === 'head' ? head.model.frame : core,
-      ...(neck && { headless: true }),
+      head: head?.slot === 'head' && 'frame' in head.model ? head.model.frame : core,
+      ...((neck ?? helm) && { headless: true }),
     },
     left: arm('leftArm'),
     right: arm('rightArm'),
     back: back?.slot === 'back' ? back.model.form : null,
     ...(neck && { neck }),
+    ...helm,
     ...(rack && { rack }),
     ...(Object.keys(dress).length > 0 && { dress }),
     veiled: SLOT_NAMES.filter((slot) => {

@@ -29,11 +29,12 @@ export interface Echo {
 export function addEcho(
   echoes: Echo[],
   volley: Omit<Echo, 'age' | 'steps' | 'muzzle'>,
-  { x, y, facing, reach, target, hard }: Muzzle,
+  { x, y, facing, reach, target, hard, traits }: Muzzle,
   echoMs: number,
 ): void {
   // A copy, as an enemy aimed at moves on.
-  const muzzle = { x, y, facing, reach, target: target && { x: target.x, y: target.y }, hard };
+  const to = target && { x: target.x, y: target.y };
+  const muzzle = { x, y, facing, reach, target: to, hard, traits };
   echoes.push({ ...volley, muzzle, age: 0, steps: Math.max(1, Math.round(stepsIn(echoMs))) });
 }
 

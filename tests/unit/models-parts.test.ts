@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { loadBuiltInContent } from '../../src/data/content';
 import { animateParts } from '../../src/models/motion';
 import { Part, partShapes, type PartModel } from '../../src/models/part';
-import { PART_FORMS, PART_IDS, type PartId } from '../../src/models/partForms';
+import { PART_FORMS, PART_IDS, REFERENCE_IDS, type PartId } from '../../src/models/partForms';
 
 /** Node has no font to draw lettering with, so the parts go without it. */
 const build = (id: PartId): Part => new Part(PART_FORMS[id].model, { decals: false });
@@ -17,7 +17,7 @@ const positions = (model: PartModel): Float32Array[] => {
 
 const GRIPS = ['leftGrip', 'rightGrip'];
 /** The reference page's own fifteen, and those made since. */
-const REFERENCE = PART_IDS.slice(0, 15);
+const REFERENCE = REFERENCE_IDS;
 /** Weapons that let nothing fly out of a barrel. */
 const NO_MUZZLE = ['arc-blade', 'bulwark-shield', 'wrecking-ball', 'rip-saw', 'shock-maul'];
 

@@ -6,6 +6,7 @@ import { lootOf, pays, pickFrom } from './loot';
 import { STREAM, streamRng, type Rng } from './rng';
 import type { Run } from './runState';
 import { placeOffer } from './salvage';
+import { goesWithAny } from './together';
 import type { World } from './world';
 
 /**
@@ -40,19 +41,25 @@ export function layOffers(world: World, run: Run, rules: OfferRules): void {
   const { build, armour } = player;
   const { luck } = mechStats(build, content, tuning, armour.offline);
   const { source, rng, places, spot, sure } = rules;
-  const fitted = new Set(fittedParts(build, content.parts).map(({ id }) => id));
+  const worn = fittedParts(build, content.parts);
+  const fitted = new Set(worn.map(({ id }) => id));
+  // One of the places leans toward what goes with your build, and the seed says which.
+  const leaning = (run.seed + run.sector) % Math.max(1, places);
+  const toward = (part: PartDef): number =>
+    goesWithAny(part, worn, content) ? tuning.together.lean : 1;
   const kinds = new Set<PartDef['slot']>();
   const offers: string[] = [];
   for (let i = 0; i < places; i++) {
     if (!sure && !pays(lootOf(world, run)[source], luck, rng)) continue;
     const bases = new Set(offers.map((offer) => plainId(content.parts.get(offer)!)));
     const suits = (part: PartDef) => !kinds.has(part.slot) && !bases.has(part.id);
+    const leans = i === leaning ? toward : undefined;
     // A part you wear may come with a modifier it has not got. If all else fails, it may not come at all.
     const id =
-      pickFrom(world, run, source, luck, { suits, rng, avoid: fitted }) ??
+      pickFrom(world, run, source, luck, { suits, leans, rng, avoid: fitted }) ??
       pickFrom(world, run, source, luck, {
         suits: (part) => suits(part) && !fitted.has(part.id),
-        rng,
+        ...{ leans, rng },
       });
     const part = id === null ? undefined : content.parts.get(id);
     if (!part) continue;

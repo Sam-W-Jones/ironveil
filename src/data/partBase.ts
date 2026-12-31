@@ -1,6 +1,7 @@
 import * as z from 'zod';
+import { DRESS_IDS } from './modelIds';
 
-/** What parts of every kind have. The kinds are in partSchemas.ts, but for arms, in armSchemas.ts. */
+/** What parts of every kind have. partSchemas.ts says where each kind is. */
 
 /** Where a part comes from (design: four tiers), from the lowest up. Veil-touched parts are the last. */
 export const TierSchema = z.enum(['civil', 'military', 'prototype', 'veil']);
@@ -46,3 +47,5 @@ export const partBase = {
 export const powerDraw = z.number().min(0);
 /** What a part above the legs weighs. The legs carry it. */
 export const weight = z.number().min(0);
+/** What a part wears over its frame, if anything: see src/models/dress.ts. */
+export const dress = z.enum(DRESS_IDS).optional();

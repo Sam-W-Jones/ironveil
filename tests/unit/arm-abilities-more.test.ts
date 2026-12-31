@@ -66,7 +66,7 @@ describe('a bullet that wanders', () => {
   });
 });
 
-describe('a bullet locked on an enemy', () => {
+describe('a bullet sent after one enemy', () => {
   it('goes for it, though another is nearer, and for the nearest once it is gone', () => {
     const store = createBulletStore(8);
     spawnBullet(store, 500, 500, 0, 300, 3, {
@@ -74,7 +74,7 @@ describe('a bullet locked on an enemy', () => {
       range: Infinity,
       pierce: 0,
       homing: 0.2,
-      lock: 7,
+      seeks: 7,
     });
     const far = { x: 500, y: 100, id: 7 };
     const near = { x: 560, y: 560, id: 8 };

@@ -62,11 +62,11 @@ export class MechLegs {
     return y + hangBelow(mech, tuning, space);
   }
 
-  /** The shadow under it, for a mech the simulation has at (x, y). */
-  shade(mech: Mech, moment: Moment, x: number, y: number): void {
+  /** The shadow under it, `share` of its size, for a mech the simulation has at (x, y). */
+  shade(mech: Mech, moment: Moment, x: number, y: number, share: number): void {
     const { modelScale } = moment.tuning.stage;
     const { air } = mech.rig.motion.flight;
-    shadeMech(moment.marks, x, this.footing(mech, moment, y), modelScale, air);
+    shadeMech(moment.marks, x, this.footing(mech, moment, y), modelScale * share, air);
   }
 
   /** What can be heard of them now: nothing while the fight stands still, but for the count of steps. */

@@ -1,12 +1,10 @@
 import { tuning } from '../config/tuning';
 import type { Content } from '../data/content';
-import type { MeleeDefs } from '../data/meleeSchemas';
 import { isPlain } from '../data/mods';
-import type { PartDef, PatternDef } from '../data/schemas';
+import type { PartDef } from '../data/schemas';
 import { isMelee } from '../sim/meleeStats';
-import { singleShot } from '../sim/patterns';
-import type { GunSettings } from '../sim/weapon';
-import { meleeDps, meleeReach } from './meleeDamage';
+import { armDps } from './gunDamage';
+import { meleeReach } from './meleeDamage';
 
 /**
  * The numbers the bay shows for a part, and how it compares them. Pure: the
@@ -33,78 +31,6 @@ export function compare(now: number, after: number, higherIsBetter: boolean): Ch
   const gain = (after - now) * (higherIsBetter ? 1 : -1);
   if (Math.abs(after - now) < 0.05) return 'same';
   return gain > 0 ? 'better' : 'worse';
-}
-
-/** What gunDps reads of a gun. */
-type Weapon = Pick<
-  GunSettings,
-  | 'patternId'
-  | 'fireRate'
-  | 'charge'
-  | 'single'
-  | 'sweep'
-  | 'echoMs'
-  | 'every'
-  | 'ramp'
-  | 'hand'
-  | 'sink'
-> &
-  MeleeDefs;
-
-/**
- * The damage an arm does a second held down, if everything hits: bullets a
- * shot, times the shots a second, times each bullet's damage. A charged arm
- * counts its full charge, one that spins up or climbs its full speed, one with
- * an echo both volleys, and one that fires something else now and then its
- * share of that. A blade counts one enemy, and a shield does none. An offline
- * arm (`single`) fires one bullet of its pattern.
- */
-export function gunDps(gun: Weapon, content: Content): number {
-  const rate = gun.fireRate * (gun.ramp?.rate ?? 1);
-  const blow = gun.sweep ?? gun.hand ?? gun.sink?.letGo;
-  if (blow) return rate * blow.damage;
-  const struck = meleeDps(gun);
-  if (struck !== null) return struck;
-  // A full charge that fires a pattern of its own is counted by that.
-  const own = shotDamage(gun, gun.charge?.full ?? gun.patternId, content);
-  if (!gun.every) return rate * own;
-  const { shots, patternId } = gun.every;
-  return rate * (own + (shotDamage(gun, patternId, content) - own) / shots);
-}
-
-/** What one shot does with this pattern, if all of it hits. */
-function shotDamage(gun: Weapon, patternId: string | undefined, content: Content): number {
-  const pattern = content.patterns.get(patternId ?? '');
-  if (!pattern) return 0;
-  const shot = gun.single ? singleShot(pattern) : pattern;
-  const bullets = shot.bulletsPerVolley * shot.volleys * (gun.echoMs === undefined ? 1 : 2);
-  return bullets * bulletDamage(shot, gun.charge?.fullDamage, content);
-}
-
-/** What one bullet or shell of a pattern does to what it hits, with the burst that follows if a hit sets it off. */
-function bulletDamage(pattern: PatternDef, charged: number | undefined, content: Content): number {
-  const { lob, burst, burstOnHit } = pattern;
-  const own = lob ? lob.landDamage : (charged ?? pattern.damage);
-  const next = lob || burstOnHit ? content.patterns.get(burst ?? '') : undefined;
-  if (!next) return own;
-  return own + next.bulletsPerVolley * bulletDamage(next, undefined, content);
-}
-
-/** The damage a second of an arm from parts.json, working. */
-export function armDps(arm: ArmPart, content: Content): number {
-  const { sweep, hand, sink, fireRate, patternId, echoMs, every, ramp, charge = null } = arm;
-  const struck = meleeDps(arm);
-  if (struck !== null) return struck;
-  const blow = sweep ?? hand ?? sink?.letGo;
-  if (blow) return fireRate * (ramp?.rate ?? 1) * blow.damage;
-  const gun = { patternId, fireRate, charge, echoMs, every, ramp, single: false };
-  const { paint, auto } = arm;
-  if (paint) {
-    // A round of marking, which takes as long as its marks do, and then one shot at each.
-    const missile = shotDamage(gun, patternId, content);
-    return (paint.max * missile) / ((paint.max * paint.markMs) / 1000 + 1 / fireRate);
-  }
-  return gunDps(gun, content) * (auto?.count ?? 1);
 }
 
 /**
@@ -239,7 +165,15 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
   ],
   head: [
     stat('head', 'Warning, ms', true, (p) => (p.behaviour === 'scanner' ? p.warnMs : null)),
-    stat('head', 'Homing, °/s', true, (p) => (p.behaviour === 'tracker' ? p.homing : null)),
+    stat('head', 'Homing, °/s', true, (p) => ('homing' in p ? p.homing : null)),
+    stat('head', 'Mark, s', true, (p) => (p.behaviour === 'director' ? p.markMs / 1000 : null)),
+    stat('head', 'Sight, px', true, (p) => {
+      if (p.behaviour === 'laser') return p.range;
+      return p.behaviour === 'near' ? p.seesPx : null;
+    }),
+    stat('head', 'Hottest, ×', true, (p) =>
+      p.behaviour === 'pyrometer' ? (p.steps.at(-1)?.size ?? 1) : null,
+    ),
     stat('head', 'Finds, ×', true, (p) => (p.behaviour === 'prospector' ? p.dropScale : null)),
     stat('head', 'Tier odds, ×', true, (p) => (p.behaviour === 'prospector' ? p.tierScale : null)),
     stat('head', 'Heat a kill', true, (p) => (p.behaviour === 'coolant' ? p.heatPerKill : null)),
@@ -270,6 +204,12 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
       return p.behaviour === 'aegis' ? p.upMs / 1000 : null;
     }),
     stat('back', 'Recharge, s', false, (p) => ('cooldownMs' in p ? p.cooldownMs / 1000 : null)),
+    stat('back', 'Rounds', true, (p) => (p.behaviour === 'rack' ? p.rounds : null)),
+    stat('back', 'Reload, s', false, (p) => (p.behaviour === 'rack' ? p.reloadMs / 1000 : null)),
+    stat('back', 'Gain, ×', true, (p) => (p.behaviour === 'bank' ? p.gain : null)),
+    stat('back', 'Fills in, s', false, (p) => (p.behaviour === 'bank' ? p.fullMs / 1000 : null)),
+    stat('back', 'Rounds added', true, (p) => (p.behaviour === 'feed' ? 1 : null)),
+    stat('back', 'Drones, %', true, (p) => (p.behaviour === 'cradle' ? percent(p.share) : null)),
     POWER_DRAW,
     WEIGHT,
     EXPOSURE,

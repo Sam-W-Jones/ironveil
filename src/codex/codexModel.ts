@@ -2,8 +2,17 @@ import { tierLabel, tierLine } from '../bay/bayInfo';
 import { partRows } from '../bay/bayStats';
 import type { Content } from '../data/content';
 import { isPlain } from '../data/mods';
-import { everyAttack, kindsOf, type EnemyDef, type PartDef, type SectorDef } from '../data/schemas';
+import type { Family } from '../data/families';
+import {
+  everyAttack,
+  kindsOf,
+  type CouplingSide,
+  type EnemyDef,
+  type PartDef,
+  type SectorDef,
+} from '../data/schemas';
 import type { Counts } from '../save/runKeeper';
+import { isSide } from '../sim/couplings';
 import { madeOf } from '../sim/madeParts';
 import { enemyRows, type CodexRow } from './enemyStats';
 import { lateEliteNote, traitNotes, type TraitNote } from './traits';
@@ -67,6 +76,8 @@ export interface CodexPage extends CodexEntry {
   readonly upgrades: readonly TraitNote[];
   /** The modifiers you have met a part with, each with what it does. */
   readonly mods: readonly TraitNote[];
+  /** The couplings you have found that a part is one of, and what each does. */
+  readonly couplings: readonly TraitNote[];
   /** How often you have met it, in words. */
   readonly count: string;
 }
@@ -80,6 +91,17 @@ const SLOT_GROUPS: Readonly<Record<PartDef['slot'], string>> = {
   arm: 'Arms',
   head: 'Heads',
   back: 'Back parts',
+};
+
+/** What an arm of each kind is called. */
+const FAMILY_LABEL: Readonly<Record<Family, string>> = {
+  gun: 'gun',
+  beam: 'beam arm',
+  missile: 'missile arm',
+  shell: 'mortar',
+  melee: 'melee arm',
+  drone: 'drone',
+  shield: 'shield',
 };
 
 const RANK_LABEL: Readonly<Record<EnemyDef['rank'], string>> = { common: 'Common', boss: 'Boss' };
@@ -123,6 +145,22 @@ function modsMet(id: string, content: Content, counts: Counts): TraitNote[] {
     .filter(({ mod }) => met.some((of) => of.plain === id && of.mod === mod))
     .flatMap(({ mod }) => content.mods.get(mod ?? '') ?? [])
     .map(noteOf);
+}
+
+/** The couplings you have found that this part is one of, each with the other part it needs. */
+function couplingsFound(
+  part: PartDef,
+  { couplings, parts }: Content,
+  found: Readonly<Record<string, number>>,
+): TraitNote[] {
+  const nameOf = ({ part: id, family }: CouplingSide): string =>
+    id === undefined ? `any ${FAMILY_LABEL[family!]}` : `the ${parts.get(id)?.name ?? id}`;
+  return [...couplings.values()]
+    .filter(({ id, parts: sides }) => found[id] && sides.some((side) => isSide(side, part)))
+    .map(({ name, line, parts: [one, two] }) => {
+      const other = isSide(one, part) ? two : one;
+      return { label: name, text: `With ${nameOf(other)}. ${line}` };
+    });
 }
 
 const noteOf = ({ name, line }: { name: string; line: string }): TraitNote => ({
@@ -205,6 +243,8 @@ export function codexPage(
   id: string,
   content: Content,
   record: Counts,
+  /** The couplings you have found, by id. */
+  found: Readonly<Record<string, number>> = {},
 ): CodexPage {
   const counts = metParts(record, content);
   const { kind, groups, total } = list;
@@ -217,7 +257,10 @@ export function codexPage(
     position: `${two(at + 1)} / ${two(total)}`,
     count: timesText(kind, counts[kind][id] ?? 0),
   };
-  const bare = { note: '', tierLine: '', traits: [], traitsNote: '', upgrades: [], mods: [] };
+  const bare = {
+    ...{ note: '', tierLine: '', traits: [], traitsNote: '', upgrades: [], mods: [] },
+    couplings: [],
+  };
   if (!place.known) return { ...place, ...bare, tier: UNKNOWN, description: UNKNOWN, rows: [] };
   const part = kind === 'parts' ? content.parts.get(id) : undefined;
   if (part) {
@@ -233,6 +276,7 @@ export function codexPage(
       tierLine: tierLine(tier),
       upgrades: (content.upgradesOf.get(id) ?? []).map(noteOf),
       mods: modsMet(id, content, record),
+      couplings: couplingsFound(part, content, found),
     };
   }
   const enemy = content.enemies.get(id);

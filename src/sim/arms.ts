@@ -1,13 +1,15 @@
 import type { Point } from '../data/schemas';
+import { aimTargets } from './aiming';
+import { loosenBanks } from './bank';
 import type { MechStats } from './build';
 import { flyDrones } from './drones';
+import { chargeEdge, loosenEdge } from './edge';
 import { fireRateScale } from './frameRates';
-import { fireGun, targetOf, type Order } from './gunfire';
+import { fireGun, leaves, type Order } from './gunfire';
 import { startBlow } from './hands';
 import { hitScale } from './hitScale';
 import { kickBack } from './kick';
 import { startMelee } from './melee';
-import { armMuzzle } from './mounts';
 import { dashNow } from './onDash';
 import { throwSink } from './sinks';
 import { perSlot } from './slots';
@@ -40,13 +42,14 @@ export function fireArms(
   const { player } = world;
   const { weapon } = player;
   flyDrones(world, aimAt, stats);
-  const targets = perSlot((slot) => targetOf(world, slot, stats.guns[slot]));
+  const targets = aimTargets(world, stats);
   const found = perSlot((slot) => targets[slot] !== null);
   const dash = dashNow(player.dash, stats.dash);
   const scale = fireRateScale(world, stats);
   // Before the triggers are pulled, so that a shot's own heat does not harden it.
   const hard = hitScale(player, stats);
   const shots = pullTriggers(weapon, trigger, stats.guns, stats.heat, found, dash, scale);
+  chargeEdge(stats, shots);
   let fired = 0;
   for (const slot of ARM_SLOTS) {
     const settings = stats.guns[slot];
@@ -55,14 +58,17 @@ export function fireArms(
     // whose gun has been changed for a blade or a shield.
     if (settings?.patternId === undefined) gun.emitter.pattern = null;
     if (!settings) continue;
-    const charge = shots[slot];
+    const order = { charge: shots[slot], trigger, aimAt, target: targets[slot], hard };
     let count = 0;
     if (settings.patternId !== undefined) {
-      const order = { charge, trigger, aimAt, target: targets[slot], hard };
       count = fireGun(world, slot, settings, order, stats);
-    } else if (charge > 0 && setOff(world, slot, settings, { charge, aimAt, hard })) {
-      gun.shotAngle = player.aim;
-      kickBack(world, player.aim, (settings.kick ?? 0) * charge);
+    } else if (order.charge > 0) {
+      const { x, y, aim } = player;
+      const at = targets[slot];
+      const angle = at?.points ? Math.atan2(at.y - y, at.x - x) : aim;
+      if (!setOff(world, slot, settings, order, angle, stats)) continue;
+      gun.shotAngle = angle;
+      kickBack(world, angle, (settings.kick ?? 0) * order.charge);
       count = 1;
     }
     if (count === 0) continue;
@@ -70,6 +76,7 @@ export function fireArms(
     fired += count;
     if (perArm) perArm[slot] += count;
   }
+  loosenBanks(world, stats, targets);
   return fired;
 }
 
@@ -78,12 +85,15 @@ function setOff(
   world: World,
   slot: ArmSlot,
   settings: GunSettings,
-  { charge, aimAt, hard }: Pick<Order, 'charge' | 'aimAt' | 'hard'>,
+  { charge, aimAt, target, hard }: Order,
+  angle: number,
+  stats: MechStats,
 ): boolean {
-  const { player, tuning, tally } = world;
+  const { player, tally } = world;
   const gun = player.weapon.guns[slot];
   if (settings.sweep) {
-    startSweep(gun.sweep, player.aim);
+    startSweep(gun.sweep, angle);
+    if (settings.edge) loosenEdge(world, slot, stats, charge);
     tally.sweeps += 1;
     return true;
   }
@@ -93,9 +103,10 @@ function setOff(
     return true;
   }
   if (settings.sink) {
-    const muzzle = armMuzzle(player, slot, aimAt, settings, tuning.arms);
+    // A fire director has it thrown at what it has marked, as any shell.
+    const muzzle = leaves(world, player, slot, settings, { target: null, aimAt: target ?? aimAt });
     throwSink(world, muzzle, settings.sink, hard);
     return true;
   }
-  return startMelee(world, settings, gun, player.aim, charge);
+  return startMelee(world, settings, gun, angle, charge);
 }

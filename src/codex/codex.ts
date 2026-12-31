@@ -20,6 +20,8 @@ export interface CodexGame {
   readonly content: Content;
   /** How often each thing has been met, up to this moment. */
   counts(): Counts;
+  /** The couplings you have found, by id. */
+  couplings(): Readonly<Record<string, number>>;
   /** Holds the world still while the codex is open. */
   hold(on: boolean): void;
   /** Gives the 3D canvas to a screen, or back to the game: returns the screen that had it. */
@@ -179,7 +181,7 @@ export class Codex {
     const list = lists[kind];
     const entry = entryAfter(list, at[kind], 0);
     at[kind] = entry.id;
-    this.page = codexPage(list, entry.id, game.content, counts);
+    this.page = codexPage(list, entry.id, game.content, counts, game.couplings());
     view.show(Object.values(lists), list, this.page);
   }
 

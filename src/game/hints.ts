@@ -62,7 +62,7 @@ export const HINTS: readonly Hint[] = [
     id: 'ability',
     text: ({ ability }) => `${ability} to use the part on your back`,
     due: (world, { nearBullet }) =>
-      abilitiesOf(world.player, statsOf(world)).some(({ charge }) => charge === 1) &&
+      abilitiesOf(world.player, statsOf(world)).some((a) => !a.passive && a.charge === 1) &&
       bulletWithin(world, nearBullet * 1.5),
     count: ({ pulses, vents, aegisRaised, stills, rushes, strange }) =>
       pulses + vents + aegisRaised + stills + rushes + strange.exchanges,
@@ -99,7 +99,7 @@ export const HINTS: readonly Hint[] = [
   {
     id: 'graze',
     text: (_names, world) =>
-      abilitiesOf(world.player, statsOf(world)).length > 0
+      abilitiesOf(world.player, statsOf(world)).some(({ passive }) => !passive)
         ? 'A near miss cools your arms and speeds up your back part'
         : 'A near miss cools your arms',
     due: ({ grazes }) => grazes.length > 0,

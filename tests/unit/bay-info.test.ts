@@ -7,7 +7,7 @@ import {
   TIERS,
   type BayModel,
 } from '../../src/bay/bayInfo';
-import { gunDps } from '../../src/bay/bayStats';
+import { gunDps } from '../../src/bay/gunDamage';
 import { mechStats, putPart, SLOT_NAMES, type SlotName } from '../../src/sim/build';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { openRefit } from '../../src/sim/refit';

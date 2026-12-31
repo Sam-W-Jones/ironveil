@@ -1,0 +1,62 @@
+[
+  {
+    "id": "longedge",
+    "name": "Long edge",
+    "line": "The lance’s charge goes into the blade. A full one leaves it as a wave across the room.",
+    "parts": [
+      { "part": "charge-lance" },
+      { "part": "arc-blade", "set": { "edge": { "patternId": "blade-wave", "reach": 1.35 } } }
+    ]
+  },
+  {
+    "id": "forwardpost",
+    "name": "Forward post",
+    "line": "The drone calls the shells. They land on what it shoots at, wherever you are.",
+    "parts": [{ "part": "spotter-drone" }, { "part": "siege-mortar", "set": { "calledIn": true } }]
+  },
+  {
+    "id": "discus",
+    "name": "Discus",
+    "line": "Strike something with the shield raised and the shield is thrown. It comes back.",
+    "parts": [
+      { "part": "bulwark-shield", "set": { "shield": { "throws": { "patternId": "discus" } } } },
+      { "family": "melee" }
+    ]
+  },
+  {
+    "id": "crosscut",
+    "name": "Cross-cut",
+    "line": "Where the two beams cross they burn three times as hot. Move the point with your aim.",
+    "parts": [
+      { "part": "beam-cutter", "set": { "crosses": { "times": 3, "radius": 26 } } },
+      { "part": "beam-cutter", "set": { "crosses": { "times": 3, "radius": 26 } } }
+    ]
+  },
+  {
+    "id": "hotstart",
+    "name": "Hot start",
+    "line": "Venting your heat brings the barrels to full speed at once.",
+    "parts": [{ "part": "rotary-cannon", "set": { "spinsOnVent": true } }, { "part": "razor-fins" }]
+  },
+  {
+    "id": "rollcall",
+    "name": "Roll call",
+    "line": "The second volley comes from every place you have dashed from in the last few seconds.",
+    "parts": [
+      { "part": "echo-carbine", "set": { "echoesFromMs": 3000 } },
+      { "part": "vector-jets" }
+    ]
+  },
+  {
+    "id": "reprisal",
+    "name": "Reprisal",
+    "line": "The hit your shield takes sends missiles at whoever fired it.",
+    "parts": [
+      { "part": "missile-pod" },
+      {
+        "part": "aegis-projector",
+        "set": { "reprisal": { "patternId": "reprisal-missile", "count": 3 } }
+      }
+    ]
+  }
+]

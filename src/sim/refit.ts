@@ -3,6 +3,7 @@ import type { Content } from '../data/content';
 import {
   fitRefusal,
   isRequired,
+  mechStats,
   misfits,
   putPart,
   SLOT_NAMES,
@@ -11,6 +12,7 @@ import {
   type Build,
   type SlotName,
 } from './build';
+import { noteCouplings } from './couplings';
 import type { PlayerInput } from './player';
 import {
   clearOffers,
@@ -160,6 +162,9 @@ export function stepRefit(world: World, refit: Refit, input: PlayerInput): void 
       world.tally.partsFitted += 1;
       countOne(world.tally.fitsOf, world.player.build[refit.selected] ?? '');
       if (world.run) world.run.stats.partsFitted += 1;
+      const { build, armour } = world.player;
+      const { couplings } = mechStats(build, world.content, world.tuning, armour.offline);
+      noteCouplings(world.tally, couplings);
     }
   }
 }

@@ -169,6 +169,7 @@ describe('an offline part', () => {
       barrelLength: 34,
       charge: null,
       single: true,
+      family: 'beam',
     });
     expect(stats.guns.rightArm).toMatchObject({ fireRate: 2, heatPerShot: 3, single: true });
   });

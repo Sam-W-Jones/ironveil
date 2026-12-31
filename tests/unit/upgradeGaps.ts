@@ -2,24 +2,4 @@
  * The parts that are still to get both their upgrades in src/data/upgrades. Take
  * a part off once it has its two. With none left, every part must have them.
  */
-export const STILL_LACKING: readonly string[] = [
-  // Cores.
-
-  // Legs.
-
-  // Arms.
-
-  // More arms.
-
-  // Heads.
-  'scanner',
-  'tracker',
-  'prospector',
-  'coolant-head',
-
-  // Backs.
-  'pulse',
-  'vector-jets',
-  'razor-fins',
-  'aegis-projector',
-];
+export const STILL_LACKING: readonly string[] = [];

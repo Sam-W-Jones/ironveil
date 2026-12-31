@@ -1,6 +1,8 @@
 import * as z from 'zod';
+import { FamilySchema } from './families';
 import { MELEE_USES, meleeUses } from './meleeSchemas';
 import { FORM_IDS } from './modelIds';
+import { pairedArm, pairedShield } from './pairSchemas';
 import { partBase, powerDraw, weight } from './partBase';
 import { handOf, orbitOf, sinkOf } from './strangeSchemas';
 
@@ -37,6 +39,8 @@ export const ArmPartSchema = z
   .strictObject({
     ...partBase,
     slot: z.literal('arm'),
+    /** Added in Phase 12: the kind of arm it is, for the heads, back parts and couplings that work with a kind. */
+    family: FamilySchema,
     powerDraw,
     weight,
     /** The pattern each shot fires, from patterns.json. Only a gun has one, and every gun must. */
@@ -125,6 +129,7 @@ export const ArmPartSchema = z
             reach: z.number().min(0),
           })
           .optional(),
+        ...pairedShield,
       })
       .optional(),
     /**
@@ -189,6 +194,7 @@ export const ArmPartSchema = z
     sink: sinkOf.optional(),
     /** ...or it is a hand of its own, which strikes at the aim point. */
     hand: handOf.optional(),
+    ...pairedArm,
   })
   .superRefine((arm, ctx) => {
     const refuse = (path: string, message: string): void =>

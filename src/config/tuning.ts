@@ -18,6 +18,8 @@ import { stageSpec } from './stageTuning';
 import { strangeSoundSpec } from './strangeSoundTuning';
 import { strangeSpec } from './strangeTuning';
 import { telegraphSpec } from './telegraphTuning';
+import { gearSoundSpec } from './gearSoundTuning';
+import { togetherSpec } from './togetherTuning';
 import { treadSpec } from './treadTuning';
 import { veilSpec } from './veilTuning';
 
@@ -347,6 +349,8 @@ export const tuningSpec = {
   ...treadSpec,
   ...scarSpec,
   ...telegraphSpec,
+  ...togetherSpec,
+  ...gearSoundSpec,
   ...lightSpec,
   ...inputSpec,
   ...refitSpec,

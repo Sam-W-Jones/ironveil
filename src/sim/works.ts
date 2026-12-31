@@ -2,9 +2,10 @@ import type { Tuning } from '../config/tuning';
 import type { PartDef, UpgradeDef } from '../data/schemas';
 import { fitRefusal, putPart, SLOT_NAMES, type FitRefusal, type SlotName } from './build';
 import { plainId, upgradedId } from './madeParts';
+import { assayOf, spendAssay } from './heaps';
 import type { Refit } from './refit';
 import { clearOffers, salvageById, takeSalvage, type Salvage } from './salvage';
-import type { World } from './world';
+import { statsOf, type World } from './world';
 
 /**
  * What the bay does to a part besides fitting it (plan, Phase 12): it strips
@@ -110,7 +111,9 @@ function strip(world: World, refit: Refit, { part, item }: Shown): void {
   if (!item) return;
   takeSalvage(world.floor, item.id);
   if (item.offer) clearOffers(world.floor);
-  gainScrap(world, scrapIn(part, world.tuning));
+  const times = assayOf(world, statsOf(world));
+  if (times !== 1) spendAssay(world);
+  gainScrap(world, scrapIn(part, world.tuning) * times);
   world.tally.partsStripped += 1;
   refit.salvageId = null;
 }

@@ -11,6 +11,7 @@ import type { Moment } from './moment';
 import { place } from './space';
 import { MODEL_SLOT, wearOf } from './wear';
 import { MechBreakup } from './mechBreakup';
+import { MechGear } from './mechGear';
 import { isDashing, MechGoing } from './mechGoing';
 import { MechLights } from './mechLights';
 import type { MechNoise } from './mechNoise';
@@ -39,6 +40,7 @@ export class MechActor {
   private readonly going = new MechGoing();
   private readonly lights = new MechLights();
   private readonly breakup = new MechBreakup();
+  private readonly gear = new MechGear();
   private shadow = false;
   private lastHit: number | null = null;
   /** Where the mech is drawn now, in the room. */
@@ -60,7 +62,13 @@ export class MechActor {
     this.going.move(mech, moment, { x: this.x, y: this.y, aim: player.aim });
     this.fight(mech, moment);
     this.paint(mech, moment);
+    this.gear.draw(mech, this.root, moment);
     this.fall(mech, moment);
+  }
+
+  /** The mech as it is now, for whatever draws lights on its parts. */
+  get worn(): Mech | null {
+    return this.mech;
   }
 
   /** Builds the mech again when a part has changed since it was built. */
@@ -142,7 +150,7 @@ export class MechActor {
     const { downFor } = world.player.armour;
     const { rig } = mech;
     if (downFor === null) {
-      this.going.legs.shade(mech, moment, this.x, this.y);
+      this.going.shade(mech, moment, this.x, this.y);
       rig.root.visible = true;
       for (const slot of MECH_SLOTS) mech.skinOf(slot)?.uncut();
       return;
@@ -177,6 +185,7 @@ export class MechActor {
 
   dispose(): void {
     this.mech?.dispose();
+    this.gear.dispose();
     this.root.removeFromParent();
   }
 }

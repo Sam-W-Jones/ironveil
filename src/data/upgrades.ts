@@ -2,7 +2,8 @@ import * as z from 'zod';
 import { isPlain, madeOf, MOD_MARK, UPGRADE_MARK, upgradedId } from '../sim/madeParts';
 import { check, ContentError } from './checks';
 import { copyOf, differs, finish, type MadePart } from './makePart';
-import { work, type Loose } from './modEffects';
+import { layOn } from '../sim/lay';
+import { work } from './modEffects';
 import { lowered } from './mods';
 import { checkGun } from './patternChecks';
 import {
@@ -75,19 +76,6 @@ export const lackingUpgrades = (parts: Iterable<PartDef>, of: ReadonlyMap<string
     .filter(({ id }) => (of.get(id)?.length ?? 0) < UPGRADES_EACH)
     .map(({ id }) => id);
 
-/** Lays `over` on `under`, in place and as deep as it goes. A null takes the field away. */
-function lay(under: Loose, over: Readonly<Loose>): void {
-  for (const [key, value] of Object.entries(over)) {
-    const old = under[key];
-    if (value === null) delete under[key];
-    else if (isFields(value) && isFields(old)) lay(old, value);
-    else under[key] = structuredClone(value);
-  }
-}
-
-const isFields = (value: unknown): value is Loose =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /**
  * Makes the upgraded part with an id such as `autocannon+twin^flakbelt`, or
  * says why it cannot be. The upgrade goes on first and the modifier after it,
@@ -108,8 +96,8 @@ export function makeUpgraded(id: string, { defs, mods, parts, patterns }: Upgrad
   if (!target.pattern && Object.keys(def.pattern).length > 0) {
     throw new ContentError(`${where} sets a pattern, and ${base} fires none`);
   }
-  lay(target.part, def.set);
-  if (target.pattern) lay(target.pattern, def.pattern);
+  layOn(target.part, def.set);
+  if (target.pattern) layOn(target.pattern, def.pattern);
   if (!differs(target, copyOf(plain, patterns))) throw new ContentError(`${where} changes nothing`);
   for (const effect of mod?.effects ?? []) work(target, effect);
   const name = `${mod ? `${mod.name} ${lowered(plain.name)}` : plain.name}, ${lowered(def.name)}`;

@@ -18,6 +18,7 @@ import { dashDrift, steerDrift, type DriftSettings } from './drift';
 import { isExchangeGrace } from './exchange';
 import { foldDash } from './fold';
 import { createFrame, type Frame } from './frameState';
+import { createGear, type Gear } from './gear';
 import { steerVelocity, stopAgainstBlocks, type GlideSettings } from './glide';
 import { createGuard, isGuardGrace, type Guard, type GuardSettings } from './guard';
 import { isHauledSafe, type Haul } from './haul';
@@ -63,6 +64,8 @@ export interface Player {
   readonly frame: Frame;
   /** The parts fitted now. The debug panel can change them. */
   readonly build: Build;
+  /** What its heads, back parts and couplings remember: see gear.ts. */
+  readonly gear: Gear;
 }
 
 /** What the player asks for in one step. */
@@ -169,6 +172,7 @@ export function createPlayer(start: Point, build: Build): Player {
     guard: createGuard(),
     frame: createFrame(),
     build: { ...build },
+    gear: createGear(),
   };
 }
 

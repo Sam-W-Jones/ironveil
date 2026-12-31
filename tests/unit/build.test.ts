@@ -20,7 +20,7 @@ const startBuild = (): Build => ({ ...content.builds.get(DEFAULT_BUILD_ID)!.slot
 
 /** What a slot without a back part gives. */
 const none = {
-  ...{ pulse: null, vent: null, aegis: null, stillness: null },
+  ...{ part: null, pulse: null, vent: null, aegis: null, stillness: null },
   ...{ rush: null, exchange: null, opposite: null },
 };
 
@@ -58,6 +58,7 @@ describe('the starting build', () => {
           barrelLength: 24,
           charge: null,
           single: false,
+          family: 'gun',
         },
         ...{ rightArm: null, head: null, back: null },
       },
@@ -69,6 +70,7 @@ describe('the starting build', () => {
       backs: { leftArm: none, rightArm: none, head: none, back: none },
       // Only a melee arm gives any.
       guard: { arms: 0, most: 0, rules: defaultTuning().guard },
+      ...{ headPart: null, couplings: [] },
     });
   });
 });
@@ -95,6 +97,7 @@ describe('mechStats', () => {
       barrelLength: 16,
       charge: null,
       single: false,
+      family: 'gun',
     };
     expect(mechStats(build, content, defaultTuning()).guns.rightArm).toEqual(scattergun);
     fitPart(build, 'leftArm', null, content);

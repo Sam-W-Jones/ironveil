@@ -1,6 +1,7 @@
 import type { PatternDef, Point, Rect } from '../data/schemas';
 import { settleBody } from './body';
 import type { MechStats } from './build';
+import { sweepNow } from './edge';
 import { hitScale } from './hitScale';
 import { landed } from './meleeHit';
 import { fireVolley, type Muzzle } from './patterns';
@@ -149,9 +150,10 @@ export function sweepDoubles(world: World, stats: MechStats): number {
       const { sweep } = player.weapon.guns[slot];
       if (!settings || !isSweeping(sweep, settings)) continue;
       const { x, y, aim } = double;
-      const arc = { x, y, reach: settings.radius, heading: aim, half: settings.half };
+      const { radius, damage } = sweepNow(sweep, settings, arm, stats.guns);
+      const arc = { x, y, reach: radius, heading: aim, half: settings.half };
       hits += strikeArc(
-        ...([enemies, arc, settings.damage * does * scale] as const),
+        ...([enemies, arc, damage * does * scale] as const),
         ...([sweep.struck, arena, tuning.enemies] as const),
         // It staggers as yours does, but the guard is for what you do yourself.
         (enemy) => landed(world, arm, enemy, stats, { guard: null }),

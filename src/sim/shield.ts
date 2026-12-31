@@ -25,6 +25,8 @@ export interface ShieldSettings {
   readonly turns?: boolean;
   /** For a shield that strikes with a dash: see shieldRam.ts. */
   readonly ram?: { readonly damage: number; readonly shove: number; readonly reach: number };
+  /** A strike of another arm throws it, as this pattern: see discus.ts. */
+  readonly throws?: { readonly patternId: string };
 }
 
 /** The share of its speed the mech walks at, with whatever shields are up. Two slow it no more than one. */

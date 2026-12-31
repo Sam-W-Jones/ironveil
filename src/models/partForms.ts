@@ -1,18 +1,16 @@
+import { FAMILY_ENTRIES, FAMILY_IDS } from './familyForms';
 import { arcBlade, bulwarkShield, plasmaCaster } from './forms/weaponLeft';
 import { needleCarbine, railRifle, rotaryCannon } from './forms/weaponRight';
 import { atlasBoosters, razorFins, vectorJets } from './forms/back';
 import { aegisProjector, flakBattery, spotterDrone } from './forms/shoulderLeft';
-import { grapple, pileDriver } from './forms/meleeStruck';
-import { ripSaw, shockMaul, wreckingBall } from './forms/meleeSwung';
-import { rushPack } from './forms/rushPack';
 import { missilePod, sensorMast, siegeMortar } from './forms/shoulderRight';
-import { borrowedHand, homecoming, orrery, sinkhole } from './forms/strangeArms';
-import { exchange, oppositeNumber } from './forms/strangeBacks';
+import { MELEE_ENTRIES, MELEE_IDS } from './meleeForms';
 import { referenceSeeds, type PartForm, type PartModel, type SubName } from './part';
 import type { Mount } from './skeleton';
+import { STRANGE_ENTRIES, STRANGE_IDS } from './strangeForms';
 
-/** The reference's fifteen parts, in the order of its slots and tiers, and then those made since, the strange ones last. */
-export const PART_IDS = [
+/** The reference's fifteen parts, in the order of its slots and tiers. */
+export const REFERENCE_IDS = [
   'razor-fins',
   'vector-jets',
   'atlas-boosters',
@@ -28,19 +26,10 @@ export const PART_IDS = [
   'needle-carbine',
   'rail-rifle',
   'rotary-cannon',
-  'wrecking-ball',
-  'rip-saw',
-  'pile-driver',
-  'grapple',
-  'shock-maul',
-  'rush-pack',
-  'orrery',
-  'homecoming',
-  'sinkhole',
-  'borrowed-hand',
-  'opposite-number',
-  'exchange',
 ] as const;
+
+/** Every form there is: those, and the ones made for the game since. */
+export const PART_IDS = [...REFERENCE_IDS, ...MELEE_IDS, ...FAMILY_IDS, ...STRANGE_IDS] as const;
 
 export type PartId = (typeof PART_IDS)[number];
 
@@ -116,6 +105,7 @@ const DISPLAY: Readonly<Record<Mount, DisplayPose>> = {
   rightShoulder: SHOULDER_DISPLAY,
   leftGrip: WEAPON_DISPLAY,
   rightGrip: WEAPON_DISPLAY,
+  head: { tilt: 0.12, yaw: 0.55, roll: 0, turn: 0 },
   // Nothing is made for these two: see MOUNTS.
   neck: WEAPON_DISPLAY,
   rack: WEAPON_DISPLAY,
@@ -128,6 +118,7 @@ const FLOATING: Readonly<Record<Mount, readonly [number, number, number]>> = {
   rightShoulder: [0, 0.3, 0],
   leftGrip: [0, 0, 0],
   rightGrip: [0, 0, 0],
+  head: [0, 0, 0],
   neck: [0, 0, 0],
   rack: [0, 0, 0],
 };
@@ -135,7 +126,7 @@ const FLOATING: Readonly<Record<Mount, readonly [number, number, number]>> = {
 /** A weapon lifted so that a droopy one meets the hand: the reference does it above 0.3. */
 const lifted = (droop: number): number => (droop > 0.3 ? 0.42 : 0);
 
-interface Entry {
+export interface Entry {
   readonly name: string;
   readonly mount: Mount;
   /** The reference's slot name, which seeds the part's panel lines. */
@@ -163,6 +154,13 @@ function describe(entry: Entry): PartInfo {
     moving: entry.moving ?? [],
   };
 }
+
+/** The same for every entry of a file of its own. */
+const described = <Id extends string>(
+  ids: readonly Id[],
+  entries: Readonly<Record<Id, Entry>>,
+): Record<Id, PartInfo> =>
+  Object.fromEntries(ids.map((id) => [id, describe(entries[id])])) as Record<Id, PartInfo>;
 
 /**
  * Every part, by name. Each `model` is one object for good: the shape is
@@ -291,109 +289,7 @@ export const PART_FORMS: Readonly<Record<PartId, PartInfo>> = {
     moving: ['barrels'],
     carry: { droop: 0.4, reach: 4.4 },
   }),
-  'wrecking-ball': describe({
-    name: 'Wrecking Ball',
-    mount: 'leftGrip',
-    slot: 'wpL',
-    tier: 0,
-    form: wreckingBall,
-    moving: ['load'],
-    carry: { droop: 0.3, reach: 3.4 },
-  }),
-  'rip-saw': describe({
-    name: 'Rip Saw',
-    mount: 'leftGrip',
-    slot: 'wpL',
-    tier: 1,
-    form: ripSaw,
-    moving: ['spin'],
-    carry: { droop: 0.36, reach: 3.2 },
-    display: { tilt: 0.5 },
-  }),
-  'pile-driver': describe({
-    name: 'Pile Driver',
-    mount: 'rightGrip',
-    slot: 'wpR',
-    tier: 1,
-    form: pileDriver,
-    moving: ['aim', 'recoil'],
-    carry: { droop: 0.36, reach: 3.6 },
-  }),
-  grapple: describe({
-    name: 'Grapple',
-    mount: 'rightGrip',
-    slot: 'wpR',
-    tier: 2,
-    form: grapple,
-    moving: ['load'],
-    carry: { droop: 0.36, reach: 3 },
-  }),
-  'shock-maul': describe({
-    name: 'Shock Maul',
-    mount: 'rightGrip',
-    slot: 'wpR',
-    tier: 2,
-    form: shockMaul,
-    carry: { droop: 0.2, reach: 4.2 },
-  }),
-  'rush-pack': describe({
-    name: 'Rush Pack',
-    mount: 'back',
-    slot: 'back',
-    tier: 1,
-    form: rushPack,
-  }),
-  orrery: describe({
-    name: 'Orrery',
-    mount: 'leftGrip',
-    slot: 'wpL',
-    tier: 1,
-    form: orrery,
-    moving: ['spin'],
-    carry: { droop: 0.3, reach: 3.7 },
-    display: { tilt: 0.62 },
-  }),
-  homecoming: describe({
-    name: 'Homecoming',
-    mount: 'rightGrip',
-    slot: 'wpR',
-    tier: 1,
-    form: homecoming,
-    carry: { droop: 0.36, reach: 3.9 },
-    display: { yaw: -0.85 },
-  }),
-  sinkhole: describe({
-    name: 'Sinkhole',
-    mount: 'leftShoulder',
-    slot: 'shL',
-    tier: 2,
-    form: sinkhole,
-    moving: ['aim'],
-    display: { tilt: 0.42 },
-  }),
-  'borrowed-hand': describe({
-    name: 'Borrowed Hand',
-    mount: 'leftGrip',
-    slot: 'wpL',
-    tier: 0,
-    form: borrowedHand,
-    moving: ['float'],
-    carry: { droop: 0.2, reach: 3.9 },
-    display: { tilt: 0.5 },
-  }),
-  'opposite-number': describe({
-    name: 'Opposite Number',
-    mount: 'back',
-    slot: 'back',
-    tier: 1,
-    form: oppositeNumber,
-  }),
-  exchange: describe({
-    name: 'Exchange',
-    mount: 'back',
-    slot: 'back',
-    tier: 0,
-    form: exchange,
-    moving: ['spin'],
-  }),
+  ...described(MELEE_IDS, MELEE_ENTRIES),
+  ...described(FAMILY_IDS, FAMILY_ENTRIES),
+  ...described(STRANGE_IDS, STRANGE_ENTRIES),
 };

@@ -1,4 +1,5 @@
 import type { Point } from '../data/schemas';
+import { strikeAims } from './aiming';
 import { createBall, dropBall, stepBall, type Ball } from './ball';
 import type { MechStats } from './build';
 import { settleSlams } from './enemyShove';
@@ -79,9 +80,10 @@ export function stepMelee(
   const { player } = world;
   if (!up) restMelee(player);
   else landRush(world, stats);
+  const aims = strikeAims(world, stats, aimAt);
   for (const slot of GEAR_SLOTS) {
     stepRush(world, slot, ability && up, aimAt, stats);
-    if (up) stepArm(world, slot, aimAt, stats);
+    if (up) stepArm(world, slot, aims[slot], stats);
   }
   settleSlams(world);
   // Whoever began it has seen how it ended.

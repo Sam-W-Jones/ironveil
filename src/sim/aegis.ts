@@ -12,6 +12,12 @@ export interface AegisSettings {
   readonly graceMs: number;
   /** From the shield going down to the earliest next one. */
   readonly cooldownMs: number;
+  /** What the hit it takes does to the enemies near: see riposte.ts. */
+  readonly riposte?: { readonly radius: number; readonly damage: number };
+  /** It stands where it was raised, this wide: see wards.ts. */
+  readonly dome?: { readonly radius: number };
+  /** What the hit it takes sends at whoever fired it: see riposte.ts. */
+  readonly reprisal?: { readonly patternId: string; readonly count: number };
 }
 
 /** The shield's timing, counted in whole steps like the dash's. */

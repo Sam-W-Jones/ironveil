@@ -68,6 +68,8 @@ export const SaveSchema = z.object({
   parts: CountsSchema.catch({}).default({}),
   /** Enemies you have destroyed, and how many. */
   enemies: CountsSchema.catch({}).default({}),
+  /** Couplings you have found, and in how many runs you made each. */
+  couplings: CountsSchema.catch({}).default({}),
   /** Newest first. */
   past: z.array(PastRunSchema).catch([]).default([]),
   runs: count.catch(0).default(0),

@@ -74,12 +74,15 @@ describe('baked shading', () => {
 });
 
 describe('close-ups', () => {
+  /** This one is seen from the front, for the cells it fires from. */
+  const FRONT = 'missile-rack';
+
   test.each(PART_IDS.filter((id) => PART_FORMS[id].mount === 'back'))(
-    'the %s shows its nozzles',
+    'the %s shows its nozzles, or its cells',
     (id) => {
       const { model, display } = PART_FORMS[id];
-      const { nozzles } = new Part(model, { decals: false });
-      const facing = nozzles.map(
+      const { nozzles, muzzles } = new Part(model, { decals: false });
+      const facing = (id === FRONT ? muzzles : nozzles).map(
         ({ at }) => at.clone().applyAxisAngle(new Vector3(0, 1, 0), display.yaw).z,
       );
       expect(Math.max(...facing)).toBeGreaterThan(0);

@@ -31,6 +31,8 @@ export interface MechChoice {
   readonly back: PartId | null;
   /** An arm on the back, which stands on a rack over it, in place of `back`. */
   readonly rack?: PartId;
+  /** A head that is a part of its own and not a piece of a body, on a body without one. */
+  readonly helm?: PartId;
   /** An arm or a back part where the head would be, on a body without one. */
   readonly neck?: PartId;
   /** What the core, the legs and the head wear over their frames. */
@@ -96,12 +98,13 @@ export class Mech {
     const hang = (form: PartId | null | undefined, mount: Mount): Part | null => {
       if (!form) return null;
       const part = new Part(PART_FORMS[form].model, options);
-      if (mount !== 'back') part.root.scale.setScalar(STAND_SIZE);
+      if (mount === 'neck' || mount === 'rack') part.root.scale.setScalar(STAND_SIZE);
       rig.mounts[mount].add(part.root);
       return part;
     };
     const back = hang(choice.back, 'back') ?? hang(choice.rack, 'rack');
-    this.parts = { left: arm('left'), right: arm('right'), back, head: hang(choice.neck, 'neck') };
+    const head = hang(choice.helm, 'head') ?? hang(choice.neck, 'neck');
+    this.parts = { left: arm('left'), right: arm('right'), back, head };
     for (const side of SIDES) this.holdArm(side);
     const { under } = choice.body;
     this.under = under ? new Machine(UNDERS[under], options) : null;

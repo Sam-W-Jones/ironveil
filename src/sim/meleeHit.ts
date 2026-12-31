@@ -4,7 +4,9 @@ import type { Enemy } from './enemy';
 import { harm, stopsFrom } from './enemyHits';
 import { gainGuard } from './guard';
 import { hitScale } from './hitScale';
+import { GEAR_SLOTS } from './slots';
 import { stagger } from './stagger';
+import { noteStrike } from './struck';
 import type { GunSettings } from './weapon';
 import type { World } from './world';
 
@@ -35,6 +37,9 @@ export function landed(
   stagger(enemy, world.tuning.stagger.ms * staggers, frail);
   if (guard === null) return;
   gainGuard(world, (guard ?? 1 / world.tuning.guard.hits) * arm.guards, stats);
+  // The first of a blow is what a head marks, and what a thrown shield flies at.
+  const slot = GEAR_SLOTS.find((each) => stats.guns[each] === arm);
+  if (guard !== 0 && slot) noteStrike(world, stats, slot, enemy);
 }
 
 /**

@@ -1,7 +1,9 @@
 import type { ZodType } from 'zod';
 import type { Content } from '../data/content';
+import { isSound } from '../data/couplings';
 import { isMade, remakeMods } from '../data/mods';
 import {
+  CouplingDefSchema,
   EnemyDefSchema,
   LootDefSchema,
   ModDefSchema,
@@ -59,6 +61,12 @@ export function contentControls(
     ['parts.json', own(content.parts.values()), own(original.parts.values()), PartDefSchema],
     ['mods.json', [...content.mods.values()], [...original.mods.values()], ModDefSchema],
     ['upgrades', [...content.upgrades.values()], [...original.upgrades.values()], UpgradeDefSchema],
+    [
+      'couplings.json',
+      [...content.couplings.values()],
+      [...original.couplings.values()],
+      CouplingDefSchema.refine((def) => isSound(def, content.parts), 'no part can take that'),
+    ],
     ['loot.json', [...content.loot.values()], [...original.loot.values()], LootDefSchema],
     ['threats.json', content.threats, original.threats, ThreatDefSchema],
   ];

@@ -6,6 +6,7 @@ import { stepsIn } from '../sim/time';
 import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
+import { jumpHeight, jumpShare } from './mechRise';
 import { place } from './space';
 
 const at = new Vector3();
@@ -99,22 +100,20 @@ export class FrameMarks {
     });
   }
 
-  /** Where a jump will land, and the jump itself, a glow that rises and falls over the way it goes. */
-  private jump({ world, stats, marks, tuning, space, alpha }: Moment): void {
+  /** Where a jump will land, the mark of where the mech is over, and the fire under it. */
+  private jump(moment: Moment): void {
+    const { world, marks, tuning, space } = moment;
     const { dash, x, y } = world.player;
-    if (!stats.dash.aimed || dash.age === null || dash.reach === null) return;
-    const steps = Math.max(1, stepsIn(stats.dash.durationMs));
-    const done = (dash.age + alpha) / steps;
-    if (done >= 1) return;
+    const done = jumpShare(moment);
+    if (done === null || dash.reach === null) return;
     const { edge, flame, light } = this.looks(tuning);
     const left = dash.reach * (1 - done);
     const [toX, toY] = [x + dash.dirX * left, y + dash.dirY * left];
     marks.onPlane(toX, toY, 22, ringOf(edge, 2, 22), 0.9);
     marks.light(toX, toY, 40, light, 0.8);
-    // The mech's own shadow stays on the floor while the glow goes over.
     marks.onFloor(x, y, 14, ringOf(edge, 6, 14), 0.8);
-    place(at, space, x, y, 14 + 46 * Math.sin(Math.PI * Math.min(1, done)));
-    marks.inAir(at, 12, flame, 0.9);
+    place(at, space, x, y, jumpHeight(moment));
+    marks.inAir(at, 9, flame, 0.7);
   }
 }
 

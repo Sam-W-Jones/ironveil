@@ -1,6 +1,9 @@
 import type { PatternDef } from '../data/schemas';
+import { PLAIN_BULLET, type BulletTraits } from './bulletTraits';
 import { HIT_MEMORY } from './limits';
 import { STEPS_PER_SECOND } from './time';
+
+export { PLAIN_BULLET, type BulletTraits } from './bulletTraits';
 
 /**
  * Bullets (architecture rule 4): one typed array per property, so thousands
@@ -50,7 +53,7 @@ const COLUMNS = [
   'wander',
   'curl',
   'burns',
-  'lock',
+  'seeks',
   'orbit',
   'centre',
   'phase',
@@ -86,8 +89,8 @@ export type BulletStore = {
    * so the game can draw between steps. vx and vy: velocity in pixels per
    * step. radius: in pixels. damage: armour pips or health it removes on a
    * hit. hard: how many times its own damage it does, that being counted in
-   * already, for what bursts from it. range: how much farther it may fly, in pixels, Infinity for no
-   * limit. pierce: how many more enemies it may pass through. hits: how many
+   * already, for what bursts from it. range: how much farther it may fly, in
+   * pixels, Infinity for no limit. pierce: how many more enemies it may pass through. hits: how many
    * enemies it has hit. homing: how far it can turn in a step, in radians.
    * life: how many more steps it lasts, Infinity for no limit. burst: its
    * place in burstIds, or -1. burstOnHit, piercesShields and hollow: 1 for
@@ -103,10 +106,10 @@ export type BulletStore = {
    * many more enemy bullets it takes out. wander: how many more steps it
    * drifts along a curve before it homes, and curl: how far it turns in each,
    * in radians. burns: what each hit after the first on an enemy still burning
-   * adds to its damage: see burn.ts. lock: 0, or one more than the id of the
-   * enemy it homes on whatever is nearer, while that enemy lives. orbit,
-   * centre, phase and round: for a shot that circles you, see orbits.ts. orbit
-   * is 0 for one that does not.
+   * adds to its damage: see burn.ts. seeks: 0 for one that follows the nearest
+   * target, 1 more than the id of the one it is sent after, or -1 for one that
+   * hunts bullets: see hunters.ts. orbit, centre, phase and round: for a shot
+   * that circles you, see orbits.ts. orbit is 0 for one that does not.
    */
   readonly [C in Column]: Float64Array;
 };
@@ -152,47 +155,6 @@ export function createBulletStore(
   return store as BulletStore;
 }
 
-/** What a bullet does besides fly: see spawnBullet. */
-export interface BulletTraits {
-  readonly damage: number;
-  /** How many times its own damage `damage` is, so that what bursts from it is as much harder. 1 when left out. */
-  readonly hard?: number;
-  /** How far it flies before it is gone, in pixels. Infinity for no limit. */
-  readonly range: number;
-  /** How many enemies it passes through before one stops it. */
-  readonly pierce: number;
-  /** How far it can turn toward the nearest target in a step, in radians. Straight on when left out. */
-  readonly homing?: number;
-  /** How many steps it lasts. No limit when left out. */
-  readonly life?: number;
-  /** The id of the pattern it fires where its life or range ends. */
-  readonly burst?: string;
-  /** Whether it bursts on the first thing it strikes too. */
-  readonly burstOnHit?: boolean;
-  /** Whether plates and wardens' shields do nothing against it. */
-  readonly piercesShields?: boolean;
-  /** Whether it passes through walls and cover. */
-  readonly hollow?: boolean;
-  /** How many times it springs off what would stop it. */
-  readonly bounces?: number;
-  /** Whether it turns round once, where its range ends or something stops it. */
-  readonly returns?: boolean;
-  /** How many steps it takes to slow to rest, and then wait. It never slows when left out. */
-  readonly hang?: number;
-  /** How many enemy bullets it takes out on its way. */
-  readonly eats?: number;
-  /** How many steps it drifts, turning `curl` radians in each, before its homing takes hold. */
-  readonly wander?: number;
-  readonly curl?: number;
-  /** What it adds to its damage for each hit before it on an enemy still burning. */
-  readonly burns?: number;
-  /** The id of the enemy it homes on, in place of the nearest. */
-  readonly lock?: number;
-}
-
-/** A plain bullet: 1 damage, no range, no piercing. */
-export const PLAIN_BULLET: BulletTraits = { damage: 1, range: Infinity, pierce: 0 };
-
 /**
  * Adds a bullet at (x, y) heading at `angle` radians (0 is right, a quarter
  * turn is down) at `speed` px/s, times the store's pace. It first moves in the
@@ -234,13 +196,13 @@ export function spawnBullet(
   store.origin[i] = store.maker;
   store.graze[i] = 0;
   store.bounces[i] = traits.bounces ?? 0;
-  store.returns[i] = traits.returns ? traits.range : 0;
+  store.returns[i] = traits.returns ? (traits.returns === 'missed' ? -1 : 1) * traits.range : 0;
   store.hang[i] = traits.hang ?? 0;
   store.eats[i] = traits.eats ?? 0;
   store.wander[i] = traits.wander ?? 0;
   store.curl[i] = traits.curl ?? 0;
   store.burns[i] = traits.burns ?? 0;
-  store.lock[i] = traits.lock === undefined ? 0 : traits.lock + 1;
+  store.seeks[i] = traits.seeks === undefined ? 0 : traits.seeks + 1;
   store.orbit[i] = 0;
   return true;
 }

@@ -31,6 +31,16 @@ export const FORM_IDS = [
   'grapple',
   'shock-maul',
   'rush-pack',
+  // Phase 12: four heads with a shape of their own, and four back parts.
+  'laser-sight',
+  'fire-director',
+  'near-sight',
+  'pyrometer',
+  'missile-rack',
+  'capacitor-bank',
+  'cross-feed',
+  'drone-cradle',
+  // And the strange ones.
   'orrery',
   'homecoming',
   'sinkhole',

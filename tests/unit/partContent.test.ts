@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bayModel } from '../../src/bay/bayInfo';
-import { armDps, MAX_ROWS, partRows } from '../../src/bay/bayStats';
+import { MAX_ROWS, partRows } from '../../src/bay/bayStats';
+import { armDps } from '../../src/bay/gunDamage';
 import { loadBuiltInContent, parseContent } from '../../src/data/content';
 import builds from '../../src/data/builds.json';
 import elites from '../../src/data/elites.json';
@@ -32,11 +33,11 @@ const all = [...content.parts.values()].filter((part) => !part.base);
 const idsOf = (slot: PartDef['slot']) => all.filter((p) => p.slot === slot).map(({ id }) => id);
 
 describe('the parts', () => {
-  it('are six cores, seven legs, seventeen arms, five heads and six backs, and the strange ones', () => {
+  it('are six cores, seven legs, seventeen arms, nine heads and ten backs, and the strange ones', () => {
     const counts = (['core', 'legs', 'arm', 'head', 'back'] as const).map(
       (slot) => idsOf(slot).filter((id) => !content.parts.get(id)!.strange).length,
     );
-    expect(counts).toEqual([6, 7, 17, 5, 6]);
+    expect(counts).toEqual([6, 7, 17, 9, 10]);
   });
 
   it('have every tier in every kind of slot, so a bay always has something to offer', () => {
@@ -46,11 +47,11 @@ describe('the parts', () => {
     }
   });
 
-  it('give each arm and each back a shape of its own, but for the Veil-touched, which borrow one', () => {
+  it('give each arm, each back and each head for a kind of arm a shape of its own, but for the Veil-touched, which borrow one', () => {
     const own = all.filter((part) => !isVeilTouched(part));
     const forms = own.flatMap((part) => ('form' in part.model ? [part.model.form] : []));
-    expect(forms).toHaveLength(20);
-    expect(new Set(forms).size).toBe(20);
+    expect(forms).toHaveLength(28);
+    expect(new Set(forms).size).toBe(28);
   });
 
   it('describe themselves in a line short enough for the bay', () => {
@@ -218,6 +219,12 @@ describe("the bay's words", () => {
     expect(labels('prospector').slice(0, 2)).toEqual(['Finds, ×', 'Tier odds, ×']);
     expect(labels('coolant-head')).toContain('Heat a kill');
     expect(labels('second-sight')).toContain('Path, s');
+    expect(labels('laser-sight')).toContain('Sight, px');
+    expect(labels('fire-director').slice(0, 2)).toEqual(['Homing, °/s', 'Mark, s']);
+    expect(labels('pyrometer')).toContain('Hottest, ×');
+    expect(labels('missile-rack').slice(0, 2)).toEqual(['Rounds', 'Reload, s']);
+    expect(labels('capacitor-bank').slice(0, 2)).toEqual(['Gain, ×', 'Fills in, s']);
+    expect(labels('drone-cradle')).toContain('Drones, %');
     expect(labels('vector-jets')).toContain('Extra dashes');
     expect(labels('razor-fins').slice(0, 2)).toEqual(['Reach, px', 'Damage']);
     expect(labels('aegis-projector').slice(0, 2)).toEqual(['Lasts, s', 'Recharge, s']);

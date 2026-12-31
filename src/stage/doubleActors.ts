@@ -28,7 +28,7 @@ class DoubleActor {
     going.move(mech, moment, { x, y, aim });
     going.arms.draw(mech, moment, x, y);
     going.legs.draw(mech, moment);
-    going.legs.shade(mech, moment, x, y);
+    going.shade(mech, moment, x, y);
     this.paint(moment);
   }
 

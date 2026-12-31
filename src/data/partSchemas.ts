@@ -1,32 +1,28 @@
 import * as z from 'zod';
 import { MAX_DASH_CHARGES } from '../sim/limits';
 import { ArmPartSchema } from './armSchemas';
-import { DRESS_IDS, FORM_IDS, FRAME_IDS } from './modelIds';
+import { BackPartSchema } from './backParts';
 import { dashAbilities } from './dashSchemas';
+import { HeadPartSchema } from './headParts';
+import { FRAME_IDS } from './modelIds';
+import { dress, partBase, powerDraw, weight } from './partBase';
 import { CoreQuirkSchema, LegsQuirkSchema } from './quirkSchemas';
-import { partBase, powerDraw, weight } from './partBase';
-import {
-  coolsByGraze,
-  driftOf,
-  exchangeFields,
-  intakeFields,
-  oppositeFields,
-} from './strangeSchemas';
+import { coolsByGraze, driftOf } from './strangeSchemas';
 
 /**
  * The shapes of parts.json and builds.json. schemas.ts passes these on, so
- * the rest of the game reads every shape from there. Arms, the kind with the
- * most to say, are in armSchemas.ts.
+ * the rest of the game reads every shape from there. The core and the legs are
+ * here. Arms are in armSchemas.ts, heads in headParts.ts and back parts in
+ * backParts.ts.
  */
 
 export * from './armSchemas';
+export * from './backParts';
+export * from './headParts';
 export { TierSchema, type Tier } from './partBase';
 
 /** The kinds of part a core may put in another's place. */
 const GearKindSchema = z.enum(['arm', 'back']);
-
-/** What a part wears over its frame, if anything: see src/models/dress.ts. */
-const dress = z.enum(DRESS_IDS).optional();
 
 /** A core: armour pips, heat capacity and cooling. */
 export const CorePartSchema = z.strictObject({
@@ -143,163 +139,6 @@ export const LegsPartSchema = z.strictObject({
       message: 'a dash to where you aim goes over cover, so it needs `slips`',
     }),
 });
-
-/** What every head has. Each names its behaviour, with that behaviour's numbers. */
-const headBase = {
-  ...partBase,
-  slot: z.literal('head'),
-  powerDraw,
-  weight,
-  /** The head it is drawn as. */
-  model: z.strictObject({ frame: z.enum(FRAME_IDS), dress }),
-};
-
-/** A head: it shows you something, or changes how a fight pays. */
-export const HeadPartSchema = z.discriminatedUnion('behaviour', [
-  z.strictObject({
-    ...headBase,
-    /** Shows where each enemy's next pattern will go, before it fires. */
-    behaviour: z.literal('scanner'),
-    /** How long before an enemy's next pattern starts the scanner shows it. */
-    warnMs: z.number().min(0),
-  }),
-  z.strictObject({
-    ...headBase,
-    /** Bends your bullets toward enemies. Shells, which are thrown, fly as they were. */
-    behaviour: z.literal('tracker'),
-    /** How far each bullet may turn, in degrees a second, on top of its pattern's own homing. */
-    homing: z.number().min(0),
-  }),
-  z.strictObject({
-    ...headBase,
-    /** More salvage, and better. */
-    behaviour: z.literal('prospector'),
-    /** Every chance of a part is this many times as good. */
-    dropScale: z.number().min(0),
-    /** The odds of each tier are this many times those of the tier below it, against what loot.json says. */
-    tierScale: z.number().min(0),
-  }),
-  z.strictObject({
-    ...headBase,
-    /** A kill takes heat off your arms. */
-    behaviour: z.literal('coolant'),
-    heatPerKill: z.number().min(0),
-  }),
-  z.strictObject({
-    ...headBase,
-    /** Shows phantoms plainly, and the way every enemy bullet is going. */
-    behaviour: z.literal('sight'),
-    /** How much of each bullet's way is drawn: where it goes in this long. */
-    pathMs: z.number().positive(),
-  }),
-  z.strictObject({
-    ...headBase,
-    /** Your bullets go where you point for as long as they fly. */
-    behaviour: z.literal('guide'),
-    /** How far each may turn, in degrees a second. */
-    turnDeg: z.number().positive(),
-  }),
-  z.strictObject({
-    ...headBase,
-    /** Takes in the bullets before you while the trigger is free, and gives them back as yours. */
-    behaviour: z.literal('intake'),
-    ...intakeFields,
-  }),
-]);
-
-/** What every back part has. Each names its behaviour, with that behaviour's numbers. */
-const backBase = {
-  ...partBase,
-  slot: z.literal('back'),
-  powerDraw,
-  weight,
-  /** What it is drawn as, on the mech's back. */
-  model: z.strictObject({ form: z.enum(FORM_IDS) }),
-};
-
-/** A back part: an ability on Q, with a recharge, or a boost that is always on. */
-export const BackPartSchema = z.discriminatedUnion('behaviour', [
-  z.strictObject({
-    ...backBase,
-    /** Q clears the enemy bullets near the mech. */
-    behaviour: z.literal('pulse'),
-    /** Enemy bullets reaching within this many pixels of the mech's centre are cleared. */
-    radius: z.number().min(0),
-    /** From one pulse to the earliest next one. */
-    cooldownMs: z.number().min(0),
-    /** Added in Phase 12: the bullets it clears fly outward as yours. */
-    turns: z.boolean().default(false),
-  }),
-  z.strictObject({
-    ...backBase,
-    /** More dashes held ready, whatever the legs. */
-    behaviour: z.literal('jets'),
-    dashCharges: z.int().min(1).max(MAX_DASH_CHARGES),
-  }),
-  z.strictObject({
-    ...backBase,
-    /** Q sheds all your heat, an overheat too, and hurts the enemies near you by how much there was. */
-    behaviour: z.literal('vent'),
-    /** Enemies reaching within this many pixels of the mech's centre are hurt. */
-    radius: z.number().min(0),
-    /** The damage of a vent from full heat. Less heat does its share. */
-    fullDamage: z.int().min(1),
-    /** From one vent to the earliest next one. */
-    cooldownMs: z.number().min(0),
-  }),
-  z.strictObject({
-    ...backBase,
-    /** Q raises a shield all round the mech, which takes one hit whole. */
-    behaviour: z.literal('aegis'),
-    /** How long it stays up with nothing hitting it. */
-    upMs: z.number().positive(),
-    /** How long nothing can hit the mech after the shield has taken a hit. */
-    graceMs: z.number().min(0),
-    /** From the shield going down, by a hit or by itself, to the earliest next one. */
-    cooldownMs: z.number().min(0),
-  }),
-  z.strictObject({
-    ...backBase,
-    /** Q slows every enemy bullet and shell in the room, those fired meanwhile too. */
-    behaviour: z.literal('stillness'),
-    /** The share of their speed they keep. */
-    slowShare: z.number().min(0).max(1),
-    /** How long they stay that slow... */
-    slowMs: z.number().positive(),
-    /** ...and how long they then take to be back at full speed. */
-    easeMs: z.number().min(0),
-    /** From one use to the earliest next one. */
-    cooldownMs: z.number().min(0),
-  }),
-  z.strictObject({
-    ...backBase,
-    /** Added in Phase 12: Q throws you at the enemy you point at, and your melee arms strike as you arrive: see rush.ts. */
-    behaviour: z.literal('rush'),
-    /** How far off that enemy may be, to its edge. */
-    range: z.number().positive(),
-    /** In pixels a second. */
-    speed: z.number().positive(),
-    /** How long nothing can hit you after you arrive. Nothing can on the way. */
-    graceMs: z.number().min(0),
-    cooldownMs: z.number().min(0),
-    /** You come out on its far side, if there is room there. */
-    behind: z.boolean().default(false),
-    /** It is ready at once if what you were thrown at is destroyed this soon after. */
-    againMs: z.number().positive().optional(),
-  }),
-  z.strictObject({
-    ...backBase,
-    /** Another mech stands across the room and does what yours does. */
-    behaviour: z.literal('opposite'),
-    ...oppositeFields,
-  }),
-  z.strictObject({
-    ...backBase,
-    /** Q changes places with the enemy you point at. */
-    behaviour: z.literal('exchange'),
-    ...exchangeFields,
-  }),
-]);
 
 /** Any part. */
 export const PartDefSchema = z

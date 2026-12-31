@@ -62,8 +62,10 @@ export function isSafe({ run, refit, enemies, enemyBullets, shells }: World): bo
  * keeps no shots.
  */
 export function isCalm(world: World): boolean {
-  const { crates, playerBullets, shells, echoes, sinks } = world;
+  const { crates, playerBullets, shells, echoes, sinks, field } = world;
   if (!isSafe(world)) return false;
+  // What a part has put in the room is not saved, so it has to be over. Its flares change nothing.
+  if (field.wards.length + field.beams.length > 0) return false;
   return (
     crates.every(isBroken) ||
     [playerBullets.count, shells.length, echoes.length, sinks.length].every((n) => n === 0)
@@ -106,6 +108,8 @@ export function resumeRun(
   world.spawner.nextId = nextEnemy;
   world.floor.items.splice(0, Infinity, ...floor.items);
   world.floor.nextId = floor.nextId;
+  world.floor.heaps.splice(0, Infinity, ...floor.heaps);
+  world.floor.assayed = floor.assayed;
   Object.assign(world.tally, tally);
   rebuildArena(world);
   return world;

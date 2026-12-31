@@ -263,6 +263,7 @@
     "id": "autocannon",
     "name": "Autocannon",
     "slot": "arm",
+    "family": "gun",
     "tier": "military",
     "description": "Fires a steady stream of light rounds.",
     "powerDraw": 2,
@@ -289,6 +290,7 @@
     "id": "scattergun",
     "name": "Scattergun",
     "slot": "arm",
+    "family": "gun",
     "tier": "civil",
     "description": "Fires a spread of pellets. Slow, and strongest up close.",
     "powerDraw": 3,
@@ -315,6 +317,7 @@
     "id": "beam-cutter",
     "name": "Beam cutter",
     "slot": "arm",
+    "family": "beam",
     "tier": "civil",
     "description": "Rapid short-range shots that pass through enemies and fade out.",
     "powerDraw": 3,
@@ -341,6 +344,7 @@
     "id": "charge-lance",
     "name": "Charge lance",
     "slot": "arm",
+    "family": "beam",
     "tier": "prototype",
     "description": "Hold to charge, let go to fire one heavy bolt. A longer charge hits harder and runs hotter.",
     "powerDraw": 4,
@@ -372,6 +376,7 @@
     "id": "rotary-cannon",
     "name": "Rotary cannon",
     "slot": "arm",
+    "family": "gun",
     "tier": "military",
     "description": "Fires faster the longer you hold the trigger, and slows again when you let go.",
     "powerDraw": 4,
@@ -399,6 +404,7 @@
     "id": "missile-pod",
     "name": "Missile pod",
     "slot": "arm",
+    "family": "missile",
     "tier": "military",
     "description": "Fires a volley of slow missiles that home in on the nearest enemy.",
     "powerDraw": 3,
@@ -425,6 +431,7 @@
     "id": "siege-mortar",
     "name": "Siege mortar",
     "slot": "arm",
+    "family": "shell",
     "tier": "military",
     "description": "Lobs a shell over cover to where you aim. It bursts into fragments where it lands.",
     "powerDraw": 4,
@@ -451,6 +458,7 @@
     "id": "arc-blade",
     "name": "Arc blade",
     "slot": "arm",
+    "family": "melee",
     "tier": "civil",
     "description": "Sweeps an arc in front of you. It hurts every enemy in reach and destroys bullets.",
     "powerDraw": 2,
@@ -481,6 +489,7 @@
     "id": "wrecking-ball",
     "name": "Wrecking ball",
     "slot": "arm",
+    "family": "melee",
     "tier": "civil",
     "description": "Hold fire to swing a weight round you, wider and harder as it goes. Let go to throw it.",
     "powerDraw": 2,
@@ -516,6 +525,7 @@
     "id": "rip-saw",
     "name": "Rip saw",
     "slot": "arm",
+    "family": "melee",
     "tier": "military",
     "description": "Bites for as long as you hold it on something, ever harder, and drags you along with it.",
     "powerDraw": 3,
@@ -547,6 +557,7 @@
     "id": "pile-driver",
     "name": "Pile driver",
     "slot": "arm",
+    "family": "melee",
     "tier": "military",
     "description": "Hold to draw it back, let go to throw what it strikes. A wall behind hurts it again.",
     "powerDraw": 3,
@@ -584,6 +595,7 @@
     "id": "grapple",
     "name": "Grapple",
     "slot": "arm",
+    "family": "melee",
     "tier": "prototype",
     "description": "A hook that pulls small enemies to you, and you to large ones and walls, and strikes them.",
     "powerDraw": 3,
@@ -617,6 +629,7 @@
     "id": "shock-maul",
     "name": "Shock maul",
     "slot": "arm",
+    "family": "melee",
     "tier": "prototype",
     "description": "Comes down slowly where you point. Its ring clears bullets and staggers what it hits.",
     "powerDraw": 4,
@@ -649,6 +662,7 @@
     "id": "bulwark-shield",
     "name": "Bulwark shield",
     "slot": "arm",
+    "family": "shield",
     "tier": "civil",
     "description": "Hold fire to stop bullets from the front. Each adds heat, and you walk slower.",
     "powerDraw": 1,
@@ -677,6 +691,7 @@
     "id": "spotter-drone",
     "name": "Spotter drone",
     "slot": "arm",
+    "family": "drone",
     "tier": "prototype",
     "description": "Shoots the nearest enemy it can see by itself. The fire button does nothing.",
     "powerDraw": 3,
@@ -706,6 +721,7 @@
     "id": "echo-carbine",
     "name": "Echo carbine",
     "slot": "arm",
+    "family": "gun",
     "tier": "veil",
     "description": "Every volley is fired again half a second later, from where you fired it.",
     "exposure": 1,
@@ -734,6 +750,7 @@
     "id": "hollow-lance",
     "name": "Hollow lance",
     "slot": "arm",
+    "family": "beam",
     "tier": "veil",
     "description": "Slow, heavy shots that pass through walls, cover, shields and everything they hit.",
     "exposure": 2,
@@ -819,6 +836,93 @@
     }
   },
   {
+    "id": "laser-sight",
+    "name": "Laser sight",
+    "slot": "head",
+    "tier": "military",
+    "description": "Beam arms aim themselves at the nearest enemy. You hold the trigger, and steer with your feet.",
+    "alone": "With no beam arm, a thin line shows where each arm points.",
+    "powerDraw": 2,
+    "weight": 1,
+    "heatLoad": 2,
+    "serves": ["beam"],
+    "behaviour": "laser",
+    "range": 520,
+    "model": {
+      "form": "laser-sight"
+    }
+  },
+  {
+    "id": "fire-director",
+    "name": "Fire director",
+    "slot": "head",
+    "tier": "military",
+    "description": "Missiles and shells go for the last thing another arm of yours has hit, wherever you point.",
+    "alone": "With no missiles or shells, the last thing you hit stays marked.",
+    "powerDraw": 2,
+    "weight": 2,
+    "heatLoad": 2,
+    "serves": ["missile", "shell"],
+    "behaviour": "director",
+    "markMs": 4000,
+    "homing": 420,
+    "model": {
+      "form": "fire-director"
+    }
+  },
+  {
+    "id": "near-sight",
+    "name": "Near sight",
+    "slot": "head",
+    "tier": "civil",
+    "description": "Melee arms strike by themselves at whatever comes in reach. The trigger is for the other arm.",
+    "alone": "With no melee arm, enemies close to you still show through cover.",
+    "powerDraw": 1,
+    "weight": 1,
+    "heatLoad": 0,
+    "serves": ["melee"],
+    "behaviour": "near",
+    "seesPx": 280,
+    "model": {
+      "form": "near-sight"
+    }
+  },
+  {
+    "id": "pyrometer",
+    "name": "Pyrometer",
+    "slot": "head",
+    "tier": "prototype",
+    "description": "The hotter you run, the larger your shots. Near the limit they go through what they hit.",
+    "powerDraw": 2,
+    "weight": 1,
+    "heatLoad": 2,
+    "serves": ["gun", "beam", "missile", "shell", "melee"],
+    "behaviour": "pyrometer",
+    "steps": [
+      {
+        "at": 0.35,
+        "size": 1.4,
+        "damage": 1.15,
+        "pierce": 0
+      },
+      {
+        "at": 0.6,
+        "size": 1.9,
+        "damage": 1.35,
+        "pierce": 0
+      },
+      {
+        "at": 0.85,
+        "size": 2.6,
+        "damage": 1.6,
+        "pierce": 3
+      }
+    ],
+    "model": {
+      "form": "pyrometer"
+    }
+  },
+  {
     "id": "second-sight",
     "name": "Second sight",
     "slot": "head",
@@ -891,6 +995,7 @@
     "powerDraw": 2,
     "weight": 2,
     "heatLoad": 2,
+    "serves": ["melee"],
     "behaviour": "rush",
     "range": 320,
     "speed": 950,
@@ -915,6 +1020,92 @@
     "cooldownMs": 14000,
     "model": {
       "form": "aegis-projector"
+    }
+  },
+  {
+    "id": "missile-rack",
+    "name": "Missile rack",
+    "slot": "back",
+    "tier": "military",
+    "description": "Missile arms fire three times as fast while it has rounds. Hold your fire and it reloads.",
+    "alone": "With no missile arm, it fires one slow missile every few seconds.",
+    "powerDraw": 3,
+    "weight": 4,
+    "heatLoad": 2,
+    "serves": ["missile"],
+    "behaviour": "rack",
+    "rounds": 24,
+    "reloadMs": 2600,
+    "rate": 3,
+    "heatShare": 0.33,
+    "lone": {
+      "patternId": "rack-missile",
+      "everyMs": 2600,
+      "range": 700
+    },
+    "model": {
+      "form": "missile-rack"
+    }
+  },
+  {
+    "id": "capacitor-bank",
+    "name": "Capacitor bank",
+    "slot": "back",
+    "tier": "prototype",
+    "description": "Beam arms store their shots while you hold the trigger. Let go for one wide beam of them all.",
+    "alone": "With no beam arm, your arms cool sooner and faster while you hold your fire.",
+    "powerDraw": 3,
+    "weight": 4,
+    "heatLoad": 2,
+    "serves": ["beam"],
+    "behaviour": "bank",
+    "fullMs": 1800,
+    "gain": 1.5,
+    "heatShare": 0.55,
+    "halfWidth": 26,
+    "beamMs": 260,
+    "cooling": 1.8,
+    "model": {
+      "form": "capacitor-bank"
+    }
+  },
+  {
+    "id": "cross-feed",
+    "name": "Cross feed",
+    "slot": "back",
+    "tier": "military",
+    "description": "Two guns each fire a round of the other’s with every shot of their own.",
+    "alone": "With a single gun, it fires a round behind you too.",
+    "powerDraw": 2,
+    "weight": 3,
+    "heatLoad": 2,
+    "serves": ["gun"],
+    "behaviour": "feed",
+    "model": {
+      "form": "cross-feed"
+    }
+  },
+  {
+    "id": "drone-cradle",
+    "name": "Drone cradle",
+    "slot": "back",
+    "tier": "prototype",
+    "description": "Carries a small drone of its own. Every drone you have fires what your other arm fires.",
+    "alone": "With no gun to copy, its drone fires light rounds of its own.",
+    "powerDraw": 3,
+    "weight": 3,
+    "heatLoad": 2,
+    "serves": ["drone"],
+    "behaviour": "cradle",
+    "drone": {
+      "patternId": "cradle-round",
+      "fireRate": 2.5,
+      "heatPerShot": 0.5,
+      "range": 300
+    },
+    "share": 0.5,
+    "model": {
+      "form": "drone-cradle"
     }
   },
   {
@@ -1107,6 +1298,7 @@
     "id": "orrery",
     "name": "Orrery",
     "slot": "arm",
+    "family": "gun",
     "tier": "veil",
     "strange": true,
     "description": "Your shots circle you, cutting what they touch. Let go, and all of them fly where you point.",
@@ -1144,6 +1336,7 @@
     "id": "homecoming",
     "name": "Homecoming",
     "slot": "arm",
+    "family": "gun",
     "tier": "veil",
     "strange": true,
     "description": "Your shots begin at the far wall and come back to you, through everything on the way.",
@@ -1173,6 +1366,7 @@
     "id": "sinkhole",
     "name": "Sinkhole",
     "slot": "arm",
+    "family": "shell",
     "tier": "veil",
     "strange": true,
     "description": "Throws a point that draws in enemies and bullets, holds them, and lets them all go at once.",
@@ -1214,6 +1408,7 @@
     "id": "borrowed-hand",
     "name": "Borrowed hand",
     "slot": "arm",
+    "family": "melee",
     "tier": "veil",
     "strange": true,
     "description": "A hand that is not attached to you strikes where you point, anywhere in the room. Melee.",

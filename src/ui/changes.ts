@@ -21,6 +21,7 @@ export function contentFiles(content: Content): Record<string, unknown> {
     'parts.json': [...content.parts.values()].filter((part) => !isMade(part)),
     'mods.json': [...content.mods.values()],
     upgrades: [...content.upgrades.values()],
+    'couplings.json': [...content.couplings.values()],
     'loot.json': [...content.loot.values()],
     'threats.json': content.threats,
   };
@@ -100,6 +101,9 @@ export function resetContent(current: Content, original: Content): void {
   }
   for (const [id, def] of current.upgrades) {
     Object.assign(def, structuredClone(original.upgrades.get(id)));
+  }
+  for (const [id, def] of current.couplings) {
+    Object.assign(def, structuredClone(original.couplings.get(id)));
   }
   for (const [id, def] of current.loot) {
     Object.assign(def, structuredClone(original.loot.get(id)));

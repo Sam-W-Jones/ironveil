@@ -4,6 +4,7 @@ import type { Tally } from '../sim/tally';
 import type { GearSlot } from '../sim/slots';
 import type { World } from '../sim/world';
 import { STRANGE_CUES } from './strangeCues';
+import { gearCues } from './gearCues';
 import type { SoundLook } from './synth';
 
 /** What a cue plays: a sound's numbers and its waveform. */
@@ -152,6 +153,7 @@ export const CUES = {
   rush: { count: (t: Tally) => t.rushes, sound: tuned('packRushSound', 'sawtooth') },
   rushBack: { count: (t: Tally) => t.rushesBack, sound: tuned('rushBackSound', 'triangle') },
   // Last, so that TypeScript refuses a cue of a name that is used above.
+  ...gearCues,
   ...STRANGE_CUES,
 } as const satisfies Record<
   string,

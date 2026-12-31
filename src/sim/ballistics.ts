@@ -6,11 +6,14 @@ import { fireBurst, fireBursts } from './bursts';
 import { hurtCrate, settleCrates, smashNear } from './crates';
 import { isTarget, type Enemy } from './enemy';
 import { hurtNear } from './enemyHits';
+import { nearestTo } from './gear';
 import { stillAir } from './heatQuirks';
 import { noteImpact } from './impacts';
 import { phantomsOf } from './phantoms';
 import { airPace } from './sidePace';
 import { isLanding, stepShells, type Shell, type Sky } from './shells';
+import { dangerClose } from './struck';
+import { headAs } from './worn';
 import type { World } from './world';
 
 /**
@@ -28,7 +31,11 @@ export function stepBallistics(world: World, stats: MechStats): void {
   const pace = airPace(player, stats);
   const phantoms = phantomsOf(world, stats.exposure);
   const yourSky: Sky = { shells, side: 'player' };
-  stepBullets(playerBullets, world.arena, foes, 1, (store, i, at) => {
+  // One enemy under your aim, for a tracker that is fixed on it.
+  const fixed = headAs(stats, 'tracker')?.fixes
+    ? nearestTo(foes, player.gear.aimAt ?? player)
+    : null;
+  stepBullets(playerBullets, world.arena, fixed ? [fixed] : foes, 1, (store, i, at) => {
     noteImpact(world, 'player', store, i);
     hurtWith(world, store, i, at, store.damage[i]);
   });
@@ -58,7 +65,10 @@ export function stepBallistics(world: World, stats: MechStats): void {
     smashNear(world.crates, x1, y1, shell.radius);
     settleCrates(world);
     const { arena } = world;
-    if (yours) tally.enemyHits += hurtNear(foes, x1, y1, shell.radius, damage, shell.pierces);
+    if (yours) {
+      tally.enemyHits += hurtNear(foes, x1, y1, shell.radius, damage, shell.pierces);
+      dangerClose(world, stats, null, { x: x1, y: y1 });
+    }
     if (burst === null) continue;
     const heading = Math.atan2(y1 - shell.y0, x1 - shell.x0);
     if (yours) {

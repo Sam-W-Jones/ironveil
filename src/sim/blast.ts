@@ -31,8 +31,20 @@ export interface Blast {
   age: number;
 }
 
-/** Strikes at `at`, as hard as the mech hits now. Returns how many enemies it hurt. */
+/** Strikes at `at`, as hard as the mech hits now, and rings it. Returns how many enemies it hurt. */
 export function blastAt(
+  world: World,
+  at: Point,
+  settings: BlastSettings,
+  stats: MechStats,
+): number {
+  showRing(world, at, settings.radius);
+  world.tally.blasts += 1;
+  return strikeRound(world, at, settings, stats);
+}
+
+/** The blow by itself, for what is shown some other way: see riposte.ts and pyrometer.ts. */
+export function strikeRound(
   world: World,
   at: Point,
   { radius, damage, shove }: BlastSettings,
@@ -46,8 +58,6 @@ export function blastAt(
       Math.hypot(enemy.x - at.x, enemy.y - at.y) < radius + enemy.def.radius,
   );
   for (const enemy of near) shoveEnemy(enemy, Math.atan2(enemy.y - at.y, enemy.x - at.x), shove);
-  showRing(world, at, radius);
-  world.tally.blasts += 1;
   return hurtNear(near, at.x, at.y, radius, damage * hitScale(world.player, stats));
 }
 

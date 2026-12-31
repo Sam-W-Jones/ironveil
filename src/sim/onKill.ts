@@ -1,4 +1,5 @@
 import type { MechStats } from './build';
+import { gearKills, isWhiteHot } from './gearStep';
 import { shedHeat } from './heat';
 import { onKills } from './hitQuirks';
 import { rushAgain } from './rush';
@@ -11,7 +12,10 @@ import type { World } from './world';
 export function afterKills(world: World, stats: MechStats, kills: number): void {
   if (kills === 0) return;
   const { player } = world;
+  // Before any heat is taken off.
+  const wasHot = isWhiteHot(world, stats);
   rushAgain(world, stats);
   shedHeat(player.weapon.heat, stats.heatPerKill * kills, stats.heat);
   onKills(world, stats, kills);
+  gearKills(world, stats, wasHot);
 }

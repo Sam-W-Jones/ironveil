@@ -6,7 +6,7 @@ import { doublesOf } from './doubles';
 import { isTarget } from './enemy';
 import { shoveEnemy } from './enemyShove';
 import { guardOnce, meleeHit } from './meleeHit';
-import type { Bearing } from './mounts';
+import { turnedTo, type Bearing } from './mounts';
 import { hurtId } from './pair';
 import { clearBullets } from './pulse';
 import { clearRun, isClear } from './sight';
@@ -77,13 +77,15 @@ export function stepMaul(
   }
   if (maul.raised === null) return;
   maul.raised += 1;
-  Object.assign(maul, maulSpot(world, def, aimAt));
+  // One that a head has strike by itself comes down on what it goes for, and not ahead of you.
+  const ways = (mech: Bearing): Bearing => (arm.auto && aimAt ? turnedTo(mech, aimAt) : mech);
+  Object.assign(maul, maulSpot(world, def, aimAt, ways(world.player)));
   if (maul.raised < stepsIn(def.fallMs)) return;
   maul.raised = null;
   bringDown(world, slot, arm, def, { x: maul.x, y: maul.y }, stats);
   // A mech of yours across the room strikes where it can reach, once and for no guard.
   for (const { double, does } of doublesOf(world, stats)) {
-    const at = maulSpot(world, def, aimAt, double);
+    const at = maulSpot(world, def, aimAt, ways(double));
     ring(world, arm, def, at, def.radius, def.damage * does, stats, false);
   }
 }

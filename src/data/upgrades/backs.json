@@ -1,1 +1,182 @@
-[]
+[
+  {
+    "id": "harvest",
+    "part": "pulse",
+    "name": "Harvest",
+    "line": "The bullets it clears become yours, and fly outward.",
+    "set": {
+      "turns": true
+    }
+  },
+  {
+    "id": "standingwave",
+    "part": "pulse",
+    "name": "Standing wave",
+    "line": "The ring stays where you made it, and goes on clearing.",
+    "set": {
+      "staysMs": 3500
+    }
+  },
+  {
+    "id": "strafingrun",
+    "part": "vector-jets",
+    "name": "Strafing run",
+    "line": "Your arms fire through a dash, at twice the rate.",
+    "set": {
+      "strafe": 2
+    }
+  },
+  {
+    "id": "updraft",
+    "part": "vector-jets",
+    "name": "Updraft",
+    "line": "Q lifts you off the floor for a second. Nothing reaches you, nor you it.",
+    "set": {
+      "updraft": {
+        "ms": 1000,
+        "cooldownMs": 7000
+      }
+    }
+  },
+  {
+    "id": "fan",
+    "part": "razor-fins",
+    "name": "Fan",
+    "line": "The heat flies out as blades, more of them the hotter you were.",
+    "set": {
+      "radius": 70,
+      "fullDamage": 6,
+      "blades": {
+        "patternId": "fin-blade",
+        "most": 18
+      }
+    }
+  },
+  {
+    "id": "backdraft",
+    "part": "razor-fins",
+    "name": "Backdraft",
+    "line": "It drags everything toward you first.",
+    "set": {
+      "radius": 130,
+      "drags": {
+        "radius": 300,
+        "ms": 420
+      }
+    }
+  },
+  {
+    "id": "riposte",
+    "part": "aegis-projector",
+    "name": "Riposte",
+    "line": "The hit it takes goes back out, at everything near.",
+    "set": {
+      "riposte": {
+        "radius": 170,
+        "damage": 16
+      }
+    }
+  },
+  {
+    "id": "dome",
+    "part": "aegis-projector",
+    "name": "Dome",
+    "line": "It stays where you raised it. Nothing gets in, and your shots get out.",
+    "set": {
+      "dome": {
+        "radius": 95
+      }
+    }
+  },
+  {
+    "id": "ripple",
+    "part": "missile-rack",
+    "name": "Ripple",
+    "line": "Press Q to empty it at once, every round of it in one salvo.",
+    "set": {
+      "ripple": {
+        "perStep": 2,
+        "arcDeg": 120
+      }
+    }
+  },
+  {
+    "id": "decoys",
+    "part": "missile-rack",
+    "name": "Decoys",
+    "line": "Every other round goes for enemy bullets, and takes them out of the air.",
+    "set": {
+      "decoys": {
+        "eats": 2,
+        "homing": 900
+      }
+    }
+  },
+  {
+    "id": "overcharge",
+    "part": "capacitor-bank",
+    "name": "Overcharge",
+    "line": "Held past full, the beam sweeps right round you, and you overheat.",
+    "set": {
+      "overcharge": {
+        "afterMs": 900,
+        "turnMs": 620
+      }
+    }
+  },
+  {
+    "id": "split",
+    "part": "capacitor-bank",
+    "name": "Split",
+    "line": "The beam goes to every enemy in reach, a share to each.",
+    "set": {
+      "split": true
+    }
+  },
+  {
+    "id": "handover",
+    "part": "cross-feed",
+    "name": "Hand over",
+    "line": "While one arm is locked by heat, the other fires for both.",
+    "set": {
+      "handOver": true
+    }
+  },
+  {
+    "id": "sync",
+    "part": "cross-feed",
+    "name": "Sync",
+    "line": "Both fire on the same beat, and a hit by both at once counts for three.",
+    "set": {
+      "sync": {
+        "withinMs": 90,
+        "counts": 3
+      }
+    }
+  },
+  {
+    "id": "screen",
+    "part": "drone-cradle",
+    "name": "Screen",
+    "line": "While you hold your fire, drones fly in front of you and eat shots.",
+    "set": {
+      "screen": {
+        "ahead": 62,
+        "reach": 26,
+        "everyMs": 260
+      }
+    }
+  },
+  {
+    "id": "expendable",
+    "part": "drone-cradle",
+    "name": "Expendable",
+    "line": "Press Q to send every drone where you point. They burst, and are built again.",
+    "set": {
+      "expend": {
+        "patternId": "sent-drone",
+        "rebuildMs": 4500
+      }
+    }
+  }
+]

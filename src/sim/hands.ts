@@ -1,4 +1,5 @@
 import type { Point } from '../data/schemas';
+import { strikeAims } from './aiming';
 import type { MechStats } from './build';
 import { isTarget } from './enemy';
 import { shoveEnemy } from './enemyShove';
@@ -93,6 +94,7 @@ export function landAt(
 export function stepHands(world: World, stats: MechStats, aimAt: Point | null, up: boolean): void {
   const { player, arena, tuning } = world;
   const { restAhead, restAside, restShare, stayMs } = tuning.strangeHand;
+  const aims = strikeAims(world, stats, aimAt);
   for (const slot of GEAR_SLOTS) {
     const arm = stats.guns[slot];
     const settings = arm?.hand;
@@ -114,7 +116,10 @@ export function stepHands(world: World, stats: MechStats, aimAt: Point | null, u
     hand.prevY = hand.y;
     const lands = landStep(settings);
     const { floor } = arena;
-    const at = aimAt ?? { x: player.x + cos * restAhead * 3, y: player.y + sin * restAhead * 3 };
+    const at = aims[slot] ?? {
+      x: player.x + cos * restAhead * 3,
+      y: player.y + sin * restAhead * 3,
+    };
     if (hand.age !== null && hand.age < lands) {
       hand.age += 1;
       const share = hand.age / lands;

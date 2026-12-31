@@ -9,6 +9,8 @@ import { MODEL_SLOT, wearOf } from '../stage/wear';
 import { coast } from './bayDrag';
 import type { Box, Turn } from './bayView';
 import { CloseUp, type CloseUpReport } from './closeUp';
+import { PairLines } from './pairLines';
+import type { BayJoin } from './pairsInfo';
 import type { Studio } from './studio';
 
 /** How far the camera looks down, in radians, before you drag it. */
@@ -39,6 +41,8 @@ export interface BayShot {
   readonly width: number;
   readonly height: number;
   readonly turn: Turn;
+  /** The fitted parts that work together. */
+  readonly joins: readonly BayJoin[];
 }
 
 /** The refit bay in 3D: your mech on a turntable in a dark studio, and the part in hand beside its panel. */
@@ -47,6 +51,7 @@ export class BayStage {
   private readonly root = new Group();
   private readonly table = new Group();
   private readonly closeUp = new CloseUp();
+  private readonly lines = new PairLines();
   /** The size of the page the last frame was drawn for. */
   private page = { width: 0, height: 0 };
   private measured: { at: number; box: CloseUpReport | null } = { at: -Infinity, box: null };
@@ -74,6 +79,7 @@ export class BayStage {
 
   constructor(private readonly studio: Studio) {
     this.root.add(this.table, this.closeUp.root);
+    this.table.add(this.lines.root);
   }
 
   /** Starts a visit: the mech turns in from the side. */
@@ -91,6 +97,7 @@ export class BayStage {
     this.turnTable(shot, dt);
     this.studio.aim(shot.mechBox, shot.width, shot.height, this.tilt);
     this.light(shot, tuning.refit.printMs / 1000, dt);
+    if (this.mech) this.lines.draw(this.mech, shot.joins, this.time);
     this.page = { width: shot.width, height: shot.height };
     const { partBox, width, height, offline } = shot;
     this.closeUp.hang(this.studio, partBox, width, height, offline, this.time, dt);
@@ -169,5 +176,6 @@ export class BayStage {
   dispose(): void {
     this.mech?.dispose();
     this.closeUp.dispose();
+    this.lines.dispose();
   }
 }

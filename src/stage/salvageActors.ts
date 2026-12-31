@@ -32,9 +32,11 @@ function shapeOf(part: PartDef): LooseChoice {
       const under = UNDER_OF[gait];
       return under ? { under } : { piece: 'legs', frame, jets: JETS_OF[gait], dress };
     }
-    case 'core':
     case 'head':
-      return { piece: part.slot, frame: part.model.frame, dress: part.model.dress };
+      if ('form' in part.model) return { form: part.model.form };
+      return { piece: 'head', frame: part.model.frame, dress: part.model.dress };
+    case 'core':
+      return { piece: 'core', frame: part.model.frame, dress: part.model.dress };
   }
 }
 

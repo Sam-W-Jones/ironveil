@@ -87,7 +87,8 @@ const scene: GameScene = new GameScene(
   (controls) => {
     try {
       const ask = controls.askRefit.bind(controls);
-      return new Pictures(layers, tuning, quality ?? levelOf(settings.read().quality), ask, names);
+      const level = quality ?? levelOf(settings.read().quality);
+      return new Pictures(layers, tuning, level, ask, names, () => saves.couplings());
     } catch (error) {
       leaveBoot(true);
       layers.screen.append(noPicture());
@@ -117,6 +118,7 @@ const still = (): boolean => lessMotion.matches;
 const codex: Codex = new Codex(byId('menus'), {
   content,
   counts: () => saves.counts(),
+  couplings: () => saves.couplings(),
   hold: (on) => scene.hold(codex, on),
   present: (screen) => scene.currentPictures()?.show(screen) ?? null,
   still,
