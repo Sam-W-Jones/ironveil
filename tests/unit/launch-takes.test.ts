@@ -92,7 +92,7 @@ describe.each(TAKE_IDS)('the take "%s"', (id) => {
   it('keeps the beat the picture is cut on, or else falls on something that is seen', () => {
     const BEATEN = ['kick', 'snare', 'pulse', 'bass', 'brass', 'lead'];
     each(({ notes }, cues) => {
-      const seen = [cues.eyes, cues.hand, cues.vent, cues.flipped];
+      const seen = [cues.eyes, cues.hand, cues.vent, cues.clear];
       const off = notes.find(({ voice, at }) => {
         // The rings go by halves, thirds, quarters, sixths and eighths of a beat: all are 24ths.
         const steps = (at / cues.beat) * 24;
@@ -103,9 +103,9 @@ describe.each(TAKE_IDS)('the take "%s"', (id) => {
     });
   });
 
-  it('is in the hand of the picture: something of its own on the shot and on the pose', () => {
+  it('is in the hand of the picture: something of its own on the shot and as it tips over', () => {
     const { notes } = scoreOf(id, start, tuning);
-    for (const moment of [start.fire, start.open]) {
+    for (const moment of [start.fire, start.tip]) {
       expect(notes.some(({ at }) => Math.abs(at - moment) < 1)).toBe(true);
     }
   });
@@ -148,7 +148,7 @@ function costOf(take: keyof typeof TAKES, cues: Cues, dark: number, only: 'music
 }
 
 describe('the bans', () => {
-  const { beat, rings, fire, open, dive } = start;
+  const { beat, rings, fire, tip: open, burn: dive } = start;
   const bass = (at: number, pitch: number, beats = 2): Note =>
     held('bass', at, beats * beat, 0.8, { pitch, open: 0.5 });
   const lead = (at: number, line: readonly (readonly [number, number])[]): Note =>

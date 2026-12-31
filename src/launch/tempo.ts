@@ -8,15 +8,15 @@ interface Slow {
   readonly speed: number;
 }
 
-/** The held moments: the breath before the shot, and the pose. */
-const slowIn = ({ hush, fire, open, dive, beat }: Cues): readonly Slow[] => [
-  { from: hush + beat * 0.45, to: fire, speed: 0.04 },
-  { from: open + beat * 1.1, to: dive - beat * 0.4, speed: 0.16 },
-];
+/** The breath before the shot. */
+const held = ({ hush, fire, beat }: Cues): Slow => ({
+  from: hush + beat * 0.45,
+  to: fire,
+  speed: 0.04,
+});
 
-/** The picture's own time at `ms`, in milliseconds: it runs beside the clock, but for the held moments. */
-export const flowAt = (ms: number, cues: Cues): number =>
-  slowIn(cues).reduce(
-    (flow, { from, to, speed }) => flow - Math.max(0, Math.min(ms, to) - from) * (1 - speed),
-    ms,
-  );
+/** The picture's own time at `ms`, in milliseconds: it runs beside the clock, but for the held breath. */
+export function flowAt(ms: number, cues: Cues): number {
+  const { from, to, speed } = held(cues);
+  return ms - Math.max(0, Math.min(ms, to) - from) * (1 - speed);
+}

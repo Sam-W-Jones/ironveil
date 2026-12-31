@@ -12,8 +12,8 @@ const CHORD = [38, 45, 50, 55, 57, 63];
  * barrel. What is big is made so by what is taken away before it.
  */
 export const cold: Take = ({ cues, beat, rings }) => {
-  const { touch, shots, hush, fire, muzzle, open, dive, end } = cues;
-  const { stand, eyes, number, doors, rails, brace, ride, out, pose } = shots;
+  const { touch, shots, hush, fire, muzzle, tip: open, burn: dive, end } = cues;
+  const { stand, eyes, doors, rails, brace, ride, out, over } = shots;
   const lone = (at: number, ms: number, vel: number, pitch: number, rise?: number): Note =>
     held('own', at, ms, vel, { pitches: [pitch], make: far(pitch, rise), room: 0.6 });
   /** A blow on the lowest D there is. */
@@ -27,12 +27,12 @@ export const cold: Take = ({ cues, beat, rings }) => {
   return {
     slide: 120,
     mix: { room: 1.6 },
-    // Outside there is no hall: what was ringing in it is a long way off until the wings open.
+    // Outside there is no hall: what was ringing in it is a long way off until it tips over.
     chokes: [{ at: out.from, ms: open - out.from, left: 0.22 }],
     notes: [
       // Down out of the dark: a far tone, and something under it that has not arrived yet.
       lone(0, touch + beat, 0.09, 69, 0.7),
-      held('drone', 0, number.from, 0.13, { pitch: 38, rough: [0, 0.3], rise: touch }),
+      held('drone', 0, doors.from, 0.13, { pitch: 38, rough: [0, 0.3], rise: touch }),
 
       // It lands, and the first chord is as slow as the hall is long.
       held('sub', touch, beat * 2, 0.32, { pitch: 38, to: 26 }),
@@ -42,7 +42,7 @@ export const cold: Take = ({ cues, beat, rings }) => {
       // Each clamp is answered from the far end of the hall.
       girder(cues.lockLeft + beat / 2, 0.12, 33, -0.4),
       girder(cues.lockRight + beat / 2, 0.12, 34, 0.4),
-      held('brass', ...between(eyes.from, number.from), 0.17, {
+      held('brass', ...between(eyes.from, doors.from), 0.17, {
         ...{ pitches: [39, 46, 51], open: [0.12, 0.5], peak: 0.6 },
       }),
       // Then all of it goes, but for one tone that does not belong.
@@ -94,7 +94,7 @@ export const cold: Take = ({ cues, beat, rings }) => {
       }),
 
       // Outside: one tone, and what is left of the hall.
-      lone(...between(muzzle, pose.from + beat / 2), 0.26, 69, 0.4),
+      lone(...between(muzzle, over.from + beat / 2), 0.26, 69, 0.4),
 
       // The call, at full height, over the lowest thing there is.
       boom(open, 0.52, 2.5, 0.5),

@@ -3,13 +3,15 @@ import { FOV, type Studio } from '../bay/studio';
 import type { Tuning } from '../config/tuning';
 import type { Smear } from '../models/glow';
 import type { MechChoice } from '../models/mech';
+import { smooth, span } from './curve';
 import type { Plan } from './draw';
-import { FAR, LaunchScene } from './launchScene';
+import { FAR, isInside, LaunchScene } from './launchScene';
 import { levelled } from './levels';
 import { shakeAt } from './shake';
-import { viewOf, type View } from './shots';
+import { viewOf } from './shots';
 import { flowAt } from './tempo';
 import { shotAt, stillAt, type Cues, type ShotName, type StillName } from './timeline';
+import type { View } from './view';
 
 /** Where the launch is, for one frame. */
 export interface Moment {
@@ -22,8 +24,8 @@ export interface Moment {
 }
 
 const RAD = Math.PI / 180;
-/** The camera's near plane, which some shots come close to. */
-const NEAR = 0.3;
+/** The camera's near plane, which some shots come close to. Over the ground it is farther out: that goes on for miles, and lies in thin layers. */
+const NEAR = { usual: 0.3, over: 2.5 } as const;
 /** Over how long the camera's own speed is measured for the smear, in milliseconds. */
 const GLANCE = 8;
 
@@ -71,12 +73,12 @@ export class LaunchStage {
     this.report = { shot };
     // A still picture does not whip by, so the way out keeps the light it has at the muzzle.
     const tuning = levelled(full, shot, still && shot === 'out' ? cues.muzzle : ms, cues);
-    const outside = shot === 'out' || shot === 'pose' || shot === 'dive';
+    const outside = !isInside(shot);
     this.dress(studio, tuning, outside);
     studio.stand(scene.root);
     const { camera } = studio;
     camera.aspect = width / height;
-    camera.near = NEAR;
+    camera.near = shot === 'under' ? NEAR.over : NEAR.usual;
     camera.far = outside ? FAR.outside : FAR.inside;
     camera.clearViewOffset();
     const view = viewOf(shot, scene.scene(ms), tuning.launchCamera.rideRoll);
@@ -125,8 +127,7 @@ export class LaunchStage {
     tuning: Tuning,
   ): Smear {
     const { launchCamera: look } = tuning;
-    const { from, to } = this.cues.shots.ride;
-    const rush = shot === 'ride' ? look.rush * (0.5 + (ms - from) / (to - from)) : 0;
+    const rush = this.rushAt(shot, ms, look);
     const { scene, cues } = this;
     if (!scene || look.shutterMs <= 0 || ms - GLANCE < cues.shots[shot].from)
       return [0, 0, rush, 0];
@@ -154,6 +155,19 @@ export class LaunchStage {
     const drag =
       Math.min(length, most) / Math.max(1e-3, Math.hypot(before.x, before.y / camera.aspect));
     return [before.x * drag, before.y * drag, rush, view.follows ?? 0];
+  }
+
+  /** How far the picture is drawn outward from its middle: by the ride, and by the fall. */
+  private rushAt(shot: ShotName, ms: number, look: Tuning['launchCamera']): number {
+    const { shots, burn, cloud, clear, brake, beat } = this.cues;
+    const { from, to } = shots.ride;
+    if (shot === 'ride') return look.rush * (0.5 + (ms - from) / (to - from));
+    if (shot === 'air')
+      return (
+        look.rushAir * smooth(span(ms, burn, cloud)) * (1 - smooth(span(ms, cloud, shots.air.to)))
+      );
+    if (shot === 'under') return look.rushGround * smooth(span(ms, clear + beat, brake + beat));
+    return 0;
   }
 
   /**

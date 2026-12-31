@@ -1,4 +1,4 @@
-import { mix } from './curve';
+import { mix, smooth } from './curve';
 
 /**
  * How the mech holds itself at each moment of a launch, over what its own
@@ -97,49 +97,109 @@ export const THROWN: Stance = {
   own: 1,
 };
 
-/** The pose, for one armed on the left: it comes at the lens, its weapon thrust out before it, the other fist drawn back, one knee up. */
-export const POSED: Stance = {
+/** Its fire has gone out, at the top of its way: its arms float off it, and a knee comes up. */
+export const TIPPING: Stance = {
   ...STANDING,
-  ...{ nod: 8, tip: -7, turn: -12 },
-  ...{ chestNod: -2, chestTip: 6, chestTurn: -20, headNod: -28, headTurn: 29 },
-  ...{ leftRaise: 50, leftOut: 68, leftTwist: 0, leftBend: 4, leftWrist: 0 },
-  ...{ rightRaise: -48, rightOut: 58, rightTwist: 10, rightBend: 58, rightWrist: 0 },
+  ...{ nod: 4, chestNod: 16, headNod: 14 },
+  ...{ leftRaise: -6, leftOut: 44, leftTwist: 0, leftBend: 52, leftWrist: 4 },
+  ...{ rightRaise: 4, rightOut: 38, rightTwist: 0, rightBend: 62, rightWrist: 4 },
   plant: 0,
-  ...{ leftReach: 0.97, leftAhead: -42, leftSide: 5, leftToe: 58 },
-  ...{ rightReach: 0.64, rightAhead: 62, rightSide: 18, rightToe: 30 },
+  ...{ leftReach: 0.9, leftAhead: 2, leftSide: 9, leftToe: 40 },
+  ...{ rightReach: 0.76, rightAhead: 30, rightSide: 12, rightToe: 26 },
   own: 1,
 };
 
-/** Head first, drawn in. */
-export const DIVING: Stance = {
+/** Flat out on the air, face down: its arms drawn in, its legs trailing up behind it. */
+export const FALLING: Stance = {
   ...STANDING,
-  ...{ chestNod: 6, headNod: -30 },
-  ...{ leftRaise: -28, leftOut: 14, leftTwist: 0, leftBend: 12, leftWrist: 0 },
-  ...{ rightRaise: -28, rightOut: 14, rightTwist: 0, rightBend: 12, rightWrist: 0 },
+  ...{ nod: -7, chestNod: -12, headNod: -22 },
+  ...{ leftRaise: -20, leftOut: 30, leftTwist: 0, leftBend: 72, leftWrist: 0 },
+  ...{ rightRaise: -12, rightOut: 35, rightTwist: 0, rightBend: 86, rightWrist: 0 },
   plant: 0,
-  ...{ leftReach: 0.97, leftAhead: -12, leftSide: 4, leftToe: 62 },
-  ...{ rightReach: 0.94, rightAhead: -20, rightSide: 4, rightToe: 62 },
+  ...{ leftReach: 0.93, leftAhead: -10, leftSide: 4, leftToe: 56 },
+  ...{ rightReach: 0.82, rightAhead: -19, rightSide: 4, rightToe: 50 },
+  own: 1,
+};
+
+/** Breast first into the burning air: its arms are pressed back, and its legs dragged out behind it. */
+export const PLUNGING: Stance = {
+  ...STANDING,
+  ...{ nod: -4, chestNod: -6, headNod: -28 },
+  ...{ leftRaise: -40, leftOut: 28, leftTwist: 0, leftBend: 44, leftWrist: 0 },
+  ...{ rightRaise: -34, rightOut: 33, rightTwist: 0, rightBend: 56, rightWrist: 0 },
+  plant: 0,
+  ...{ leftReach: 0.95, leftAhead: -13, leftSide: 5, leftToe: 62 },
+  ...{ rightReach: 0.88, rightAhead: -21, rightSide: 5, rightToe: 56 },
+  own: 1,
+};
+
+/** Drawn up to turn over: its knees to its chest, its arms wide. */
+export const TUCKED: Stance = {
+  ...STANDING,
+  ...{ nod: 12, chestNod: 24, headNod: 8 },
+  ...{ leftRaise: 14, leftOut: 58, leftTwist: 0, leftBend: 44, leftWrist: 0 },
+  ...{ rightRaise: -4, rightOut: 64, rightTwist: 0, rightBend: 36, rightWrist: 0 },
+  plant: 0,
+  ...{ leftReach: 0.66, leftAhead: 56, leftSide: 13, leftToe: 22 },
+  ...{ rightReach: 0.74, rightAhead: 34, rightSide: 15, rightToe: 30 },
+  own: 1,
+};
+
+/** Feet first: the air has its arms up and wide, one leg is ahead and the other bent back, and its face is to the ground. */
+export const DROPPING: Stance = {
+  ...STANDING,
+  ...{ nod: 6, chestNod: 17, headNod: 30 },
+  ...{ leftRaise: -8, leftOut: 84, leftTwist: 0, leftBend: 52, leftWrist: 0 },
+  ...{ rightRaise: 6, rightOut: 96, rightTwist: 0, rightBend: 38, rightWrist: 0 },
+  plant: 0,
+  ...{ leftReach: 0.84, leftAhead: 38, leftSide: 11, leftToe: 10 },
+  ...{ rightReach: 0.74, rightAhead: -6, rightSide: 15, rightToe: 34 },
+  own: 1,
+};
+
+/** Its fire takes its weight: its legs are pushed up into it, and its arms thrown out and down. */
+export const BRAKING: Stance = {
+  ...STANDING,
+  ...{ nod: 12, chestNod: 26, headNod: 22 },
+  ...{ leftRaise: -20, leftOut: 34, leftTwist: 0, leftBend: 66, leftWrist: 0 },
+  ...{ rightRaise: -28, rightOut: 40, rightTwist: 0, rightBend: 58, rightWrist: 0 },
+  plant: 0,
+  ...{ leftReach: 0.7, leftAhead: 34, leftSide: 17, leftToe: -6 },
+  ...{ rightReach: 0.66, rightAhead: 18, rightSide: 20, rightToe: 2 },
   own: 1,
 };
 
 const KEYS = Object.keys(STANDING) as (keyof Stance)[];
-/** What turns the other way in a mirror. */
-const TURNS = new Set<keyof Stance>(['tip', 'turn', 'chestTip', 'chestTurn', 'headTurn']);
-
-/** The same stance as a mirror shows it. */
-export function mirrored(from: Stance): Stance {
-  const out = { ...from };
-  for (const key of KEYS) {
-    const other = key.startsWith('left')
-      ? key.replace('left', 'right')
-      : key.replace('right', 'left');
-    out[key] = from[other as keyof Stance] * (TURNS.has(key) ? -1 : 1);
-  }
-  return out;
-}
-
 /** Writes the stance that is `share` of the way from one to another, and gives it back. */
 export function mixStance(out: Stance, from: Stance, to: Stance, share: number): Stance {
   for (const key of KEYS) out[key] = mix(from[key], to[key], share);
+  return out;
+}
+
+/** Which of a body's turns go first when it changes how it holds itself, and which last: its head and chest lead, its legs follow. */
+const LATE: Readonly<Record<keyof Stance, number>> = Object.fromEntries(
+  KEYS.map((key) => {
+    if (/^(head|chest)/.test(key)) return [key, 0];
+    if (/(Raise|Out|Twist)$/.test(key)) return [key, 0.35];
+    if (/(Bend|Wrist)$/.test(key)) return [key, 0.55];
+    if (/(Ahead|Side|Reach)$/.test(key)) return [key, 0.75];
+    return [key, /Toe$/.test(key) ? 1 : 0.4];
+  }),
+) as Record<keyof Stance, number>;
+/** How much of the time of such a change its last part waits. */
+const WAITS = 0.45;
+
+/** The same, but one part after another: `share` is of the time it takes, and each part starts and ends softly. */
+export function flowStance(
+  out: Stance,
+  from: Stance,
+  to: Stance,
+  share: number,
+  legsFirst = false,
+): Stance {
+  for (const key of KEYS) {
+    const late = legsFirst ? 1 - LATE[key] : LATE[key];
+    out[key] = mix(from[key], to[key], smooth((share - late * WAITS) / (1 - WAITS)));
+  }
   return out;
 }

@@ -48,3 +48,32 @@ export const wander = (t: number, salt = 0): number =>
 /** From 0 to 1 at a speed that grows with the way already gone: `k` is how steeply. */
 export const rush = (t: number, k: number): number =>
   (Math.exp(k * clamp01(t)) - 1) / (Math.exp(k) - 1);
+
+/** A way through marks, each a time and a value, that neither stops at any of them nor overshoots: it is level only at the first, the last, and where it turns back. */
+export function through(
+  t: number,
+  marks: readonly (readonly [at: number, value: number])[],
+): number {
+  const last = marks.length - 1;
+  if (t <= marks[0][0]) return marks[0][1];
+  if (t >= marks[last][0]) return marks[last][1];
+  const i = marks.findIndex(([at]) => t < at) - 1;
+  const slope = (j: number): number =>
+    (marks[j + 1][1] - marks[j][1]) / (marks[j + 1][0] - marks[j][0]);
+  // Between two slopes the smaller counts for more, so that it never goes past a mark.
+  const at = (j: number): number => {
+    if (j === 0 || j === last) return 0;
+    const [a, b] = [slope(j - 1), slope(j)];
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  };
+  const [[x0, y0], [x1, y1]] = [marks[i], marks[i + 1]];
+  const wide = x1 - x0;
+  const u = (t - x0) / wide;
+  const [u2, u3] = [u * u, u * u * u];
+  return (
+    (2 * u3 - 3 * u2 + 1) * y0 +
+    (u3 - 2 * u2 + u) * wide * at(i) +
+    (3 * u2 - 2 * u3) * y1 +
+    (u3 - u2) * wide * at(i + 1)
+  );
+}

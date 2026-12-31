@@ -35,7 +35,9 @@ export const launchSoundSpec = {
     ride: num(0.2, 0, 1, 0.01, ''),
     muzzle: num(0.34, 0, 1, 0.01, ''),
     engines: num(0.1, 0, 1, 0.01, ''),
-    open: num(0.3, 0, 1, 0.01, ''),
+    /** The air it falls through, and its last burn against the fall. */
+    wind: num(0.34, 0, 1, 0.01, ''),
+    brake: num(0.3, 0, 1, 0.01, ''),
   },
   launchMusic: {
     /** Which piece the next launch has. ?score= in the address picks one too. */

@@ -1,18 +1,15 @@
 import { Vector3 } from 'three';
-import { flightAt, PASS_AT, POSE_AT, type Act } from './acting';
+import { flightAt, PASS_AT, type Act } from './acting';
 import { LOOKS, type Air } from './air';
 import { lateGo, settle, shock, span, spread } from './curve';
 import { BARREL } from './railKits';
 import type { Weather } from './weather';
 
-/** What flies outside the ship: the blast at the muzzle, the lines that slip past the mech, the grains round the pose, and the ribbon it leaves as it dives. */
+/** What flies outside the ship: the blast at the muzzle, and the lines that slip past the mech. */
 
 const a = new Vector3();
 const b = new Vector3();
 const c = new Vector3();
-const d = new Vector3();
-const head = new Vector3();
-const tail = new Vector3();
 const way = new Vector3();
 const came = { y: 0, z: 0 };
 const goes = { y: 0, z: 0 };
@@ -71,7 +68,8 @@ export function outsideAir(air: Air, { ms, cues, act, size, tuning }: Weather): 
   shockRing(air, s, blast * shock(ms, cues.muzzle, 460, 16));
   const beats = t / cues.beat;
   speedLines(air, beats, act, size.top * 0.5, streaks);
-  const far = Math.abs(act.z - PASS_AT);
+  // Its fire, seen from far off; not from behind it, where the camera is by then.
+  const far = Math.abs(act.z - PASS_AT) * (1 - span(beats, 1.6, 2));
   air.puff(
     act.x,
     act.y + 5.5,
@@ -84,7 +82,7 @@ export function outsideAir(air: Air, { ms, cues, act, size, tuning }: Weather): 
 
 /** Long faint lines that lie along its way and slip back past it. They are slow, and too faint to be a flicker however many go by. */
 function speedLines(air: Air, beats: number, act: Act, middle: number, bright: number): void {
-  const share = bright * 0.4 * span(beats, 0.45, 0.8);
+  const share = bright * 0.4 * span(beats, 0.45, 0.8) * (1 - span(beats, 2, 2.5));
   if (share <= 0) return;
   flightAt(beats - 0.05, came);
   flightAt(beats + 0.05, goes);
@@ -109,69 +107,4 @@ function speedLines(air: Air, beats: number, act: Act, middle: number, bright: n
 function shockRing(air: Air, s: number, bright: number): void {
   const wide = BARREL.radius * 1.4 + settle(s / 0.5, 2.2) * 150;
   air.ring(c.set(0, BARREL.axis, 22 + s * 70), wide, LOOKS.rim, bright);
-}
-
-/** A ribbon of light: `way` gives where it is from its tail, at 0, to its head, at 1. It widens and brightens toward the head. */
-function ribbon(air: Air, way: (share: number, out: Vector3) => void, share: number): void {
-  if (share <= 0) return;
-  const parts = 26;
-  for (let i = -1; i <= parts; i++) {
-    // Each piece is soft at its ends and lies half over the next, so that they add up to one line with no seam.
-    way(Math.max(0, (i - 1.5) / parts), c);
-    way(Math.min(1, (i + 2.5) / parts), d);
-    const s = Math.min(1, Math.max(0, (i + 0.5) / parts));
-    // As wide on the picture however far off, so that it is never a thread.
-    const wide = ((air.off(c) + air.off(d)) / 2) * (0.0016 + 0.0055 * s);
-    air.streak(c, d, wide, LOOKS.line, share * (0.02 + 0.5 * s ** 1.6));
-    air.streak(c, d, wide * 4, LOOKS.haze, share * 0.22 * s ** 2);
-  }
-}
-
-/** Round the pose and the dive: bright grains that drift by, then rush up past, and the line it leaves going down. */
-export function poseAir(air: Air, { ms, time, cues, act, back, size, tuning }: Weather): void {
-  const { sparks, streaks, ribbon: bright } = tuning.launchWorld;
-  const { open, dive, beat, end } = cues;
-  // What the thrusters throw as they open.
-  const t = ms - open;
-  if (t > 0 && t < 1500) {
-    const s = settle(t / 1500, 2.2);
-    for (let i = 0; i < 70; i++) {
-      const way = i % 2 ? 1 : -1;
-      const angle = spread(i, 81) * 1.5;
-      const far = 1 + s * (5 + spread(i, 82) * 13);
-      const step = 0.5 + 1.2 * (1 - s);
-      const vx = way * Math.sin(angle);
-      const vy = -Math.cos(angle) * 0.75;
-      a.set(back.x + vx * far, back.y + vy * far, back.z - 0.6 - far * 0.3);
-      b.set(a.x + vx * step, a.y + vy * step, a.z - step * 0.3);
-      air.streak(a, b, 0.032, LOOKS.ember, (1 - t / 1500) * 0.9 * sparks);
-    }
-  }
-  const falls = lateGo(span(ms, dive - beat * 0.2, end), 1.7);
-  for (let i = 0; i < 60; i++) {
-    const x = (spread(i, 83) - 0.5) * 44;
-    const y = ((spread(i, 84) * 40 + time * 0.8 + falls * (90 + spread(i, 86) * 150)) % 40) - 14;
-    const z = POSE_AT + (spread(i, 85) - 0.6) * 30;
-    a.set(x, y, z);
-    b.set(x, y - 0.05 - falls * 9, z + falls * 5);
-    // Never thinner than a dot of the picture, which would break it into dashes.
-    const thin = Math.max(0.018 + falls * 0.02, air.off(b) * 0.0008);
-    air.streak(a, b, thin, LOOKS.streak, (0.35 + falls * 0.25) * streaks);
-  }
-  const gone = span(ms, dive + beat * 0.4, end);
-  if (gone <= 0) return;
-  // From far off all that is left of it is the light it leaves.
-  head.set(act.x, act.y + size.top * 0.5, act.z);
-  tail.set(0, size.top * 0.5, POSE_AT);
-  const near = air.off(tail);
-  const off = air.off(head);
-  ribbon(
-    air,
-    // Its pieces are as long as each other on the picture, and so not along the line.
-    (s, out) => void out.lerpVectors(tail, head, (s * near) / (off + s * (near - off))),
-    bright * span(gone, 0, 0.3),
-  );
-  // The light itself is drawn before the mech, not in the middle of it.
-  const { x, y, z } = head;
-  air.puff(x, y + 4, z + 6, 1.2 + off * 0.014, LOOKS.spot, span(off, 40, 260));
 }

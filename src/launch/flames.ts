@@ -12,7 +12,7 @@ import {
   type Object3D,
 } from 'three';
 import type { Tuning } from '../config/tuning';
-import { SIDES } from '../models/motion';
+import { SIDE_SIGN, SIDES } from '../models/motion';
 import type { Plume } from './plume';
 import type { Rider } from './rider';
 
@@ -29,16 +29,11 @@ export interface Jet {
   readonly way: Vector3;
   /** How wide it is at the nozzle, in model units. */
   readonly size: number;
-  /** For a jet of the wings: its side, and how far out it opens, from 0 to 1. */
-  readonly wing?: { readonly side: 1 | -1; readonly out: number };
-  /** The faint wide light between two feathers, which makes one wing of them. */
-  readonly web?: boolean;
+  /** Which side of it this one is on, for those that push it round. */
+  readonly side?: 1 | -1;
 }
 
-/** How many feathers of flame each wing has. */
-const FEATHERS = 5;
-
-/** The jets of a mech: its back part's own nozzles, its calves, its soles, and the wings that open for the pose. */
+/** The jets of a mech: its back part's own nozzles, two at its back, and its calves and its soles. */
 export function jetsOf({ mech, biped }: Rider): Jet[] {
   const { nodes, mounts } = mech.rig;
   const jets: Jet[] = (mech.parts.back?.nozzles ?? []).map(({ node, at, direction, size }) => ({
@@ -54,28 +49,8 @@ export function jetsOf({ mech, biped }: Rider): Jet[] {
       at: new Vector3(side * 0.55, -0.55, -0.35),
       way: new Vector3(side * 0.08, -0.72, -0.7).normalize(),
       size: 0.42,
+      side,
     });
-    for (let i = 0; i < FEATHERS; i++) {
-      const out = i / (FEATHERS - 1);
-      jets.push({
-        on: back,
-        at: new Vector3(side * (0.5 + out * 0.25), 0.1 + out * 0.45, -0.3),
-        way: new Vector3(0, -0.4, -0.9),
-        size: 0.34 + 0.12 * Math.sin(out * Math.PI),
-        wing: { side, out },
-      });
-    }
-    for (let i = 0; i < FEATHERS - 1; i++) {
-      const out = (i + 0.5) / (FEATHERS - 1);
-      jets.push({
-        on: back,
-        at: new Vector3(side * (0.5 + out * 0.25), 0.1 + out * 0.45, -0.4),
-        way: new Vector3(0, -0.4, -0.9),
-        size: 0.42,
-        wing: { side, out },
-        web: true,
-      });
-    }
   }
   if (biped) {
     for (const side of SIDES) {
@@ -86,16 +61,18 @@ export function jetsOf({ mech, biped }: Rider): Jet[] {
         at: new Vector3(0, -0.9, -0.6),
         way: new Vector3(0, -0.92, -0.38).normalize(),
         size: 0.3,
+        side: SIDE_SIGN[side],
       });
       jets.push({ on: foot, at: new Vector3(0, -0.5, 0), way: new Vector3(0, -1, 0), size: 0.4 });
     }
   } else {
-    for (const side of [1, -1]) {
+    for (const side of [1, -1] as const) {
       jets.push({
         on: nodes.pelvis,
         at: new Vector3(side * 0.7, -1.1, -0.5),
         way: new Vector3(0, -0.95, -0.3).normalize(),
         size: 0.46,
+        side,
       });
     }
   }
@@ -103,26 +80,27 @@ export function jetsOf({ mech, biped }: Rider): Jet[] {
 }
 
 /** The most there is room for, the one long flame with them. */
-export const MOST = 40;
-/** What marks the one long flame among the jets, in place of a jet's own number, and what is added to that of the light between two feathers. */
+export const MOST = 24;
+/** What marks the one long flame among the jets, in place of a jet's own number. */
 const PLUME = -1;
-const WEB = 100;
 
 /** How a jet burns at a moment. */
 export interface Burn {
   /** How hard all of them burn: 1 is full thrust. */
   readonly thrust: number;
-  /** How far the wings are open, from 0 to 1. */
-  readonly wings: number;
+  /** Which side's jets push it round, and how hard: 1 is all of its left. */
+  readonly push: number;
   /** The picture's own time in seconds, for the flicker. */
   readonly time: number;
   /** The one long flame behind it, or null for none. */
   readonly plume?: Plume | null;
 }
 
+/** How hard a jet burns to push it round, beside full thrust. */
+const PUSHES = 0.55;
+
 const at = new Vector3();
 const way = new Vector3();
-const splayed = new Vector3();
 
 /** How far a flame's length is from its usual one: jet `i`'s own slow breath. Under two a second, no eye is troubled by it. */
 export const breath = (time: number, i: number, { flicker, flickerHz }: Tuning['launchFlame']) =>
@@ -168,7 +146,7 @@ export class Flames {
   }
 
   /** Draws them as they burn. The mech's matrices must be up to date. */
-  burn({ thrust, wings, time, plume }: Burn, look: Tuning['launchFlame']): void {
+  burn({ thrust, push, time, plume }: Burn, look: Tuning['launchFlame']): void {
     const { uniforms } = this.mesh.material;
     uniforms.uFlame.value.set(look.colour).multiplyScalar(look.bright);
     uniforms.uHeart.value.set(look.heart).multiplyScalar(look.bright * 1.7);
@@ -181,25 +159,16 @@ export class Flames {
       count += 1;
     }
     this.jets.forEach((jet, i) => {
-      const strength = jet.wing ? wings : thrust;
+      const strength = Math.max(thrust, jet.side ? jet.side * push * PUSHES : 0);
       if (strength <= 0.01 || count >= MOST) return;
-      const { on, size, wing, web } = jet;
+      const { on, size } = jet;
       at.copy(jet.at).applyMatrix4(on.matrixWorld);
-      if (wing) spread(wing, wings, look, way);
-      else way.copy(jet.way);
-      way.transformDirection(on.matrixWorld);
-      const long = wing
-        ? look.wing * (0.45 + 0.55 * Math.sin((0.08 + wing.out * 0.62) * Math.PI)) * strength
-        : size * look.length * strength;
-      const wide =
-        size *
-        look.width *
-        (web ? look.webWidth : wing ? 1.1 : 0.75 + 0.25 * Math.min(1, strength));
+      way.copy(jet.way).transformDirection(on.matrixWorld);
+      const wide = size * look.width * (0.75 + 0.25 * Math.min(1, strength));
       this.root.setXYZ(count, at.x, at.y, at.z);
-      way.multiplyScalar(long * breath(time, i, look));
+      way.multiplyScalar(size * look.length * strength * breath(time, i, look));
       this.reach.setXYZ(count, way.x, way.y, way.z);
-      const glow = Math.min(1.2, 0.35 + strength * 0.75) * (wing ? look.wings : look.jets);
-      this.look.setXYZ(count, wide, glow * (web ? look.web : 1), web ? WEB + i : i);
+      this.look.setXYZ(count, wide, Math.min(1.2, 0.35 + strength * 0.75) * look.jets, i);
       count += 1;
     });
     this.mesh.geometry.instanceCount = count;
@@ -212,24 +181,6 @@ export class Flames {
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
   }
-}
-
-/** How far from straight down a feather stands, in degrees, `out` along a wing that is `open`: from 0 to 1, both. */
-export function featherAt(out: number, open: number, look: Tuning['launchFlame']): number {
-  const angle = look.wingFrom + (look.wingTo - look.wingFrom) * out;
-  return angle * (look.wingLit + (1 - look.wingLit) * Math.min(1, open));
-}
-
-/** The way a feather of a wing points: back and out as it lights, and out to the side once it is open. */
-function spread(
-  wing: NonNullable<Jet['wing']>,
-  open: number,
-  look: Tuning['launchFlame'],
-  out: Vector3,
-): void {
-  const angle = (featherAt(wing.out, open, look) * Math.PI) / 180;
-  splayed.set(wing.side * Math.sin(angle), -Math.cos(angle), 0).multiplyScalar(0.92);
-  out.set(splayed.x, splayed.y, -0.39 - 0.2 * (1 - Math.min(1, open))).normalize();
 }
 
 const VERTEX = `
@@ -263,7 +214,6 @@ void main() {
 }`;
 
 const FRAGMENT = `
-#define WEB ${WEB}.
 uniform vec3 uFlame, uHeart;
 uniform float uTime;
 varying vec3 vAt;
@@ -279,8 +229,7 @@ void main() {
   float ripple = sin(y * 23. - uTime + vLook.y * 4.) * .05 * y;
   float x = abs(at.x + ripple) / max(wide, 1e-3);
   float body = pow(max(0., 1. - x), 1.6);
-  // The light between two feathers has no heart, or it would be one more feather.
-  float heart = vLook.y < WEB ? pow(max(0., 1. - x * 1.9), 2.) * pow(1. - y, 1.8) : 0.;
+  float heart = pow(max(0., 1. - x * 1.9), 2.) * pow(1. - y, 1.8);
   // The bright knots in a jet that is faster than sound.
   float knots = 1. + .35 * sin(y * 46. - vLook.y) * (1. - y) * heart;
   float d = length(vec2(at.x, (y - .5) * 2.));

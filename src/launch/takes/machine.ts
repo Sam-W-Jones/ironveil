@@ -21,13 +21,13 @@ const TOGETHER = 0.25;
  * its alarm, its drums turn over with pieces missing, and one blow throws you out. No tune.
  */
 export const machine: Take = ({ cues, beat, rings }) => {
-  const { touch, shots, eyes, hush, fire, open, dive, flipped, end } = cues;
+  const { touch, shots, eyes, hush, fire, tip: open, burn: dive, clear: flipped, end } = cues;
   const step = beat / 4;
   const { from: out } = shots.out;
   const brake = Math.max(dive, flipped - beat * 0.7);
 
   // The alarm goes every other beat, nearer each time, until it jams under the brace.
-  const alarm = every(shots.number.from, shots.brace.from, beat * 2, (at, _i, share) =>
+  const alarm = every(shots.doors.from, shots.brace.from, beat * 2, (at, _i, share) =>
     [ALARM, UNDER].map((pitch, i) => {
       const room = grow(0.7, 0.2, share);
       return klaxon(at + (i * beat) / 2, beat * 0.46, grow(0.3, 0.55, share), [pitch], room);
@@ -48,18 +48,18 @@ export const machine: Take = ({ cues, beat, rings }) => {
       hit('kick', touch, 0.6, { pitch: LOW_D, ms: 650, click: 0.3 }),
       clang(touch, 0.5, LOW_D, { ratio: ON_D, ms: 1300, room: 0.6 }),
       // It goes on standing while there are words to read, and something far off goes on working.
-      ...every(touch + beat * 2, shots.lockLeft.from, beat * 2, (at) =>
+      ...every(touch + beat * 2, shots.clamps.from, beat * 2, (at) =>
         clang(at, 0.25, LOW_D, { ratio: ON_D, ms: 900, room: 0.9, pan: -0.5 }),
       ),
 
-      // Each clamp shuts halfway through its shot, and is answered from the other side on the cut.
-      clang(shots.lockRight.from, 0.6, E_FLAT, { pan: 0.7, room: 0.5, ratio: ON_E_FLAT }),
-      clang(shots.eyes.from, 0.7, D, { pan: -0.7, room: 0.5, ratio: ON_D }),
+      // Each clamp is answered from the other side, half a beat on.
+      clang(cues.lockLeft + beat / 2, 0.6, E_FLAT, { pan: 0.7, room: 0.5, ratio: ON_E_FLAT }),
+      clang(cues.lockRight + beat / 2, 0.7, D, { pan: -0.7, room: 0.5, ratio: ON_D }),
 
       // The current: on with the eyes, and rougher until it is cut.
       held('drone', eyes, hush - eyes, 0.32, { pitch: D, rough: [0, 1], rise: 60 }),
-      hit('kick', shots.hand.from, 0.45, { ms: 300, click: 0.3 }),
-      clang(shots.vent.from, 0.4, LOW_D, { pan: 0.5, room: 0.4, ratio: ON_D }),
+      hit('kick', cues.hand, 0.45, { ms: 300, click: 0.3 }),
+      clang(cues.vent, 0.4, LOW_D, { pan: 0.5, room: 0.4, ratio: ON_D }),
       ...alarm,
 
       ...figure(shots.doors.from, shots.rails.from, step, 'K.....K.S...', 0.4),

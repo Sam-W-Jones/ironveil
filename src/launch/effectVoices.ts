@@ -196,18 +196,23 @@ const MAKE: Readonly<Record<Exclude<Effect, 'hush'>, Make>> = {
     gust(desk, at, long, look.engines * 0.5, 'lowpass', 260, 200, { rise: 0.6, fall: 0.6 });
     gust(desk, at, long, look.engines * 0.05, 'highpass', 5200, 6400, { rise: 1, fall: 0.8 });
   },
-  open: (desk, at, long, look) => {
-    struck(desk, at, 0.4, 82, look.open * 0.3, 1.83, look.metal);
-    gust(desk, at, long, look.open * 0.9, 'lowpass', 1300, 160, { rise: 0.03 });
-    thump(desk, at, 0.5, 40, look.open);
-  },
-  dive: (desk, at, long, look) => {
-    motor(desk, at, long, look.engines * 1.8, 96, 30, 420, 0.3, 0.35);
-    gust(desk, at, long, look.engines * 1.5, 'bandpass', 900, 160, {
-      rise: 0.35,
-      fall: 0.5,
-      q: 0.9,
+  wind: (desk, at, long, look) => {
+    gust(desk, at, long, look.wind, 'lowpass', 90, 620, { rise: long * 0.9, fall: long * 0.08 });
+    gust(desk, at, long, look.wind * 0.5, 'bandpass', 240, 1150, {
+      rise: long * 0.94,
+      fall: long * 0.05,
+      q: 1.8,
     });
+  },
+  rush: (desk, at, long, look) => {
+    gust(desk, at, long, look.wind, 'lowpass', 520, 1300, { rise: 0.12, fall: 0.04 });
+    gust(desk, at, long, look.wind * 0.4, 'bandpass', 700, 1700, { rise: 0.3, fall: 0.04, q: 1.6 });
+  },
+  brake: (desk, at, long, look) => {
+    struck(desk, at, 0.4, 82, look.brake * 0.3, 1.83, look.metal);
+    thump(desk, at, 0.5, 40, look.brake);
+    motor(desk, at, long, look.brake * 0.4, 55, 41, 520, 0.05, 0.03);
+    gust(desk, at, long, look.brake * 0.9, 'lowpass', 1300, 420, { rise: 0.03, fall: 0.03 });
   },
 };
 

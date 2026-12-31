@@ -57,16 +57,16 @@ const waking = ({ cues, beat }: Sheet): readonly Note[] => {
     ...every(lockLeft, lockRight, step * 2, (at) =>
       held('pulse', at, step * 0.9, 0.5, { pitch: idle, open: 0.27 }),
     ),
-    ...every(lockRight, shots.number.from, step, (at, i, share) =>
+    ...every(lockRight, shots.doors.from, step, (at, i, share) =>
       held('pulse', at, step * 0.9, 0.6 * lean(i), { pitch: idle, open: grow(0.28, 0.4, share) }),
     ),
     // The eyes: two notes a half step apart, that come up at once and go slowly.
     held('drone', eyes, vent - eyes, 0.34, { pitch: idle, rough: [0.45, 0], rise: 12 }),
-    // The number on its chest has the engine stop, and one low note bend down under it.
-    held('bass', shots.number.from, beat * 0.9, 0.62, {
+    // The cut to its back has the engine stop, and one low note bend down under it.
+    held('bass', shots.doors.from, beat * 0.9, 0.62, {
       ...{ pitch: E_FLAT, to: D, open: [0.45, 0.15], drive: [0.6, 0.2] },
     }),
-    clang(shots.number.from, 0.4, D + 12, { ms: 600, room: 0.4, ratio: RATIO }),
+    clang(shots.doors.from, 0.4, D + 12, { ms: 600, room: 0.4, ratio: RATIO }),
   ];
 };
 
@@ -173,7 +173,7 @@ const dropping = ({ cues: { fire, shots }, beat }: Sheet): readonly Note[] => {
 };
 
 /** Out of the ship: next to nothing, and the engine a long way off. */
-const outside = ({ cues: { muzzle, open }, beat }: Sheet): readonly Note[] => {
+const outside = ({ cues: { muzzle, tip: open }, beat }: Sheet): readonly Note[] => {
   const step = beat / 4;
   return [
     ...every(muzzle, open - beat, step, (at, i) =>
@@ -183,8 +183,8 @@ const outside = ({ cues: { muzzle, open }, beat }: Sheet): readonly Note[] => {
   ];
 };
 
-/** Wings open: half the pace, and the engine out to both sides. The tune is four notes, and the last of them is the dive. */
-const flying = ({ cues: { open, dive, end }, beat }: Sheet): readonly Note[] => {
+/** It tips over: half the pace, and the engine out to both sides. The tune is four notes, and on the last of them the air burns. */
+const flying = ({ cues: { tip: open, burn: dive, end }, beat }: Sheet): readonly Note[] => {
   const step = beat / 4;
   const turn = dive - beat;
   /**

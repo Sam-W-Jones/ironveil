@@ -59,7 +59,7 @@ describe.each(TAKE_IDS)('the sound of a launch with "%s"', (take) => {
     for (const { gain } of gates) expect(gain.told).toEqual([['target', 0, 0]]);
     for (const spy of off) expect(spy).not.toHaveBeenCalled();
     audio.update(cues.fire + 400);
-    audio.update(cues.open + 100);
+    audio.update(cues.tip + 100);
     expect(context.nodes).toHaveLength(before);
     vi.advanceTimersByTime(look.stopMs * 2);
     for (const spy of off) expect(spy).toHaveBeenCalledOnce();

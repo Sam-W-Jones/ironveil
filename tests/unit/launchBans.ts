@@ -75,7 +75,7 @@ function tunes(notes: readonly Note[], beat: number): readonly (readonly Tone[])
 
 /** Everything about some notes that is not allowed, in words. */
 export function faultsIn(notes: readonly Note[], cues: Cues): readonly string[] {
-  const { beat, rings, hush, open } = cues;
+  const { beat, rings, hush, tip } = cues;
   const faults: string[] = [];
   const tones = notes.flatMap(tonesOf);
   const spot = (at: number): string => `at ${Math.round(at)} ms`;
@@ -125,7 +125,7 @@ export function faultsIn(notes: readonly Note[], cues: Cues): readonly string[] 
     const [first] = tune;
     if (tune.length > LONGEST_TUNE) faults.push(`a tune of ${tune.length}, ${spot(first!.at)}`);
     for (const { at } of tune)
-      if (at > open - beat - 1 && at < open - 1) faults.push(`a pick-up to the pose, ${spot(at)}`);
+      if (at > tip - beat - 1 && at < tip - 1) faults.push(`a pick-up to the fall, ${spot(at)}`);
     for (let i = 2; i < tune.length; i++) {
       const long = tune[i - 1]!.at - tune[i - 2]!.at;
       const short = tune[i]!.at - tune[i - 1]!.at;

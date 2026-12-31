@@ -268,7 +268,7 @@ test('plays with reduced motion, in still shots, with its words as ever', async 
       }),
   );
   // Five pictures that do not move, in the order the launch has them.
-  expect(shots).toEqual(['stand', 'eyes', 'rails', 'out', 'pose']);
+  expect(shots).toEqual(['stand', 'eyes', 'rails', 'out', 'over', 'under']);
   await waitSteps(page, 3);
 });
 

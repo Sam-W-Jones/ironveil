@@ -4,9 +4,18 @@ import { actAt, createAct, PASS_AT } from '../../src/launch/acting';
 import { hazeLit, ringsAt } from '../../src/launch/barrel';
 import { effectsOf } from '../../src/launch/effects';
 import { shakeAt } from '../../src/launch/shake';
-import { mirrored, POSED } from '../../src/launch/stance';
+import type { Stance } from '../../src/launch/stance';
 import { flowAt } from '../../src/launch/tempo';
-import { cuesOf, RINGS, ringsLit, SHOTS, shotAt, stillAt, STILLS } from '../../src/launch/timeline';
+import {
+  cuesOf,
+  FALL,
+  RINGS,
+  ringsLit,
+  SHOTS,
+  shotAt,
+  stillAt,
+  STILLS,
+} from '../../src/launch/timeline';
 
 const tuning = defaultTuning();
 const time = tuning.launch;
@@ -25,16 +34,35 @@ describe('the times of a launch', () => {
       at = cues.shots[name].to;
     }
     expect(cues.end).toBe(at);
-    expect(shotAt(cues.end + 1000, cues)).toBe('dive');
+    expect(shotAt(cues.end + 1000, cues)).toBe('under');
   });
 
   it('come in the order the story has', () => {
-    const { touch, lockLeft, lockRight, eyes, hand, vent, doors, rings, hush, fire } = cues;
-    const { muzzle, open, dive, end } = cues;
-    const all = [touch, lockLeft, lockRight, eyes, hand, vent, doors, rings[0], hush, fire];
-    all.push(muzzle, open, dive, end);
+    const { touch, lockLeft, lockRight, hand, eyes, vent, doors, rings, hush, fire } = cues;
+    const { muzzle, tip, burn, cloud, clear, brake, end } = cues;
+    const all = [touch, lockLeft, lockRight, hand, eyes, vent, doors, rings[0], hush, fire];
+    all.push(muzzle, tip, burn, cloud, clear, brake, end);
     expect(all).toEqual([...all].sort((a, b) => a - b));
     expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('give the eye time: no look is shorter than 1.2 seconds, but for the breath and the pass', () => {
+    // Those two are one blow with the shot between them. However long the words are.
+    for (const words of [0, 5000, 14000]) {
+      const { shots } = cuesOf(words, time);
+      for (const name of SHOTS) {
+        if (name === 'hold' || name === 'pass') continue;
+        expect(shots[name].to - shots[name].from, name).toBeGreaterThanOrEqual(1200);
+      }
+    }
+  });
+
+  it('take six to seven and a half seconds for the fall, each part of it on the beat or halfway', () => {
+    const long = cues.end - cues.shots[FALL[0]].from;
+    expect(long).toBeGreaterThanOrEqual(6000);
+    expect(long).toBeLessThanOrEqual(7500);
+    for (const name of ['tip', 'burn', 'cloud', 'clear', 'brake', 'end'] as const)
+      expect(whole(beats(cues[name]) * 2), name).toBe(true);
   });
 
   it('wait with the rails until the last of the words, however long they are, and by whole beats', () => {
@@ -83,7 +111,7 @@ describe('the times of a launch', () => {
     }
     expect(seen).toEqual([...STILLS]);
     // The picture is the same for as long as it is up.
-    expect(stillAt(100, cues)).toEqual(stillAt(cues.shots.lockLeft.from, cues));
+    expect(stillAt(100, cues)).toEqual(stillAt(cues.shots.clamps.from, cues));
   });
 });
 
@@ -144,7 +172,8 @@ describe('what the mech does', () => {
     expect(at(cues.lockLeft)).toMatchObject({ left: 1, right: 0, eyes: 0 });
     expect(at(cues.lockRight)).toMatchObject({ left: 1, right: 1 });
     expect(at(cues.shots.eyes.to).eyes).toBe(1);
-    expect(at(cues.shots.doors.from).thrust).toBeGreaterThan(0);
+    expect(at(cues.vent).thrust).toBeLessThan(0.1);
+    expect(at(cues.vent + 60).thrust).toBeGreaterThan(0.9);
   });
 
   it('sinks into the brace while the rings light, and stays there until it is fired', () => {
@@ -159,11 +188,47 @@ describe('what the mech does', () => {
     expect(far(100) - far(50)).toBeGreaterThan(far(50));
   });
 
-  it('has its wings open for the pose alone, and falls away from it', () => {
-    expect(at(cues.muzzle + 100).wings).toBe(0);
-    expect(at((cues.open + cues.dive) / 2).wings).toBeCloseTo(1, 1);
-    expect(at(cues.end).wings).toBe(0);
-    expect(at(cues.end - 1).y).toBeLessThan(-300);
+  it('falls with its fire out, over on to its face, and turns its feet under it before it brakes', () => {
+    expect(at(cues.tip - cues.beat * 1.6).thrust).toBeGreaterThan(0.9);
+    for (const ms of [cues.tip + cues.beat, cues.burn, cues.cloud, cues.clear])
+      expect(at(ms).thrust).toBe(0);
+    // Half a turn is a whole one from standing on its feet to standing on its head.
+    const { over, air } = cues.shots;
+    expect(at(over.from).pitch).toBeLessThan(1.1);
+    for (const ms of [over.to, cues.burn, cues.cloud, air.to])
+      expect(at(ms).pitch).toBeGreaterThan(1.6);
+    expect(Math.abs(at(cues.brake).pitch)).toBeLessThan(0.15);
+    expect(at(cues.brake + cues.beat).thrust).toBeGreaterThan(1.1);
+  });
+
+  it('burns in the air above the cloud, and nowhere else', () => {
+    expect(at(cues.burn).heat).toBe(0);
+    expect(at(cues.cloud).heat).toBeCloseTo(1);
+    for (const ms of [cues.tip, cues.clear, cues.brake, cues.end]) expect(at(ms).heat).toBe(0);
+  });
+
+  it('is never held still in the fall, and never snaps: every joint of it moves a little all the time', () => {
+    // Without the trembling, which would hide both.
+    const joints = Object.keys(at(0).stance) as (keyof Stance)[];
+    const FRAME = 1000 / 60;
+    for (const side of [1, -1] as const) {
+      const act = (ms: number) =>
+        structuredClone(actAt(createAct(), ms, flowAt(ms, cues), cues, side, true));
+      let last = act(cues.shots.out.from + cues.beat * 1.5);
+      for (let ms = cues.shots.out.from + cues.beat * 1.5 + FRAME; ms < cues.end; ms += FRAME) {
+        const now = act(ms);
+        const moved = joints.map((key) => Math.abs(now.stance[key] - last.stance[key]));
+        const turned = (['pitch', 'roll', 'spin'] as const).map((key) =>
+          Math.abs(now[key] - last[key]),
+        );
+        const when = `${Math.round(ms)} ms`;
+        // In degrees, and in radians: a whole mech cannot be turned at more than two turns in three seconds.
+        expect(Math.max(...moved), when).toBeLessThan(8);
+        expect(Math.max(...turned), when).toBeLessThan(0.07);
+        expect(Math.max(...moved, ...turned), when).toBeGreaterThan(0.004);
+        last = now;
+      }
+    }
   });
 
   it('comes head first at the camera outside, is by it in a beat, and climbs from there', () => {
@@ -175,11 +240,17 @@ describe('what the mech does', () => {
     expect(at(muzzle + beat * 1.9).y).toBeGreaterThan(at(muzzle + beat * 1.3).y);
   });
 
-  it('strikes the same pose for a weapon on either side, as a mirror shows it', () => {
-    const right = mirrored(POSED);
-    expect(right).toMatchObject({ rightRaise: POSED.leftRaise, leftAhead: POSED.rightAhead });
-    expect(right).toMatchObject({ turn: -POSED.turn, headNod: POSED.headNod, plant: POSED.plant });
-    expect(mirrored(right)).toEqual(POSED);
+  it('rolls off its line and is pushed back to it, the other way round for a camera on the other side', () => {
+    const { over, air } = cues.shots;
+    const pushed = (side: 1 | -1) =>
+      Array.from({ length: 200 }, (_, i) => over.from + ((air.to - over.from) * i) / 200)
+        .map((ms) => actAt(createAct(), ms, ms, cues, side))
+        .filter(({ push }) => Math.abs(push) > 0.5)
+        .map(({ push, roll }) => [Math.sign(push), Math.sign(roll)]);
+    const left = pushed(1);
+    expect(new Set(left.map(([push]) => push)).size).toBe(2);
+    for (const [push, roll] of left) expect(push).toBe(roll);
+    expect(pushed(-1)).toEqual(left.map(([push, roll]) => [-push!, -roll!]));
   });
 
   it('does not tremble in a still picture', () => {
@@ -198,7 +269,7 @@ describe('the shake', () => {
     const most = (from: number) =>
       Math.max(...Array.from({ length: 30 }, (_, i) => size(from + i * 8)));
     expect(most(cues.fire)).toBeGreaterThan(most(cues.lockLeft));
-    expect(most(cues.lockLeft)).toBeGreaterThan(most(cues.shots.number.from));
+    expect(most(cues.lockLeft)).toBeGreaterThan(most(cues.hand));
     expect(size(cues.fire - 5)).toBeLessThan(most(cues.fire) / 3);
   });
 

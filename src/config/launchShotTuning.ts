@@ -19,10 +19,9 @@ export type Level =
   | 'ring'
   /** The ship's windows. */
   | 'windows'
-  /** The jets, the light its fire throws on it, the pose's wings, and the one long flame behind it. */
+  /** The jets, the light its fire throws on it, and the one long flame behind it. */
   | 'flames'
   | 'glow'
-  | 'wings'
   | 'plume'
   /** What flies in the air. */
   | 'sparks'
@@ -45,7 +44,7 @@ export const launchShotSpec = {
     ...{ lamp: 1, work: 0.7, ring: 0.73 },
     ...{ flames: 1, glow: 0.4, sparks: 0.8, vapour: 0.8 },
   }),
-  /** As the lens is thrown at each of the six quick looks there, one a beat: the light comes up on what it finds once it is still. */
+  /** The first of each close look there, after its cut: the light comes up on what the lens finds. */
   launchLooks: levels({
     ...{ lamp: 0.1, work: 0.1, ring: 0.73 },
     ...{ flames: 1, glow: 0.4, sparks: 0.8, vapour: 0.8 },
@@ -67,20 +66,25 @@ export const launchShotSpec = {
     ...{ flames: 0.05, glow: 0.25, plume: 1 },
     ...{ sparks: 1, vapour: 0.5, streaks: 1.2, shutter: 0.8 },
   }),
-  /** It gathers itself and opens: a shape against the sun, but for its fire. */
-  launchOpening: levels({
-    ...{ sun: 0.1, fill: 0.3, rim: 0, earthshine: 0.6, windows: 1 },
-    ...{ flames: 0.4, glow: 0.45, wings: 1, sparks: 0.8, streaks: 1 },
+  /** Over the edge: the sun lies along its plates as it goes over, and the planet is under it. */
+  launchOver: levels({
+    ...{ sun: 0.5, fill: 0.5, rim: 0.5, earthshine: 1, windows: 0.2 },
+    ...{ flames: 0.6, glow: 0.5, plume: 1, sparks: 1, streaks: 0.9 },
   }),
-  /** The pose, held: the light comes up on it once, and stays. */
-  launchPose: levels({
-    ...{ sun: 1, fill: 1, rim: 0, earthshine: 1, windows: 1 },
-    ...{ flames: 1, glow: 1, wings: 1, sparks: 1, streaks: 1 },
+  /** Down through the air: what burns round it has the light. */
+  launchAir: levels({
+    ...{ sun: 0.12, fill: 0.3, rim: 0.1, earthshine: 0.3, windows: 0 },
+    ...{ flames: 0.5, glow: 0.5, plume: 1, sparks: 1, streaks: 0.9 },
   }),
-  /** Over and down: it turns fast, so its armour goes dark again, and its trail has the light. */
-  launchDive: levels({
-    ...{ sun: 0.28, fill: 0.45, rim: 0, earthshine: 0.6, windows: 1 },
-    ...{ flames: 0.1, glow: 0.35, wings: 1, plume: 1, sparks: 1, streaks: 1 },
+  /** Out under the cloud, at night: a little from the sky, and a little from the lamps below. */
+  launchUnder: levels({
+    ...{ sun: 0, fill: 1.5, rim: 0.35, earthshine: 1.6, windows: 0 },
+    ...{ flames: 0.5, glow: 0.7, plume: 1, sparks: 1, vapour: 0.8, streaks: 0.8 },
+  }),
+  /** Its last burn, which has all of the light. */
+  launchBrake: levels({
+    ...{ sun: 0, fill: 0.7, rim: 0.25, earthshine: 1.2, windows: 0 },
+    ...{ flames: 0.8, glow: 1.4, plume: 1, sparks: 1, vapour: 0.8, streaks: 0.6 },
   }),
 };
 export type ShotLevels = keyof typeof launchShotSpec;

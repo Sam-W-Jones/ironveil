@@ -1,3 +1,4 @@
+import { launchFallSpec } from './launchFallTuning';
 import { launchLookSpec } from './launchLookTuning';
 import { launchShotSpec } from './launchShotTuning';
 import { launchSoundSpec } from './launchSoundTuning';
@@ -25,28 +26,37 @@ export const launchSpec = {
     beatMs: num(476, 336, 900, 2, 'ms'),
     /** How many beats each shot takes. The mech comes down over the camera, and lands on the sled... */
     lowerBeats: num(3, 1, 10, 0.5, ''),
-    standBeats: num(2, 1, 10, 0.5, ''),
-    /** ...then a beat for each clamp, and for each of four close looks: eyes, arm, vents, number. */
-    closeBeats: num(1, 0.5, 3, 0.5, ''),
-    /** The barrel from behind, as the outer doors part. This, and the first two, wait for the last of the words. */
-    doorsBeats: num(3, 1, 10, 0.5, ''),
+    standBeats: num(3, 1, 10, 0.5, ''),
+    /** ...the clamps close on its feet, one and then the other, and an arm is tried and its eyes light... */
+    clampsBeats: num(3, 2, 10, 0.5, ''),
+    eyesBeats: num(3, 2, 10, 0.5, ''),
+    /** ...and its vents open and then, far down the barrel, the outer doors. All of these go on for as long as there are words left. */
+    doorsBeats: num(4, 3, 10, 0.5, ''),
     /** The rings light, from behind and then from in front... */
     railsBeats: num(4, 2, 10, 0.5, ''),
-    braceBeats: num(1, 0.5, 4, 0.5, ''),
+    braceBeats: num(3, 0.5, 6, 0.5, ''),
     /** ...and everything holds its breath. */
     holdBeats: num(1, 0.5, 4, 0.5, ''),
-    /** It is fired: past the camera, with it down the barrel, out of the ship, the pose, and the dive. */
+    /** It is fired: past the camera, with it down the barrel, and out of the ship. */
     passBeats: num(1, 0.5, 4, 0.5, ''),
     rideBeats: num(3, 1, 8, 0.5, ''),
-    outBeats: num(2.5, 1, 8, 0.5, ''),
-    poseBeats: num(5, 2, 12, 0.5, ''),
-    diveBeats: num(2.5, 1, 8, 0.5, ''),
-    /** How many beats after the dive's cut it takes to turn over: a slower turn smears its jets over more frames, which is easier on the eye. */
-    flipBeats: num(1.95, 0.5, 3, 0.05, ''),
+    outBeats: num(3, 1, 8, 0.5, ''),
+    /** It falls: over the edge, down through the air, and out under the cloud. */
+    overBeats: num(4.5, 3, 12, 0.5, ''),
+    airBeats: num(4.5, 3, 12, 0.5, ''),
+    underBeats: num(5.5, 4, 12, 0.5, ''),
+    /** How many beats into the first of those it tips over... */
+    tipAt: num(0.5, 0, 3, 0.5, ''),
+    /** ...into the second the air begins to burn, and it goes into the cloud... */
+    burnAt: num(0.5, 0, 4, 0.5, ''),
+    cloudAt: num(3, 1, 8, 0.5, ''),
+    /** ...and into the third it is out under it, and brakes. */
+    clearAt: num(0.5, 0.5, 3, 0.5, ''),
+    brakeAt: num(3.5, 1, 10, 0.5, ''),
     /** The picture comes up out of black over this time... */
     fadeInMs: num(420, 0, 3000, 20, 'ms'),
-    /** ...and the last of the dive goes to black over this time, as the run takes over. */
-    fadeOutMs: num(320, 0, 2000, 20, 'ms'),
+    /** ...and the last of the fall goes to black over this time, as the run takes over: 0 for a plain cut. */
+    fadeOutMs: num(0, 0, 2000, 20, 'ms'),
     /** A key or click this soon after the screen came up does not skip it, so that a press that chose the run does not also end its launch. */
     armMs: num(350, 0, 2000, 50, 'ms'),
     /** The longest gap between two drawn frames the launch counts: a window put in the background does not skip it. */
@@ -58,6 +68,7 @@ export const launchSpec = {
     hissHz: num(2600, 200, 8000, 100, 'Hz'),
   },
   ...launchLookSpec,
+  ...launchFallSpec,
   ...launchShotSpec,
   ...launchSoundSpec,
 };
