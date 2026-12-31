@@ -15,6 +15,8 @@ export const runHudSpec = {
     hereColor: color('#b9b9b4'),
     beenColor: color('#5c5c5e'),
     unknownColor: color('#4a4a4e'),
+    /** The bar across each door of the room you are in while they are locked: how long it is. */
+    lockedBar: num(9, 0, 30, 1, 'px'),
     /** The marks on the map: a boss or an elite room, and a salvage bay. */
     dangerColor: color('#ff6200'),
     bayColor: color('#9db8e8'),

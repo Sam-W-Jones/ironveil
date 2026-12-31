@@ -39,6 +39,8 @@ export function applySettings(change: Partial<Settings>, tuning: Tuning): void {
     tuning.veil.burnMs = flashes ? usual.veil.burnMs : 0;
     tuning.fall.flash = flashes ? usual.fall.flash : 0;
     tuning.launchLight.flash = flashes ? usual.launchLight.flash : 0;
+    // A push at a locked door still rattles it.
+    tuning.fixtures.knockFlare = flashes ? usual.fixtures.knockFlare : 0;
     const dimmed = flashes ? 1 : tuning.grazeSpark.calmShare;
     tuning.grazeSpark.alpha = usual.grazeSpark.alpha * dimmed;
   }

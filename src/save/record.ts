@@ -11,7 +11,7 @@ import type { RunSnapshot } from '../sim/snapshot';
  * The shape of a saved run. Add one whenever World, Run, Player or Tally gain
  * or lose a field: tests/unit/save.test.ts fails until you do.
  */
-export const RUN_VERSION = 9;
+export const RUN_VERSION = 10;
 
 const count = z.number().int().nonnegative();
 

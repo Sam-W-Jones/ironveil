@@ -68,6 +68,29 @@ describe('the map in the corner', () => {
     expect(cells.map(({ mark }) => mark)).toEqual([null, null, 'boss', 'bay']);
   });
 
+  it('has a bar across each door of the room you are in while its fight is to be won, and none elsewhere', () => {
+    const fought = rooms.map((room) =>
+      room.kind === 'fight' || room.kind === 'boss' ? { ...room, encounterId: 'some' } : room,
+    );
+    const drawn = (run: Run) => mapPicture(run, tuning, 30);
+    expect(drawn(runAt(0, [0], [], fought)).bars).toEqual([]);
+    const { bars, links } = drawn(runAt(1, [0, 1], [], fought));
+    expect(bars).toHaveLength(3);
+    // Each crosses its own link in the middle, clear of the rooms beside it.
+    bars.forEach(({ x0, y0, x1, y1 }, i) => {
+      const link = links[i]!;
+      expect([(x0 + x1) / 2, (y0 + y1) / 2]).toEqual([
+        (link.x0 + link.x1) / 2,
+        (link.y0 + link.y1) / 2,
+      ]);
+      expect((x1 - x0) * (link.x1 - link.x0) + (y1 - y0) * (link.y1 - link.y0)).toBe(0);
+      expect(Math.hypot(x1 - x0, y1 - y0)).toBe(tuning.runHud.lockedBar);
+    });
+    // Only its own doors: not those between two rooms you have left.
+    expect(drawn(runAt(2, [0, 1, 2], [1], fought)).bars).toHaveLength(1);
+    expect(drawn(runAt(1, [0, 1], [1], fought)).bars).toEqual([]);
+  });
+
   it('stays inside the view, and its rooms keep their places as it grows', () => {
     const early = mapPicture(runAt(0, [0]), tuning, 30);
     const late = mapPicture(runAt(1, [0, 1]), tuning, 30);

@@ -119,8 +119,10 @@ export const soundSpec = {
   partLostSound: sound(0.3, 640, 420, 0.15, 0.3),
   /** A part at the refit screen as it finishes sliding on. */
   fitSound: sound(0.45, 180, 140, 0.5, 0.5),
-  /** A room's doors locking as its fight begins. */
-  lockSound: sound(0.3, 90, 260, 0.6, 0.6),
+  /** A room's doors slamming shut on you as you come in: a heavy thud, then the bars meeting. It ends well before a boss's entrance. */
+  lockSound: sound(0.55, 60, 420, 0.35, 0.5),
+  /** A push at a locked door: a dull knock. */
+  knockSound: sound(0.28, 80, 130, 0.55, 0.45),
   /** A shot that hurts a crate: dull and quiet, as it is the commonest thing in a fight. */
   crateHitSound: sound(0.1, 150, 90, 0.6, 0.6),
   /** A crate breaking. Louder than a hit, quieter than a kill. */

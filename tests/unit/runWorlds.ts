@@ -2,7 +2,7 @@ import { defaultTuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import type { RoomKind } from '../../src/data/schemas';
 import { healthOf } from '../../src/sim/enemies';
-import { doorZones, zoneRect } from '../../src/sim/doors';
+import { doorZones, isLocked, zoneRect } from '../../src/sim/doors';
 import { SIDES, type RoomId, type Side } from '../../src/sim/map';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import type { Run } from '../../src/sim/runState';
@@ -84,9 +84,22 @@ export function routeTo(run: Run, to: RoomId): Side[] {
   return routes.get(to)!;
 }
 
-/** Goes to a room, through others before their fights can start. */
+/**
+ * Takes the room's fight as won, with no fight: no prize, no kills, no clear
+ * counted, as if one had walked through a room that has none. Its doors open.
+ */
+export function waive(world: World): void {
+  const run = world.run!;
+  run.rooms[run.roomId]!.cleared = true;
+  Object.assign(run, { phase: 'cleared', phaseAge: 0 });
+}
+
+/** Goes to a room, through others as if their fights were not there: a room with one is locked behind you until it is won. */
 export function goTo(world: World, to: RoomId): void {
-  for (const side of routeTo(world.run!, to)) leaveBy(world, side);
+  for (const side of routeTo(world.run!, to)) {
+    if (isLocked(world.run!)) waive(world);
+    leaveBy(world, side);
+  }
 }
 
 /** Waits for the room's fight to start and its first wave to come. */

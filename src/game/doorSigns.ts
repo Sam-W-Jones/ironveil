@@ -1,6 +1,6 @@
 import type { Tuning } from '../config/tuning';
 import type { Point } from '../data/schemas';
-import { doorZones, type DoorZone } from '../sim/doors';
+import { doorZones, isLocked, type DoorZone } from '../sim/doors';
 import { OUTWARD, type Side } from '../sim/map';
 import { darkness, type Run } from '../sim/runState';
 import { STEP_MS } from '../sim/time';
@@ -45,7 +45,7 @@ export interface DoorSign {
 export function signsShown(world: World, look: Tuning['runHud']): number {
   const { run, refit, tuning } = world;
   if (!run || refit || run.ended) return 0;
-  if (run.phase !== 'cleared' && run.phase !== 'quiet') return 0;
+  if (isLocked(run)) return 0;
   const risen = look.fadeInMs > 0 ? (run.phaseAge * STEP_MS) / look.fadeInMs : 1;
   return Math.min(1, risen) * (1 - darkness(run, tuning.run));
 }

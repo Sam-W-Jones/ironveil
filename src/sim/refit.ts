@@ -9,6 +9,7 @@ import {
   type Build,
   type SlotName,
 } from './build';
+import { isLocked } from './doors';
 import type { PlayerInput } from './player';
 import {
   clearOffers,
@@ -78,8 +79,7 @@ export function partsFor(world: World, slot: SlotName): Salvage[] {
 export function partToOpenOn(world: World): Salvage | null {
   const { run, floor, player, enemies, tuning } = world;
   if (!run) return salvageInReach(floor, player, tuning.salvage.reach);
-  const over = run.phase === 'quiet' || run.phase === 'cleared';
-  return over && enemies.length === 0 ? salvageInReach(floor, player, Infinity) : null;
+  return !isLocked(run) && enemies.length === 0 ? salvageInReach(floor, player, Infinity) : null;
 }
 
 /** Opens the bay, if there is a part to open it on: see partToOpenOn. Returns whether it opened. */

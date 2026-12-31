@@ -123,7 +123,14 @@ describe('notes in a window', () => {
 
 describe('which layers a room calls for', () => {
   const facts = (kind: string | null, phase: string | null, ended = false, foes = 0) =>
-    layersFor({ kind, phase, ended, foes } as Parameters<typeof layersFor>[0]);
+    layersFor({
+      kind,
+      phase,
+      ended,
+      // A room's doors are locked from the step you come into a fight until it is won.
+      locked: phase === 'arriving' || phase === 'fighting',
+      foes,
+    } as Parameters<typeof layersFor>[0]);
 
   it('is one when it is quiet: the start, a salvage bay and a cleared room', () => {
     expect(facts('start', 'quiet')).toEqual(quiet);

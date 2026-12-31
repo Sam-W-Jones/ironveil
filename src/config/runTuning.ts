@@ -21,8 +21,14 @@ export const runSpec = {
     darkOutMs: num(180, 0, 1000, 20, 'ms'),
     /** ...and the next one lights up over this long. The game waits for both. */
     darkInMs: num(240, 0, 1000, 20, 'ms'),
-    /** How long after you enter a room its fight starts and its doors lock. */
+    /** How long after you enter a room its fight starts. Its doors are locked from the step you enter. */
     fightDelayMs: num(700, 0, 3000, 50, 'ms'),
+    /** How long after you enter a room with a fight in it the door behind you begins to slam: the light is coming up by then... */
+    slamMs: num(120, 0, 600, 10, 'ms'),
+    /** ...and how long its bars take to meet, which is when the sound plays and the view shakes. */
+    barMs: num(110, 20, 600, 10, 'ms'),
+    /** The least time between two pushes at a locked door that rattle it and knock. */
+    knockGapMs: num(500, 100, 2000, 50, 'ms'),
     /** The armour pips that clearing a room mends. It never repairs a part. */
     clearPips: num(1, 0, 6, 1, ''),
     /** The share of your full pips that clearing a boss room mends instead, rounded up. */
