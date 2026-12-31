@@ -18,11 +18,14 @@ import type { World } from './world';
 /**
  * What the current room is doing:
  * - `quiet`: it has no fight, as the start and the salvage bay;
- * - `arriving`: its fight is about to start, and its doors are still open;
- * - `fighting`: its doors are locked;
+ * - `arriving`: its fight is about to start. Its doors are already locked (see doors.ts);
+ * - `fighting`: its fight is on;
  * - `cleared`: its fight is won.
  */
 export type RoomPhase = 'quiet' | 'arriving' | 'fighting' | 'cleared';
+
+/** A knock this many steps ago is as good as none. */
+export const LONG_AGO = 1_000_000;
 
 /** What is remembered of each room until the sector ends. */
 export interface RoomState {
@@ -121,6 +124,12 @@ export interface Run {
   heldDoor: Side | null;
   /** Steps in a row you have pushed at the held door. */
   doorPush: number;
+  /** Steps since you came into this room, the light coming up included: the doors slam at set times in it. */
+  sinceEntry: number;
+  /** The wall of the last locked door you pushed at in this room, or null for none yet. */
+  knockSide: Side | null;
+  /** Steps since that knock. It is large before the first, so that one can come at once. */
+  knockAge: number;
   readonly waves: Waves;
   /** The boss that is coming apart, or null. */
   fall: BossFall | null;

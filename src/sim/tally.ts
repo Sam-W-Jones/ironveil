@@ -70,6 +70,9 @@ export interface Tally {
   fitsOf: Record<string, number>;
   /** Doors you have gone through, in a run. */
   doorsOpened: number;
+  /** Rooms whose doors have slammed on you, and pushes at a locked door. */
+  doorSlams: number;
+  doorKnocks: number;
   /** Fights that have begun: the moment their doors lock. */
   fightsBegun: number;
   /** Rooms whose fight you have won: the moment their doors open. */
@@ -114,6 +117,8 @@ export function createTally(): Tally {
     partsFitted: 0,
     fitsOf: {},
     doorsOpened: 0,
+    doorSlams: 0,
+    doorKnocks: 0,
     fightsBegun: 0,
     roomsCleared: 0,
     repairs: 0,

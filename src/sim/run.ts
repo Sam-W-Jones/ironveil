@@ -3,7 +3,7 @@ import type { RoomKind } from '../data/schemas';
 import { isDown, mendPips } from './armour';
 import type { MechStats } from './build';
 import { endFall, isFallOver } from './bossFall';
-import { arrivalAt, sideAt } from './doors';
+import { arrivalAt, isLocked, sideAt, slamStep } from './doors';
 import type { EnemyContext } from './enemies';
 import { actionFor } from './interact';
 import { growSectorMap, OPPOSITE, OUTWARD, type RoomId, type Side } from './map';
@@ -13,7 +13,7 @@ export { dropBossParts } from './bossFall';
 import { openRefit } from './refit';
 import { STREAM, streamRng } from './rng';
 import { clearAllBullets, emptyRoom, holdStill, rebuildArena } from './room';
-import { currentRoom, type Run, type RoomPhase, type Transition } from './runState';
+import { currentRoom, LONG_AGO, type Run, type RoomPhase, type Transition } from './runState';
 import { clearFloor } from './salvage';
 import { setOutOffers, useBench } from './salvageBay';
 import { stepsIn } from './time';
@@ -46,6 +46,9 @@ export function beginRun(
     cameBy: null,
     heldDoor: null,
     doorPush: 0,
+    sinceEntry: 0,
+    knockSide: null,
+    knockAge: LONG_AGO,
     waves: createWaves(),
     fall: null,
     lift: null,
@@ -87,6 +90,7 @@ export function stepFight(world: World, run: Run, context: EnemyContext, stats: 
   run.stats.steps += 1;
   run.stats.slowest = Math.min(run.stats.slowest, world.tuning.enemies.bulletSpeed);
   run.phaseAge += 1;
+  stepLock(world, run);
   if (run.phase === 'arriving' && run.phaseAge >= stepsIn(world.tuning.run.fightDelayMs)) {
     startWaves(run.waves, fightOf(world, run));
     setPhase(run, 'fighting');
@@ -101,20 +105,47 @@ export function stepFight(world: World, run: Run, context: EnemyContext, stats: 
   if (stepWaves(run.waves, world.spawner, world.enemies, context)) winFight(world, run, stats);
 }
 
+/**
+ * Counts the time since you came in, and slams the doors of a room whose fight
+ * is still to be won, once, a moment into it. They are locked from the step
+ * you came in: this is only when they are seen and heard to be.
+ */
+function stepLock(world: World, run: Run): void {
+  if (isLocked(run) && run.sinceEntry === slamStep(world.tuning.run)) {
+    world.tally.doorSlams += 1;
+  }
+  run.sinceEntry += 1;
+}
+
 /** At the end of a step: leaves by a door the mech has walked into, or else does what E asks for. */
 export function stepExits(world: World, run: Run, input: PlayerInput): void {
   const { player, arena, tuning } = world;
+  run.knockAge = Math.min(run.knockAge + 1, LONG_AGO);
   if (isDown(player.armour)) return;
   const room = currentRoom(run);
   const side = sideAt(arena, room, player, tuning.run);
   if (side !== run.heldDoor || pushedThrough(run, input, tuning)) run.heldDoor = null;
   const to = side === null || run.heldDoor !== null ? undefined : room.doors[side];
-  if (to !== undefined && run.phase !== 'fighting') {
+  const locked = isLocked(run);
+  if (to !== undefined && !locked) {
     world.tally.doorsOpened += 1;
     leave(world, run, to, side);
-  } else if (input.interact) {
-    act(world, run);
+    return;
   }
+  if (locked && side !== null && pushesOut(input, side)) knock(world, run, side);
+  if (input.interact) act(world, run);
+}
+
+/** Whether the mech is being pushed against the wall that this door is in. */
+const pushesOut = ({ moveX, moveY }: PlayerInput, side: Side): boolean =>
+  moveX * OUTWARD[side].x + moveY * OUTWARD[side].y > 0.5;
+
+/** A push at a locked door: heard and seen, but never more often than the tuning allows. */
+function knock(world: World, run: Run, side: Side): void {
+  if (run.knockAge < stepsIn(world.tuning.run.knockGapMs)) return;
+  run.knockAge = 0;
+  run.knockSide = side;
+  world.tally.doorKnocks += 1;
 }
 
 /**
@@ -170,6 +201,8 @@ function stepTransition(world: World, run: Run, transition: Transition): void {
       enterRoom(world, run, to, OPPOSITE[side]);
     }
   }
+  // The doors slam while the room lights up, so the room's time runs through it.
+  if (transition.swapped) stepLock(world, run);
   if (transition.swapped && transition.age >= stepsIn(darkOutMs) + stepsIn(darkInMs)) {
     run.transition = null;
   }
@@ -216,6 +249,9 @@ function enterRoom(world: World, run: Run, id: RoomId, side: Side | null): void 
   state.visited = true;
   standAt(world, side);
   run.cameBy = side;
+  run.sinceEntry = 0;
+  run.knockSide = null;
+  run.knockAge = LONG_AGO;
   run.heldDoor = sideAt(world.arena, room, world.player, world.tuning.run);
   startWaves(run.waves, null);
   run.lift = state.cleared ? liftOf(world) : null;

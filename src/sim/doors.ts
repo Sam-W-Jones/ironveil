@@ -1,7 +1,9 @@
 import type { Tuning } from '../config/tuning';
 import type { Point, Rect } from '../data/schemas';
 import type { Arena } from './arena';
+import type { Run } from './runState';
 import { SIDES, type MapRoom, type RoomId, type Side } from './map';
+import { stepsIn } from './time';
 import type { World } from './world';
 
 /**
@@ -10,6 +12,25 @@ import type { World } from './world';
  * against the middle of a wall, and moving the mech's centre onto it leaves
  * the room. What happens then is in run.ts.
  */
+
+/**
+ * Whether the room's doors are shut: from the step you enter a room whose
+ * fight is still to be won, until it is. A start, a bay and a room already
+ * won are never. This is the one place that says so.
+ */
+export function isLocked(run: Run): boolean {
+  return run.map.rooms[run.roomId]?.encounterId != null && !run.rooms[run.roomId]?.cleared;
+}
+
+/** The step, counted from your coming in, at which the first door's bars meet: its sound, and the shake. */
+export const slamStep = ({ slamMs, barMs }: Pick<Tuning['run'], 'slamMs' | 'barMs'>): number =>
+  Math.ceil(stepsIn(slamMs + barMs));
+
+/** Steps since the first door slammed, or null while none has, or in a room with none to slam. */
+export function slamAge(run: Run, settings: Tuning['run']): number | null {
+  const age = run.sinceEntry - slamStep(settings);
+  return isLocked(run) && age >= 0 ? age : null;
+}
 
 /** One of the current room's doors, for drawing. */
 export interface DoorZone {
@@ -35,7 +56,7 @@ export function doorZones(world: World): DoorZone[] {
     const to = doors[side];
     if (to === undefined) return [];
     const rect = zoneRect(arena, side, tuning.run);
-    return { side, rect, to, locked: run.phase === 'fighting', cameBy: run.cameBy === side };
+    return { side, rect, to, locked: isLocked(run), cameBy: run.cameBy === side };
   });
 }
 

@@ -3,6 +3,7 @@ import type { InputNames } from '../input/names';
 import { abilityOf } from '../sim/abilities';
 import { offlineSlots } from '../sim/armour';
 import { dashesLeft, type DashSettings } from '../sim/dash';
+import { isLocked } from '../sim/doors';
 import { actionFor } from '../sim/interact';
 import { currentRoom } from '../sim/runState';
 import type { Tally } from '../sim/tally';
@@ -11,7 +12,7 @@ import { signsShown } from './doorSigns';
 import { isPaid, signOf, type SignId } from './signs';
 
 /**
- * Ten short lines for someone new (plans, Phases 6 to 8), each shown when
+ * Short lines for someone new (plans, Phases 6 to 8), each shown when
  * it first matters and gone for good once you have done what it says, or for
  * one that only tells you something, once you have had time to read it. There
  * is no room to learn in: the first fight is one. A hint whose thing never
@@ -24,6 +25,10 @@ export interface Hint {
   due(world: World, look: Tuning['hints']): boolean;
   /** Whether it would be wrong to show it now: it goes at once, however recently it was due. */
   barred?(world: World, look: Tuning['hints']): boolean;
+  /** Hints that say the same more loosely: they are done with once this is. */
+  covers?: readonly string[];
+  /** Hints that, once done, make this one pointless: it is passed over. */
+  after?: readonly string[];
   /** How often you have done it, in this world. Left out for one that only tells you something. */
   count?(tally: Tally, world: World): number;
 }
@@ -86,6 +91,16 @@ export const HINTS: readonly Hint[] = [
     // The first open doors with a fight behind them that pays, most often those of the first room.
     due: (world) => signsUp(world) && doorsOut(world).some(isPaid),
     barred: (world) => !signsUp(world),
+  },
+  {
+    id: 'locked',
+    text: () => 'The doors stay locked until the room is clear',
+    // A push at a locked door in this room: the one time it matters, and said once.
+    due: ({ run }) => run !== null && !run.ended && run.knockSide !== null && isLocked(run),
+    barred: ({ run }) => run === null || !isLocked(run),
+    // Its more general sibling below says the same, and shows only in the start room before any fight.
+    covers: ['aim'],
+    after: ['aim'],
   },
   {
     id: 'aim',
@@ -162,7 +177,7 @@ export class Hints {
       this.before.clear();
       this.shown = null;
     }
-    if (this.learnt.size >= HINTS.length) return '';
+    if (HINTS.every(({ id }) => this.learnt.has(id))) return '';
     for (const hint of HINTS) {
       if (this.learnt.has(hint.id) || !hint.count) continue;
       const count = hint.count(world.tally, world);
@@ -180,6 +195,7 @@ export class Hints {
     const due = HINTS.find(
       (hint) =>
         !this.learnt.has(hint.id) &&
+        !hint.after?.some((id) => this.learnt.has(id)) &&
         !hint.barred?.(world, look) &&
         (hint === telling || hint.due(world, look)),
     );
@@ -203,6 +219,7 @@ export class Hints {
 
   private learn(hint: Hint): void {
     this.learnt.add(hint.id);
+    for (const id of hint.covers ?? []) this.learnt.add(id);
     if (this.shown?.hint === hint) this.shown = null;
     this.keep([...this.learnt]);
   }

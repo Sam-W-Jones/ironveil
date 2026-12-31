@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import { fitSalvage, removePart } from '../../src/sim/refit';
+import { isLocked } from '../../src/sim/doors';
 import { OPPOSITE } from '../../src/sim/map';
 import { resumeRun, takeSnapshot, type RunSnapshot } from '../../src/sim/snapshot';
 import type { SlotName } from '../../src/sim/build';
 import type { World } from '../../src/sim/world';
-import { doorSides, goTo, leaveBy, makeRun, roomOf, setLoot, wait, win } from './runWorlds';
+import { doorSides, goTo, leaveBy, makeRun, roomOf, setLoot, wait, waive, win } from './runWorlds';
 
 /**
  * A prize is paid once, and what stands on the floor stays as it was whether
@@ -45,6 +46,8 @@ const slotOf = (world: World, id: number): SlotName => {
 function away(world: World): void {
   const side = doorSides(world)[0]!;
   leaveBy(world, side);
+  // The room beyond may have a fight, which would shut the way back.
+  if (isLocked(world.run!)) waive(world);
   leaveBy(world, OPPOSITE[side]);
 }
 

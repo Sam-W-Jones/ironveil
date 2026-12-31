@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Rect } from '../../src/data/schemas';
 import { withoutCrate } from '../../src/sim/arena';
 import { createFlow, wayTo } from '../../src/sim/flow';
+import { isLocked } from '../../src/sim/doors';
 import { OPPOSITE, SIDES } from '../../src/sim/map';
 import { bodyFits } from '../../src/sim/body';
 import { PLAIN_BULLET, spawnBullet } from '../../src/sim/bullets';
@@ -10,7 +11,7 @@ import { rebuildArena } from '../../src/sim/room';
 import { isCalm, resumeRun, takeSnapshot } from '../../src/sim/snapshot';
 import { step, type World } from '../../src/sim/world';
 import { openRoom, play, put } from './foes';
-import { arrive, leaveBy, makeRun, wait } from './runWorlds';
+import { arrive, leaveBy, makeRun, wait, waive } from './runWorlds';
 
 /** Crates that break (plan, Phase 9): what shots, shells and charges do to them, and what a run remembers. */
 
@@ -141,6 +142,8 @@ describe('a run remembers its crates', () => {
     const side = SIDES.find((s) => world.run!.map.rooms[0].doors[s] !== undefined)!;
     leaveBy(world, side);
     expect(world.run!.roomId).not.toBe(0);
+    // The way back is shut in a room with a fight in it.
+    if (isLocked(world.run!)) waive(world);
     expect(world.crates).toEqual([]);
     const back = world.run!.map.rooms[world.run!.roomId].doors[OPPOSITE[side]];
     expect(back).toBe(0);
@@ -165,6 +168,7 @@ describe('a run remembers its crates', () => {
     shoot(world, at, 25);
     const side = SIDES.find((s) => world.run!.map.rooms[0].doors[s] !== undefined)!;
     leaveBy(world, side);
+    if (isLocked(world.run!)) waive(world);
     leaveBy(world, OPPOSITE[side]);
     expect(world.arena.crates).toHaveLength(1);
     expect(world.crates[0]).toMatchObject({ index: 0, damage: 25 });

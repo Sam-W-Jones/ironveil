@@ -75,7 +75,8 @@ describe('a fight', () => {
     // 700 ms is 42 steps, and the first was the one that ended the dark.
     for (let i = 0; i < 600 && run.phaseAge < 41; i++) press(world);
     expect(run.phase).toBe('arriving');
-    expect(doorZones(world).every(({ locked }) => !locked)).toBe(true);
+    // The doors lock as you come in, not when the fight begins.
+    expect(doorZones(world).every(({ locked }) => locked)).toBe(true);
     wait(world, 1);
     expect(run.phase).toBe('fighting');
     expect(world.enemies.length).toBeGreaterThan(0);
@@ -97,14 +98,13 @@ describe('a fight', () => {
     expect(doorZones(world).every(({ locked }) => !locked)).toBe(true);
   });
 
-  it('can be left before it starts, and waits for you', () => {
+  it('cannot be left before it starts, and waits for you', () => {
     const { world, run } = makeRun(1);
     const side = SIDES.find((s) => currentRoom(run).doors[s] === roomOf(run, 'fight'))!;
     leaveBy(world, side);
-    leaveBy(world, OPPOSITE[side]);
-    expect(run.roomId).toBe(0);
-    leaveBy(world, side);
     expect(run.phase).toBe('arriving');
+    leaveBy(world, OPPOSITE[side]);
+    expect(run.roomId).toBe(roomOf(run, 'fight'));
     startFight(world);
     expect(run.phase).toBe('fighting');
   });

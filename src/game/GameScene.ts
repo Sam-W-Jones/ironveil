@@ -14,7 +14,8 @@ import { BulletView } from './bulletView';
 import { BossGlance } from './bossGlance';
 import { easeToward, leanTarget } from './cameraLean';
 import type { Beat } from './cutscenes';
-import { shakeOf } from './cameraShake';
+import { slamAge } from '../sim/doors';
+import { shakeOf, slamShake } from './cameraShake';
 import { Controls, type ControlsPage, type Vec } from './controls';
 import { FixedStepClock } from './fixedStep';
 import { GrazeView } from './grazeView';
@@ -320,7 +321,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (pictures.pace(frameMs)) this.sizeCanvas();
-    const { player, refit, arena } = world;
+    const { player, refit, arena, run } = world;
     const camera = this.cameras.main;
     if (this.arena !== arena) {
       this.arena = arena;
@@ -349,7 +350,14 @@ export class GameScene extends Phaser.Scene {
     const moved = this.holds.size === 0 ? frameMs : 0;
     if (moved > 0) this.lean = easeToward(this.lean, target, moved, look.leanSmoothMs);
     const zoom = pictures.zoomOf(world, this.clock.alpha);
-    const shake = shakeOf(player.armour.sinceHit, world.tick, look);
+    const hit = shakeOf(player.armour.sinceHit, world.tick, look);
+    const slam = slamShake(
+      run ? slamAge(run, tuning.run) : null,
+      world.tick,
+      look,
+      tuning.fixtures,
+    );
+    const shake = { x: hit.x + slam.x, y: hit.y + slam.y };
     const middle = { x: x + this.lean.x, y: y + this.lean.y };
     const glance = this.glance.look(world, { x, y }, middle, moved, tuning);
     const middleX = middle.x + glance.x + shake.x;

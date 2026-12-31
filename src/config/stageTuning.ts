@@ -132,6 +132,27 @@ export const stageSpec = {
     lockedNearGlow: num(0.56, 0, 2, 0.02, ''),
     /** How quickly doors rise and sink: the time to cover about two thirds of the way. */
     doorMs: num(90, 0, 600, 10, 'ms'),
+    /** Shut, a door has two bars from its posts, and a lamp between them. How the lamp looks: its colour, its size, and how bright it is far off and near... */
+    lampColor: color('#6073bf'),
+    lampPx: num(4.6, 0, 12, 0.2, 'px'),
+    lampLight: num(0.44, 0, 2, 0.02, ''),
+    lampNearLight: num(0.7, 0, 2, 0.02, ''),
+    /** ...and how the bars slam: the time between one door's and the next, and how much they bounce, from 0.1 (a lot) to 1 (not at all). */
+    slamGapMs: num(40, 0, 200, 5, 'ms'),
+    barDamping: num(0.62, 0.1, 1, 0.02, ''),
+    /** What they throw where they meet: dust, and sparks of a cold colour (never the warm one of your thrusters). */
+    slamDust: num(14, 0, 40, 1, ''),
+    slamSparks: num(10, 0, 40, 1, ''),
+    slamSparkColor: color('#6073bf'),
+    /** How hard the first slam shakes the view, as a share of the screen shake setting, and for how long. */
+    slamShake: num(0.8, 0, 3, 0.05, ''),
+    slamShakeMs: num(260, 0, 1000, 10, 'ms'),
+    /** A push at a locked door: the bars rattle by this far, and the lamp and strip flare by this much, for this long. */
+    knockPx: num(1.6, 0, 8, 0.1, 'px'),
+    knockFlare: num(0.7, 0, 2, 0.05, ''),
+    knockMs: num(320, 50, 1500, 10, 'ms'),
+    /** How long the bars take to draw back when the fight is won, before the door sinks. */
+    barBackMs: num(220, 0, 1000, 10, 'ms'),
     /** How much of a sector's own colour its floor takes. */
     sectorTint: num(0.6, 0, 1, 0.05, ''),
   },

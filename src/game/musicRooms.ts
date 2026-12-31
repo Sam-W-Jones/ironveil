@@ -1,5 +1,6 @@
 import type { Layer, MusicDef } from '../data/musicSchemas';
 import type { RoomKind } from '../data/schemas';
+import { isLocked } from '../sim/doors';
 import type { RoomPhase } from '../sim/runState';
 import type { World } from '../sim/world';
 
@@ -20,16 +21,18 @@ export interface RoomFacts {
   readonly kind: RoomKind | null;
   readonly phase: RoomPhase | null;
   readonly ended: boolean;
+  /** Whether its doors are locked: see doors.ts. */
+  readonly locked: boolean;
   /** Enemies in the room: all the sandbox has to go by. */
   readonly foes: number;
 }
 
-export function layersFor({ kind, phase, ended, foes }: RoomFacts): Layers {
+export function layersFor({ kind, phase, ended, locked, foes }: RoomFacts): Layers {
   if (ended) return { bass: false, pulse: false, high: false };
   const boss = kind === 'boss';
   const fighting = phase === null ? foes > 0 : phase === 'fighting';
-  // A boss's room is tense before its doors lock too.
-  const pulse = fighting || (boss && phase === 'arriving');
+  // A boss's room is tense from the moment its doors lock on you, before its fight.
+  const pulse = fighting || (boss && locked);
   return { bass: true, pulse, high: boss && fighting };
 }
 
@@ -55,6 +58,7 @@ export function wantOf(
     kind: room?.kind ?? null,
     phase: run?.phase ?? null,
     ended: run?.ended != null,
+    locked: run ? isLocked(run) : false,
     foes: world.enemies.length,
   });
   return { music: def, layers };
