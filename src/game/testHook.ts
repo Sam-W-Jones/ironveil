@@ -17,6 +17,7 @@ import { chargeShares } from '../sim/weapon';
 import { isPlayerInvulnerable, statsOf, type World } from '../sim/world';
 import type { LaunchReport } from '../launch/launch';
 import type { CodexReport } from '../codex/codex';
+import type { CutsceneReport } from './cutscenes';
 import type { FrameLog } from './frameStats';
 import type { SoundState } from './gameAudio';
 import type { PictureReport } from './pictures';
@@ -181,6 +182,8 @@ export interface TestState {
   readonly menu: string | null;
   /** The launch from the ship, while it is on the screen. */
   readonly launch: LaunchReport | null;
+  /** Which cutscene plays, how many have, and the words over it. */
+  readonly cutscene: CutsceneReport & { readonly words: string };
   /** Whether sound has started, the mute and volume, and how many sounds played or were skipped. */
   readonly sound: SoundState;
   /** What the 3D picture under the bullets is doing. */
@@ -196,7 +199,7 @@ export interface TestState {
 }
 
 /** What main.ts adds to the state, since the scene knows nothing of it. */
-export type AddedByMain = 'renderer' | 'sound' | 'codex' | 'menu' | 'launch';
+export type AddedByMain = 'renderer' | 'sound' | 'codex' | 'menu' | 'launch' | 'cutscene';
 
 /**
  * The read-only test hook: the game's state, and the times of its last

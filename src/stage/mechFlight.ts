@@ -34,6 +34,13 @@ export class MechFlight {
   /** Puts a mech that has just been built where it will be: in the air, or on its feet. */
   settle({ rig }: Mech, up: boolean, tuning: Pick<Tuning, 'flight'>, scale: number): void {
     this.work.settle(rig.motion, up, flightSettings(tuning, scale, false));
+    if (!up) this.thrusters.douse();
+  }
+
+  /** Has it stand on its feet with its thrusters out, as long as a scripted scene has it. It lifts off from there. */
+  stand({ rig }: Mech): void {
+    if (rig.motion.flight.air > 0) this.work.stand(rig.motion);
+    this.thrusters.douse();
   }
 
   /** Moves its legs and its lean on. Pose the mech after it. */
@@ -70,14 +77,21 @@ export const hangBelow = (
   space: Space,
 ): number => standBelow(space, flight.risePx * rig.motion.flight.air);
 
-/** The soft shadow under a mech at room point (x, y). In the air it is a small dark one, under it and apart from its feet, in a faint wide one. */
+/**
+ * The soft shadow under a mech at room point (x, y). In the air it is a small
+ * dark one, under it and apart from its feet, in a faint wide one. One that a
+ * scripted scene has `up` model units over the floor has a wider and a
+ * fainter one the higher it is.
+ */
 export function shadeMech(
   marks: FightMarks,
   x: number,
   y: number,
   scale: number,
   air: number,
+  up = 0,
 ): void {
-  marks.onFloor(x, y, 5.2 * scale, SHADOW, 1 - 0.55 * air);
+  const high = up / 12;
+  marks.onFloor(x, y, 5.2 * scale * (1 + high * 0.4), SHADOW, (1 - 0.55 * air) / (1 + high) ** 2);
   marks.onFloor(x, y, 2.9 * scale, SHADOW, air);
 }

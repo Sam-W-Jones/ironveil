@@ -7,16 +7,27 @@
  */
 
 /** The kinds of mark, as the shader numbers them. */
-export const KIND = { scorch: 0, pock: 1, grit: 2, plate: 3, shard: 4, tread: 7 } as const;
+export const KIND = {
+  scorch: 0,
+  pock: 1,
+  grit: 2,
+  plate: 3,
+  shard: 4,
+  crack: 5,
+  gouge: 6,
+  tread: 7,
+} as const;
 
 export const VERTEX = `
 attribute vec3 middle, across, along;
 attribute vec4 tint, shape;
 attribute vec3 timing;
 varying vec2 vAt;
-varying vec4 vTint;
-varying vec4 vShape;
-varying vec3 vTiming;
+// One value for the whole mark. Blended, it would differ in its last digit from pixel to pixel
+// under a camera that sees with depth, and the hashes below would make noise of that.
+flat varying vec4 vTint;
+flat varying vec4 vShape;
+flat varying vec3 vTiming;
 void main() {
   vAt = position.xy;
   vTint = tint;
@@ -30,9 +41,9 @@ export const FRAGMENT = `
 uniform float uNow;
 uniform float uFadeOut;
 varying vec2 vAt;
-varying vec4 vTint;
-varying vec4 vShape;
-varying vec3 vTiming;
+flat varying vec4 vTint;
+flat varying vec4 vShape;
+flat varying vec3 vTiming;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -81,6 +92,43 @@ vec2 scorch(vec2 p, float seed, float variant) {
   float ring = smoothstep(edge - 0.08, edge, d) * (1. - smoothstep(edge, edge + 0.1, d));
   ring *= 0.4 + noise(way * 5. + seed);
   return vec2(clamp(body, 0., 1.), ring);
+}
+
+// One jagged line of a broken floor, out from its middle along 'way': how deep it is at p, and how pale its lip.
+vec2 crackLine(vec2 p, vec2 way, float from, float far, float seed, float px) {
+  float along = dot(p, way) - from;
+  if (along < 0. || along > far) return vec2(0.);
+  float off = p.x * way.y - p.y * way.x;
+  // It leans one way and then the other, more the farther it goes.
+  off += (noise(vec2(along * 6., seed)) - 0.5) * 0.2 * min(1., along * 3.) + (noise(vec2(along * 24., seed + 7.)) - 0.5) * 0.05;
+  float share = along / far;
+  float wide = 0.011 * (1. - share) * (0.6 + 0.8 * noise(vec2(along * 9., seed + 3.))) + 0.002;
+  float seen = min(1., wide / px);
+  float deep = (1. - smoothstep(wide, wide + px, abs(off))) * seen;
+  float lip = (1. - smoothstep(0., px + 0.02, abs(off - wide - 0.012))) * seen * (1. - share);
+  return vec2(deep, lip);
+}
+
+// How deep a broken floor is cracked at p, and how pale the broken edges are.
+vec2 cracks(vec2 p, float seed) {
+  float d = length(p);
+  float px = max(fwidth(p.x) + fwidth(p.y), 0.002) * 0.7;
+  vec2 sum = vec2(0.);
+  for (int i = 0; i < 9; i++) {
+    float k = float(i);
+    float turn = (k + 0.75 * hash(vec2(k, seed))) / 9. * 6.2832;
+    vec2 way = vec2(cos(turn), sin(turn));
+    float far = 0.42 + 0.56 * hash(vec2(seed, k + 1.));
+    sum = max(sum, crackLine(p, way, 0.02, far, seed + k * 13., px));
+    // Most of them part in two on their way.
+    float fork = far * (0.3 + 0.3 * hash(vec2(k, seed + 2.)));
+    float bend = (hash(vec2(k + 4., seed)) < 0.5 ? -1. : 1.) * (0.5 + 0.4 * hash(vec2(seed, k + 9.)));
+    vec2 side = vec2(cos(turn + bend), sin(turn + bend));
+    sum = max(sum, crackLine(p - way * fork, side, 0., far * 0.5, seed + k * 29., px));
+  }
+  // The middle is crushed to grit.
+  float crushed = (1. - smoothstep(0.03, 0.2 + 0.1 * noise(p * 9. + seed), d)) * (0.3 + 0.6 * noise(p * 22. + seed));
+  return vec2(max(sum.x, crushed), sum.y);
 }
 
 void main() {
@@ -136,6 +184,20 @@ void main() {
       : 0.3 + 0.7 * smoothstep(0.5, 0.8, noise(vec2(vAt.x * 5. + seed, vAt.y * 0.4)));
     float gone = 1. - smoothstep(0., uFadeOut * 3., uNow - vTiming.y);
     factor = vec3(1. - vShape.z * settle * gone * bar * wear * edge * ends);
+  } else if (kind > 4.5 && kind < 5.5) {
+    vec2 broken = cracks(vAt, seed);
+    // The dust of it lies pale between the lines.
+    float pale = (1. - smoothstep(0.1, 0.8, d)) * max(0., noise(vAt * 7. + seed) - 0.35);
+    factor = vec3(1. - strength * broken.x + strength * (0.35 * broken.y + 0.2 * pale) * (1. - broken.x));
+  } else if (kind > 5.5) {
+    // Scratches drawn along the way something slid: only as far as it has come.
+    float come = vAt.y * 0.5 + 0.5;
+    if (vTiming.z > 0. && come > since / vTiming.z) discard;
+    float lines = noise(vec2(vAt.x * 9. + seed, vAt.y * 1.3 + seed)) * 0.7 + noise(vec2(vAt.x * 24. - seed, vAt.y * 2.1)) * 0.5;
+    float body = smoothstep(0.42, 0.75, lines) * (1. - smoothstep(0.55, 1., abs(vAt.x)));
+    body *= smoothstep(0., 0.12, come) * (1. - smoothstep(0.96, 1., come));
+    float left = 1. - smoothstep(0., uFadeOut, uNow - vTiming.y);
+    factor = vec3(1. - vShape.z * left * body + 0.12 * left * (1. - smoothstep(0.3, 1., abs(vAt.x))) * noise(vAt * vec2(5., 14.)));
   } else {
     // A shard: a sliver with three corners that are never twice the same.
     vec2 a = vec2(-0.85, -0.55) + 0.25 * vec2(hash(vec2(seed, 2.)), hash(vec2(seed, 3.)));

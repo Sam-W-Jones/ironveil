@@ -8,23 +8,17 @@ import type { Tuning } from '../config/tuning';
 import type { InputNames } from '../input/names';
 import type { RefitKeys } from '../input/refitKeys';
 import type { Arena } from '../sim/arena';
-import { darkness } from '../sim/runState';
+import { darkness, type Transition } from '../sim/runState';
 import type { World } from '../sim/world';
 import type { Burst } from '../stage/effects';
 import { FightStage, type FightReport } from '../stage/fightStage';
 import { SILENCE, type MechNoise } from '../stage/mechNoise';
-import { Picture, type Frame } from '../stage/picture';
+import { Picture } from '../stage/picture';
 import { guessQuality, QualityGuard, type QualityLevel } from '../stage/quality';
+import { beginScene, type SceneWish } from '../stage/scenes/begin';
+import type { SceneRun } from '../stage/scenes/sceneRun';
 import type { StageView } from '../stage/space';
-
-/** The page's layers, from the bottom: the 3D canvas, Phaser's canvas and the refit bay's words. */
-export interface Layers {
-  /** Holds the others, and is as large as the game may be. */
-  readonly screen: HTMLElement;
-  readonly stage: HTMLElement;
-  readonly game: HTMLElement;
-  readonly bay: HTMLElement;
-}
+import { fade, frameOf, type Layers } from './pageLayers';
 
 /** What the 3D canvas shows: the game's own two pictures, or a screen's. */
 export type Showing = 'fight' | 'bay' | StudioScreen['name'];
@@ -74,13 +68,17 @@ export class Pictures {
   private screen: StudioScreen | null = null;
   /** How long ago the canvas changed hands, in milliseconds. */
   private sinceChange = Infinity;
-  /** Set when the stage must be built again: a new room, a changed look or a new quality. */
   /** Whether the quality has been chosen since the last frame. */
   private chosen = false;
+  /** Set when the stage must be built again: a new room, a changed look or a new quality. */
   private stale = true;
   private bayOpen = false;
   /** The walls of the room the stage was built for: a crate that breaks leaves them, a new room does not. */
   private walls: Arena['walls'] | null = null;
+  /** The cutscene that plays, or null. */
+  private scripted: SceneRun | null = null;
+  /** The way into this room, when a cutscene showed it in place of the dark. */
+  private covered: Transition | null = null;
 
   /** `level` fixes the quality. Without it, it is guessed and may step down. */
   constructor(
@@ -137,7 +135,12 @@ export class Pictures {
     if (this.level) return false;
     // The studio takes time of its own. So do the shapes built as the game starts,
     // though never enough to be why a frame is as slow as this.
-    if (this.showing !== 'fight' || (this.fight.preparing && frameMs < TWO_BEATS_MS)) {
+    // So does a cutscene, which shows the mechs close up.
+    if (
+      this.scripted ||
+      this.showing !== 'fight' ||
+      (this.fight.preparing && frameMs < TWO_BEATS_MS)
+    ) {
       this.guard.restart();
       return false;
     }
@@ -194,23 +197,54 @@ export class Pictures {
       return;
     }
     const up = this.upShare();
-    const { refit, run } = world;
+    const { refit } = world;
     const share = refit ? openShare(refit, this.tuning.refit, now) : 0;
     this.showing = share > 0.5 ? 'bay' : 'fight';
     const bright = ease(Math.abs(2 * share - 1));
-    const dark = run ? darkness(run, this.tuning.run, now) : 0;
-    fade(this.layers.stage, up * bright * (1 - dark));
-    fade(this.layers.game, share < 0.5 ? up * bright : 0);
-    // A door led to another room, or the world is a new one.
-    if (this.stale || this.walls !== world.arena.walls) {
-      this.fight.build(world);
-      this.walls = world.arena.walls;
-      this.stale = false;
-      // The room takes a moment to build, which says nothing of how fast frames are drawn.
-      this.guard.restart();
-    }
+    const { scripted } = this;
+    fade(this.layers.stage, up * bright * (scripted?.light ?? 1 - this.darkOf(world, now)));
+    // The bullets and the HUD come back as the camera does.
+    const { hudBack } = this.tuning.scenes;
+    const back = scripted ? Math.max(0, (scripted.home - hudBack) / (1 - hudBack)) : 1;
+    fade(this.layers.game, share < 0.5 ? up * bright * back : 0);
+    this.ready(world);
     if (this.showing === 'bay') this.drawBay(world, bright, frameMs / 1000);
     else this.drawFight(world, alpha, view, canvas);
+  }
+
+  /** How dark the view is between two rooms. A cutscene shows the way in itself. */
+  darkOf({ run }: World, now: number): number {
+    const { covered } = this;
+    if (!run || (covered && covered === run.transition)) return 0;
+    return darkness(run, this.tuning.run, now);
+  }
+
+  /** Puts a cutscene on the stage in place of play. Whoever began it moves it on. */
+  beginScene(world: World, alpha: number, wish: SceneWish): SceneRun {
+    this.ready(world);
+    const { fight } = this;
+    this.scripted = beginScene(world, alpha, fight.space, fight.dust, wish);
+    this.covered = world.run?.transition ?? null;
+    fight.hold(this.scripted);
+    return this.scripted;
+  }
+
+  /** Goes back to play. */
+  endScene(run: SceneRun, skipped: boolean): void {
+    run.dispose();
+    this.scripted = null;
+    this.fight.release(skipped, this.tuning.sceneDust.hurry);
+    this.guard.restart();
+  }
+
+  /** Builds the room if a door led to another, or the world is a new one. */
+  private ready(world: World): void {
+    if (!this.stale && this.walls === world.arena.walls) return;
+    this.fight.build(world);
+    this.walls = world.arena.walls;
+    this.stale = false;
+    // The room takes a moment to build, which says nothing of how fast frames are drawn.
+    this.guard.restart();
   }
 
   /** How far the picture has come up since the canvas changed hands, from 0 to 1. */
@@ -241,7 +275,7 @@ export class Pictures {
     this.words.hide();
     this.bayOpen = false;
     this.picture.fit(frameOf(canvas, this.layers.screen));
-    this.fight.draw(world, alpha, view);
+    this.fight.draw(world, alpha, view, this.scripted);
   }
 
   private drawBay(world: World, share: number, dt: number): void {
@@ -308,22 +342,4 @@ export class Pictures {
     this.studio.dispose();
     this.picture.dispose();
   }
-}
-
-/** Where `canvas` lies in `screen`. */
-function frameOf(canvas: HTMLElement, screen: HTMLElement): Frame {
-  const at = canvas.getBoundingClientRect();
-  const from = screen.getBoundingClientRect();
-  return {
-    left: at.left - from.left,
-    top: at.top - from.top,
-    width: at.width,
-    height: at.height,
-  };
-}
-
-/** Writes an opacity to the page only when it changes, since each write costs a restyle. */
-function fade(layer: HTMLElement, opacity: number): void {
-  const text = opacity >= 1 ? '' : opacity.toFixed(3);
-  if (layer.style.opacity !== text) layer.style.opacity = text;
 }

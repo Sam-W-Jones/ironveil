@@ -1,3 +1,4 @@
+import type { Act } from './act';
 import type { MovingPiece, Part } from './part';
 
 /** The two arms, or legs, by the mech's own left and right. */
@@ -60,6 +61,15 @@ export interface FlightMotion {
   readonly legs: Readonly<Record<Side, HangingLeg>>;
 }
 
+/** Where the hips ride on something other than the body's own legs, from where those would have them. */
+export interface SeatMotion {
+  /** In model units. */
+  up: number;
+  /** In radians: tipped forward, and toward its own left. */
+  forward: number;
+  side: number;
+}
+
 /** Everything `pose` reads. Change the numbers, then pose. */
 export interface Motion {
   /** Turns the torso from the way the legs face, in radians, toward its own left above 0. */
@@ -74,7 +84,10 @@ export interface Motion {
   squat: number;
   readonly walk: WalkMotion;
   readonly flight: FlightMotion;
+  readonly seat: SeatMotion;
   readonly arms: Readonly<Record<Side, ArmMotion>>;
+  /** How a scripted scene has it hold itself, added to all of this, or null in play. */
+  act: Act | null;
 }
 
 /** How far the elbow of an empty hand bends: the least any weapon is carried at. */
@@ -107,7 +120,9 @@ export const createMotion = (): Motion => ({
     driftZ: 0,
     legs: { left: hangingLeg(), right: hangingLeg() },
   },
+  seat: { up: 0, forward: 0, side: 0 },
   arms: { left: restingArm(), right: restingArm() },
+  act: null,
 });
 
 /** How a part's moving pieces are driven beyond idling: what the reference's effects set. */

@@ -25,6 +25,8 @@ export class FightLights {
   private readonly key = new DirectionalLight(0xfff6ee);
   private readonly cool = new DirectionalLight(0xdfe8ff);
   private readonly warm = new DirectionalLight(0xffeadc);
+  /** How strong each is when nothing dims it. */
+  private readonly full = new Map<DirectionalLight, number>();
 
   constructor() {
     this.cool.position.copy(COOL_FROM);
@@ -40,6 +42,7 @@ export class FightLights {
     this.keyFrom.copy(KEY_SIDE).multiplyScalar(Math.cos(height)).setY(Math.sin(height));
     this.cool.intensity = look.rimLight * 1.1 * light.rim;
     this.warm.intensity = look.rimLight * 0.9 * light.rim;
+    for (const each of [this.key, this.cool, this.warm]) this.full.set(each, each.intensity);
     this.key.castShadow = shadowMap > 0;
     const { shadow } = this.key;
     if (shadowMap > 0 && shadow.mapSize.x !== shadowMap) {
@@ -51,6 +54,14 @@ export class FightLights {
     shadow.radius = 3;
     shadow.bias = -0.0008;
     shadow.normalBias = 0.6;
+  }
+
+  /** Takes `dark` of their light away, from 0 to 1, until the next call. */
+  dim(dark: number): void {
+    for (const light of [this.key, this.cool, this.warm]) {
+      const full = this.full.get(light) ?? light.intensity;
+      light.intensity = full * (1 - dark);
+    }
   }
 
   /** Centres the shadows on what the camera shows. */

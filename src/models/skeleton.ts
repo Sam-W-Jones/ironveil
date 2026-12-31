@@ -1,4 +1,5 @@
 import { Group, Quaternion, Vector3, type Object3D } from 'three';
+import { actArm, actFoot, actTrunk, toePitch } from './act';
 import { FRAMES, handScale, type BodyChoice, type LegsSpec, type TorsoSpec } from './frame';
 import {
   bobAt,
@@ -174,6 +175,7 @@ export class Skeleton {
     const breath = still ? 0 : Math.sin(time * 1.25);
     measureGait(gait, this.legs, motion.walk);
     this.poseTrunk(time, breath, still);
+    if (motion.act) actTrunk(motion.act, this.legs, this.torso, this.nodes);
     for (const side of SIDES) this.poseArm(side, breath);
     this.nodes.pelvis.updateMatrix();
     for (const side of SIDES) this.poseLeg(side);
@@ -187,13 +189,13 @@ export class Skeleton {
 
   private poseTrunk(time: number, breath: number, still: boolean): void {
     const { motion, legs, nodes } = this;
-    const { squat, walk, flight } = motion;
+    const { squat, walk, flight, seat } = motion;
     const cycle = cycleOf(walk.phase, 1);
     // The weight goes over the planted foot, and the hips turn with the leg in front.
     const over = Math.cos((cycle - gait.planted / 2) * Math.PI * 2) * 0.1 * gait.gather;
     const turn = -0.1 * this.strideSwing();
     const { air } = flight;
-    const height = legs.pelvis + breath * 0.025 - squat * 0.42 + flight.rise * air;
+    const height = legs.pelvis + breath * 0.025 - squat * 0.42 + flight.rise * air + seat.up;
     nodes.pelvis.position.set(
       over + flight.driftX * air,
       height - gait.sink + bobAt(gait, cycle),
@@ -202,9 +204,9 @@ export class Skeleton {
     // In the air the hips tip with the rest, so the legs hang from hips that lean.
     const hips = HIP_LEAN * air;
     nodes.pelvis.rotation.set(
-      squat * 0.05 + motion.leanForward * hips,
+      squat * 0.05 + motion.leanForward * hips + seat.forward,
       turn - 0.05,
-      -motion.leanSide * hips,
+      -motion.leanSide * hips - seat.side,
     );
     const sway = still ? 0 : Math.sin(time * 0.42) * 0.025;
     nodes.torso.rotation.set(
@@ -235,6 +237,8 @@ export class Skeleton {
       0,
       -w * mix(0.05, 0, aim),
     );
+    const { act } = this.motion;
+    if (act) actArm(side, act[`${side}Arm`], this.torso, this.armJoints[side], this.nodes);
     const free = (1 - guard) * (1 - Math.min(1, Math.max(0, Math.abs(swing))));
     grip.rotation.set(
       Math.PI / 2 + droop * (1 - guard),
@@ -275,12 +279,14 @@ export class Skeleton {
     writeStep(step, gait, cycleOf(walk.phase, x));
     // Standing, one foot is ahead of the other. Walking, both step about the middle.
     const ahead = legs.stance[side === 'left' ? 1 : 2] * (1 - gait.gather);
-    const pitch = step.pitch * Math.cos(walk.direction);
+    const act = motion.act?.[`${side}Leg`];
+    const pitch = step.pitch * Math.cos(walk.direction) + (act ? toePitch(act) : 0);
     ankle.set(
       x * footWidth(legs, gait.gather, walk.direction) + step.along * Math.sin(walk.direction),
       soleRise(legs, pitch) + step.lift,
       ahead + step.along * Math.cos(walk.direction),
     );
+    if (act) actFoot(side, act, legs, ankle);
     hip.set(x * legs.hip[0], legs.hip[1], 0).applyMatrix4(this.nodes.pelvis.matrix);
     foot.rotation.set(pitch, x * legs.toeOut, 0);
     if (flight.air > 0) {

@@ -86,6 +86,13 @@ export class Conductor {
     return { notes, levels };
   }
 
+  /** Begins the score again from its first bar with the next plan, in the layers that are up. */
+  restart(): void {
+    this.before += this.started;
+    this.started = 0;
+    this.section = null;
+  }
+
   /** Which layers are up as of the last bar line planned. */
   layers(): Readonly<Record<Layer, boolean>> {
     return { ...this.up };

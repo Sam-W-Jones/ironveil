@@ -8,13 +8,15 @@ import type { EnemyBody, Standing } from './enemyBody';
 import { closed, Footwork } from './footwork';
 import { hangBelow, MechFlight } from './mechFlight';
 import type { Moment } from './moment';
+import { liftGuns, turnOver } from './scenes/onFloor';
 import { depthOf } from './space';
+import type { StagedEnemy } from './staging';
 
 /** How far a mech sinks onto its knees as it comes apart, and how far it tips over. */
 const LAST_SQUAT = 2.6;
 export const LAST_LEAN = { forward: 0.2, side: 0.16 };
 
-/** A mech like yours, for the boss that is one. It flies as yours does, and stands where it is only shown. */
+/** A mech like yours, for the boss that is one. It flies as yours does, and stands where it is only shown, or a scripted scene has it. */
 export class MechBody implements EnemyBody {
   readonly root: Group;
   readonly skins: readonly Skin[];
@@ -58,7 +60,7 @@ export class MechBody implements EnemyBody {
     if (flight) {
       const { tuning } = flight;
       this.flight.settle(this.mech, true, tuning, tuning.stage.modelScale);
-    } else motion.flight.air = 0;
+    } else this.flight.stand(this.mech);
     this.stand();
   }
 
@@ -66,8 +68,11 @@ export class MechBody implements EnemyBody {
     const { mech, feet } = this;
     const { rig } = mech;
     const { motion } = rig;
-    const { flight } = at;
+    const { staged = null, flight } = at;
     const turnMs = flight ? flight.tuning.flight.turnMs : walk.turnMs;
+    // What is carried is not walking there.
+    const carried = staged !== null && !staged.walks;
+    if (carried) this.land(at);
     feet.step(
       motion,
       at.x - this.x,
@@ -88,15 +93,22 @@ export class MechBody implements EnemyBody {
       const going = { vx, vz, yaw: feet.yaw, dashing: false, up: true, wounded: null };
       const { tuning } = flight;
       this.flight.step(mech, going, time, dt, tuning, tuning.stage.modelScale);
-    }
+    } else if (!flight) this.flight.stand(mech);
     this.x = at.x;
     this.z = at.z;
     this.sky = flight;
+    motion.act = staged?.act ?? null;
     motion.squat += (at.crouch * 0.5 - motion.squat) * closed(dt, 0.06);
-    for (const side of SIDES) motion.arms[side].aim = mech.holds(side) ? 1 : 0;
+    for (const side of SIDES)
+      motion.arms[side].aim = mech.holds(side) ? (staged?.act[`${side}Arm`].aim ?? 1) : 0;
     this.time = time;
     this.stand();
-    mech.pose(time, dt, { x: this.x, z: this.z, yaw: feet.yaw });
+    mech.pose(time, dt, { x: this.x, z: this.z, yaw: feet.yaw, carried });
+  }
+
+  lift(staged: StagedEnemy, unit: number): void {
+    turnOver(this.mech, staged, unit);
+    liftGuns(this.mech, unit);
   }
 
   burn(moment: Moment, unit: number): void {
@@ -129,7 +141,7 @@ export class MechBody implements EnemyBody {
       ? depthOf(sky.space, hangBelow(mech, sky.tuning, sky.space)) / sky.tuning.stage.modelScale
       : 0;
     this.root.position.set(this.x, 0, this.z + below);
-    this.root.rotation.y = this.feet.yaw;
+    this.root.rotation.set(0, this.feet.yaw, 0);
   }
 
   kick(back: number): void {

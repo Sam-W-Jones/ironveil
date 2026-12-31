@@ -1008,3 +1008,26 @@ After the review:
 - **The view moves toward a boss that wakes out of sight,** and eases back once it is awake (`camera.bossLookPad`, `bossLookKeep`, `bossLookMs`). It is for rooms too tall to show you and the boss at once.
 - **The Twain have copper lights,** as next to nothing of them showed at the edge of the Deep Floor.
 - **Each elite trait's sign has a fixed place,** close in or wide, so that a pair of traits looks the same whichever came first.
+
+## Phase 11 (31 Dec 2026)
+
+Scenes, and the legs they were not made for:
+
+- **A mech that flies stands on its feet for as long as a scene has it,** thrusters out. When the scene ends it lifts off as it does when the refit bay closes, from just where the scene left it. The Paragon does the same.
+- **Those that fly stand as their knees bend,** so they need no stance of their own. Four legs, six and tracks have one each (`STANCES` in `sceneSchemas.ts`).
+- **What a scene says of the legs is now whether they cushion the landing:** the wide jets of hover legs let it down softly, so its feet break nothing. It used to ask whether they float, and all of them do now.
+- **Six legs and tracks are never drawn for the kick off a wall or the roll,** as four legs were not.
+- **A planted fist reaches the floor from low hips:** what a pose does to the hips is worked out before the arms are, so a machine on tracks bends further.
+- **Slip legs come down on their threads and not on flames,** as they burn nothing in play either.
+- **The steps of a scene have the scene's own sounds,** and are not counted among those heard in play.
+
+Cover in the way of a scene:
+
+- **A block is left out of a scene if at any time it stands nearer the camera than what is shown and takes over 4% of the picture** (`scenes.coverNear`, `scenes.coverShare`). It is out from the first frame, so nothing vanishes while you watch.
+- **It is back for the way home,** each block in the last moment it is outside the picture. If one never is, the way home begins with a cut to half of it (`scenes.homeCut`) and all are back at once. In 24 rooms of each boss that was 9 for the Twain, 3 for the Drover and 1 for the Paragon.
+- **A scene would rather stand where none need go.** The landings always find such a place.
+- **A crate goes with its shadow. A block keeps the faint shade at its foot,** which is painted on the floor.
+
+The start of a run:
+
+- **The launch, the landing and play each take a press of their own.** A key held down through one does not end the next, nor does it dash or fire.

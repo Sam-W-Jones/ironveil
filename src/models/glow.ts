@@ -62,6 +62,7 @@ const FINISH = `
 export class StudioComposer {
   readonly composer: EffectComposer;
   readonly bloom: UnrealBloomPass;
+  private readonly view: RenderPass;
   private readonly rim = new Vector2();
   private readonly drag = new Vector4();
 
@@ -78,9 +79,15 @@ export class StudioComposer {
       .replace('void main', 'uniform vec2 uEdge;\nuniform vec4 uSmear;\nvoid main')
       .replace(READS, SMEAR)
       .replace(/}\s*$/, FINISH);
-    this.composer.addPass(new RenderPass(scene, camera));
+    this.view = new RenderPass(scene, camera);
+    this.composer.addPass(this.view);
     this.composer.addPass(this.bloom);
     this.composer.addPass(output);
+  }
+
+  /** Sees the scene through another camera from now on. */
+  through(camera: Camera): void {
+    this.view.camera = camera;
   }
 
   /** How much colour and light the picture loses toward its edge, from 0 to 1. */

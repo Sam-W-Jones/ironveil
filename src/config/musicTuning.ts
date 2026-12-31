@@ -16,6 +16,8 @@ export const musicSpec = {
     highLevel: num(0.6, 0, 1, 0.05, ''),
     /** A layer joins or leaves over this many bars, starting on a bar line. */
     fadeBars: num(1, 0.25, 4, 0.25, 'bars'),
+    /** How long it takes to fade as you come into a boss's room, before a cutscene shows the boss in. */
+    hushMs: num(900, 50, 5000, 50, 'ms'),
     /** Notes are scheduled this far ahead on the audio clock. */
     lookAheadMs: num(250, 50, 1000, 10, 'ms'),
     /** If the page stalls longer than this, the notes it missed are skipped, and the music rejoins on the next beat. */

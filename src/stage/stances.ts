@@ -4,6 +4,7 @@ import type { Enemy } from '../sim/enemies';
 import type { Standing } from './enemyBody';
 import type { Moment } from './moment';
 import { depthOf, roundYawOf, yawOf } from './space';
+import type { StagedEnemy } from './staging';
 
 /**
  * How an enemy stands: where it is and which way it faces, and, for those
@@ -78,5 +79,22 @@ export function standingAt(
     rooted: false,
     crouch: 0,
     deep: fixed ? depthOf(space, 1) : 1,
+  };
+}
+
+/** The same as a scripted scene has it: on its feet, whatever it flies on. */
+export function stagedStanding(usual: Standing, staged: StagedEnemy): Standing {
+  const { deep = 1 } = usual;
+  // A scene's turns are true ones, and one that is stretched has to be turned by what they are in its own shape.
+  const own = (yaw: number): number =>
+    deep === 1 ? yaw : Math.atan2(Math.sin(yaw), Math.cos(yaw) / deep);
+  return {
+    ...usual,
+    flight: undefined,
+    yaw: own(staged.yaw),
+    aim: own(staged.yaw + staged.head),
+    rooted: !staged.walks,
+    crouch: staged.crouch,
+    staged,
   };
 }

@@ -133,6 +133,8 @@ export class Picture {
       composer.setSize(width, height, this.pixelRatio());
       this.composers.set(scene, composer);
     }
+    // A scripted scene sees the fight through a camera of its own.
+    composer.through(camera);
     composer.bloom.strength = finish.bloom;
     composer.edge(finish.drain ?? 0, finish.dark ?? 0);
     composer.chill(finish.cold ?? 0);

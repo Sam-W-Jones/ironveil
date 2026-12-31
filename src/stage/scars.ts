@@ -216,6 +216,45 @@ export class Scars {
     });
   }
 
+  /** Where something heavy struck the floor and broke it: cracks out to `reach`, round a crushed middle. */
+  crack(x: number, y: number, reach: number, dark: number, delay = 0): void {
+    this.lay(this.big, {
+      ...{ x, y, a: reach, b: reach, delay, settle: 0.06 },
+      turn: hashOf(x, y, 13) * Math.PI * 2,
+      tint: [1, 1, 1, 0],
+      shape: [KIND.crack, hashOf(x, y, 14) * 50, dark, 0],
+    });
+  }
+
+  /**
+   * Scratches where something slid over the floor from (x1, y1) to (x2, y2),
+   * `wide` across, drawn as it goes, over `seconds`.
+   */
+  gouge(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    wide: number,
+    dark: number,
+    seconds: number,
+  ): void {
+    const { space } = this;
+    if (!space) return;
+    // The way over the floor itself, which the room is stretched along: `lay` stretches it again.
+    const [dx, dy] = [x2 - x1, y2 - y1];
+    const length = Math.hypot(dx, dy);
+    if (length < 1) return;
+    this.lay(this.big, {
+      ...{ x: (x1 + x2) / 2, y: (y1 + y2) / 2, a: wide / 2, b: length / 2 },
+      // A mark's length lies across the way of its turn.
+      turn: Math.atan2(-dx, dy),
+      tint: [1, 1, 1, 0],
+      shape: [KIND.gouge, hashOf(x1, y2, 15) * 50, dark, 0],
+      ...{ delay: 0, settle: seconds },
+    });
+  }
+
   /** A pock, or a little grit, where a shot struck something at the foot of a block. */
   pock(x: number, y: number): void {
     const { look } = this;

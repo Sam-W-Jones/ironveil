@@ -28,6 +28,8 @@ const PARTS_ONLY = 'REPAIR PARTS';
 export interface HudWords {
   readonly names: InputNames;
   readonly hint: string;
+  /** Whether a cutscene has shown the name of the boss that is waking. */
+  readonly named: boolean;
 }
 
 /** The words the run's HUD writes. Each is one text object, drawn again only when it changes. */
@@ -71,7 +73,7 @@ export class RunHud {
   draw(
     g: Phaser.GameObjects.Graphics,
     world: World,
-    { names, hint }: HudWords,
+    { names, hint, named }: HudWords,
     frameMs: number,
     pixels: number,
     redraw: boolean,
@@ -113,8 +115,8 @@ export class RunHud {
     });
     // Everything along the top keeps to the room left of the map.
     const card = bossCard(world);
-    this.drawBoss(g, world, card, box.left);
-    this.drawBanner(run, sector.name, frameMs, card, box.left);
+    this.drawBoss(g, world, card, named, box.left);
+    this.drawBanner(run, sector.name, frameMs, card, named, box.left);
   }
 
   /** The prompt, the line over it and the hint over that, stacked up from the foot and kept clear of the rows. */
@@ -164,19 +166,21 @@ export class RunHud {
 
   /**
    * The boss's health along the top, with its name over it. While it warms up
-   * the bar fills as it wakes and the card names it instead.
+   * the bar fills as it wakes and the card names it instead, unless it has
+   * been `named` already.
    */
   private drawBoss(
     g: Phaser.GameObjects.Graphics,
     world: World,
     card: BossCard | null,
+    named: boolean,
     mapLeft: number,
   ): void {
     const { hud, runHud: look } = tuning;
     const boss = bossOf(world);
     const bar = topSpan(tuning, mapLeft, look.bossWidth);
     const top = hud.margin;
-    const name = boss && !card ? boss.def.name.toUpperCase() : '';
+    const name = boss && (!card || named) ? boss.def.name.toUpperCase() : '';
     const middle = bar.x + bar.width / 2;
     this.write('boss', name, middle, top, {
       size: look.promptSize,
@@ -209,6 +213,7 @@ export class RunHud {
     name: string,
     frameMs: number,
     card: BossCard | null,
+    named: boolean,
     mapLeft: number,
   ): void {
     const { runHud: look, view } = tuning;
@@ -226,7 +231,7 @@ export class RunHud {
     const small = card ? 'BOSS' : sectors ? `SECTOR ${run.sector + 1}` : '';
     const large = card ? card.name : sectors ? name.toUpperCase() : '';
     const y = view.height * 0.24;
-    const shown = small === '' ? 0 : alpha;
+    const shown = small === '' || (card && named) ? 0 : alpha;
     const small_: TextLook = {
       size: look.promptSize,
       colour: tuning.hud.textColor,

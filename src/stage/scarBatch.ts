@@ -73,6 +73,8 @@ export class ScarBatch {
       uniforms: { uNow: { value: 0 }, uFadeOut: { value: 1 } },
       transparent: true,
       depthWrite: false,
+      // Seen from low down and near, it would fight with the floor it lies on.
+      ...{ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 },
       side: DoubleSide,
       // The floor under it times the mark's factor, and nothing added.
       blending: CustomBlending,
@@ -128,7 +130,7 @@ export class ScarBatch {
     this.mesh.visible = !this.blank || warm;
     if (this.to < this.from) return;
     for (const list of Object.values(this.lists)) {
-      list.clearUpdateRanges();
+      // Added to what the last draw has not sent: a frame that is not drawn must lose nothing.
       list.addUpdateRange(this.from * list.itemSize, (this.to - this.from + 1) * list.itemSize);
       list.needsUpdate = true;
     }

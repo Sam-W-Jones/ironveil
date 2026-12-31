@@ -169,6 +169,11 @@ export class Controls {
     if (pressed.has('leftBumper')) this.pressed.add('ability');
   }
 
+  /** Whether a button of a controller went down at the last look, whoever it was for. */
+  padPressed(): boolean {
+    return (this.pad?.pressed.size ?? 0) > 0;
+  }
+
   /** Drops every press the game has not taken yet. Keys still held stay held. */
   forget(): void {
     this.pressed.clear();
@@ -304,7 +309,7 @@ const UNTYPED_INPUTS = new Set([
  * it. A picker does not: the debug panel keeps letters from choosing a part
  * by name, so they move the mech instead.
  */
-function takesTyping(target: EventTarget | null): boolean {
+export function takesTyping(target: EventTarget | null): boolean {
   if (target instanceof HTMLInputElement) return !UNTYPED_INPUTS.has(target.type);
   if (target instanceof HTMLTextAreaElement) return true;
   return target instanceof HTMLElement && target.isContentEditable;

@@ -8,6 +8,8 @@ import { breaking } from '../models/shards';
 import type { InSteps } from '../models/steps';
 import { UNDERS } from '../models/under';
 import { makeBody } from './enemyBody';
+import { buildingPod } from './scenes/pod';
+import { buildingRubble } from './scenes/rubble';
 import { JETS_OF, UNDER_OF } from './wear';
 
 /**
@@ -18,6 +20,9 @@ import { JETS_OF, UNDER_OF } from './wear';
  * it breaks each boss into its `pieces`, for when one comes apart.
  */
 export function* shapesToBuild(content: Content, pieces: number): InSteps<void> {
+  // A landing in the first sector or the next may bring these.
+  yield* buildingPod();
+  yield* buildingRubble();
   for (const { model } of content.enemies.values()) {
     const machine = machineOf(model);
     if (machine) yield* buildingMachine(MACHINES[machine]);

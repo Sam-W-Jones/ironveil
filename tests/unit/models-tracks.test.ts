@@ -16,7 +16,7 @@ import { makeWorld } from './worlds';
 const DT = 1 / 60;
 const { tracks: model, legs } = { tracks: CRAWLER.tracks!, legs: SIX_LEGS.legs! };
 const newTracks = (): Tracks => new Tracks(model, new Skin(), new Group(), { decals: false });
-const still = { x: 0, z: 0, leanForward: 0, leanSide: 0, crouch: 0, stance: 0 };
+const still = { x: 0, z: 0, leanForward: 0, leanSide: 0, crouch: 0, stance: 0, sunk: 0 };
 
 describe('a crawler’s tracks', () => {
   it('stand on the floor, and look the same again after one pitch', () => {

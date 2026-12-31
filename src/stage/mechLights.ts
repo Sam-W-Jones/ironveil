@@ -85,7 +85,8 @@ export class MechLights {
       const width = nozzle.size * tuning.stage.modelScale * 2.2;
       marks.jet(from, way, flamePx * flame * flicker, width, looks.flame, 0.9);
     }
-    if (!back && mech.choice.body.under === 'quad') {
+    // Seen from near, as a scripted scene does, those would be lights with nothing round them.
+    if (!back && mech.choice.body.under === 'quad' && !moment.staging) {
       // Four legs with no back part over them vent from their knees, and in a dash trail flames.
       // The glow itself grows no more for it: a round one that large could be taken for a bullet.
       const vent = Math.min(radius, look.thrusterWalkPx) * 0.8 * (0.9 + 0.1 * flicker);
@@ -110,8 +111,11 @@ export class MechLights {
   }
 
   /** The glow at each gun's muzzle, by how full the heat bar is. */
-  private muzzles(mech: Mech, { world, stats, tuning, marks }: Moment): void {
+  private muzzles(mech: Mech, { world, stats, tuning, marks, staging }: Moment): void {
     const look = tuning.mechLights;
+    // From near they would be balls of light on its guns, for as long as a scene holds the heat.
+    const seen = staging?.home ?? 1;
+    if (seen <= 0) return;
     const { heat } = world.player.weapon;
     const locked = isOverheated(heat);
     const share = heatShare(heat, stats.heat);
@@ -124,6 +128,7 @@ export class MechLights {
           from,
           look.muzzlePx * 0.8,
           this.glow(look.overheatColor, look.overheatGlow * 2.2),
+          seen,
         );
       } else if (share > 0.005) {
         const grown = look.muzzleLeast + (1 - look.muzzleLeast) * share;
@@ -131,7 +136,7 @@ export class MechLights {
           from,
           look.muzzlePx * grown,
           this.glow(tuning.sparks.hotColor, look.muzzleGlow * 2.2),
-          grown,
+          grown * seen,
         );
       }
     }

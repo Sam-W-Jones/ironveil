@@ -122,6 +122,8 @@ export interface MachineMotion {
   crouch: number;
   /** Which of its stances its arms go to, from 0. */
   stance: number;
+  /** For one fixed to the floor: how far what turns on it has gone down into it. */
+  sunk: number;
 }
 
 /** How little a machine on wheels or tracks shivers over its engine. */
@@ -143,6 +145,7 @@ export class Machine {
     leanSide: 0,
     crouch: 0,
     stance: 0,
+    sunk: 0,
   };
   /** How its moving pieces are driven, beyond idling: change it at any time. */
   readonly drive: PartDrive = {};
@@ -191,6 +194,11 @@ export class Machine {
   /** What its arms wear: skins that follow its own, but light alone. */
   get armSkins(): readonly Skin[] {
     return this.arms?.skins ?? [];
+  }
+
+  /** Its feet, in the order of its legs: none for one without legs. */
+  get feet(): readonly Object3D[] {
+    return this.limbs.map(({ foot }) => foot);
   }
 
   /** Where its shots leave now: its body's guns, and those of its arms that are in use. */
@@ -264,7 +272,7 @@ export class Machine {
     body.root.position.y = model.height;
     if (!spin) return;
     const { node, restPosition } = spin;
-    node.position.y = restPosition.y - motion.crouch * CROUCH_DEPTH * 0.4;
+    node.position.y = restPosition.y - motion.crouch * CROUCH_DEPTH * 0.4 - motion.sunk;
     node.rotation.order = 'YXZ';
     node.rotation.x = motion.leanForward;
     node.rotation.z = -motion.leanSide;

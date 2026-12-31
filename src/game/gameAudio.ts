@@ -1,9 +1,11 @@
 import type { Tuning } from '../config/tuning';
 import type { MusicDef } from '../data/musicSchemas';
+import { SCENE_SOUNDS, type SceneSound } from '../data/sceneSchemas';
 import type { World } from '../sim/world';
 import { SILENCE, type MechNoise } from '../stage/mechNoise';
 import { wantOf } from './musicRooms';
 import { GaitSound, type GaitSoundState } from './gaitSound';
+import { SCENE_SOUND_LOOKS } from './sceneSounds';
 import { MusicPlayer, type MusicState } from './musicPlayer';
 import { CUE_NAMES, CUES, CueReader, type Cue } from './soundCues';
 import { Drone, ease, makeNoise, playSound, type SoundBench } from './synth';
@@ -23,6 +25,8 @@ export interface SoundState {
   /** Steps of your mech's feet played so far, for legs that have any, and the steady sounds of the rest. */
   readonly steps: number;
   readonly legs: GaitSoundState;
+  /** And of each kind a cutscene has. */
+  readonly scenes: Readonly<Record<SceneSound, number>>;
   /** Sounds the limit skipped so far. */
   readonly dropped: number;
   /** The music: null until the audio context is made. */
@@ -58,6 +62,10 @@ export class GameAudio {
     Cue,
     number
   >;
+  private readonly heard = Object.fromEntries(SCENE_SOUNDS.map((name) => [name, 0])) as Record<
+    SceneSound,
+    number
+  >;
   private muted = false;
   private paused = false;
 
@@ -77,10 +85,17 @@ export class GameAudio {
   /**
    * Each frame: plays the sounds due for what the world's tally counted since
    * the last frame, and for what your mech's legs do. `quiet` keeps the music
-   * down, as at the title. `staged` leaves it out, and the drone, while
-   * something plays a piece of its own.
+   * down, as at the title. `staged` leaves it out, and the drone and the
+   * legs, while something plays a piece of its own: the music then begins
+   * again from its first bar. `hushed` lets it fade away for a while.
    */
-  update(world: World | undefined, quiet = false, legs: MechNoise = SILENCE, staged = false): void {
+  update(
+    world: World | undefined,
+    quiet = false,
+    legs: MechNoise = SILENCE,
+    staged = false,
+    hushed = false,
+  ): void {
     // Read even while silent, so nothing waits to be heard late.
     const due = world ? this.cues.read(world.tally) : [];
     // The count starts again with a new mech.
@@ -97,10 +112,12 @@ export class GameAudio {
     ease(score.gain, this.tuning.music.volume, now, smooth);
     drone.update(staged ? { ...this.tuning.drone, volume: 0 } : this.tuning.drone, now, smooth);
     const want = world && wantOf(world, this.music, quiet);
-    if (want) this.musicPlayer?.update(now, want, this.tuning.music, this.muted || staged);
+    const { music } = this.tuning;
+    const waits = staged || hushed;
+    if (want) this.musicPlayer?.update(now, want, music, this.muted || staged, waits);
     // A staged piece has no room for the hum of the run that waits behind it.
     this.gait?.update(world, staged ? SILENCE : legs, this.tuning, now);
-    if (stepped) this.step(legs.heavy, now);
+    if (stepped && !staged) this.step(legs.heavy, now);
     for (const cue of due) {
       const made = world && CUES[cue].sound(this.tuning, world);
       if (!made) continue;
@@ -128,6 +145,18 @@ export class GameAudio {
     if (!this.limit.allow('step', now * 1000, look.ms, sound)) return;
     playSound(context, effects, noise, look, 'sine', sound.attackMs / 1000, sound.noiseCutoff);
     this.steps += 1;
+  }
+
+  /** One sound of a cutscene, within the same limit as the rest. */
+  scene(name: SceneSound): void {
+    const { context, effects, noise } = this;
+    if (context?.state !== 'running' || !effects || !noise) return;
+    const { sound } = this.tuning;
+    const { group, wave } = SCENE_SOUND_LOOKS[name];
+    const look = this.tuning[group];
+    if (!this.limit.allow(`scene ${name}`, context.currentTime * 1000, look.ms, sound)) return;
+    playSound(context, effects, noise, look, wave, sound.attackMs / 1000, sound.noiseCutoff);
+    this.heard[name] += 1;
   }
 
   isMuted(): boolean {
@@ -159,6 +188,7 @@ export class GameAudio {
       played: { ...this.played },
       steps: this.steps,
       legs: this.gait?.state() ?? { rush: 0, tracks: 0 },
+      scenes: { ...this.heard },
       dropped: this.limit.dropped,
       music: this.musicPlayer?.state() ?? null,
     };

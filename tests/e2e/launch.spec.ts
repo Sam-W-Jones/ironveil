@@ -6,6 +6,7 @@ import { noMemory } from '../../src/launch/memory';
 import { parseLaunches } from '../../src/launch/schema';
 import { state, waitSteps } from './game';
 import { choose, openTitle, setting, untilMenu } from './menus';
+import { playing } from './scenes';
 
 /**
  * The launch from the ship (plan, Phase 11): words and a picture before a new run.
@@ -268,5 +269,51 @@ test('is now and then an odd one, staged as the others are', async ({ page }) =>
   await expect(page.locator('.launch-text')).not.toBeEmpty();
   await expect.poll(() => launch(page), { timeout: 120_000 }).toBeNull();
   await waitSteps(page, 3);
+  expect(errors).toEqual([]);
+});
+
+test('hands over to the landing, and that to the run, each to a press of its own', async ({
+  page,
+}) => {
+  const errors = await openTitle(page, `?scenes=1&landing=burn&launch=3${FAST}`);
+  // What has the picture in each frame, and what can be heard of the mech's legs meanwhile.
+  await page.evaluate(() => {
+    const log = { order: [] as string[], loudest: 0, steps: 0 };
+    Object.assign(window, { log });
+    const look = (): void => {
+      requestAnimationFrame(look);
+      const now = window.ironveil?.state();
+      if (!now || now.menu) return;
+      const { launch, cutscene, sound, tick } = now;
+      const has = launch ? 'launch' : cutscene.playing ? 'landing' : `play from ${tick > 0}`;
+      if (log.order.at(-1) !== has) log.order.push(has);
+      if (tick > 0) return;
+      log.loudest = Math.max(log.loudest, sound.legs.rush, sound.legs.tracks);
+      log.steps = sound.steps;
+    };
+    look();
+  });
+  await begin(page);
+  await untilArmed(page);
+  expect((await state(page)).sound.context).toBe('running');
+  // Held down from the launch right into the run: one press ends one of them.
+  await page.keyboard.down('Space');
+  await expect.poll(() => launch(page)).toBeNull();
+  await playing(page, 'burn');
+  await page.waitForTimeout(500);
+  expect((await state(page)).cutscene).toMatchObject({ playing: 'burn', skipped: 0 });
+  await page.keyboard.down('KeyD');
+  await playing(page, null);
+  const { player, cutscene } = await waitSteps(page, 15);
+  expect(cutscene).toMatchObject({ played: 1, skipped: 1 });
+  expect(player.dashCharge).toBe(1);
+  const log = await page.evaluate(
+    () => (window as unknown as { log: { order: string[]; loudest: number; steps: number } }).log,
+  );
+  // Nothing of the run is seen between them, nor heard before it begins.
+  expect(log.order.filter((has) => !has.startsWith('play'))).toEqual(['launch', 'landing']);
+  expect(log.order.indexOf('landing')).toBe(log.order.indexOf('launch') + 1);
+  expect(log).toMatchObject({ loudest: 0, steps: 0 });
+  await expect.poll(async () => (await state(page)).sound.legs.rush).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

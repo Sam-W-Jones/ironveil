@@ -1,0 +1,32 @@
+import { healthOf, type Enemy } from '../src/sim/enemies';
+import { NO_INPUT } from '../src/sim/player';
+import { visit } from '../src/sim/run';
+import { step, type World } from '../src/sim/world';
+
+/** More than it takes for any boss to come, or to begin to fall. */
+const LONG = 600;
+
+/** The first of the runs, by seed, that meets this boss, in the room it fights in, as the doors lock. */
+export function runThatMeets(boss: string, seed: number, begin: (seed: number) => World): World {
+  for (let next = seed; next < seed + 40; next++) {
+    const world = begin(next);
+    for (const sector of world.content.sectors.keys()) {
+      visit(world, sector, 'boss');
+      const run = world.run;
+      if (run?.map.rooms.find(({ id }) => id === run.roomId)?.encounterId !== boss) continue;
+      for (let i = 0; i < LONG && run.phase === 'arriving'; i++) step(world, NO_INPUT);
+      return world;
+    }
+  }
+  throw new Error(`no run meets ${boss}`);
+}
+
+/** Destroys the boss here, whole pair or not, as far as the step in which it begins to fall. Returns who that was. */
+export function destroy(world: World): readonly Enemy[] {
+  const bosses = world.enemies.filter(({ def }) => def.rank === 'boss');
+  for (let i = 0; i < LONG && !world.run?.fall; i++) {
+    for (const enemy of world.enemies) enemy.harm = healthOf(enemy);
+    step(world, NO_INPUT);
+  }
+  return bosses;
+}

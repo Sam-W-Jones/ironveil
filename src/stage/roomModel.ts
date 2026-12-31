@@ -8,6 +8,7 @@ import { occlude } from '../models/occlusion';
 import { Skin } from '../models/skin';
 import { fixedCover, type Arena } from '../sim/arena';
 import { BLOCK_SCALE, type BlockSize } from './blocks';
+import { CoverMesh } from './coverMesh';
 import { coverGeometry } from './coverModel';
 import { CoverSkin } from './coverSkin';
 import { cutWall } from './doorways';
@@ -40,6 +41,7 @@ export class RoomModel {
   readonly root = new Group();
   private readonly skin = new Skin();
   private readonly coverSkin: CoverSkin;
+  private readonly cover: CoverMesh | null = null;
   private readonly shade = new ShadowMaterial({ opacity: 0.6 });
   private readonly floor: Floor;
   private readonly freeBlocks: () => void;
@@ -77,15 +79,19 @@ export class RoomModel {
     this.coverSkin = new CoverSkin(tuning, place);
     const coverShape = coverGeometry(cover, place, space);
     if (coverShape) {
-      const mesh = new Mesh(coverShape, this.coverSkin.material);
-      mesh.castShadow = mesh.receiveShadow = shadow;
-      holder.add(mesh);
+      this.cover = new CoverMesh(coverShape, this.coverSkin.material, cover, shadow);
+      holder.add(this.cover.mesh);
     }
     this.root.add(holder);
     this.freeBlocks = () => {
       blocks.geometry.dispose();
-      coverShape?.dispose();
+      this.cover?.dispose();
     };
+  }
+
+  /** Draws the room without the blocks that `leaves` names. */
+  show(leaves: ((rect: Rect) => boolean) | null): void {
+    this.cover?.show(leaves);
   }
 
   private stand(kit: Kit, rect: Rect, space: Space, add: (kit: Kit, size: BlockSize) => void) {

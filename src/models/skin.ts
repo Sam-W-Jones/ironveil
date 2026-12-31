@@ -1,6 +1,6 @@
 import { MeshStandardMaterial, type ColorRepresentation, type Vector3 } from 'three';
 import { letteringTexture } from './lettering';
-import { createSkinUniforms, wearSkin } from './skinShader';
+import { createSkinUniforms, EVERYWHERE, wearSkin } from './skinShader';
 
 /**
  * How one game slot's pieces look right now. A mech has a skin for its core,
@@ -150,6 +150,11 @@ export class Skin {
   }
   set lights(share: number) {
     this.uniforms.uLights.value = share;
+  }
+
+  /** Lights its lamps only from height `from` up to `to`, in the world. With neither, all of them. */
+  litBetween(from = -EVERYWHERE, to = EVERYWHERE): void {
+    this.uniforms.uLit.value.set(from, to);
   }
 
   /** The colour of the seams' light, `strength` times as bright. */
