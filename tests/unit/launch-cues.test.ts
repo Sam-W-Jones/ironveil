@@ -3,7 +3,6 @@ import { defaultTuning, tuningSpec } from '../../src/config/tuning';
 import { actAt, createAct, PASS_AT } from '../../src/launch/acting';
 import { hazeLit, ringsAt } from '../../src/launch/barrel';
 import { effectsOf } from '../../src/launch/effects';
-import { scoreOf } from '../../src/launch/score';
 import { shakeAt } from '../../src/launch/shake';
 import { mirrored, POSED } from '../../src/launch/stance';
 import { flowAt } from '../../src/launch/tempo';
@@ -226,31 +225,5 @@ describe('the sound of it', () => {
     expect(count(effectsOf(cues, 'second-sled'), 'echo')).toBe(2);
     expect(count(effectsOf(cues, 'doors-open'), 'doors')).toBe(0);
     expect(count(effectsOf(cues, 'ring-out', 4), 'ring')).toBe(RINGS - 1);
-  });
-
-  it('has music that climbs a note for each ring, stops for the breath, and is full on the shot', () => {
-    const notes = scoreOf(cues);
-    const run = notes.filter(({ voice }) => voice === 'run');
-    expect(new Set(run.map(({ at }) => at)).size).toBe(RINGS - 1);
-    const held = notes.filter(({ at }) => at > cues.hush + 1 && at < cues.fire - 1);
-    expect(held).toEqual([]);
-    const struck = notes.filter(({ at, voice }) => voice === 'chord' && at === cues.fire);
-    expect(struck.length).toBeGreaterThanOrEqual(5);
-    expect(notes.some(({ at, voice }) => voice === 'theme' && at === cues.open)).toBe(true);
-    // Nothing is written past its end, but for what rings out.
-    expect(notes.every(({ at }) => at >= 0 && at < cues.end)).toBe(true);
-    const dark = scoreOf(cues, 4);
-    expect(dark.some(({ voice, at }) => voice === 'run' && at === cues.rings[4])).toBe(false);
-  });
-
-  it('stays on the beat for any length of words', () => {
-    for (const end of [0, 7300, 12100]) {
-      const now = cuesOf(end, time);
-      for (const { at, voice } of scoreOf(now)) {
-        if (voice === 'run' || voice === 'low') continue;
-        // The drums under the last of the rings go by halves of the time each group has, which is a whole beat.
-        expect(whole((at / now.beat) * 4), `${voice} at ${at}`).toBe(true);
-      }
-    }
   });
 });

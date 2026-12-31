@@ -25,6 +25,7 @@ import { launchFacts } from './launch/facts';
 import { Launch } from './launch/launch';
 import { loadBuiltInLaunches } from './launch/loadLaunches';
 import { LaunchMemory } from './launch/memory';
+import { takeNamed } from './launch/takes';
 import { Menus } from './menu/menus';
 import { applySettings } from './save/applySettings';
 import { LiveSettings } from './save/liveSettings';
@@ -133,6 +134,8 @@ const codex: Codex = new Codex(byId('menus'), {
 const launchSeed = parseSeed(query.get('launch'));
 // ?launchstep=N makes every frame of it count for N milliseconds.
 const launchStep = Number(query.get('launchstep')) || null;
+// ?score=cold and so on picks the piece it has.
+tuning.launchMusic.take = takeNamed(query.get('score')) ?? tuning.launchMusic.take;
 const launch: Launch = new Launch({
   content,
   sets: loadBuiltInLaunches(),
