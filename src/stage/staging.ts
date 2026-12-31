@@ -73,6 +73,8 @@ export interface Staging {
   fallen(second: boolean): number | null;
   /** How much of the room's own light is gone, from 0 to 1. */
   readonly dark: number;
+  /** How far the camera is on its way back to the fight, from 0 to 1. */
+  readonly home: number;
   /** Adds what the scene throws about, once everything stands where this frame has it. */
   draw(moment: Moment, mech: Mech | null, lamp: PointLight): void;
 }

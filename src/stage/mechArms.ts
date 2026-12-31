@@ -59,7 +59,7 @@ export class MechArms {
 
   /** The flash of each shot, and the glow of a charge, for a mech at (x, y) in the room. */
   fire(mech: Mech, moment: Moment, x: number, y: number): void {
-    const { world, tuning, marks, dt, time, stats, space } = moment;
+    const { world, tuning, marks, dt, time, stats, space, staging } = moment;
     const { player } = world;
     const { sparks } = tuning;
     const looks = this.looks(tuning);
@@ -92,7 +92,8 @@ export class MechArms {
         marks.inAir(from, size * 0.2, looks.core, share);
         marks.light(x, y, tuning.light.flashRadius, looks.pool, share);
       }
-      const charge = charges[ARM_OF[side]];
+      // A scene holds the charge as it is, and its glow would burn there all the while.
+      const charge = charges[ARM_OF[side]] * (staging?.home ?? 1);
       if (charge > 0 && muzzle && !down) {
         placeOutlet(muzzle, from, way);
         const flicker = 0.9 + 0.1 * Math.sin(time * 40);

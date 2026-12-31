@@ -107,8 +107,11 @@ export class MechLights {
   }
 
   /** The glow at each gun's muzzle, by how full the heat bar is. */
-  private muzzles(mech: Mech, { world, stats, tuning, marks }: Moment): void {
+  private muzzles(mech: Mech, { world, stats, tuning, marks, staging }: Moment): void {
     const look = tuning.mechLights;
+    // From near they would be balls of light on its guns, for as long as a scene holds the heat.
+    const seen = staging?.home ?? 1;
+    if (seen <= 0) return;
     const { heat } = world.player.weapon;
     const locked = isOverheated(heat);
     const share = heatShare(heat, stats.heat);
@@ -121,6 +124,7 @@ export class MechLights {
           from,
           look.muzzlePx * 0.8,
           this.glow(look.overheatColor, look.overheatGlow * 2.2),
+          seen,
         );
       } else if (share > 0.005) {
         const grown = look.muzzleLeast + (1 - look.muzzleLeast) * share;
@@ -128,7 +132,7 @@ export class MechLights {
           from,
           look.muzzlePx * grown,
           this.glow(tuning.sparks.hotColor, look.muzzleGlow * 2.2),
-          grown,
+          grown * seen,
         );
       }
     }

@@ -5706,13 +5706,13 @@
           "path": [
             {
               "at": 0,
-              "ahead": -28,
+              "ahead": -27,
               "joined": 1,
               "along": 1
             },
             {
               "at": 0.4,
-              "ahead": -10,
+              "ahead": -9,
               "joined": 1,
               "along": 1,
               "walk": true,
@@ -5720,7 +5720,7 @@
             },
             {
               "at": 0.46,
-              "ahead": -10,
+              "ahead": -9,
               "joined": 1,
               "along": 1
             },
@@ -5806,8 +5806,8 @@
           "until": 0.455,
           "who": "boss",
           "on": "feet",
-          "by": [7, 12, -9],
-          "reach": 44,
+          "by": [6, 10, 7],
+          "reach": 24,
           "strength": 0.4,
           "color": "#c4a987"
         },
