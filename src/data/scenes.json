@@ -1937,6 +1937,11 @@
             "from": {
               "round": 28
             }
+          },
+          "reversed": {
+            "from": {
+              "round": -20
+            }
           }
         },
         {
@@ -1956,14 +1961,14 @@
           "ease": "fall",
           "reversed": {
             "from": {
-              "round": 38,
-              "look": [0.4, 3.3, 0.2],
-              "frame": 13
+              "round": -58,
+              "frame": 12.6,
+              "look": [0, 3.5, -0.2]
             },
             "to": {
-              "round": 29,
-              "look": [0.2, 3.95, 0],
-              "frame": 12.4
+              "round": -50,
+              "frame": 11.6,
+              "look": [0, 4.1, -0.2]
             }
           },
           "tracks": {

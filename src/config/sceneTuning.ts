@@ -39,14 +39,14 @@ export const sceneSpec = {
     /** The most of the key's light a scene is seen in from near: in more, bright plates that move fast flicker. */
     dusk: num(0.52, 0.05, 1, 0.01, '×'),
     /** How much of the light a falling boss's seams give is left there, for the same reason. */
-    seams: num(0.45, 0, 1, 0.05, '×'),
+    seams: num(0.35, 0, 1, 0.05, '×'),
     /** How long the room's light takes to go, or to come back, where a scene puts it out. */
     darkMs: num(420, 0, 3000, 10, 'ms'),
     /** For how long a scene's lens is open, and the most a moving camera may drag the picture, as a share of it. Without, bright edges leap. */
     shutterMs: num(36, 0, 60, 1, 'ms'),
     mostSmear: num(0.07, 0, 0.5, 0.01, ''),
     /** How long a picture stays in the ones after it in a boss's scene: what turns, shakes or burns from near flickers less. */
-    lingerMs: num(42, 0, 120, 1, 'ms'),
+    lingerMs: num(34, 0, 120, 1, 'ms'),
     /** How far the camera is on its way back when the bullets and the HUD begin to show. */
     hudBack: num(0.9, 0, 0.95, 0.05, ''),
     /** The longest step a scene takes in one frame, so that a slow frame does not leap over a landing. */
