@@ -117,6 +117,8 @@ export interface MachineMotion {
   crouch: number;
   /** Which of its stances its arms go to, from 0. */
   stance: number;
+  /** For one fixed to the floor: how far what turns on it has gone down into it. */
+  sunk: number;
 }
 
 /** How little a machine on wheels shivers over its engine. */
@@ -138,6 +140,7 @@ export class Machine {
     leanSide: 0,
     crouch: 0,
     stance: 0,
+    sunk: 0,
   };
   /** How its moving pieces are driven, beyond idling: change it at any time. */
   readonly drive: PartDrive = {};
@@ -255,7 +258,7 @@ export class Machine {
     body.root.position.y = model.height;
     if (!spin) return;
     const { node, restPosition } = spin;
-    node.position.y = restPosition.y - motion.crouch * CROUCH_DEPTH * 0.4;
+    node.position.y = restPosition.y - motion.crouch * CROUCH_DEPTH * 0.4 - motion.sunk;
     node.rotation.order = 'YXZ';
     node.rotation.x = motion.leanForward;
     node.rotation.z = -motion.leanSide;

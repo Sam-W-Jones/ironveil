@@ -26,8 +26,9 @@ export interface CueStage {
   shake(strength: number): void;
 }
 
-/** How quickly a fire takes and goes out, in seconds. */
+/** How quickly a fire takes and goes out, and a lamp, in seconds. */
 const FLARE = 0.09;
+const SWELL = 0.3;
 /** How high the light of a fire or a blow stands over the floor, in model units. */
 const LIGHT_HIGH = 5;
 
@@ -47,7 +48,7 @@ export class CuePlayer {
   /** What is owed of cues that throw so many a second. */
   private readonly owed = new Map<CueDef, number>();
   /** The strongest light there is now, for the dust and the lamp. */
-  private readonly fire = { at: new Vector3(), strength: 0, reach: 1 };
+  private readonly fire = { at: new Vector3(), strength: 0, reach: 1, colour: '' };
   /** Until when the jets are heard, in seconds of the scene: a long burn is several sounds in a row. */
   private heard = -1;
 
@@ -78,6 +79,9 @@ export class CuePlayer {
         case 'flash':
           if (on && this.flashes) this.flash(cue, time, stage, moment);
           break;
+        case 'lamp':
+          if (on) this.lamp(cue, time, stage, moment);
+          break;
         case 'mark':
           if (due) mark(cue, stage, moment);
           break;
@@ -89,6 +93,8 @@ export class CuePlayer {
           break;
         case 'roof':
         case 'caption':
+        case 'dark':
+        case 'line':
           // The scene itself has these: they are there before their time, or after it.
           break;
       }
@@ -98,12 +104,12 @@ export class CuePlayer {
 
   /** Moves the room's one lamp to the fire, for as long as it burns: another light would rebuild every material. */
   lend(lamp: PointLight, tuning: Tuning): void {
-    const { at, strength, reach } = this.fire;
+    const { at, strength, reach, colour } = this.fire;
     if (strength <= 0) return;
     const { sceneFire } = tuning;
     const own = lamp.intensity;
     const added = sceneFire.light * strength;
-    fireColour.set(tuning.sparks.hotColor);
+    fireColour.set(colour);
     lamp.color.lerp(fireColour, added / Math.max(1e-6, own + added));
     lamp.position.lerp(at, added / Math.max(1e-6, own + added));
     lamp.intensity = own + added;
@@ -112,8 +118,8 @@ export class CuePlayer {
 
   /** What the dust is lit by, besides the sector. */
   light(tuning: Tuning, dust: Dust, colour: Color, shade: Color): void {
-    const { at, strength, reach } = this.fire;
-    glow.set(tuning.sparks.hotColor).multiplyScalar(strength * tuning.sceneDust.fireLight);
+    const { at, strength, reach, colour: hot } = this.fire;
+    glow.set(hot || tuning.sparks.hotColor).multiplyScalar(strength * tuning.sceneDust.fireLight);
     dust.light(colour, shade, at, glow, reach * 1.3);
   }
 
@@ -206,12 +212,27 @@ export class CuePlayer {
     this.shine(at, cue.strength * (1 - share) ** 2, cue.reach * stage.unit, moment);
   }
 
+  /** A light that comes on, stays, and goes, where the cue has it and no lower. */
+  private lamp(cue: CueOf<'lamp'>, time: number, stage: CueStage, moment: Moment): void {
+    const since = Math.min(time - cue.at, cue.until - time) * stage.seconds;
+    const share = Math.min(1, since / SWELL);
+    const at = stage.spot(cue.who, cue.on, cue.by);
+    const strength = cue.strength * share * (2 - share);
+    this.shine(at, strength, cue.reach * stage.unit, moment, cue.color, at.y);
+  }
+
   /** Light on the floor under a point, and on what stands near it. */
-  private shine(at: Vector3, strength: number, reach: number, { marks, tuning, space }: Moment) {
+  private shine(
+    at: Vector3,
+    strength: number,
+    reach: number,
+    { marks, tuning, space }: Moment,
+    colour = tuning.sparks.hotColor,
+    high = Math.max(at.y * 0.5, LIGHT_HIGH * tuning.stage.modelScale),
+  ): void {
     if (strength <= 0) return;
-    const { hotColor } = tuning.sparks;
     const look = {
-      colour: markColour(hotColor, tuning.sceneFire.floor),
+      colour: markColour(colour, tuning.sceneFire.floor),
       ...{ alpha: 1, soft: 1, light: 1 },
     };
     marks.light(at.x, roomYOf(space, at.z), reach, look, strength);
@@ -219,7 +240,8 @@ export class CuePlayer {
     if (strength <= this.fire.strength) return;
     this.fire.strength = strength;
     this.fire.reach = reach;
-    this.fire.at.copy(at).setY(Math.max(at.y * 0.5, LIGHT_HIGH * tuning.stage.modelScale));
+    this.fire.colour = colour;
+    this.fire.at.copy(at).setY(high);
   }
 
   /** How many a cue has to throw in this frame, when it throws so many a second. */

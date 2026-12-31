@@ -1,73 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { defaultTuning } from '../../src/config/tuning';
-import { loadBuiltInContent } from '../../src/data/content';
-import { loadBuiltInScenes, scenesOf } from '../../src/data/sceneContent';
-import { Cutscenes, type CutsceneGame } from '../../src/game/cutscenes';
+import { scenesOf } from '../../src/data/sceneContent';
 import { visit } from '../../src/sim/run';
 import { NO_INPUT } from '../../src/sim/player';
-import { createWorld, step, type World } from '../../src/sim/world';
-import type { SceneWish } from '../../src/stage/scenes/begin';
-import type { SceneRun } from '../../src/stage/scenes/sceneRun';
+import { createWorld, step } from '../../src/sim/world';
+import { book, content, FRAME, game, newRun, tuning } from './cutsceneGame';
 
-const content = loadBuiltInContent();
-const book = loadBuiltInScenes();
-const tuning = defaultTuning();
 const landings = scenesOf(book, 'landing').map(({ id }) => id);
-const FRAME = { ms: 16, alpha: 1, padPressed: false };
-
-const newRun = (seed = 1): World => createWorld({ seed, tuning, content, mode: 'run' });
-
-/** The cutscenes over a stage that only counts, whose scenes take one second. */
-function game(change: Partial<CutsceneGame> = {}) {
-  const log = {
-    begun: [] as SceneWish[],
-    ended: [] as boolean[],
-    held: false,
-    listening: false,
-    hints: [] as boolean[],
-    shown: false,
-    seen: [] as string[],
-    busy: false,
-    wanted: true,
-  };
-  const cutscenes = new Cutscenes({
-    ...{ book, tuning, always: null, heard: () => undefined },
-    wanted: () => log.wanted,
-    still: () => false,
-    held: () => log.busy || log.held,
-    hold: (on) => (log.held = on),
-    stage: () => ({
-      beginScene: (_world, _alpha, wish) => {
-        log.begun.push(wish);
-        let time = 0;
-        const run = {
-          id: wish.scene.id,
-          advance: (seconds: number) => (time += seconds),
-          get share() {
-            return Math.min(1, time);
-          },
-          get done() {
-            return time >= 1;
-          },
-        };
-        return run as unknown as SceneRun;
-      },
-      endScene: (_run, skipped) => log.ended.push(skipped),
-    }),
-    landings: () => log.seen,
-    keepLandings: (ids) => (log.seen = ids),
-    listen: (on) => (log.listening = on),
-    frame: (run, hint) => {
-      log.shown = run !== null;
-      if (run) log.hints.push(hint);
-    },
-    ...change,
-  });
-  const frames = (world: World | undefined, count: number, beat = FRAME): void => {
-    for (let i = 0; i < count; i++) cutscenes.update(world, beat);
-  };
-  return { cutscenes, log, frames };
-}
 
 describe('when a landing plays', () => {
   it('is as a run begins, holding the world until it is over', () => {

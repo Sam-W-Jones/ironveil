@@ -23,12 +23,16 @@ export const sceneSpec = {
     endMs: num(3000, 500, 10000, 50, 'ms'),
     /** How long is left of an entrance you have seen before. */
     briefMs: num(2000, 300, 8000, 50, 'ms'),
+    /** How long an entrance or an end takes no press, as your hands are still in the fight. */
+    deafMs: num(500, 0, 3000, 50, 'ms'),
     /** How many of the last landings are not drawn again. There are eight. */
     keptOut: num(5, 0, 7, 1, ''),
     /** The black bars: how much of the picture each takes. */
     bar: num(0.085, 0, 0.25, 0.005, ''),
     /** How long the picture takes to come up out of the dark at the start. */
     openMs: num(140, 0, 1000, 10, 'ms'),
+    /** How long the room's light takes to go, or to come back, where a scene puts it out. */
+    darkMs: num(420, 0, 3000, 10, 'ms'),
     /** How far the camera is on its way back when the bullets and the HUD begin to show. */
     hudBack: num(0.75, 0, 0.95, 0.05, ''),
     /** The longest step a scene takes in one frame, so that a slow frame does not leap over a landing. */
@@ -67,6 +71,19 @@ export const sceneSpec = {
     floor: num(2.4, 0, 12, 0.1, '×'),
     reach: num(150, 20, 600, 5, 'px'),
   },
+  /** The lines of light the Loom hangs in. Widths are in model units. */
+  sceneLines: {
+    color: color('#dcb593'),
+    /** How wide a line is, and the glow round it. */
+    width: num(0.11, 0, 2, 0.01, ''),
+    glow: num(1.1, 0, 10, 0.1, ''),
+    /** The light it throws on the floor by the wall it is strung to. */
+    reach: num(70, 0, 400, 5, 'px'),
+    /** How long one takes to shoot across, and once it is let go, to fall, and to go out. */
+    growMs: num(190, 0, 3000, 10, 'ms'),
+    dropMs: num(420, 10, 3000, 10, 'ms'),
+    dieMs: num(900, 10, 5000, 10, 'ms'),
+  },
   /** The sounds of the scenes: see src/game/sceneSounds.ts. The first is something heavy coming down through the air. */
   sceneFall: sound(0.3, 460, 700, 0.3, 0.75),
   /** Rockets close to, in pieces that run into one another. */
@@ -83,4 +100,16 @@ export const sceneSpec = {
   sceneRubble: sound(0.4, 90, 520, 0.4, 0.95),
   /** A mech straightening up. */
   sceneServo: sound(0.12, 170, 640, 1.7, 0.3),
+  /** One of its own for each boss. A gate's hinges, which take the weight. */
+  sceneGate: sound(0.5, 50, 1500, 1.5, 0.45),
+  /** A hauler's engine. */
+  sceneEngine: sound(0.5, 40, 1300, 1.25, 0.6),
+  /** A wire drawn tight. */
+  sceneWires: sound(0.26, 610, 1100, 0.95, 0),
+  /** Something very heavy that turns in the floor. */
+  sceneTurning: sound(0.5, 70, 1700, 0.8, 0.5),
+  /** A mech like yours, coming on. */
+  sceneWaking: sound(0.32, 80, 1500, 2.4, 0.1),
+  /** A long blade out of its sheath. */
+  sceneBlades: sound(0.3, 1500, 620, 0.55, 0.45),
 };

@@ -1,7 +1,14 @@
 import { Color, Group, Vector3, type PointLight } from 'three';
 import type { Tuning } from '../../config/tuning';
 import type { SceneBook } from '../../data/sceneContent';
-import type { Actor, CueDef, SceneDef, SceneSound, StanceKind } from '../../data/sceneSchemas';
+import type {
+  Actor,
+  CueDef,
+  SceneDef,
+  SceneSound,
+  ShotDef,
+  StanceKind,
+} from '../../data/sceneSchemas';
 import type { Mech } from '../../models/mech';
 import type { Enemy } from '../../sim/enemies';
 import type { Dust } from '../dust';
@@ -12,6 +19,7 @@ import type { StagedEnemy, StagedMech, Staging } from '../staging';
 import type { Blocking } from './blocking';
 import { Cast, type Homes } from './cast';
 import { CuePlayer, type CueStage } from './cuePlayer';
+import { Lines, type Strung } from './lines';
 import { SceneCamera } from './sceneCamera';
 import { Scenery } from './scenery';
 
@@ -20,6 +28,8 @@ export interface Showing {
   readonly scene: SceneDef;
   readonly poses: SceneBook['poses'];
   readonly blocking: Blocking;
+  /** Its shots, for the way it is blocked. */
+  readonly shots: readonly ShotDef[];
   readonly space: Space;
   /** Where everyone is by the simulation. */
   readonly homes: Homes;
@@ -27,6 +37,8 @@ export interface Showing {
   readonly mark: Actor;
   readonly tuning: Tuning;
   readonly dust: Dust;
+  /** Its lines of light, and what each is strung to. */
+  readonly strung: readonly Strung[];
   /** Only the part of it that is shown to those who have seen it. */
   readonly brief: boolean;
   /** Without a moving camera, for those who asked for less movement. */
@@ -68,6 +80,7 @@ export class SceneRun implements Staging {
   private readonly played: readonly CueDef[];
   private readonly cues: CuePlayer;
   private readonly scenery: Scenery;
+  private readonly lines: Lines;
   private readonly cast: Cast;
   private readonly unit: number;
   /** When the last blow came, in seconds, and how hard it was. */
@@ -82,13 +95,14 @@ export class SceneRun implements Staging {
     const { x, y } = homes[mark] ?? { x: 0, y: 0 };
     const markAt = new Vector3(x, 0, depthOf(space, y));
     this.cast = new Cast(scene, show.poses, homes, blocking, space, this.unit, markAt);
-    this.eye = new SceneCamera(scene.shots, blocking, still);
+    this.eye = new SceneCamera(show.shots, blocking, still);
     const touches = legsOf(homes.mech?.stance);
     this.played = scene.cues.filter(({ legs }) => !legs || legs === touches);
     this.cues = new CuePlayer(this.played, tuning.mech.hitFlashMs > 0, brief ? scene.brief : -1);
     const roofs = this.played.filter((cue) => cue.kind === 'roof');
     this.scenery = new Scenery(scene.props, roofs, markAt, this.cast.placed, this.eye.homeAt);
     this.root = this.scenery.root;
+    this.lines = new Lines(show.strung, markAt);
     this.follow();
   }
 
@@ -126,11 +140,28 @@ export class SceneRun implements Staging {
   }
 
   /** How far the boss's fall has come: a scene may let it wait, or draw it out. */
-  get fallen(): number | null {
-    const { falls } = this.show.scene;
-    if (!falls) return null;
-    const [from, to] = falls;
-    return Math.min(1, Math.max(0, (this.share - from) / Math.max(1e-6, to - from)));
+  fallen(second: boolean): number | null {
+    const { falls, secondFalls } = this.show.scene;
+    const range = (second && secondFalls) || falls;
+    if (!range) return null;
+    const [from, to] = range;
+    if (this.share <= to) return Math.max(0, (this.share - from) / Math.max(1e-6, to - from));
+    // Its pieces go on falling, as fast as they would in the fight.
+    return 1 + ((this.share - to) * this.seconds * 1000) / this.show.tuning.run.bossFallMs;
+  }
+
+  /** How much of the room's light is gone: it goes and comes back softly. */
+  get dark(): number {
+    const fade = this.show.tuning.scenes.darkMs / 1000 / this.seconds;
+    let dark = 0;
+    for (const cue of this.played) {
+      if (cue.kind !== 'dark') continue;
+      const { at, until, depth } = cue;
+      // One that is there from the first moment does not have to come.
+      const come = at === 0 ? 1 : (this.share - at) / fade;
+      dark = Math.max(dark, depth * smooth(Math.min(come, (until + fade - this.share) / fade)));
+    }
+    return dark;
   }
 
   /** How far the camera is on its way back to the fight, from 0 to 1. */
@@ -180,6 +211,7 @@ export class SceneRun implements Staging {
     this.drawnMech = mech;
     const stage = this.cueStage();
     this.scenery.pose(this.share, stage, moment);
+    this.lines.draw(this.share, stage, moment);
     this.cues.play(this.share, this.dt, stage, moment, mech);
     this.cues.lend(lamp, tuning);
     airLight(moment, colour, shade);
@@ -233,6 +265,12 @@ export class SceneRun implements Staging {
     this.scenery.dispose();
   }
 }
+
+/** Eased from 0 to 1. */
+const smooth = (t: number): number => {
+  const share = Math.min(1, Math.max(0, t));
+  return share * share * (3 - 2 * share);
+};
 
 const colour = new Color();
 const shade = new Color();

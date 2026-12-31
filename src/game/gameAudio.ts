@@ -72,8 +72,8 @@ export class GameAudio {
     window.addEventListener('pointerdown', wake, { capture: true });
   }
 
-  /** Each frame: plays the sounds due for what the world's tally counted since the last frame. `quiet` keeps the music down, as at the title. */
-  update(world: World | undefined, quiet = false): void {
+  /** Each frame: plays the sounds due for what the world's tally counted since the last frame. `quiet` keeps the music down, as at the title, and `hushed` stops it for a while. */
+  update(world: World | undefined, quiet = false, hushed = false): void {
     // Read even while silent, so nothing waits to be heard late.
     const due = world ? this.cues.read(world.tally) : [];
     const { context, master, effects, drone, noise } = this;
@@ -86,7 +86,7 @@ export class GameAudio {
     ease(effects.gain, sound.effects, now, smooth);
     drone.update(this.tuning.drone, now, smooth);
     const want = world && wantOf(world, this.music, quiet);
-    if (want) this.musicPlayer?.update(now, want, this.tuning.music, this.muted);
+    if (want) this.musicPlayer?.update(now, want, this.tuning.music, this.muted, hushed);
     for (const cue of due) {
       const made = world && CUES[cue].sound(this.tuning, world);
       if (!made) continue;

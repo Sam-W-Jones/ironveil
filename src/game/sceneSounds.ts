@@ -13,4 +13,10 @@ export const SCENE_SOUND_LOOKS = {
   bolts: { group: 'sceneBolts', wave: 'square' },
   rubble: { group: 'sceneRubble', wave: 'triangle' },
   servo: { group: 'sceneServo', wave: 'sawtooth' },
+  gate: { group: 'sceneGate', wave: 'sawtooth' },
+  engine: { group: 'sceneEngine', wave: 'square' },
+  wires: { group: 'sceneWires', wave: 'triangle' },
+  turning: { group: 'sceneTurning', wave: 'square' },
+  waking: { group: 'sceneWaking', wave: 'sawtooth' },
+  blades: { group: 'sceneBlades', wave: 'sawtooth' },
 } as const satisfies Record<SceneSound, { group: keyof Tuning; wave: OscillatorType }>;

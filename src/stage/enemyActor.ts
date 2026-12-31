@@ -6,7 +6,7 @@ import { stepsIn } from '../sim/time';
 import { BodyPool } from './bodyPool';
 import { BossFalls, type Fallen, type FallReport } from './bossFall';
 import { DeathWatch, warningRadius, type Burst } from './effects';
-import { bodyKey, paintBody, type EnemyBody } from './enemyBody';
+import { bodyKey, lightBody, paintBody, type EnemyBody } from './enemyBody';
 import { EnemyGuns } from './enemyGuns';
 import { EnemyHits, hitSparks } from './enemyHits';
 import { SHADOW } from './fightMarks';
@@ -78,6 +78,8 @@ export class EnemyActors {
   private readonly shots = new ShotWatch();
   private readonly pyres = new Pyres((body, key) => this.pool.put({ body, key }));
   private readonly falls = new BossFalls();
+  /** Those a scripted scene has brought in: they stand there whole while they warm up. */
+  private readonly brought = new WeakSet<Enemy>();
   private shadow: boolean | null = null;
   private readonly looks = hotLooks();
   private readonly spawnRing = spawnRing();
@@ -160,7 +162,7 @@ export class EnemyActors {
       if (enemy.def.id !== enemyId || world.enemies.includes(enemy)) continue;
       this.shown.delete(enemy);
       const at = { x: enemy.x, y: enemy.y };
-      fallen.push({ ...at, body, unit, giveBack: () => this.pool.put({ body, key }) });
+      fallen.push({ ...at, enemy, body, unit, giveBack: () => this.pool.put({ body, key }) });
     }
     if (fallen.length > 0) return fallen;
     const [body, key] = [this.pool.take(def, false, world.content, moment.mesh), bodyKey(def)];
@@ -168,7 +170,7 @@ export class EnemyActors {
     const stance = def.phases.length;
     body.land({ ...standingAt(x, y, yawOf(moment.space, facing), unit, moment), stance });
     this.root.add(body.root);
-    return [{ x, y, body, unit, giveBack: () => this.pool.put({ body, key }) }];
+    return [{ x, y, enemy: null, body, unit, giveBack: () => this.pool.put({ body, key }) }];
   }
 
   private appear(enemy: Enemy, moment: Moment): Shown {
@@ -249,26 +251,21 @@ export class EnemyActors {
     paintBody(body, enemy.def, enemy.phase, time, beat, staged?.lights);
     const glow = Math.max(charge ? 1 : 0, warning?.share ?? 0, swell, staged?.glow ?? 0);
     for (const skin of body.skins) skin.glow = Math.max(glow, skin.glow - dt * 4);
-    if (staged) {
-      const whole = staged.shown >= 1;
-      for (const skin of body.skins) {
-        if (whole) skin.uncut();
-        else skin.cut(staged.shown * body.tall * unit, 'below');
-      }
-      body.castShadow(whole);
-      shown.ring = null;
-      return;
-    }
-    if (isActive(enemy, settings)) {
-      for (const skin of body.skins) skin.uncut();
-      body.castShadow(true);
-      shown.ring = null;
-      return;
-    }
-    body.castShadow(false);
+    lightBody(body, staged, unit);
+    // What has nothing of it there yet has no glowing edge either.
+    body.root.visible = staged?.shown !== 0;
+    if (staged) this.brought.add(enemy);
+    const active = isActive(enemy, settings);
     // Printed from the ground up, and whole at the moment it starts to act.
     const warm = enemy.age / Math.max(1, stepsIn(warmupMsOf(enemy, settings)));
-    for (const skin of body.skins) skin.cut(warm * body.tall * unit, 'below');
+    const there = staged?.shown ?? (active || this.brought.has(enemy) ? 1 : warm);
+    for (const skin of body.skins) {
+      if (there >= 1) skin.uncut();
+      else skin.cut(there * body.tall * unit, 'below');
+    }
+    body.castShadow(there >= 1);
+    shown.ring = null;
+    if (staged || active) return;
     const { radius } = enemy.def;
     shown.ring = warningRadius(enemy.age, warmupMsOf(enemy, settings), radius, look.warningScale);
     const spawn = this.spawnRing(tuning);

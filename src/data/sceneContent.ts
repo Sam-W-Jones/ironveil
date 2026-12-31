@@ -1,6 +1,7 @@
 import { check, ContentError } from './checks';
 import {
   SceneFileSchema,
+  YOURS,
   type PoseDef,
   type SceneDef,
   type SceneKind,
@@ -28,13 +29,18 @@ export function parseScenes(file: unknown): SceneBook {
       inOrder(part.path, `the path of ${who}`, wrong);
       inOrder(part.pose, `the poses of ${who}`, wrong);
       inOrder(part.machine, `the machine keys of ${who}`, wrong);
-      for (const { pose } of part.pose) if (!(pose in poses)) wrong(`there is no pose "${pose}"`);
+      for (const { pose } of part.pose) {
+        if (pose !== YOURS && !(pose in poses)) wrong(`there is no pose "${pose}"`);
+      }
     }
     for (const { path, prop } of scene.props) inOrder(path, `the path of the ${prop}`, wrong);
     checkShots(scene, wrong);
-    if (scene.falls && (scene.kind !== 'end' || scene.falls[1] <= scene.falls[0])) {
-      wrong('only an end has a fall, and it must end after it begins');
+    for (const falls of [scene.falls, scene.secondFalls]) {
+      if (falls && (scene.kind !== 'end' || falls[1] <= falls[0])) {
+        wrong('only an end has a fall, and it must end after it begins');
+      }
     }
+    if (scene.kind !== 'landing' && !scene.boss) wrong('it does not say whose it is');
     for (const cue of scene.cues) {
       if ('until' in cue && cue.until !== undefined && cue.until <= cue.at) {
         wrong(`the ${cue.kind} at ${cue.at} ends before it begins`);

@@ -714,7 +714,7 @@
         "plant": 1,
         "spotOut": 2.3,
         "spotUp": 0.44,
-        "spotAhead": 2.0
+        "spotAhead": 2
       },
       "leftLeg": {
         "ahead": 0.3,
@@ -794,7 +794,7 @@
         "plant": 1,
         "spotOut": 2.3,
         "spotUp": 0.44,
-        "spotAhead": 2.0
+        "spotAhead": 2
       },
       "leftLeg": {
         "ahead": 0.3,
@@ -848,6 +848,53 @@
           "down": 0.5,
           "nod": 12
         }
+      }
+    },
+    "lowered": {
+      "hips": {
+        "nod": 1
+      },
+      "leftArm": {
+        "aim": 0
+      },
+      "rightArm": {
+        "aim": 0
+      },
+      "head": {
+        "nod": 6
+      }
+    },
+    "bowed": {
+      "hips": {
+        "down": 0.47,
+        "nod": 12
+      },
+      "chest": {
+        "nod": 26
+      },
+      "head": {
+        "nod": 34
+      },
+      "leftArm": {
+        "aim": 0,
+        "out": 8,
+        "raise": 10,
+        "bend": 14
+      },
+      "rightArm": {
+        "aim": 0,
+        "out": 8,
+        "raise": 10,
+        "bend": 14
+      },
+      "leftLeg": {
+        "ahead": 0.3,
+        "out": 0.02
+      },
+      "rightLeg": {
+        "ahead": -0.54,
+        "out": -0.04,
+        "toe": 66
       }
     }
   },
@@ -2813,6 +2860,3295 @@
           "kind": "sound",
           "at": 0.58,
           "sound": "servo"
+        }
+      ]
+    },
+    {
+      "id": "gatekeeper-in",
+      "kind": "entrance",
+      "name": "The gate gets up",
+      "boss": "gatekeeper",
+      "forward": "wall",
+      "brief": 0.52,
+      "vary": {
+        "forward": 0,
+        "round": 10,
+        "pace": 0.03,
+        "mirror": true
+      },
+      "cast": {
+        "boss": {
+          "path": [
+            {
+              "at": 0,
+              "ahead": -1,
+              "along": 1
+            },
+            {
+              "at": 0.665,
+              "ahead": -1,
+              "along": 1
+            },
+            {
+              "at": 0.67,
+              "ahead": -0.12,
+              "along": 0.4,
+              "ease": "jump"
+            },
+            {
+              "at": 0.8,
+              "walk": true,
+              "ease": "line"
+            }
+          ],
+          "machine": [
+            {
+              "at": 0,
+              "crouch": 5.3,
+              "litTo": 0
+            },
+            {
+              "at": 0.08,
+              "crouch": 5.3,
+              "litTo": 0
+            },
+            {
+              "at": 0.09,
+              "crouch": 5.3,
+              "litTo": 0.33,
+              "ease": "hit"
+            },
+            {
+              "at": 0.19,
+              "crouch": 5.3,
+              "litTo": 0.33
+            },
+            {
+              "at": 0.2,
+              "crouch": 5.3,
+              "litTo": 0.55,
+              "ease": "hit"
+            },
+            {
+              "at": 0.3,
+              "crouch": 5.3,
+              "litTo": 0.55
+            },
+            {
+              "at": 0.31,
+              "crouch": 5.3,
+              "ease": "hit"
+            },
+            {
+              "at": 0.4,
+              "crouch": 5.3
+            },
+            {
+              "at": 0.44,
+              "crouch": 5.6,
+              "ease": "smooth"
+            },
+            {
+              "at": 0.62,
+              "crouch": -0.3,
+              "glow": 0.6,
+              "ease": "smooth"
+            },
+            {
+              "at": 0.66,
+              "crouch": 0.2
+            },
+            {
+              "at": 0.8,
+              "crouch": 0.2
+            },
+            {
+              "at": 0.815,
+              "crouch": 0.9,
+              "ease": "hit"
+            },
+            {
+              "at": 0.9
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 16,
+            "over": 2,
+            "frame": 18,
+            "lens": 34,
+            "look": [0, 4.8, 0]
+          },
+          "to": {
+            "frame": 14,
+            "look": [0, 5, 0]
+          },
+          "ease": "line",
+          "follow": 1,
+          "who": "boss"
+        },
+        {
+          "at": 0.4,
+          "from": {
+            "round": -26,
+            "over": -1,
+            "frame": 21,
+            "lens": 50,
+            "look": [0, 5, 0]
+          },
+          "to": {
+            "look": [0, 7.4, 0],
+            "frame": 20
+          },
+          "ease": "smooth",
+          "follow": 1,
+          "who": "boss"
+        },
+        {
+          "at": 0.67,
+          "from": {
+            "round": 9,
+            "over": 3,
+            "frame": 20,
+            "lens": 26,
+            "look": [0, 6.6, 0]
+          },
+          "to": {
+            "frame": 18
+          },
+          "ease": "line",
+          "who": "boss"
+        },
+        {
+          "at": 0.86,
+          "home": true
+        }
+      ],
+      "cues": [
+        {
+          "kind": "dark",
+          "at": 0,
+          "until": 0.42,
+          "depth": 0.72
+        },
+        {
+          "kind": "sound",
+          "at": 0.08,
+          "sound": "clang"
+        },
+        {
+          "kind": "sound",
+          "at": 0.19,
+          "sound": "clang"
+        },
+        {
+          "kind": "sound",
+          "at": 0.3,
+          "sound": "clang"
+        },
+        {
+          "kind": "sound",
+          "at": 0.4,
+          "sound": "gate"
+        },
+        {
+          "kind": "dust",
+          "at": 0.42,
+          "who": "boss",
+          "on": "feet",
+          "by": [7, 0.5, 6],
+          "shape": "puff",
+          "count": 10,
+          "reach": 5.120000000000001,
+          "size": 3.2,
+          "thick": 0.45
+        },
+        {
+          "kind": "dust",
+          "at": 0.42,
+          "who": "boss",
+          "on": "feet",
+          "by": [-7, 0.5, 6],
+          "shape": "puff",
+          "count": 10,
+          "reach": 5.120000000000001,
+          "size": 3.2,
+          "thick": 0.45
+        },
+        {
+          "kind": "dust",
+          "at": 0.44,
+          "until": 0.6,
+          "who": "boss",
+          "on": "feet",
+          "shape": "wake",
+          "count": 60,
+          "reach": 8,
+          "size": 4,
+          "thick": 0.6,
+          "lift": 0.7,
+          "by": [0, 6, 2]
+        },
+        {
+          "kind": "shake",
+          "at": 0.43,
+          "strength": 0.3
+        },
+        {
+          "kind": "shake",
+          "at": 0.62,
+          "strength": 0.55
+        },
+        {
+          "kind": "sound",
+          "at": 0.62,
+          "sound": "thud"
+        },
+        {
+          "kind": "dust",
+          "at": 0.62,
+          "who": "boss",
+          "on": "feet",
+          "shape": "ring",
+          "count": 30,
+          "reach": 14,
+          "size": 4.4,
+          "thick": 0.6,
+          "lift": 0.6
+        },
+        {
+          "kind": "sound",
+          "at": 0.72,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.72,
+          "strength": 0.35
+        },
+        {
+          "kind": "sound",
+          "at": 0.8,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.8,
+          "strength": 0.7
+        },
+        {
+          "kind": "dust",
+          "at": 0.8,
+          "who": "boss",
+          "on": "feet",
+          "shape": "ring",
+          "count": 34,
+          "reach": 14,
+          "size": 4.4,
+          "thick": 0.6,
+          "lift": 0.6
+        },
+        {
+          "kind": "caption",
+          "at": 0.5,
+          "until": 0.9,
+          "text": "GATEKEEPER",
+          "under": "Gate guard. 240 tonnes."
+        }
+      ]
+    },
+    {
+      "id": "gatekeeper-out",
+      "kind": "end",
+      "name": "It settles as a gate again",
+      "boss": "gatekeeper",
+      "length": 1.15,
+      "falls": [0.56, 0.95],
+      "vary": {
+        "forward": 0,
+        "round": 12,
+        "pace": 0.03,
+        "mirror": true
+      },
+      "cast": {
+        "boss": {
+          "path": [
+            {
+              "at": 0
+            }
+          ],
+          "machine": [
+            {
+              "at": 0,
+              "crouch": 0.4,
+              "glow": 1
+            },
+            {
+              "at": 0.07,
+              "crouch": 0.4,
+              "glow": 0.6
+            },
+            {
+              "at": 0.12,
+              "crouch": 1.5,
+              "nod": 10,
+              "tip": 13,
+              "ease": "hit"
+            },
+            {
+              "at": 0.2,
+              "crouch": 1.5,
+              "nod": 10,
+              "tip": 13
+            },
+            {
+              "at": 0.24,
+              "crouch": 2.6,
+              "nod": -7,
+              "tip": 6,
+              "ease": "hit"
+            },
+            {
+              "at": 0.31,
+              "crouch": 2.6,
+              "nod": -7,
+              "tip": 6
+            },
+            {
+              "at": 0.35,
+              "crouch": 3.7,
+              "nod": 8,
+              "tip": -11,
+              "ease": "hit"
+            },
+            {
+              "at": 0.41,
+              "crouch": 3.7,
+              "nod": 8,
+              "tip": -11
+            },
+            {
+              "at": 0.45,
+              "crouch": 5.3,
+              "ease": "hit"
+            },
+            {
+              "at": 0.48,
+              "crouch": 5.3
+            },
+            {
+              "at": 0.49,
+              "crouch": 5.3,
+              "litTo": 0.55,
+              "ease": "hit"
+            },
+            {
+              "at": 0.52,
+              "crouch": 5.3,
+              "litTo": 0.55
+            },
+            {
+              "at": 0.53,
+              "crouch": 5.3,
+              "litTo": 0,
+              "ease": "hit"
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 32,
+            "over": 1,
+            "frame": 17.5,
+            "lens": 44,
+            "look": [0, 5.4, 0]
+          },
+          "to": {
+            "round": 26,
+            "look": [0, 4.6, 0],
+            "frame": 15.5
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.43,
+          "from": {
+            "round": -8,
+            "over": 2,
+            "frame": 16,
+            "lens": 34,
+            "look": [0, 4.2, 0]
+          },
+          "to": {
+            "frame": 15
+          },
+          "ease": "line",
+          "who": "boss"
+        },
+        {
+          "at": 0.58,
+          "from": {
+            "round": -24,
+            "over": 5,
+            "frame": 21,
+            "lens": 40,
+            "look": [0, 4.4, 0]
+          },
+          "to": {
+            "frame": 27,
+            "over": 10
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.88,
+          "home": true
+        }
+      ],
+      "cues": [
+        {
+          "kind": "sound",
+          "at": 0.02,
+          "sound": "gate"
+        },
+        {
+          "kind": "sound",
+          "at": 0.1,
+          "sound": "clang"
+        },
+        {
+          "kind": "shake",
+          "at": 0.1,
+          "strength": 0.4
+        },
+        {
+          "kind": "dust",
+          "at": 0.1,
+          "who": "boss",
+          "on": "feet",
+          "by": [6.5, 0, 5.5],
+          "shape": "puff",
+          "count": 12,
+          "reach": 5.44,
+          "size": 3.4,
+          "thick": 0.45
+        },
+        {
+          "kind": "sparks",
+          "at": 0.1,
+          "who": "boss",
+          "on": "feet",
+          "by": [6.5, 3, 5.5],
+          "count": 40,
+          "speed": 46,
+          "spread": 0.7
+        },
+        {
+          "kind": "sound",
+          "at": 0.22,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.22,
+          "strength": 0.5
+        },
+        {
+          "kind": "dust",
+          "at": 0.22,
+          "who": "boss",
+          "on": "feet",
+          "by": [-6.5, 0, -5.5],
+          "shape": "puff",
+          "count": 12,
+          "reach": 5.44,
+          "size": 3.4,
+          "thick": 0.45
+        },
+        {
+          "kind": "sparks",
+          "at": 0.22,
+          "who": "boss",
+          "on": "feet",
+          "by": [-6.5, 3, -5.5],
+          "count": 40,
+          "speed": 46,
+          "spread": 0.7
+        },
+        {
+          "kind": "sound",
+          "at": 0.33,
+          "sound": "clang"
+        },
+        {
+          "kind": "shake",
+          "at": 0.33,
+          "strength": 0.6000000000000001
+        },
+        {
+          "kind": "dust",
+          "at": 0.33,
+          "who": "boss",
+          "on": "feet",
+          "by": [-6.5, 0, 5.5],
+          "shape": "puff",
+          "count": 12,
+          "reach": 5.44,
+          "size": 3.4,
+          "thick": 0.45
+        },
+        {
+          "kind": "sparks",
+          "at": 0.33,
+          "who": "boss",
+          "on": "feet",
+          "by": [-6.5, 3, 5.5],
+          "count": 40,
+          "speed": 46,
+          "spread": 0.7
+        },
+        {
+          "kind": "sound",
+          "at": 0.43,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.43,
+          "strength": 0.7000000000000001
+        },
+        {
+          "kind": "dust",
+          "at": 0.43,
+          "who": "boss",
+          "on": "feet",
+          "by": [6.5, 0, -5.5],
+          "shape": "puff",
+          "count": 12,
+          "reach": 5.44,
+          "size": 3.4,
+          "thick": 0.45
+        },
+        {
+          "kind": "sparks",
+          "at": 0.43,
+          "who": "boss",
+          "on": "feet",
+          "by": [6.5, 3, -5.5],
+          "count": 40,
+          "speed": 46,
+          "spread": 0.7
+        },
+        {
+          "kind": "sound",
+          "at": 0.44,
+          "sound": "thud"
+        },
+        {
+          "kind": "dust",
+          "at": 0.44,
+          "who": "boss",
+          "on": "feet",
+          "shape": "ring",
+          "count": 46,
+          "reach": 18,
+          "size": 4.8,
+          "thick": 0.6,
+          "lift": 0.6
+        },
+        {
+          "kind": "shake",
+          "at": 0.45,
+          "strength": 0.9
+        },
+        {
+          "kind": "sound",
+          "at": 0.49,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.53,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.84,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.85,
+          "strength": 0.8
+        }
+      ]
+    },
+    {
+      "id": "drover-in",
+      "kind": "entrance",
+      "name": "Out of its own dust",
+      "boss": "drover",
+      "brief": 0.5,
+      "vary": {
+        "forward": 70,
+        "round": 8,
+        "pace": 0.03,
+        "mirror": true
+      },
+      "cast": {
+        "boss": {
+          "path": [
+            {
+              "at": 0,
+              "ahead": -38,
+              "along": 1
+            },
+            {
+              "at": 0.2,
+              "ahead": -34,
+              "along": 1
+            },
+            {
+              "at": 0.46,
+              "ahead": -3,
+              "along": 1,
+              "ease": "line"
+            },
+            {
+              "at": 0.54,
+              "ahead": 1.5,
+              "along": 1,
+              "ease": "brake"
+            },
+            {
+              "at": 0.6,
+              "ahead": 1.5,
+              "along": 1
+            },
+            {
+              "at": 0.645,
+              "ahead": -1.6,
+              "along": 1,
+              "ease": "smooth"
+            },
+            {
+              "at": 0.675,
+              "ahead": 1.2,
+              "along": 1,
+              "ease": "fall"
+            },
+            {
+              "at": 0.725,
+              "ahead": -1.8,
+              "along": 1
+            },
+            {
+              "at": 0.755,
+              "ahead": 1.2,
+              "along": 1,
+              "ease": "fall"
+            },
+            {
+              "at": 0.94
+            }
+          ],
+          "machine": [
+            {
+              "at": 0,
+              "shown": 0
+            },
+            {
+              "at": 0.21,
+              "ease": "jump"
+            },
+            {
+              "at": 0.44,
+              "nod": -2
+            },
+            {
+              "at": 0.52,
+              "nod": 7,
+              "crouch": 0.7,
+              "ease": "smooth"
+            },
+            {
+              "at": 0.6,
+              "nod": 0,
+              "ease": "spring"
+            },
+            {
+              "at": 0.645,
+              "nod": -3,
+              "glow": 1
+            },
+            {
+              "at": 0.675,
+              "nod": 5,
+              "crouch": 0.5,
+              "glow": 1,
+              "ease": "hit"
+            },
+            {
+              "at": 0.725,
+              "nod": -3,
+              "glow": 1
+            },
+            {
+              "at": 0.755,
+              "nod": 5,
+              "crouch": 0.5,
+              "glow": 1,
+              "ease": "hit"
+            },
+            {
+              "at": 0.86
+            }
+          ]
+        },
+        "mech": {
+          "path": [
+            {
+              "at": 0
+            },
+            {
+              "at": 0.05
+            },
+            {
+              "at": 0.15,
+              "faces": 1,
+              "walk": true
+            },
+            {
+              "at": 0.88,
+              "faces": 1
+            },
+            {
+              "at": 0.98
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 22,
+            "over": 2,
+            "frame": 15,
+            "lens": 26,
+            "look": [0, 6, 0]
+          },
+          "to": {
+            "round": 18
+          },
+          "ease": "line",
+          "beside": "mech",
+          "who": "boss"
+        },
+        {
+          "at": 0.24,
+          "from": {
+            "round": 14,
+            "over": 2,
+            "frame": 15,
+            "lens": 46,
+            "look": [0, 4.4, 0]
+          },
+          "to": {
+            "round": 24,
+            "look": [0, 4.8, 0]
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.56,
+          "from": {
+            "round": 52,
+            "over": 4,
+            "frame": 14,
+            "lens": 40,
+            "look": [0, 4.2, 4]
+          },
+          "to": {
+            "round": 44,
+            "frame": 13
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.84,
+          "home": true
+        }
+      ],
+      "cues": [
+        {
+          "kind": "dark",
+          "at": 0,
+          "until": 0.3,
+          "depth": 0.45
+        },
+        {
+          "kind": "sound",
+          "at": 0,
+          "sound": "engine"
+        },
+        {
+          "kind": "sound",
+          "at": 0.12,
+          "sound": "engine"
+        },
+        {
+          "kind": "sound",
+          "at": 0.26,
+          "sound": "engine"
+        },
+        {
+          "kind": "dust",
+          "at": 0,
+          "until": 0.5,
+          "who": "boss",
+          "on": "feet",
+          "shape": "wake",
+          "count": 110,
+          "reach": 11,
+          "size": 8,
+          "thick": 0.85,
+          "lift": 0.7
+        },
+        {
+          "kind": "dust",
+          "at": 0,
+          "until": 0.3,
+          "who": "boss",
+          "on": "feet",
+          "shape": "wake",
+          "count": 90,
+          "reach": 14,
+          "size": 11,
+          "thick": 0.95,
+          "lift": 0.9,
+          "by": [0, 2, 8]
+        },
+        {
+          "kind": "lamp",
+          "at": 0,
+          "until": 0.3,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 6, -8],
+          "reach": 60,
+          "strength": 0.7
+        },
+        {
+          "kind": "sound",
+          "at": 0.46,
+          "sound": "scrape"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.44,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.6, 0.3, 4],
+          "count": 220,
+          "speed": 46,
+          "spread": 0.7,
+          "until": 0.54,
+          "toward": [0, 0.6, 0.7]
+        },
+        {
+          "kind": "sparks",
+          "at": 0.44,
+          "who": "boss",
+          "on": "feet",
+          "by": [-3.6, 0.3, 4],
+          "count": 220,
+          "speed": 46,
+          "spread": 0.7,
+          "until": 0.54,
+          "toward": [0, 0.6, 0.7]
+        },
+        {
+          "kind": "mark",
+          "at": 0.44,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.6, 0, 4],
+          "mark": "gouge",
+          "reach": 2,
+          "dark": 0.8,
+          "until": 0.54
+        },
+        {
+          "kind": "mark",
+          "at": 0.44,
+          "who": "boss",
+          "on": "feet",
+          "by": [-3.6, 0, 4],
+          "mark": "gouge",
+          "reach": 2,
+          "dark": 0.8,
+          "until": 0.54
+        },
+        {
+          "kind": "dust",
+          "at": 0.53,
+          "who": "boss",
+          "on": "feet",
+          "shape": "ring",
+          "count": 44,
+          "reach": 20,
+          "size": 6,
+          "thick": 0.6,
+          "lift": 0.6
+        },
+        {
+          "kind": "shake",
+          "at": 0.52,
+          "strength": 0.7
+        },
+        {
+          "kind": "sound",
+          "at": 0.65,
+          "sound": "grind"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.65,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.8, 0.3, 5],
+          "count": 300,
+          "speed": 60,
+          "spread": 0.7,
+          "until": 0.685,
+          "toward": [0.2, 0.5, -1]
+        },
+        {
+          "kind": "dust",
+          "at": 0.65,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.8, 0.5, 2],
+          "shape": "puff",
+          "count": 12,
+          "reach": 5.760000000000001,
+          "size": 3.6,
+          "thick": 0.45
+        },
+        {
+          "kind": "mark",
+          "at": 0.65,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.8, 0, 6],
+          "mark": "gouge",
+          "reach": 1.8,
+          "dark": 0.9,
+          "until": 0.68
+        },
+        {
+          "kind": "shake",
+          "at": 0.67,
+          "strength": 0.35
+        },
+        {
+          "kind": "sound",
+          "at": 0.73,
+          "sound": "grind"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.73,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.8, 0.3, 5],
+          "count": 300,
+          "speed": 60,
+          "spread": 0.7,
+          "until": 0.765,
+          "toward": [0.2, 0.5, -1]
+        },
+        {
+          "kind": "dust",
+          "at": 0.73,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.8, 0.5, 2],
+          "shape": "puff",
+          "count": 12,
+          "reach": 5.760000000000001,
+          "size": 3.6,
+          "thick": 0.45
+        },
+        {
+          "kind": "mark",
+          "at": 0.73,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.8, 0, 6],
+          "mark": "gouge",
+          "reach": 1.8,
+          "dark": 0.9,
+          "until": 0.76
+        },
+        {
+          "kind": "shake",
+          "at": 0.75,
+          "strength": 0.35
+        },
+        {
+          "kind": "sound",
+          "at": 0.6,
+          "sound": "engine"
+        },
+        {
+          "kind": "sound",
+          "at": 0.78,
+          "sound": "engine"
+        },
+        {
+          "kind": "caption",
+          "at": 0.57,
+          "until": 0.88,
+          "text": "DROVER",
+          "under": "Long hauler. 190 tonnes."
+        }
+      ]
+    },
+    {
+      "id": "drover-out",
+      "kind": "end",
+      "name": "One more charge",
+      "boss": "drover",
+      "length": 1.2,
+      "falls": [0.56, 0.95],
+      "forward": "mech",
+      "vary": {
+        "forward": 30,
+        "round": 10,
+        "pace": 0.03,
+        "mirror": true
+      },
+      "cast": {
+        "boss": {
+          "path": [
+            {
+              "at": 0,
+              "ahead": -23,
+              "along": 1
+            },
+            {
+              "at": 0.05,
+              "ahead": -24,
+              "along": 1,
+              "ease": "smooth"
+            },
+            {
+              "at": 0.16,
+              "ahead": -19,
+              "along": 1,
+              "ease": "fall"
+            },
+            {
+              "at": 0.35,
+              "ahead": -5,
+              "along": 1,
+              "ease": "line"
+            },
+            {
+              "at": 0.48,
+              "ahead": 0,
+              "along": 1,
+              "ease": "brake"
+            }
+          ],
+          "machine": [
+            {
+              "at": 0,
+              "crouch": 0.4,
+              "glow": 1
+            },
+            {
+              "at": 0.07,
+              "nod": -5,
+              "glow": 1
+            },
+            {
+              "at": 0.32,
+              "nod": -1,
+              "glow": 1
+            },
+            {
+              "at": 0.38,
+              "nod": 9,
+              "crouch": 1.5,
+              "tip": 4,
+              "glow": 0.5,
+              "ease": "hit"
+            },
+            {
+              "at": 0.47,
+              "nod": 7,
+              "crouch": 1.5,
+              "tip": 6
+            },
+            {
+              "at": 0.5,
+              "nod": 8,
+              "crouch": 1.7,
+              "tip": 7,
+              "litTo": 0.6,
+              "ease": "hit"
+            },
+            {
+              "at": 0.54,
+              "nod": 8,
+              "crouch": 1.8,
+              "tip": 8,
+              "litTo": 0,
+              "ease": "hit"
+            }
+          ]
+        },
+        "mech": {
+          "path": [
+            {
+              "at": 0,
+              "faces": 1
+            },
+            {
+              "at": 0.88,
+              "faces": 1
+            },
+            {
+              "at": 0.98
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 24,
+            "over": 2,
+            "frame": 15,
+            "lens": 24,
+            "look": [0, 5.5, 0]
+          },
+          "to": {
+            "round": 20
+          },
+          "ease": "line",
+          "beside": "mech",
+          "who": "boss"
+        },
+        {
+          "at": 0.23,
+          "from": {
+            "round": -15,
+            "over": 1.5,
+            "frame": 14.5,
+            "lens": 44,
+            "look": [0, 4.4, 0]
+          },
+          "to": {
+            "round": -40,
+            "over": 8,
+            "frame": 23
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.88,
+          "home": true
+        }
+      ],
+      "cues": [
+        {
+          "kind": "sound",
+          "at": 0,
+          "sound": "engine"
+        },
+        {
+          "kind": "sound",
+          "at": 0.14,
+          "sound": "engine"
+        },
+        {
+          "kind": "sound",
+          "at": 0.26,
+          "sound": "engine"
+        },
+        {
+          "kind": "dust",
+          "at": 0.02,
+          "until": 0.47,
+          "who": "boss",
+          "on": "feet",
+          "shape": "wake",
+          "count": 80,
+          "reach": 8,
+          "size": 6,
+          "thick": 0.6,
+          "lift": 0.7
+        },
+        {
+          "kind": "sound",
+          "at": 0.34,
+          "sound": "crunch"
+        },
+        {
+          "kind": "sound",
+          "at": 0.36,
+          "sound": "scrape"
+        },
+        {
+          "kind": "shake",
+          "at": 0.34,
+          "strength": 0.8
+        },
+        {
+          "kind": "sparks",
+          "at": 0.34,
+          "who": "boss",
+          "on": "feet",
+          "by": [2, 0.4, 7.5],
+          "count": 320,
+          "speed": 46,
+          "spread": 0.7,
+          "until": 0.47,
+          "toward": [0, 0.6, 0.8]
+        },
+        {
+          "kind": "sparks",
+          "at": 0.34,
+          "who": "boss",
+          "on": "feet",
+          "by": [-2, 0.4, 7.5],
+          "count": 320,
+          "speed": 46,
+          "spread": 0.7,
+          "until": 0.47,
+          "toward": [0, 0.6, 0.8]
+        },
+        {
+          "kind": "mark",
+          "at": 0.34,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0, 7],
+          "mark": "gouge",
+          "reach": 5,
+          "dark": 0.8,
+          "until": 0.47
+        },
+        {
+          "kind": "dust",
+          "at": 0.46,
+          "who": "boss",
+          "on": "feet",
+          "shape": "ring",
+          "count": 34,
+          "reach": 14,
+          "size": 5,
+          "thick": 0.6,
+          "lift": 0.6
+        },
+        {
+          "kind": "sound",
+          "at": 0.5,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.54,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.84,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.85,
+          "strength": 0.8
+        }
+      ]
+    },
+    {
+      "id": "loom-in",
+      "kind": "entrance",
+      "name": "Strung in its hall",
+      "boss": "loom",
+      "brief": 0.5,
+      "vary": {
+        "forward": 0,
+        "round": 8,
+        "pace": 0.03,
+        "mirror": true
+      },
+      "cast": {
+        "boss": {
+          "path": [
+            {
+              "at": 0
+            }
+          ],
+          "machine": [
+            {
+              "at": 0,
+              "head": 30,
+              "lights": 0,
+              "shown": 0
+            },
+            {
+              "at": 0.37,
+              "head": 30,
+              "lights": 0,
+              "ease": "jump"
+            },
+            {
+              "at": 0.385,
+              "head": 30,
+              "lights": 0
+            },
+            {
+              "at": 0.42,
+              "head": 30,
+              "glow": 1,
+              "ease": "hit"
+            },
+            {
+              "at": 0.6,
+              "head": 30,
+              "glow": 1
+            },
+            {
+              "at": 0.86,
+              "head": 160,
+              "ease": "fall"
+            },
+            {
+              "at": 1,
+              "head": 230,
+              "ease": "line"
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 16,
+            "over": 6,
+            "frame": 30,
+            "lens": 58,
+            "look": [0, 6.5, 0]
+          },
+          "to": {
+            "frame": 25
+          },
+          "ease": "line",
+          "who": "boss"
+        },
+        {
+          "at": 0.37,
+          "from": {
+            "round": -28,
+            "over": -9,
+            "frame": 19,
+            "lens": 46,
+            "look": [0, 7, 0]
+          },
+          "to": {
+            "frame": 15,
+            "round": -16
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.84,
+          "home": true
+        }
+      ],
+      "cues": [
+        {
+          "kind": "dark",
+          "at": 0,
+          "until": 0.66,
+          "depth": 0.92
+        },
+        {
+          "kind": "line",
+          "at": 0.02,
+          "who": "boss",
+          "on": "chest",
+          "by": [0, -0.7, 0],
+          "way": 30,
+          "out": 7.7,
+          "high": 17,
+          "slack": 0.64
+        },
+        {
+          "kind": "sound",
+          "at": 0.02,
+          "sound": "wires"
+        },
+        {
+          "kind": "line",
+          "at": 0.07,
+          "who": "boss",
+          "on": "chest",
+          "by": [0, -0.7, 0],
+          "way": -30,
+          "out": 7.7,
+          "high": 3,
+          "slack": 0.652
+        },
+        {
+          "kind": "sound",
+          "at": 0.07,
+          "sound": "wires"
+        },
+        {
+          "kind": "line",
+          "at": 0.12000000000000001,
+          "who": "boss",
+          "on": "chest",
+          "by": [0, -0.7, 0],
+          "way": 90,
+          "out": 7.7,
+          "high": 12,
+          "slack": 0.664
+        },
+        {
+          "kind": "sound",
+          "at": 0.12000000000000001,
+          "sound": "wires"
+        },
+        {
+          "kind": "line",
+          "at": 0.17,
+          "who": "boss",
+          "on": "chest",
+          "by": [0, -0.7, 0],
+          "way": -90,
+          "out": 7.7,
+          "high": 21,
+          "slack": 0.676
+        },
+        {
+          "kind": "sound",
+          "at": 0.17,
+          "sound": "wires"
+        },
+        {
+          "kind": "line",
+          "at": 0.22,
+          "who": "boss",
+          "on": "chest",
+          "by": [0, -0.7, 0],
+          "way": 150,
+          "out": 7.7,
+          "high": 26,
+          "slack": 0.6880000000000001
+        },
+        {
+          "kind": "sound",
+          "at": 0.22,
+          "sound": "wires"
+        },
+        {
+          "kind": "line",
+          "at": 0.27,
+          "who": "boss",
+          "on": "chest",
+          "by": [0, -0.7, 0],
+          "way": -150,
+          "out": 7.7,
+          "high": 14,
+          "slack": 0.7
+        },
+        {
+          "kind": "sound",
+          "at": 0.27,
+          "sound": "wires"
+        },
+        {
+          "kind": "lamp",
+          "at": 0.385,
+          "until": 0.68,
+          "who": "boss",
+          "on": "chest",
+          "by": [6, 0, 12],
+          "reach": 34,
+          "strength": 0.35,
+          "color": "#c4a987"
+        },
+        {
+          "kind": "sound",
+          "at": 0.38,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.6,
+          "sound": "wires"
+        },
+        {
+          "kind": "caption",
+          "at": 0.46,
+          "until": 0.88,
+          "text": "LOOM",
+          "under": "Hangs in its hall. 70 tonnes."
+        }
+      ]
+    },
+    {
+      "id": "loom-out",
+      "kind": "end",
+      "name": "The lines go slack",
+      "boss": "loom",
+      "length": 1.25,
+      "falls": [0.6, 0.95],
+      "vary": {
+        "forward": 0,
+        "round": 12,
+        "pace": 0.03,
+        "mirror": true
+      },
+      "cast": {
+        "boss": {
+          "path": [
+            {
+              "at": 0
+            }
+          ],
+          "machine": [
+            {
+              "at": 0,
+              "head": 30,
+              "glow": 1
+            },
+            {
+              "at": 0.12,
+              "head": 30,
+              "glow": 1
+            },
+            {
+              "at": 0.18,
+              "head": 34,
+              "crouch": 0.4,
+              "tip": 7,
+              "glow": 0.8,
+              "ease": "spring"
+            },
+            {
+              "at": 0.26,
+              "head": 40,
+              "crouch": 0.9,
+              "tip": -6,
+              "nod": 7,
+              "glow": 0.6,
+              "ease": "spring"
+            },
+            {
+              "at": 0.34,
+              "head": 50,
+              "crouch": 1.4,
+              "tip": 10,
+              "nod": -6,
+              "glow": 0.4,
+              "ease": "spring"
+            },
+            {
+              "at": 0.42,
+              "head": 56,
+              "crouch": 1.7,
+              "tip": 17,
+              "nod": 4,
+              "glow": 0.2
+            },
+            {
+              "at": 0.48,
+              "head": 64,
+              "crouch": 4.6,
+              "tip": 15,
+              "nod": 3,
+              "lights": 0.5,
+              "ease": "fall"
+            },
+            {
+              "at": 0.52,
+              "head": 66,
+              "crouch": 5.2,
+              "tip": 4,
+              "lights": 0.3,
+              "ease": "hit"
+            },
+            {
+              "at": 0.57,
+              "head": 66,
+              "crouch": 5.2,
+              "tip": 4,
+              "lights": 0
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 22,
+            "over": 4,
+            "frame": 23,
+            "lens": 50,
+            "look": [0, 6, 0]
+          },
+          "to": {
+            "frame": 19,
+            "round": 14
+          },
+          "ease": "line",
+          "who": "boss"
+        },
+        {
+          "at": 0.4,
+          "from": {
+            "round": -24,
+            "over": 2,
+            "frame": 18,
+            "lens": 42,
+            "look": [0, 4.4, 0]
+          },
+          "to": {
+            "look": [0, 3.2, 0]
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.6,
+          "from": {
+            "round": -24,
+            "over": 5,
+            "frame": 19,
+            "lens": 42,
+            "look": [0, 3.4, 0]
+          },
+          "to": {
+            "frame": 26,
+            "over": 11
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.88,
+          "home": true
+        }
+      ],
+      "cues": [
+        {
+          "kind": "dark",
+          "at": 0,
+          "until": 0.5,
+          "depth": 0.45
+        },
+        {
+          "kind": "line",
+          "at": 0,
+          "who": "boss",
+          "on": "chest",
+          "by": [0, -0.7, 0],
+          "way": 30,
+          "out": 7.7,
+          "high": 17,
+          "slack": 0.11
+        },
+        {
+          "kind": "sound",
+          "at": 0.11,
+          "sound": "wires"
+        },
+        {
+          "kind": "line",
+          "at": 0,
+          "who": "boss",
+          "on": "chest",
+          "by": [0, -0.7, 0],
+          "way": -30,
+          "out": 7.7,
+          "high": 3,
+          "slack": 0.16999999999999998
+        },
+        {
+          "kind": "sound",
+          "at": 0.16999999999999998,
+          "sound": "wires"
+        },
+        {
+          "kind": "line",
+          "at": 0,
+          "who": "boss",
+          "on": "chest",
+          "by": [0, -0.7, 0],
+          "way": 90,
+          "out": 7.7,
+          "high": 12,
+          "slack": 0.22999999999999998
+        },
+        {
+          "kind": "sound",
+          "at": 0.22999999999999998,
+          "sound": "wires"
+        },
+        {
+          "kind": "line",
+          "at": 0,
+          "who": "boss",
+          "on": "chest",
+          "by": [0, -0.7, 0],
+          "way": -90,
+          "out": 7.7,
+          "high": 21,
+          "slack": 0.29
+        },
+        {
+          "kind": "sound",
+          "at": 0.29,
+          "sound": "wires"
+        },
+        {
+          "kind": "line",
+          "at": 0,
+          "who": "boss",
+          "on": "chest",
+          "by": [0, -0.7, 0],
+          "way": 150,
+          "out": 7.7,
+          "high": 26,
+          "slack": 0.35
+        },
+        {
+          "kind": "sound",
+          "at": 0.35,
+          "sound": "wires"
+        },
+        {
+          "kind": "line",
+          "at": 0,
+          "who": "boss",
+          "on": "chest",
+          "by": [0, -0.7, 0],
+          "way": -150,
+          "out": 7.7,
+          "high": 14,
+          "slack": 0.41
+        },
+        {
+          "kind": "sound",
+          "at": 0.41,
+          "sound": "wires"
+        },
+        {
+          "kind": "sound",
+          "at": 0.48,
+          "sound": "clang"
+        },
+        {
+          "kind": "sound",
+          "at": 0.485,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.48,
+          "strength": 0.9
+        },
+        {
+          "kind": "dust",
+          "at": 0.48,
+          "who": "boss",
+          "on": "feet",
+          "shape": "ring",
+          "count": 50,
+          "reach": 18,
+          "size": 4.6,
+          "thick": 0.6,
+          "lift": 0.6
+        },
+        {
+          "kind": "sparks",
+          "at": 0.48,
+          "who": "boss",
+          "on": "feet",
+          "by": [6, 0.5, 2],
+          "count": 90,
+          "speed": 46,
+          "spread": 0.7
+        },
+        {
+          "kind": "mark",
+          "at": 0.48,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0, 0],
+          "mark": "crack",
+          "reach": 9,
+          "dark": 0.7
+        },
+        {
+          "kind": "sound",
+          "at": 0.86,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.86,
+          "strength": 0.7
+        }
+      ]
+    },
+    {
+      "id": "turnstile-in",
+      "kind": "entrance",
+      "name": "A plate in the floor",
+      "boss": "turnstile",
+      "brief": 0.52,
+      "vary": {
+        "forward": 0,
+        "round": 20,
+        "pace": 0.03,
+        "mirror": true
+      },
+      "cast": {
+        "boss": {
+          "path": [
+            {
+              "at": 0,
+              "up": -0.5,
+              "turn": -200
+            },
+            {
+              "at": 0.08,
+              "up": -0.5,
+              "turn": -200
+            },
+            {
+              "at": 0.38,
+              "up": -0.4,
+              "turn": -60,
+              "ease": "fall"
+            },
+            {
+              "at": 0.48,
+              "up": 0,
+              "turn": 0,
+              "ease": "brake"
+            }
+          ],
+          "machine": [
+            {
+              "at": 0,
+              "sunk": 12,
+              "head": -400,
+              "lights": 0
+            },
+            {
+              "at": 0.36,
+              "sunk": 11,
+              "head": -400,
+              "lights": 0.6
+            },
+            {
+              "at": 0.68,
+              "sunk": 0,
+              "head": -50,
+              "ease": "smooth"
+            },
+            {
+              "at": 0.78,
+              "head": 0,
+              "ease": "brake"
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 18,
+            "over": 19,
+            "frame": 15,
+            "lens": 36,
+            "look": [0, 0, 0]
+          },
+          "to": {
+            "over": 12,
+            "frame": 13
+          },
+          "ease": "line",
+          "who": "boss"
+        },
+        {
+          "at": 0.36,
+          "from": {
+            "round": -24,
+            "over": 1,
+            "frame": 18,
+            "lens": 48,
+            "look": [0, 3.4, 0]
+          },
+          "to": {
+            "look": [0, 6.8, 0],
+            "round": -36,
+            "frame": 19
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.86,
+          "home": true
+        }
+      ],
+      "cues": [
+        {
+          "kind": "lamp",
+          "at": 0,
+          "until": 0.38,
+          "who": "boss",
+          "on": "feet",
+          "by": [-7, 9, -9],
+          "reach": 46,
+          "strength": 0.35,
+          "color": "#c4a987"
+        },
+        {
+          "kind": "sound",
+          "at": 0.06,
+          "sound": "turning"
+        },
+        {
+          "kind": "sound",
+          "at": 0.26,
+          "sound": "turning"
+        },
+        {
+          "kind": "sound",
+          "at": 0.48,
+          "sound": "turning"
+        },
+        {
+          "kind": "shake",
+          "at": 0.09,
+          "strength": 0.3
+        },
+        {
+          "kind": "shake",
+          "at": 0.37,
+          "strength": 0.5
+        },
+        {
+          "kind": "dust",
+          "at": 0.1,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0.2, 8],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.5200000000000005,
+          "size": 2.2,
+          "thick": 0.45
+        },
+        {
+          "kind": "dust",
+          "at": 0.125,
+          "who": "boss",
+          "on": "feet",
+          "by": [6.93, 0.2, 4],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.5200000000000005,
+          "size": 2.2,
+          "thick": 0.45
+        },
+        {
+          "kind": "dust",
+          "at": 0.1,
+          "who": "boss",
+          "on": "feet",
+          "by": [6.93, 0.2, -4],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.5200000000000005,
+          "size": 2.2,
+          "thick": 0.45
+        },
+        {
+          "kind": "dust",
+          "at": 0.125,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0.2, -8],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.5200000000000005,
+          "size": 2.2,
+          "thick": 0.45
+        },
+        {
+          "kind": "dust",
+          "at": 0.1,
+          "who": "boss",
+          "on": "feet",
+          "by": [-6.93, 0.2, -4],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.5200000000000005,
+          "size": 2.2,
+          "thick": 0.45
+        },
+        {
+          "kind": "dust",
+          "at": 0.125,
+          "who": "boss",
+          "on": "feet",
+          "by": [-6.93, 0.2, 4],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.5200000000000005,
+          "size": 2.2,
+          "thick": 0.45
+        },
+        {
+          "kind": "dust",
+          "at": 0.37,
+          "who": "boss",
+          "on": "feet",
+          "shape": "ring",
+          "count": 40,
+          "reach": 16,
+          "size": 4.6,
+          "thick": 0.6,
+          "lift": 1
+        },
+        {
+          "kind": "dust",
+          "at": 0.38,
+          "until": 0.6,
+          "who": "boss",
+          "on": "feet",
+          "shape": "wake",
+          "count": 40,
+          "reach": 8,
+          "size": 4,
+          "thick": 0.35,
+          "lift": 0.7,
+          "by": [0, 6, 0]
+        },
+        {
+          "kind": "sound",
+          "at": 0.68,
+          "sound": "clang"
+        },
+        {
+          "kind": "sound",
+          "at": 0.685,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.68,
+          "strength": 0.7
+        },
+        {
+          "kind": "dust",
+          "at": 0.68,
+          "who": "boss",
+          "on": "feet",
+          "shape": "ring",
+          "count": 30,
+          "reach": 16,
+          "size": 4,
+          "thick": 0.6,
+          "lift": 0.6
+        },
+        {
+          "kind": "caption",
+          "at": 0.54,
+          "until": 0.9,
+          "text": "TURNSTILE",
+          "under": "Floor turret. 160 tonnes."
+        }
+      ]
+    },
+    {
+      "id": "turnstile-out",
+      "kind": "end",
+      "name": "It winds down",
+      "boss": "turnstile",
+      "length": 1.25,
+      "falls": [0.62, 0.95],
+      "vary": {
+        "forward": 0,
+        "round": 20,
+        "pace": 0.03,
+        "mirror": true
+      },
+      "cast": {
+        "boss": {
+          "path": [
+            {
+              "at": 0
+            }
+          ],
+          "machine": [
+            {
+              "at": 0,
+              "head": 0,
+              "glow": 1
+            },
+            {
+              "at": 0.18,
+              "head": 300,
+              "glow": 0.4,
+              "ease": "line"
+            },
+            {
+              "at": 0.5,
+              "head": 560,
+              "crouch": 1.2,
+              "tip": 2,
+              "glow": 0,
+              "ease": "brake"
+            },
+            {
+              "at": 0.51,
+              "head": 560,
+              "crouch": 1.4,
+              "tip": 3,
+              "litTo": 0.62,
+              "ease": "hit"
+            },
+            {
+              "at": 0.545,
+              "head": 560,
+              "crouch": 1.4,
+              "tip": 3,
+              "litTo": 0.62
+            },
+            {
+              "at": 0.555,
+              "head": 560,
+              "crouch": 1.8,
+              "tip": 4,
+              "litTo": 0.3,
+              "ease": "hit"
+            },
+            {
+              "at": 0.59,
+              "head": 560,
+              "crouch": 1.8,
+              "tip": 4,
+              "litTo": 0.3
+            },
+            {
+              "at": 0.6,
+              "head": 560,
+              "crouch": 2.2,
+              "tip": 5,
+              "litTo": 0,
+              "ease": "hit"
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 24,
+            "over": 4,
+            "frame": 19,
+            "lens": 44,
+            "look": [0, 6, 0]
+          },
+          "to": {
+            "frame": 14,
+            "round": 10,
+            "over": 1,
+            "look": [0, 5.4, 0]
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.62,
+          "from": {
+            "round": -18,
+            "over": 6,
+            "frame": 20,
+            "lens": 40,
+            "look": [0, 5, 0]
+          },
+          "to": {
+            "frame": 26,
+            "over": 11
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.89,
+          "home": true
+        }
+      ],
+      "cues": [
+        {
+          "kind": "sound",
+          "at": 0,
+          "sound": "turning"
+        },
+        {
+          "kind": "sound",
+          "at": 0.14,
+          "sound": "turning"
+        },
+        {
+          "kind": "sound",
+          "at": 0.32,
+          "sound": "turning"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.02,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 1.2, 0],
+          "count": 240,
+          "speed": 46,
+          "spread": 1,
+          "until": 0.4
+        },
+        {
+          "kind": "dust",
+          "at": 0.05,
+          "until": 0.5,
+          "who": "boss",
+          "on": "feet",
+          "shape": "wake",
+          "count": 20,
+          "reach": 7,
+          "size": 3.4,
+          "thick": 0.3,
+          "lift": 0.7,
+          "by": [0, 2, 0]
+        },
+        {
+          "kind": "sound",
+          "at": 0.5,
+          "sound": "clang"
+        },
+        {
+          "kind": "shake",
+          "at": 0.5,
+          "strength": 0.3
+        },
+        {
+          "kind": "sound",
+          "at": 0.555,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.6,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.86,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.86,
+          "strength": 0.8
+        }
+      ]
+    },
+    {
+      "id": "paragon-in",
+      "kind": "entrance",
+      "name": "It takes your stance",
+      "boss": "paragon",
+      "brief": 0.54,
+      "vary": {
+        "forward": 0,
+        "round": 8,
+        "pace": 0.03,
+        "mirror": true
+      },
+      "cast": {
+        "boss": {
+          "path": [
+            {
+              "at": 0,
+              "ahead": -7,
+              "turn": 180
+            },
+            {
+              "at": 0.34,
+              "ahead": -7,
+              "turn": 180
+            },
+            {
+              "at": 0.6,
+              "ahead": 0,
+              "turn": 0,
+              "walk": true,
+              "ease": "smooth"
+            }
+          ],
+          "pose": [
+            {
+              "at": 0,
+              "pose": "bowed"
+            },
+            {
+              "at": 0.2,
+              "pose": "bowed"
+            },
+            {
+              "at": 0.38,
+              "pose": "lowered",
+              "ease": "smooth"
+            },
+            {
+              "at": 0.68,
+              "pose": "lowered"
+            },
+            {
+              "at": 0.76,
+              "pose": "yours",
+              "ease": "hit"
+            },
+            {
+              "at": 0.94,
+              "pose": "yours"
+            },
+            {
+              "at": 1,
+              "pose": "stand"
+            }
+          ],
+          "machine": [
+            {
+              "at": 0,
+              "lights": 0.25
+            },
+            {
+              "at": 0.12,
+              "lights": 0.25
+            },
+            {
+              "at": 0.18,
+              "ease": "hit"
+            }
+          ]
+        },
+        "mech": {
+          "path": [
+            {
+              "at": 0
+            },
+            {
+              "at": 0.62,
+              "faces": 1,
+              "ease": "jump"
+            },
+            {
+              "at": 0.88,
+              "faces": 1
+            },
+            {
+              "at": 0.98
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 28,
+            "over": 2,
+            "frame": 18,
+            "lens": 36,
+            "look": [0, 5.4, 0]
+          },
+          "to": {
+            "frame": 15
+          },
+          "ease": "line",
+          "follow": 1,
+          "who": "boss"
+        },
+        {
+          "at": 0.32,
+          "from": {
+            "round": -22,
+            "over": -2,
+            "frame": 20.5,
+            "lens": 42,
+            "look": [0, 7.6, 0]
+          },
+          "to": {
+            "round": -12,
+            "look": [0, 7.9, 0],
+            "frame": 19.5
+          },
+          "ease": "smooth",
+          "follow": 1,
+          "who": "boss"
+        },
+        {
+          "at": 0.63,
+          "from": {
+            "round": 74,
+            "over": 1,
+            "frame": 16,
+            "lens": 32,
+            "look": [0, 6.8, 0]
+          },
+          "to": {
+            "round": 80
+          },
+          "ease": "line",
+          "beside": "mech",
+          "who": "boss"
+        },
+        {
+          "at": 0.88,
+          "home": true
+        }
+      ],
+      "cues": [
+        {
+          "kind": "sound",
+          "at": 0.14,
+          "sound": "waking"
+        },
+        {
+          "kind": "sound",
+          "at": 0.22,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.42,
+          "sound": "thud"
+        },
+        {
+          "kind": "sound",
+          "at": 0.5,
+          "sound": "thud"
+        },
+        {
+          "kind": "sound",
+          "at": 0.58,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.42,
+          "strength": 0.2
+        },
+        {
+          "kind": "shake",
+          "at": 0.5,
+          "strength": 0.25
+        },
+        {
+          "kind": "shake",
+          "at": 0.58,
+          "strength": 0.25
+        },
+        {
+          "kind": "lamp",
+          "at": 0,
+          "until": 0.33,
+          "who": "boss",
+          "on": "feet",
+          "by": [9, 12, 4],
+          "reach": 50,
+          "strength": 0.42,
+          "color": "#8f98b4"
+        },
+        {
+          "kind": "lamp",
+          "at": 0.325,
+          "until": 0.635,
+          "who": "boss",
+          "on": "feet",
+          "by": [8, 14, 8],
+          "reach": 50,
+          "strength": 0.45,
+          "color": "#8f98b4"
+        },
+        {
+          "kind": "lamp",
+          "at": 0.63,
+          "until": 0.94,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 14, 14],
+          "reach": 80,
+          "strength": 0.5,
+          "color": "#8f98b4"
+        },
+        {
+          "kind": "sound",
+          "at": 0.68,
+          "sound": "servo"
+        },
+        {
+          "kind": "dust",
+          "at": 0.2,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0.4, 0],
+          "shape": "puff",
+          "count": 10,
+          "reach": 4.800000000000001,
+          "size": 3,
+          "thick": 0.45
+        },
+        {
+          "kind": "dust",
+          "at": 0.5,
+          "who": "boss",
+          "on": "feet",
+          "shape": "ring",
+          "count": 14,
+          "reach": 8,
+          "size": 3,
+          "thick": 0.6,
+          "lift": 0.6
+        },
+        {
+          "kind": "caption",
+          "at": 0.62,
+          "until": 0.92,
+          "text": "PARAGON",
+          "under": "Heavy frame. 62 tonnes."
+        }
+      ]
+    },
+    {
+      "id": "paragon-out",
+      "kind": "end",
+      "name": "It kneels again",
+      "boss": "paragon",
+      "length": 1.2,
+      "falls": [0.6, 0.95],
+      "vary": {
+        "forward": 0,
+        "round": 16,
+        "pace": 0.03,
+        "mirror": true
+      },
+      "cast": {
+        "boss": {
+          "path": [
+            {
+              "at": 0
+            }
+          ],
+          "pose": [
+            {
+              "at": 0,
+              "pose": "stand"
+            },
+            {
+              "at": 0.12,
+              "pose": "lowered",
+              "ease": "smooth"
+            },
+            {
+              "at": 0.26,
+              "pose": "bowed",
+              "ease": "fall"
+            }
+          ],
+          "machine": [
+            {
+              "at": 0
+            },
+            {
+              "at": 0.28,
+              "litFrom": 0
+            },
+            {
+              "at": 0.35,
+              "litFrom": 0.25,
+              "ease": "hit"
+            },
+            {
+              "at": 0.4,
+              "litFrom": 0.25
+            },
+            {
+              "at": 0.42,
+              "litFrom": 0.5,
+              "ease": "hit"
+            },
+            {
+              "at": 0.47,
+              "litFrom": 0.5
+            },
+            {
+              "at": 0.49,
+              "litFrom": 0.62,
+              "ease": "hit"
+            },
+            {
+              "at": 0.55,
+              "litFrom": 0.62
+            },
+            {
+              "at": 0.57,
+              "litFrom": 1,
+              "ease": "hit"
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 54,
+            "over": 1,
+            "frame": 22.5,
+            "lens": 40,
+            "look": [0, 7.8, 0]
+          },
+          "to": {
+            "look": [0, 6, 0],
+            "frame": 18,
+            "round": 46
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.6,
+          "from": {
+            "round": -20,
+            "over": 4,
+            "frame": 19,
+            "lens": 38,
+            "look": [0, 5.5, 0]
+          },
+          "to": {
+            "frame": 25,
+            "over": 10
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.88,
+          "home": true
+        }
+      ],
+      "cues": [
+        {
+          "kind": "lamp",
+          "at": 0,
+          "until": 0.61,
+          "who": "boss",
+          "on": "feet",
+          "by": [10, 13, 8],
+          "reach": 50,
+          "strength": 0.42,
+          "color": "#8f98b4"
+        },
+        {
+          "kind": "sound",
+          "at": 0.22,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.23,
+          "strength": 0.6
+        },
+        {
+          "kind": "dust",
+          "at": 0.23,
+          "who": "boss",
+          "on": "feet",
+          "shape": "ring",
+          "count": 34,
+          "reach": 14,
+          "size": 4.2,
+          "thick": 0.6,
+          "lift": 0.6
+        },
+        {
+          "kind": "sound",
+          "at": 0.33,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.41,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.48,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.56,
+          "sound": "waking"
+        },
+        {
+          "kind": "sound",
+          "at": 0.85,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.86,
+          "strength": 0.8
+        }
+      ]
+    },
+    {
+      "id": "twain-in",
+      "kind": "entrance",
+      "name": "One, and then the other",
+      "boss": "twain",
+      "brief": 0.48,
+      "vary": {
+        "forward": 75,
+        "round": 3,
+        "pace": 0.03,
+        "mirror": true
+      },
+      "cast": {
+        "boss": {
+          "path": [
+            {
+              "at": 0,
+              "ahead": -18,
+              "along": 1
+            },
+            {
+              "at": 0.4,
+              "ahead": 0,
+              "along": 1,
+              "walk": true,
+              "ease": "line"
+            },
+            {
+              "at": 0.62,
+              "along": 1
+            },
+            {
+              "at": 0.8,
+              "walk": true
+            }
+          ],
+          "machine": [
+            {
+              "at": 0
+            },
+            {
+              "at": 0.4
+            },
+            {
+              "at": 0.42,
+              "crouch": 0.5,
+              "ease": "hit"
+            },
+            {
+              "at": 0.5
+            }
+          ]
+        },
+        "second": {
+          "path": [
+            {
+              "at": 0,
+              "ahead": -28,
+              "joined": 1,
+              "along": 1
+            },
+            {
+              "at": 0.4,
+              "ahead": -10,
+              "joined": 1,
+              "along": 1,
+              "walk": true,
+              "ease": "line"
+            },
+            {
+              "at": 0.46,
+              "ahead": -10,
+              "joined": 1,
+              "along": 1
+            },
+            {
+              "at": 0.82,
+              "joined": 0,
+              "walk": true,
+              "ease": "smooth"
+            }
+          ],
+          "machine": [
+            {
+              "at": 0,
+              "lights": 0
+            },
+            {
+              "at": 0.44,
+              "lights": 0
+            },
+            {
+              "at": 0.48
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 0,
+            "over": 1,
+            "frame": 15,
+            "lens": 34,
+            "look": [0, 5.9, 0]
+          },
+          "to": {
+            "frame": 14
+          },
+          "ease": "line",
+          "who": "boss"
+        },
+        {
+          "at": 0.45,
+          "from": {
+            "round": -24,
+            "over": 1,
+            "frame": 14.5,
+            "lens": 40,
+            "look": [0, 5.4, 0]
+          },
+          "to": {
+            "round": -30,
+            "frame": 17
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.61,
+          "from": {
+            "round": 56,
+            "over": 13,
+            "frame": 13,
+            "lens": 34,
+            "look": [0, 5.2, 0]
+          },
+          "to": {
+            "round": 66
+          },
+          "ease": "smooth",
+          "beside": "second",
+          "who": "boss"
+        },
+        {
+          "at": 0.86,
+          "home": true
+        }
+      ],
+      "cues": [
+        {
+          "kind": "lamp",
+          "at": 0,
+          "until": 0.455,
+          "who": "boss",
+          "on": "feet",
+          "by": [7, 12, -9],
+          "reach": 44,
+          "strength": 0.4,
+          "color": "#c4a987"
+        },
+        {
+          "kind": "lamp",
+          "at": 0.45,
+          "until": 0.9,
+          "who": "boss",
+          "on": "feet",
+          "by": [-6, 13, 8],
+          "reach": 60,
+          "strength": 0.45,
+          "color": "#c4a987"
+        },
+        {
+          "kind": "sound",
+          "at": 0.08,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.08,
+          "strength": 0.2
+        },
+        {
+          "kind": "dust",
+          "at": 0.08,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0.3, 0],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.84,
+          "size": 2.4,
+          "thick": 0.45
+        },
+        {
+          "kind": "sound",
+          "at": 0.18,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.18,
+          "strength": 0.2
+        },
+        {
+          "kind": "dust",
+          "at": 0.18,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0.3, 0],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.84,
+          "size": 2.4,
+          "thick": 0.45
+        },
+        {
+          "kind": "sound",
+          "at": 0.28,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.28,
+          "strength": 0.2
+        },
+        {
+          "kind": "dust",
+          "at": 0.28,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0.3, 0],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.84,
+          "size": 2.4,
+          "thick": 0.45
+        },
+        {
+          "kind": "sound",
+          "at": 0.38,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.38,
+          "strength": 0.2
+        },
+        {
+          "kind": "dust",
+          "at": 0.38,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0.3, 0],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.84,
+          "size": 2.4,
+          "thick": 0.45
+        },
+        {
+          "kind": "sound",
+          "at": 0.5,
+          "sound": "blades"
+        },
+        {
+          "kind": "sound",
+          "at": 0.6,
+          "sound": "thud"
+        },
+        {
+          "kind": "sound",
+          "at": 0.7,
+          "sound": "thud"
+        },
+        {
+          "kind": "sound",
+          "at": 0.8,
+          "sound": "thud"
+        },
+        {
+          "kind": "caption",
+          "at": 0.56,
+          "until": 0.9,
+          "text": "TWAIN",
+          "under": "Two machines. 38 tonnes each."
+        }
+      ]
+    },
+    {
+      "id": "twain-out",
+      "kind": "end",
+      "name": "One falls, and the other",
+      "boss": "twain",
+      "length": 1.35,
+      "forward": "second",
+      "falls": [0.14, 0.5],
+      "secondFalls": [0.62, 0.95],
+      "vary": {
+        "forward": 0,
+        "round": 14,
+        "pace": 0.03,
+        "mirror": true
+      },
+      "cast": {
+        "boss": {
+          "path": [
+            {
+              "at": 0
+            }
+          ],
+          "machine": [
+            {
+              "at": 0,
+              "glow": 1
+            },
+            {
+              "at": 0.05,
+              "glow": 1
+            },
+            {
+              "at": 0.13,
+              "crouch": 3,
+              "nod": 10,
+              "lights": 0.3,
+              "ease": "hit"
+            }
+          ]
+        },
+        "second": {
+          "path": [
+            {
+              "at": 0,
+              "joined": 0
+            },
+            {
+              "at": 0.2,
+              "joined": 0
+            },
+            {
+              "at": 0.3,
+              "joined": 0,
+              "along": 1
+            },
+            {
+              "at": 0.52,
+              "joined": 1,
+              "ahead": -13,
+              "along": 1,
+              "walk": true,
+              "ease": "smooth"
+            }
+          ],
+          "machine": [
+            {
+              "at": 0
+            },
+            {
+              "at": 0.52
+            },
+            {
+              "at": 0.6,
+              "crouch": 2.6,
+              "nod": 14,
+              "lights": 0,
+              "ease": "fall"
+            }
+          ]
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": 36,
+            "over": 3,
+            "frame": 15,
+            "lens": 40,
+            "look": [0, 5, 0]
+          },
+          "to": {
+            "frame": 17
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.36,
+          "from": {
+            "round": 48,
+            "over": 3,
+            "frame": 20,
+            "lens": 44,
+            "look": [0, 5, -6]
+          },
+          "to": {
+            "round": 60
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.6,
+          "from": {
+            "round": 60,
+            "over": 4,
+            "frame": 20,
+            "lens": 44,
+            "look": [0, 4.6, -6]
+          },
+          "to": {
+            "frame": 25,
+            "over": 9
+          },
+          "ease": "smooth",
+          "who": "boss"
+        },
+        {
+          "at": 0.88,
+          "home": true
+        }
+      ],
+      "cues": [
+        {
+          "kind": "lamp",
+          "at": 0,
+          "until": 0.365,
+          "who": "boss",
+          "on": "feet",
+          "by": [8, 12, 6],
+          "reach": 50,
+          "strength": 0.45,
+          "color": "#c4a987"
+        },
+        {
+          "kind": "lamp",
+          "at": 0.36,
+          "until": 0.62,
+          "who": "boss",
+          "on": "feet",
+          "by": [8, 13, -2],
+          "reach": 60,
+          "strength": 0.45,
+          "color": "#c4a987"
+        },
+        {
+          "kind": "sound",
+          "at": 0.02,
+          "sound": "blades"
+        },
+        {
+          "kind": "sound",
+          "at": 0.12,
+          "sound": "thud"
+        },
+        {
+          "kind": "sound",
+          "at": 0.42,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.42,
+          "strength": 0.6
+        },
+        {
+          "kind": "sound",
+          "at": 0.36,
+          "sound": "thud"
+        },
+        {
+          "kind": "sound",
+          "at": 0.46,
+          "sound": "thud"
+        },
+        {
+          "kind": "sound",
+          "at": 0.58,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.62,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.61,
+          "strength": 0.4
+        },
+        {
+          "kind": "sound",
+          "at": 0.86,
+          "sound": "crunch"
+        },
+        {
+          "kind": "shake",
+          "at": 0.86,
+          "strength": 0.8
         }
       ]
     }

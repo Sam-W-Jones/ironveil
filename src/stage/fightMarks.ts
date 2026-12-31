@@ -15,6 +15,10 @@ const FLOOR_MARK = 0.6;
 const FLOOR_LIGHT = 0.4;
 
 const at = new Vector3();
+/** How far up a camera low enough to see glows cut by the floor has its picture stand: the game's own never is. */
+const UPRIGHT = 0.91;
+/** How far over the floor the middle of a glow is then, as a share of its size: it is faint so near its edge. */
+const CLEAR = 0.75;
 const across = new Vector3();
 const along = new Vector3();
 
@@ -192,9 +196,13 @@ export class FightMarks {
 
   /** A glow at a point of the stage, facing the camera. */
   inAir(point: Vector3, radius: number, look: MarkLook, share?: number): void {
-    across.set(radius, 0, 0);
+    across.crossVectors(this.view, this.rise).setLength(radius);
     along.copy(this.rise).multiplyScalar(radius);
-    this.air.add(point, across, along, look, share);
+    at.copy(point);
+    // To a camera low down it stands upright, and the floor would cut it off along a line.
+    const low = Math.min(1, Math.max(0, (this.rise.y - UPRIGHT) / (1 - UPRIGHT)) * 2);
+    at.y += low * Math.max(0, radius * CLEAR - at.y);
+    this.air.add(at, across, along, look, share);
   }
 
   /** A flame or a flash from `from`, `length` long, the way `direction` points. */

@@ -1,4 +1,4 @@
-import { healthOf } from '../src/sim/enemies';
+import { healthOf, type Enemy } from '../src/sim/enemies';
 import { NO_INPUT } from '../src/sim/player';
 import { visit } from '../src/sim/run';
 import { step, type World } from '../src/sim/world';
@@ -21,10 +21,12 @@ export function runThatMeets(boss: string, seed: number, begin: (seed: number) =
   throw new Error(`no run meets ${boss}`);
 }
 
-/** Destroys the boss here, whole pair or not, as far as the step in which it begins to fall. */
-export function destroy(world: World): void {
+/** Destroys the boss here, whole pair or not, as far as the step in which it begins to fall. Returns who that was. */
+export function destroy(world: World): readonly Enemy[] {
+  const bosses = world.enemies.filter(({ def }) => def.rank === 'boss');
   for (let i = 0; i < LONG && !world.run?.fall; i++) {
     for (const enemy of world.enemies) enemy.harm = healthOf(enemy);
     step(world, NO_INPUT);
   }
+  return bosses;
 }

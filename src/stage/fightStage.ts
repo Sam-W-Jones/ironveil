@@ -91,6 +91,8 @@ export class FightStage {
   private lastTime = 0;
   /** How long scripted scenes have played while that clock stood, in seconds: what idles goes on where it was. */
   private staged = 0;
+  /** How strongly the room is mirrored in what stands in it. */
+  private reflections = 0;
   /** The quality it was last drawn at: a new one has its own shaders. */
   private level: Picture['level'] | null = null;
 
@@ -126,7 +128,7 @@ export class FightStage {
     this.marks.aim(this.space);
     this.scene.background = new Color(view.background);
     const light = sectorLight(world);
-    this.scene.environmentIntensity = stage.reflections * light.reflections;
+    this.reflections = stage.reflections * light.reflections;
     this.lights.set(stage, light, shadowMap);
     const scale = Math.max(1, Math.min(2, pixelRatio * (window.devicePixelRatio || 1)));
     const shadow = shadowMap > 0;
@@ -202,6 +204,8 @@ export class FightStage {
     this.dust.draw(staging?.ahead ?? camera.getWorldDirection(looking));
     marks.end();
     this.lights.follow(space, view);
+    this.lights.dim(staging?.dark ?? 0);
+    this.scene.environmentIntensity = this.reflections * (1 - (staging?.dark ?? 0));
     this.prepare(world);
     const { exposure, bloom } = tuning.stage;
     // Only a dark sector's mechs need an edge of light to stand off the floor; the refit bay draws with none.

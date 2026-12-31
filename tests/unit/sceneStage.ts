@@ -71,8 +71,17 @@ export function stageScene(world: World, wish: Omit<SceneWish, 'book'> & Partial
       each();
     }
   };
+  if (wish.fell) {
+    // A boss has to have been seen to leave its body.
+    const [now, fall] = [[...world.enemies], world.run!.fall];
+    world.enemies.splice(0, Infinity, ...wish.fell);
+    world.run!.fall = null;
+    draw(false);
+    world.enemies.splice(0, Infinity, ...now);
+    world.run!.fall = fall;
+  }
   draw(true);
-  return { run, mech, enemies, marks, dust, space, draw, playTo };
+  return { run, mech, enemies, marks, dust, space, lamp, draw, playTo };
 }
 
 /** The lowest point of the mech, over the floor, in model units. */

@@ -1,9 +1,11 @@
 import * as z from 'zod';
+import { ACTORS, at, CueSchema, PointSchema, turn } from './sceneCues';
+
+export * from './sceneCues';
 
 /**
- * The scripted scenes: landings now, and the bosses' entrances and ends. A
- * scene is data, played by src/stage/scenes, and never touches the
- * simulation.
+ * The scripted scenes: landings, and the bosses' entrances and ends. A scene
+ * is data, played by src/stage/scenes, and never touches the simulation.
  *
  * Times (`at`, `until`) are shares of the scene, from 0 to 1, so that a
  * scene keeps its shape at any length. Lengths of space are in model units:
@@ -14,11 +16,6 @@ import * as z from 'zod';
  * `side` (its own left) are counted along that from the mark, which is where
  * the simulation has it.
  */
-
-const at = z.number().min(0).max(1);
-const turn = z.number().min(-720).max(720);
-/** A spot by its distance from the mark: to the side, up, and ahead. */
-const PointSchema = z.tuple([z.number(), z.number(), z.number()]);
 
 /**
  * How something goes from one key to the next: in a straight line, faster
@@ -72,8 +69,12 @@ export const PathKeySchema = z.strictObject({
   side: z.number().default(0),
   /** How high its feet are off the floor. */
   up: z.number().default(0),
+  /** For the second of a pair: 1 counts all this from the mark rather than from its own place, and less is part of the way there. */
+  joined: at.default(0),
   /** 1 to face the scene's forward, 0 to face as the simulation has it. */
   along: at.default(0),
+  /** 1 to face what the scene is about, from wherever it stands: your mech, as a boss comes. */
+  faces: at.default(0),
   turn: turn.default(0),
   /** Turns the whole body over, about its middle: forward, and to its left. */
   pitch: turn.default(0),
@@ -89,7 +90,10 @@ export type PathKey = z.infer<typeof PathKeySchema>;
 export const PoseKeySchema = z.strictObject({ at, pose: z.string(), ease });
 export type PoseKey = z.infer<typeof PoseKeySchema>;
 
-/** How a machine holds itself, and its lights: for a boss that is not a mech. */
+/** The pose that is not in the file: your own mech's, with the parts it has, as a mirror before it would show it. */
+export const YOURS = 'yours';
+
+/** How a machine holds itself, and its lights. A boss that is a mech has only its lights from here. */
 export const MachineKeySchema = z.strictObject({
   at,
   /** 0 stands, 1 is a full crouch, and more lies on the floor. */
@@ -103,6 +107,11 @@ export const MachineKeySchema = z.strictObject({
   glow: at.default(0),
   /** How much of it is there, from the floor up: 0 hides it. */
   shown: at.default(1),
+  /** Which of its lamps are lit, from this share of its height up to that one: they can come on, or go out, from the floor up. */
+  litFrom: at.default(0),
+  litTo: at.default(1),
+  /** For one on a base in the floor: how far what turns on that has gone down into it. */
+  sunk: z.number().min(0).default(0),
   ease,
 });
 export type MachineKey = z.infer<typeof MachineKeySchema>;
@@ -116,10 +125,6 @@ export const PartSchema = z.strictObject({
 });
 export type PartDef = z.infer<typeof PartSchema>;
 
-/** Who may be in a scene: your mech, the room's boss, and the second of a pair. */
-export const ACTORS = ['mech', 'boss', 'second'] as const;
-export type Actor = (typeof ACTORS)[number];
-
 /** Things a scene brings with it, by the shapes in src/models/forms/scenery.ts. */
 export const PROPS = ['pod'] as const;
 export type PropId = (typeof PROPS)[number];
@@ -132,102 +137,6 @@ const PropSchema = z.strictObject({
   gone: z.tuple([at, at]),
 });
 export type PropDef = z.infer<typeof PropSchema>;
-
-/** A place on an actor, or the mark itself. A mirrored scene swaps left and right. */
-export const SPOTS = [
-  'mark',
-  'feet',
-  'leftFoot',
-  'rightFoot',
-  'leftHand',
-  'rightHand',
-  'chest',
-  'head',
-  'prop',
-] as const;
-export type Spot = (typeof SPOTS)[number];
-
-/** Where a cue happens. */
-const where = {
-  who: z.enum(ACTORS).default('mech'),
-  on: z.enum(SPOTS).default('mark'),
-  /** Moved from there by this much. */
-  by: PointSchema.default([0, 0, 0]),
-};
-
-/** The sounds a scene may play: each has its numbers in src/config/sceneTuning.ts. */
-export const SCENE_SOUNDS = [
-  'fall',
-  'jets',
-  'thud',
-  'crunch',
-  'scrape',
-  'clang',
-  'grind',
-  'bolts',
-  'rubble',
-  'servo',
-] as const;
-export type SceneSound = (typeof SCENE_SOUNDS)[number];
-
-/** `legs` keeps a cue for a mech whose legs float over the floor, or for one whose feet touch it. */
-const cue = <K extends string, T extends z.core.$ZodLooseShape>(kind: K, shape: T) =>
-  z.strictObject({
-    kind: z.literal(kind),
-    at,
-    legs: z.enum(['floating', 'touching']).optional(),
-    ...shape,
-  });
-
-export const CueSchema = z.discriminatedUnion('kind', [
-  /**
-   * Dust: a ring that rolls out along the floor, a puff, or a wake left
-   * behind, for as long as it lasts. `reach` is how far it goes and `size`
-   * how large its puffs grow.
-   */
-  cue('dust', {
-    ...where,
-    shape: z.enum(['ring', 'puff', 'wake']),
-    until: at.optional(),
-    count: z.int().min(1).max(200),
-    reach: z.number().min(0),
-    size: z.number().positive(),
-    /** How thick it is, and how high it is thrown. */
-    thick: at.default(0.5),
-    lift: z.number().default(0.6),
-  }),
-  /** Sparks, or with `stone` chips of the floor. With `until`, `count` is how many a second. */
-  cue('sparks', {
-    ...where,
-    until: at.optional(),
-    count: z.number().min(1).max(600),
-    speed: z.number().positive(),
-    spread: z.number().min(0).max(1).default(0.6),
-    toward: PointSchema.default([0, 1, 0]),
-    stone: z.boolean().default(false),
-  }),
-  /** Fire from under the mech and from its back part's nozzles, for as long as it lasts. */
-  cue('jets', { until: at, power: at }),
-  /** A flash of light on the floor and on all that stands on it. */
-  cue('flash', { ...where, until: at, reach: z.number().positive(), strength: at }),
-  /** Shakes the camera, dying away. It comes a little after the light, as the ground carries it. */
-  cue('shake', { strength: at }),
-  cue('sound', { sound: z.enum(SCENE_SOUNDS) }),
-  /** What stays on the floor. A gouge is drawn along the way its owner slides until `until`, `reach` wide. */
-  cue('mark', {
-    ...where,
-    until: at.optional(),
-    mark: z.enum(['scorch', 'crack', 'gouge']),
-    reach: z.number().positive(),
-    dark: at.default(0.7),
-  }),
-  /** Pieces of the roof, which strike the floor from `at` to `until`, within `reach` of the mark. */
-  cue('roof', { until: at, count: z.int().min(1).max(24), reach: z.number().positive() }),
-  /** Words at the foot of the picture, such as a boss's name and what it is. */
-  cue('caption', { until: at, text: z.string().min(1), under: z.string().optional() }),
-]);
-export type CueDef = z.infer<typeof CueSchema>;
-export type CueOf<K extends CueDef['kind']> = Extract<CueDef, { kind: K }>;
 
 const LookShape = {
   /** Where the camera stands round what it looks at: 0 ahead of the mech and looking back at it, 90 on its left, 180 behind it. */
@@ -261,6 +170,12 @@ export const ShotSchema = z.union([
     /** How much of the actor's way the camera goes along with: 0 stands still, 1 keeps it in place. */
     follow: at.default(0),
     who: z.enum(ACTORS).default('mech'),
+    /**
+     * For an entrance or an end, someone the shot takes in beside the boss:
+     * `look` is then from halfway between their places, `round` from the way
+     * from the boss to the other, and `frame` the least it takes in.
+     */
+    beside: z.enum(['mech', 'second']).optional(),
     /** Whether it is one of the shots shown, without moving, to those who asked for less movement. */
     still: z.boolean().default(true),
   }),
@@ -284,8 +199,14 @@ export const SceneSchema = z.strictObject({
   brief: at.default(0),
   /** For an end: when the boss begins to come apart, and when it is done. The bursts between keep their own spacing. */
   falls: z.tuple([at, at]).optional(),
-  /** The way the mech travels, in degrees from the way it will face, or `wall` for straight away from the nearest wall. */
-  forward: z.union([turn, z.literal('wall')]).default(0),
+  /** The same for the second of a pair. Left out, both go at once. */
+  secondFalls: z.tuple([at, at]).optional(),
+  /**
+   * The way the mech travels, in degrees from the way it will face; or `wall`
+   * for straight away from the nearest wall, `mech` for straight at your mech,
+   * and `second` for the way from the second of a pair to the first.
+   */
+  forward: z.union([turn, z.enum(['wall', 'mech', 'second'])]).default(0),
   /** The legs it does not suit. */
   unfit: z.array(z.enum(STANCES)).default([]),
   /** The arm that does the work: the scene is mirrored if that gives the job to a hand with no gun in it. */

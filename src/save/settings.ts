@@ -52,6 +52,8 @@ export const SettingsSchema = z.object({
   hints: z.array(z.string()).catch([]).default([]),
   /** The landings shown lately, the last one last: see landings.ts. */
   landings: z.array(z.string()).catch([]).default([]),
+  /** The bosses whose entrance has been shown, by id: it is short from then on. */
+  entrances: z.array(z.string()).catch([]).default([]),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 export type SettingName = keyof Settings;

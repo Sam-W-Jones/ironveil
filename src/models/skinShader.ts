@@ -1,5 +1,6 @@
 import {
   Color,
+  Vector2,
   Vector3,
   type MeshStandardMaterial,
   type WebGLProgramParametersWithUniforms,
@@ -86,6 +87,9 @@ export function veilRim(light: number): void {
 export const veilRimOf = (rimLight: number, below: number, key: number): number =>
   rimLight * Math.max(0, 1 - key / below);
 
+/** Above and below everything there is. */
+export const EVERYWHERE = 1e5;
+
 /** One skin's own state. `Skin` says what each does. */
 export const createSkinUniforms = () => ({
   uSelected: { value: 0 },
@@ -106,6 +110,7 @@ export const createSkinUniforms = () => ({
   uOwnColour: { value: new Color(1, 1, 1) },
   uGloss: { value: 0 },
   uLights: { value: 1 },
+  uLit: { value: new Vector2(-EVERYWHERE, EVERYWHERE) },
   uTint: { value: new Color(1, 1, 1) },
   uOffline: { value: 0 },
   uOpacity: { value: 1 },
@@ -165,6 +170,7 @@ flat varying vec2 vFinish;
 flat varying float vTrim;
 uniform float uHeat, uCut, uDir, uScan, uScanA, uLift, uFlash, uOffline, uOpacity, uVeil, uCreep, uVeilRim;
 uniform float uStruck, uSeams, uOwn, uGloss, uLights;
+uniform vec2 uLit;
 uniform vec3 uFlashColour, uStruckFrom, uSeamColour, uOwnColour;
 ${NOISE_GLSL}
 float dither2(vec2 p) { p = floor(p); return fract(p.x * .5 + p.y * p.y * .75); }
@@ -197,7 +203,8 @@ vec3 pale = vec3(.62, .74, .7);
 // What is orange on other parts is pale on a veiled one.
 float brightest = max(vLight.r, max(vLight.g, vLight.b));
 vec3 glowing = mix(uOwn > 0. ? uOwnColour * brightest : vLight, pale * brightest, uVeil);
-float alive = uLights * (1. - uOffline);
+// Its lamps may be lit only between two heights, as they come on or go out in turn.
+float alive = uLights * (1. - uOffline) * step(uLit.x, vWP.y) * step(vWP.y, uLit.y);
 totalEmissiveRadiance += glowing * uHeat * alive;
 // A machine with a light of its own wears it on its panels, and along its sharpest edges.
 totalEmissiveRadiance += uOwnColour * uOwn * alive * (vTrim * .9 * vShade + .2 * smoothstep(1.35, 1.75, vShade));

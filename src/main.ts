@@ -149,7 +149,8 @@ const hud = new HudScene(
   () => scene.view(),
   (world, frameMs) => {
     const now = names();
-    return { names: now, hint: hints.next(world, now, tuning.hints, frameMs) };
+    const hint = hints.next(world, now, tuning.hints, frameMs);
+    return { names: now, hint, named: cutscenes.hasNamed };
   },
 );
 const audio = new GameAudio(tuning, loadBuiltInMusic(content.sectors));
@@ -169,6 +170,8 @@ const cutscenes: Cutscenes = new Cutscenes({
   heard: (sound) => audio.scene(sound),
   landings: () => settings.read().landings,
   keepLandings: (landings) => settings.write({ landings }),
+  entrances: () => settings.read().entrances,
+  keepEntrances: (entrances) => settings.write({ entrances }),
   listen: (on) => skipPress.wait(on),
   frame: (run, hint) => sceneFrame.show(run, hint),
 });
@@ -219,7 +222,7 @@ game.events.on(Phaser.Core.Events.VISIBLE, () => frames.forgetLastFrame());
 // Sound for what each frame's steps did, silent while the game waits in the background.
 game.events.on(Phaser.Core.Events.POST_STEP, () => {
   const world = scene.currentWorld();
-  audio.update(world, menus.atTitle);
+  audio.update(world, menus.atTitle, cutscenes.isHushed(world));
   if (world) menus.update(world);
   saves.flush();
 });

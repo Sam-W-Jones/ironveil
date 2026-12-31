@@ -1,10 +1,11 @@
 import type { Tuning } from '../config/tuning';
-import { scenesOf, type SceneBook } from '../data/sceneContent';
-import type { SceneSound } from '../data/sceneSchemas';
+import { scenesOf, sceneFor, type SceneBook } from '../data/sceneContent';
+import type { SceneKind, SceneSound } from '../data/sceneSchemas';
 import { ModelRandom } from '../models/random';
 import type { World } from '../sim/world';
 import { stanceOnLegs, type SceneWish } from '../stage/scenes/begin';
 import type { SceneRun } from '../stage/scenes/sceneRun';
+import { BossWatch, type BossNews } from './bossWatch';
 import { drawLanding, shownAfter } from './landings';
 import type { Pictures } from './pictures';
 
@@ -36,6 +37,9 @@ export interface CutsceneGame {
   /** The landings shown lately, the last one last, and keeps a new list. */
   landings(): readonly string[];
   keepLandings(ids: string[]): void;
+  /** The bosses whose entrance has been shown, and keeps a new list. */
+  entrances(): readonly string[];
+  keepEntrances(ids: string[]): void;
   /** A landing to show every time, by its id: for trying one out. */
   readonly always: string | null;
   /** Waits for a press of anything, or no longer. */
@@ -45,7 +49,7 @@ export interface CutsceneGame {
 }
 
 /** What a scene is told to be, before the stage makes it. */
-type Due = Pick<SceneWish, 'scene' | 'seed' | 'brief'>;
+type Due = Pick<SceneWish, 'scene' | 'seed' | 'brief' | 'fell'>;
 
 /** What the cutscenes are doing, for the browser tests. */
 export interface CutsceneReport {
@@ -59,12 +63,12 @@ export interface CutsceneReport {
 
 /**
  * Says when a cutscene plays, and plays it: a landing when you reach a
- * sector, the first included. The world stands still meanwhile, as under a
- * menu, and any press ends it. A run you take up again goes on where you left
- * it.
+ * sector, the first included, an entrance when a boss comes, and an end when
+ * it is destroyed. The world stands still meanwhile, as under a menu, and any
+ * press ends it. A run you take up again goes on where you left it.
  *
- * Another kind of scene is due where `dueIn` says so. Call update before
- * each frame while the window is in front: a scene waits with the game.
+ * Another kind of scene is due where `due` is set. Call update before each
+ * frame while the window is in front: a scene waits with the game.
  */
 export class Cutscenes {
   private running: SceneRun | null = null;
@@ -73,7 +77,13 @@ export class Cutscenes {
   private due: Due | null = null;
   /** Whether the line about skipping is shown with the one that plays. */
   private hint = false;
+  private kind: SceneKind = 'landing';
   private pressed = false;
+  /** How long the one that plays has done so, in ms. */
+  private since = 0;
+  /** Whether an entrance has shown the name of the boss in this room. */
+  private named = false;
+  private readonly bosses = new BossWatch();
   private played = 0;
   private skipped = 0;
 
@@ -82,6 +92,7 @@ export class Cutscenes {
   /** Takes a world that was left before as it is: nothing plays for the room it is in. */
   resume(world: World): void {
     this.arrive(world);
+    this.bosses.look(world);
     this.due = null;
   }
 
@@ -90,19 +101,40 @@ export class Cutscenes {
     this.pressed = true;
   }
 
+  /** Whether the boss has been named already, so that the HUD need not. */
+  get hasNamed(): boolean {
+    return this.named;
+  }
+
+  /** Whether the music is to wait: from when you come to a boss's room until its entrance is over. */
+  isHushed(world: World | undefined): boolean {
+    const { running, due, game } = this;
+    if (running || due) return (due?.scene.kind ?? this.kind) === 'entrance' && game.wanted();
+    const { run } = world ?? {};
+    const coming = run?.phase === 'arriving' && run.map.rooms[run.roomId]?.kind === 'boss';
+    return coming && !run.ended && game.wanted();
+  }
+
   update(world: World | undefined, { ms, alpha, padPressed }: Beat): void {
     const { game } = this;
     if (world && this.arrive(world)) {
       // The debug panel can leave the room in the middle of one.
       this.end(true);
-      this.due = this.dueIn(world);
+      this.due = this.landingIn(world);
+      this.named = false;
     }
+    const news = world && this.bosses.look(world);
+    if (news) this.due = this.sceneOf(world, news);
     const { running } = this;
     if (running) {
-      if (this.pressed || padPressed) this.end(true);
+      this.since += ms;
+      // Your hands are still in the fight when a boss comes or goes.
+      const deaf = this.kind !== 'landing' && this.since <= game.tuning.scenes.deafMs;
+      if ((this.pressed || padPressed) && !deaf) this.end(true);
       else {
         // A slow frame leaves the scene slow, rather than jump over a landing.
         running.advance(Math.min(ms, game.tuning.scenes.longestMs) / 1000);
+        this.named ||= this.kind === 'entrance' && running.caption !== null;
         if (running.done) this.end(false);
         else game.frame(running, this.hint);
       }
@@ -127,8 +159,22 @@ export class Cutscenes {
     return true;
   }
 
-  /** What plays in the room you have just come to. */
-  private dueIn(world: World): Due | null {
+  /** What plays as a boss comes, or is destroyed: the short of it, if you have seen it come before. */
+  private sceneOf({ run, tick }: World, { kind, boss, bodies }: BossNews): Due | null {
+    const { game } = this;
+    const scene = sceneFor(game.book, kind, boss);
+    if (!scene) return null;
+    const random = new ModelRandom(((run?.seed ?? 0) + hash(scene.id) + tick) % 0x7fffffff);
+    return {
+      scene,
+      seed: Math.floor(random.next() * 0x7fffffff),
+      brief: kind === 'entrance' && game.entrances().includes(boss),
+      fell: bodies,
+    };
+  }
+
+  /** The landing that plays in the room you have just come to, if you have come to a sector. */
+  private landingIn(world: World): Due | null {
     const { run } = world;
     if (run?.map.rooms[run.roomId]?.kind !== 'start') return null;
     const { game } = this;
@@ -153,6 +199,8 @@ export class Cutscenes {
     const stage = game.stage();
     if (!stage) return;
     this.pressed = false;
+    this.since = 0;
+    this.kind = due.scene.kind;
     game.hold(true);
     game.listen(true);
     this.running = stage.beginScene(world, alpha, {
@@ -161,8 +209,10 @@ export class Cutscenes {
       still: game.still(),
       heard: (sound) => game.heard(sound),
     });
-    this.hint = game.landings().length === 0;
-    if (due.scene.kind === 'landing') game.keepLandings(shownAfter(game.landings(), due.scene.id));
+    const { id, kind, boss } = due.scene;
+    this.hint = game.landings().length + game.entrances().length === 0;
+    if (kind === 'landing') game.keepLandings(shownAfter(game.landings(), id));
+    if (kind === 'entrance' && boss && !due.brief) game.keepEntrances([...game.entrances(), boss]);
     game.frame(this.running, this.hint);
   }
 

@@ -107,6 +107,16 @@ function bodyOf(
 const BEAT_FLOOR = 0.45;
 const SWOLLEN = 3;
 
+/** Lights a body as a scene has it, drawn `unit` pixels to a unit: its hot parts, and which of its lamps are lit. In play, all are. */
+export function lightBody(body: EnemyBody, staged: StagedEnemy | null, unit: number): void {
+  const [from, to] = [staged?.litFrom ?? 0, staged?.litTo ?? 1];
+  const at = (share: number): number => share * body.tall * unit;
+  // The lowest and the highest lamps are lit however far the body sinks or tips.
+  const low = from > 0 ? at(from) : undefined;
+  const high = to < 1 ? at(to) : undefined;
+  for (const skin of body.skins) skin.litBetween(low, high);
+}
+
 /** Paints a body as its data says, in the phase it is in, `time` seconds into the beat of its light, which may `swell` to 1, with only a `share` of its lights on. */
 export function paintBody(
   { skins }: EnemyBody,
@@ -174,7 +184,7 @@ class MachineBody implements EnemyBody {
 
   land({ x, z, yaw, stance = 0 }: Standing): void {
     const { motion, drive, model } = this.machine;
-    const still = { vx: 0, vz: 0, leanForward: 0, leanSide: 0, crouch: 0 };
+    const still = { vx: 0, vz: 0, leanForward: 0, leanSide: 0, crouch: 0, sunk: 0 };
     // A base in the floor lies square to the room, and only what is on it turns.
     Object.assign(motion, { x, z, yaw: model.fixed ? 0 : yaw, stance, ...still });
     drive.turn = model.fixed ? yaw : undefined;
@@ -200,6 +210,8 @@ class MachineBody implements EnemyBody {
     if ((at.rooted || machine.model.fixed) && machine.body.moving.spin) {
       machine.drive.turn = turnBetween(motion.yaw, at.aim);
     } else {
+      // A scene may have held what idles.
+      machine.drive.turn = undefined;
       motion.yaw += turnBetween(motion.yaw, at.yaw) * closed(dt, walk.enemyTurnMs / 1000);
     }
     const forward = motion.vx * Math.sin(motion.yaw) + motion.vz * Math.cos(motion.yaw);
@@ -208,6 +220,7 @@ class MachineBody implements EnemyBody {
     motion.leanForward += staged?.nod ?? 0;
     motion.leanSide = staged?.tip ?? 0;
     motion.crouch = at.crouch;
+    motion.sunk = staged?.sunk ?? 0;
     motion.stance = at.stance ?? 0;
     this.time = time;
     machine.pose(time, dt, { time: walk.armMs / 1000, lamp: walk.armLamp });
@@ -234,7 +247,8 @@ class MachineBody implements EnemyBody {
     const drops = floats(model);
     const down = drops ? share * share : share;
     const legs = model.legs ? LAST_CROUCH : LAST_CROUCH_LOW;
-    const low = drops ? this.clearance / CROUCH_DEPTH : legs;
+    // One that is already down on the floor does not get up again to come apart.
+    const low = Math.max(stood.crouch, drops ? this.clearance / CROUCH_DEPTH : legs);
     const lean = model.lean ?? 1;
     motion.crouch = stood.crouch + (low - stood.crouch) * down;
     motion.leanForward = stood.forward + (LAST_LEAN.forward * lean - stood.forward) * down;

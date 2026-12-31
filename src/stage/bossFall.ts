@@ -1,17 +1,16 @@
-import { Group, Vector3 } from 'three';
+import { Group } from 'three';
 import type { Tuning } from '../config/tuning';
-import type { Point } from '../data/schemas';
+import type { EnemyDef, Point } from '../data/schemas';
+import type { Enemy } from '../sim/enemies';
+import { isSecond } from '../sim/pair';
 import type { BossFall, Run } from '../sim/runState';
 import { STEPS_PER_SECOND } from '../sim/time';
 import type { World } from '../sim/world';
 import type { EnemyBody } from './enemyBody';
-import { hitSparks } from './enemyHits';
-import { SHADOW } from './fightMarks';
-import { lookMaker, ringOf } from './looks';
-import { markColour, type MarkLook } from './marks';
+import { burstTimes, FallBursts } from './fallBursts';
+import { repaint, standBack, standLast } from './lastStand';
 import type { Moment } from './moment';
-import { scarMachine } from './scarWatch';
-import { roomYOf, viewDirection } from './space';
+import type { StagedEnemy } from './staging';
 import type { HotLooks } from './tone';
 import { Wreck, type WreckSite } from './wreck';
 import { clearSpot } from './wreckSpots';
@@ -22,10 +21,17 @@ import { clearSpot } from './wreckSpots';
  * the last one takes what is left. Its wreck cools, goes dark, and lies there
  * until you leave the room. All of it goes by how many steps ago it was
  * destroyed, so it is the same at any frame rate and holds still when paused.
+ *
+ * A scripted scene may give it a last thing to do first: until then it stands
+ * whole where the scene has it.
  */
+
+export { burstTimes };
 
 /** A body to take apart, where it stood, and how to give it back. */
 export interface Fallen extends Point {
+  /** Who wore it, or null for one that was never seen. */
+  readonly enemy: Enemy | null;
   readonly body: EnemyBody;
   /** Room pixels for one unit of its model. */
   readonly unit: number;
@@ -41,53 +47,33 @@ export interface FallReport {
   readonly loose: number;
 }
 
-/** The first burst, as a share of the fall, and how much sooner each comes after the one before. */
-const FIRST_AT = 0.07;
-const QUICKENS = 0.8;
-/** How long a burst's light lasts, and the last one's, in seconds. */
-const BURN = 0.3;
-const LAST_BURN = 0.55;
-/** How much of a burst's light is left with the flashes off. It comes and goes slowly, too. */
-const CALM = 0.3;
-const CALM_TIME = 2;
 /** How long the seams take to go out after the last burst, and the metal to go dark. */
 const COOLING = 0.9;
-
-const at = new Vector3();
-const UP = new Vector3(0, 1, 0);
 
 interface Falling {
   readonly fall: BossFall;
   /** The room it is in. Not by its arena: a change of setting builds that again. */
   readonly run: Run | null;
   readonly room: string;
+  readonly def: EnemyDef;
   /** What comes apart: one body, or both of a pair. */
   readonly halves: readonly Half[];
-  readonly radius: number;
-  /** How polished its armour was, and its paint. */
-  readonly gloss: number;
-  readonly paint: string;
   /** The simulation's step, and how old the fall was, when last drawn. */
   tick: number;
   age: number;
-  /** How far a scripted scene has shown it ahead of the simulation, which stands still meanwhile, in seconds. */
-  ahead: number;
 }
 
 interface Half {
   readonly fallen: Fallen;
-  readonly site: WreckSite;
-  readonly wreck: Wreck;
+  readonly second: boolean;
+  /** Whether a scene has had it stand, and maybe somewhere else than where it was destroyed. */
+  stood: boolean;
+  /** Its pieces, or null until it comes apart. */
+  broken: { readonly site: WreckSite; readonly wreck: Wreck } | null;
   /** The bursts that have thrown their sparks. */
   thrown: number;
-}
-
-/** When each burst comes, as a share of the fall. */
-export function burstTimes({ bursts, lastAt }: Tuning['fall']): number[] {
-  const count = Math.max(1, Math.round(bursts));
-  return Array.from({ length: count }, (_, i) =>
-    i === count - 1 ? lastAt : FIRST_AT + (lastAt - 0.1 - FIRST_AT) * (i / (count - 1)) ** QUICKENS,
-  );
+  /** How far a scripted scene has shown it ahead of the simulation, which stands still meanwhile, in seconds. */
+  ahead: number;
 }
 
 /** Which room of a run the mech is in. */
@@ -98,7 +84,7 @@ export class BossFalls {
   private now: Falling | null = null;
   /** What was drawn before `renew`, to go on from. */
   private was: Falling | null = null;
-  private readonly looks = burstLooks();
+  private readonly bursts = new FallBursts();
 
   /**
    * Draws the boss coming apart, or the wreck it left. `claim` gives the body
@@ -118,40 +104,65 @@ export class BossFalls {
     now.tick = world.tick;
     // Like everything else, it is drawn a moment before the step it is in has ended.
     const played = Math.max(0, now.age - 1 + alpha) / STEPS_PER_SECOND;
-    const staged = ((moment.staging?.fallen ?? 0) * tuning.run.bossFallMs) / 1000;
-    now.ahead = Math.max(now.ahead, staged - played);
-    const seconds = played + now.ahead;
     for (const half of now.halves) {
-      half.wreck.pose(seconds);
-      this.paint(half, now.gloss, seconds, tuning);
-      this.burn(half, now, seconds, looks, moment);
+      const { fallen } = half;
+      const share = moment.staging?.fallen(half.second) ?? 0;
+      const last = (fallen.enemy && moment.staging?.enemy(fallen.enemy)) ?? null;
+      if (last && share <= 0) {
+        this.mend(half);
+        standLast(fallen, now.def, last, moment);
+        half.stood = true;
+        continue;
+      }
+      half.ahead = Math.max(half.ahead, (share * tuning.run.bossFallMs) / 1000 - played);
+      const seconds = played + half.ahead;
+      const { site, wreck } = (half.broken ??= this.breakUp(half, now, last, moment));
+      wreck.pose(seconds);
+      this.paint(fallen, site, now.def.model, seconds, tuning);
+      half.thrown = this.bursts.draw(
+        wreck,
+        site,
+        now.def.model.tint,
+        half.thrown,
+        seconds,
+        looks,
+        moment,
+      );
     }
+  }
+
+  /** Lets a scene have a body whole for longer. It may be in pieces already, as the scene begins a frame late. */
+  private mend(half: Half): void {
+    if (!half.broken) return;
+    half.broken.wreck.mend();
+    half.broken = null;
+    half.thrown = half.ahead = 0;
+    repaint(half.fallen);
   }
 
   /** What it shows, for the tests, or null with no fall and no wreck. */
   report(): FallReport | null {
     if (!this.now) return null;
-    const { halves, age, ahead } = this.now;
-    const seconds = age / STEPS_PER_SECOND + ahead;
-    const all = halves.flatMap(({ wreck, site }) =>
-      wreck.pieces.map(({ burst }) => site.times[burst]),
-    );
-    return {
-      share: Math.min(1, seconds / Math.max(...halves.map(({ wreck }) => wreck.settled))),
-      pieces: all.length,
-      loose: all.filter((time) => time <= seconds).length,
-    };
+    const { halves, age } = this.now;
+    const report = { share: 1, pieces: 0, loose: 0 };
+    for (const { broken, ahead } of halves) {
+      const seconds = age / STEPS_PER_SECOND + ahead;
+      if (!broken) report.share = 0;
+      const { settled, pieces } = broken?.wreck ?? { settled: 1, pieces: [] };
+      report.share = Math.min(report.share, seconds / settled);
+      report.pieces += pieces.length;
+      const { times } = broken?.site ?? { times: [] };
+      report.loose += pieces.filter(({ burst }) => times[burst] <= seconds).length;
+    }
+    return report;
   }
 
   /** Takes it all away, and gives the body back whole. */
   clear(): void {
     if (!this.now) return;
-    for (const { wreck, fallen } of this.now.halves) {
-      wreck.mend();
-      for (const skin of fallen.body.skins) {
-        skin.seams = skin.offline = 0;
-        skin.lights = 1;
-      }
+    for (const { broken, fallen } of this.now.halves) {
+      broken?.wreck.mend();
+      repaint(fallen);
       fallen.giveBack();
     }
     this.now = null;
@@ -177,41 +188,41 @@ export class BossFalls {
   private begin(
     fall: BossFall,
     bodies: readonly Fallen[],
-    moment: Moment,
+    { world }: Moment,
     was: Falling | null,
   ): void {
-    const { world } = moment;
     const def = world.content.enemies.get(fall.enemyId);
     if (bodies.length === 0 || !def) return;
-    const { radius, model } = def;
     this.now = {
-      fall,
+      ...{ fall, def },
       run: world.run,
       room: roomOf(world),
-      halves: bodies.map((fallen, i) =>
-        this.halve(fallen, fall, 1 / bodies.length, radius, moment, was?.halves[i]),
-      ),
-      radius,
-      gloss: model.gloss,
-      paint: model.tint,
+      halves: bodies.map((fallen, i) => ({
+        fallen,
+        second: fallen.enemy !== null && isSecond(fallen.enemy),
+        stood: was?.halves[i]?.stood ?? false,
+        broken: null,
+        thrown: was?.halves[i]?.thrown ?? 0,
+        ahead: was?.halves[i]?.ahead ?? 0,
+      })),
       tick: was?.tick ?? world.tick,
       age: was?.age ?? fall.age,
-      ahead: was?.ahead ?? 0,
     };
   }
 
-  /** Breaks one body into its share of the pieces, going on from what was drawn of it before. */
-  private halve(
-    fallen: Fallen,
-    fall: BossFall,
-    part: number,
-    radius: number,
+  /** Breaks one body into its share of the pieces, where a scene has it or where it was destroyed. */
+  private breakUp(
+    { fallen, stood }: Half,
+    { def, fall, halves }: Falling,
+    staged: StagedEnemy | null,
     moment: Moment,
-    was?: Half,
-  ): Half {
+  ): NonNullable<Half['broken']> {
     const { world, tuning, space, mesh } = moment;
     const { fall: look } = tuning;
-    const { x, y, unit, body } = fallen;
+    const { unit, body } = fallen;
+    const { x, y } = staged ?? fallen;
+    const { radius } = def;
+    if (stood && !staged) standBack(fallen, def, moment);
     const seconds = tuning.run.bossFallMs / 1000;
     const times = burstTimes(look).map((share) => share * seconds);
     const last = times[times.length - 1];
@@ -220,7 +231,7 @@ export class BossFalls {
       y,
       radius,
       space,
-      look: { ...look, pieces: Math.round(look.pieces * part) },
+      look: { ...look, pieces: Math.round(look.pieces / halves.length) },
       unit,
       seed: 1 + Math.round(Math.abs(x) + Math.abs(y) * 31),
       times,
@@ -230,13 +241,14 @@ export class BossFalls {
     };
     const wreck = new Wreck(body, site, mesh.shadow !== false);
     for (const { mesh: piece } of wreck.pieces) this.root.add(piece);
-    return { fallen, site, wreck, thrown: was?.thrown ?? 0 };
+    return { site, wreck };
   }
 
   /** Lights its seams, more and more until the last burst, and then lets it go dark. */
   private paint(
-    { fallen, site }: Half,
-    gloss: number,
+    { body }: Fallen,
+    site: WreckSite,
+    { gloss }: EnemyDef['model'],
     seconds: number,
     { fall: look }: Tuning,
   ): void {
@@ -245,7 +257,7 @@ export class BossFalls {
     const cooled = Math.min(1, Math.max(0, seconds - last) / COOLING);
     // With the flashes off they are dimmer, too. They swell once and die once, and never flash.
     const bright = look.seamLight * (0.5 + 0.5 * look.flash);
-    for (const skin of fallen.body.skins) {
+    for (const skin of body.skins) {
       skin.uncut();
       skin.flash = skin.struck = 0;
       skin.setSeamColour(look.seamColor, bright * (1 - cooled) ** 2);
@@ -257,63 +269,4 @@ export class BossFalls {
       skin.setGloss(gloss * (1 - cooled));
     }
   }
-
-  private burn(
-    half: Half,
-    { radius, paint }: Falling,
-    seconds: number,
-    looks: HotLooks,
-    moment: Moment,
-  ): void {
-    const { marks, tuning, space, dt } = moment;
-    const { fall: look, sparks } = tuning;
-    const { site, wreck } = half;
-    const { times } = site;
-    marks.onFloor(site.x, site.y, radius * 2.4 * Math.min(1, 0.6 + seconds), SHADOW);
-    times.forEach((time, i) => {
-      const since = seconds - time;
-      if (since < 0) return;
-      const last = i === times.length - 1;
-      const spot = wreck.bursts[i];
-      if (i >= half.thrown) {
-        half.thrown = i + 1;
-        if (last) scarMachine(moment, site.x, site.y, radius, paint, true);
-        // One long past, as when a tab comes back, throws nothing.
-        if (dt > 0 && since < BURN) {
-          const count = sparks.death * (last ? 2.5 : 1);
-          marks.throw(spot, { ...hitSparks(sparks, UP), count, spread: 1 });
-        }
-      }
-      const burn = last ? LAST_BURN : BURN;
-      const share = since / burn;
-      const soft = since / (burn * CALM_TIME);
-      const strength = Math.max(
-        share < 1 ? look.flash * (1 - share) ** 2 : 0,
-        soft < 1 ? CALM * Math.sin(Math.PI * soft) ** 2 : 0,
-      );
-      if (strength <= 0) return;
-      const size = radius * (last ? look.lastSize : look.burstSize);
-      // Nearer the camera, which moves it nowhere on the screen, so that the floor never cuts it.
-      const { x, y, z } = moment.staging?.ahead ?? viewDirection(space);
-      at.set(x, y, z).multiplyScalar(-size).add(spot);
-      const { halo, heart, ring } = this.looks(tuning);
-      marks.inAir(at, size * (0.6 + 0.5 * Math.min(1, share)), halo, strength);
-      marks.inAir(at, size * (last ? 0.25 : 0.3), heart, strength);
-      marks.light(spot.x, roomYOf(space, spot.z), size * 4, looks.pool, strength);
-      if (!last || share >= 1) return;
-      const reach = radius * (1 + 3 * Math.sqrt(share));
-      marks.onPlane(site.x, site.y, reach, ringOf(ring, 3, reach), (1 - share) ** 2 * look.flash);
-    });
-  }
 }
-
-/** What a burst is drawn in. None of it is near white: only your hitbox is. */
-const burstLooks = (): ((tuning: Tuning) => Record<'halo' | 'heart' | 'ring', MarkLook>) =>
-  lookMaker(
-    ({ fall, sparks }) => fall.seamColor + sparks.hotColor,
-    ({ fall, sparks }) => ({
-      halo: { colour: markColour(fall.seamColor, 1), alpha: 0.8, soft: 1, light: 1 },
-      heart: { colour: markColour(sparks.hotColor, 1.1), alpha: 0.9, soft: 1, light: 0.6 },
-      ring: { colour: markColour(fall.seamColor, 1.2), alpha: 0.9, light: 0.4 },
-    }),
-  );

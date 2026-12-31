@@ -1,32 +1,14 @@
 import { expect, test, type Page } from 'playwright/test';
-import type { TestState } from '../../src/game/testHook';
 import { freeze, state, unfreeze, waitSteps } from './game';
 import { choose, openTitle, PAD, plugIn, tap, untilMenu } from './menus';
 import { goTo } from './run';
+import { hudShown, openScenes, over, playing, scene, share } from './scenes';
 
 /** The cutscenes in a real page (plan, Phase 11): the player, and the landings. */
 
 /** Opens a run whose first landing plays, and waits until it does. */
-async function openLanding(page: Page, landing = 'hard-drop', more = ''): Promise<string[]> {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
-  });
-  page.on('pageerror', (error) => errors.push(`uncaught: ${error.message}`));
-  await page.goto(`./?seed=7&landing=${landing}${more}`);
-  await playing(page, landing);
-  return errors;
-}
-
-const scene = async (page: Page): Promise<TestState['cutscene'] | undefined> =>
-  page.evaluate(() => window.ironveil?.state()?.cutscene);
-const playing = (page: Page, id: string | null): Promise<void> =>
-  expect.poll(async () => (await scene(page))?.playing).toBe(id);
-const share = async (page: Page): Promise<number> => (await scene(page))?.share ?? 0;
-const over = (page: Page) => page.locator('#scene');
-/** How much of the bullets and the HUD is shown. */
-const hudShown = (page: Page): Promise<number> =>
-  page.locator('#game').evaluate((layer) => Number(getComputedStyle(layer).opacity));
+const openLanding = (page: Page, landing = 'hard-drop'): Promise<string[]> =>
+  openScenes(page, 'seed=7', landing);
 
 /** Takes the graphics away from the 3D picture, as a browser may at any time, or gives them back. */
 const graphics = (page: Page, on: boolean): Promise<void> =>

@@ -77,6 +77,8 @@ export const PATH_NUMBERS = [
   'ahead',
   'side',
   'up',
+  'joined',
+  'faces',
   'along',
   'turn',
   'pitch',
@@ -85,7 +87,7 @@ export const PATH_NUMBERS = [
 export type PathPoint = Record<(typeof PATH_NUMBERS)[number], number>;
 
 export const createPathPoint = (): PathPoint => ({
-  ...{ ahead: 0, side: 0, up: 0, along: 0, turn: 0, pitch: 0, roll: 0 },
+  ...{ ahead: 0, side: 0, up: 0, joined: 0, along: 0, faces: 0, turn: 0, pitch: 0, roll: 0 },
 });
 
 export const MACHINE_NUMBERS = [
@@ -96,13 +98,16 @@ export const MACHINE_NUMBERS = [
   'lights',
   'glow',
   'shown',
+  'litFrom',
+  'litTo',
+  'sunk',
 ] as const satisfies readonly Numbers<MachineKey>[];
 export type MachinePoint = Record<(typeof MACHINE_NUMBERS)[number], number>;
 
 /** A machine that stands as it does in play. */
 export const createMachinePoint = (): MachinePoint => ({
   ...{ crouch: 0, nod: 0, tip: 0, head: 0 },
-  ...{ lights: 1, glow: 0, shown: 1 },
+  ...{ lights: 1, glow: 0, shown: 1, litFrom: 0, litTo: 1, sunk: 0 },
 });
 
 /** Whether an actor walks at a time, rather than being carried. */

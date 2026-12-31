@@ -10,12 +10,13 @@ import {
   type StanceKind,
 } from '../../data/sceneSchemas';
 import { createAct, type Act } from '../../models/act';
+import { CROUCH_DEPTH } from '../../models/machine';
 import type { Mech } from '../../models/mech';
 import type { Enemy } from '../../sim/enemies';
 import { turnBetween } from '../footwork';
 import { depthOf, roomYOf, type Space } from '../space';
 import type { StagedBody, StagedEnemy, StagedMech } from '../staging';
-import type { Blocking } from './blocking';
+import { goneOf, type Blocking } from './blocking';
 import type { Placing } from './scenery';
 import {
   actKeys,
@@ -45,6 +46,8 @@ export interface Home {
   readonly stance: StanceKind;
   /** How large its model is drawn, against your mech's. */
   readonly size: number;
+  /** How far it reaches from its middle, in model units. */
+  readonly wide: number;
   /** For an enemy: which it is. */
   readonly id?: number;
 }
@@ -97,7 +100,7 @@ export class Cast {
       const { part, poses, act, path } = player;
       sample(part.path, PATH_NUMBERS, time, path);
       sampleAct(poses, time, lag, act);
-      const body = { ...this.body(home, path), act, walks: walksAt(part.path, time) };
+      const body = { ...this.body(who, home, path), act, walks: walksAt(part.path, time) };
       if (who === 'mech') {
         const hidden = part.path.filter(({ at }) => at <= time).at(-1)?.hidden ?? false;
         this.mech = { ...body, hidden };
@@ -127,7 +130,8 @@ export class Cast {
     const path = this.scene.cast[who]?.path;
     if (!path || share === 0) return at;
     const point = sample(path, PATH_NUMBERS, time, createPathPoint());
-    return at.addScaledVector(this.offset(point), share);
+    at.lerp(this.mark, point.joined * share);
+    return at.addScaledVector(this.offset(point, who), share);
   }
 
   /** Where an actor will have gone from where it is now, by `at`. */
@@ -155,7 +159,8 @@ export class Cast {
     if (!home) return this.mark.clone();
     const high = on === 'chest' ? CHEST : on === 'head' ? HEAD : 0;
     const at = this.along(who, 1, this.time);
-    at.y += high * home.size * this.unit;
+    const sunk = high > 0 ? (this.foes[who]?.crouch ?? 0) * CROUCH_DEPTH : 0;
+    at.y += (high - sunk) * home.size * this.unit;
     return at;
   }
 
@@ -168,11 +173,17 @@ export class Cast {
   }
 
   /** Where a path has a body, from where the simulation has it. */
-  private body(home: Home, path: PathPoint): StagedBody {
+  private body(who: Actor, home: Home, path: PathPoint): StagedBody {
     const { blocking, space } = this;
     const sign = blocking.mirrored ? -1 : 1;
-    const gone = this.offset(path);
-    const facing = home.yaw + turnBetween(home.yaw, blocking.forward) * path.along;
+    const { joined } = path;
+    const gone = this.offset(path, who);
+    gone.x += (this.mark.x - home.x) * joined;
+    gone.z += (this.mark.z - depthOf(space, home.y)) * joined;
+    let facing = home.yaw + turnBetween(home.yaw, blocking.forward) * path.along;
+    const dx = this.mark.x - home.x - gone.x;
+    const dz = this.mark.z - depthOf(space, home.y) - gone.z;
+    if (path.faces > 0) facing += turnBetween(facing, Math.atan2(dx, dz)) * path.faces;
     return {
       x: home.x + gone.x,
       y: home.y + roomYOf(space, gone.z),
@@ -184,10 +195,11 @@ export class Cast {
   }
 
   /** How far along the scene's directions a point of a path is from its owner's place, in stage pixels. */
-  private offset({ ahead, side, up }: PathPoint): Vector3 {
-    // A scene that goes by a wall counts its way ahead in shares of the way to it.
-    const reach = this.scene.forward === 'wall' ? this.blocking.wall : 1;
-    return this.directed(side, up, ahead * reach).multiplyScalar(this.unit);
+  private offset({ ahead, side, up }: PathPoint, who?: Actor): Vector3 {
+    // It is a boss that is cut to the room there is, not the mech it has come to.
+    const own = who === 'mech' && this.scene.kind !== 'landing';
+    const gone = own ? ahead : goneOf(this.blocking, ahead);
+    return this.directed(side, up, gone).multiplyScalar(this.unit);
   }
 }
 

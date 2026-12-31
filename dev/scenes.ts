@@ -1,6 +1,6 @@
 import { tuning } from '../src/config/tuning';
 import { loadBuiltInContent } from '../src/data/content';
-import type { PoseDef } from '../src/data/sceneSchemas';
+import { PathKeySchema, type PoseDef } from '../src/data/sceneSchemas';
 import { loadBuiltInScenes, type SceneBook } from '../src/data/sceneContent';
 import type { Build } from '../src/sim/build';
 import { NO_INPUT } from '../src/sim/player';
@@ -63,7 +63,6 @@ const world = wanted?.boss
   : begun(number('seed', 3));
 if (!wanted?.boss) visit(world, number('sector', 0), 'start');
 for (let i = 0; i <= 60 * number('wait', 0); i++) step(world, NO_INPUT);
-if (wanted?.kind === 'end') destroy(world);
 const stage = new FightStage(picture, own);
 stage.build(world);
 
@@ -92,21 +91,7 @@ function posed(pose: string, round = number('round', 30)): SceneBook {
           vary: { forward: 0, round: 0, pace: 0, mirror: query.has('mirror') },
           cast: {
             mech: {
-              path: [
-                {
-                  at: 0,
-                  ahead: 0,
-                  side: 0,
-                  up: number('up', 0),
-                  along: 1,
-                  turn: 0,
-                  pitch: 0,
-                  roll: 0,
-                  hidden: false,
-                  walk: false,
-                  ease: 'line',
-                },
-              ],
+              path: [PathKeySchema.parse({ at: 0, up: number('up', 0), along: 1 })],
               pose: [{ at: 0, pose, ease: 'line' }],
               machine: [],
             },
@@ -130,8 +115,11 @@ if (!scene) throw new Error(`no such scene: there are ${[...book.scenes.keys()].
 const view = { x: world.player.x, y: world.player.y, width: 960, height: 540, zoom: 1 };
 // The shapes it needs are built before its first moment, as the game does.
 while (!pose && stage.preparing) stage.prepare(world);
+// A boss has to have been seen to leave its body.
+if (wanted?.kind === 'end') stage.draw(world, 1, view);
+const fell = wanted?.kind === 'end' ? destroy(world) : [];
 const wish = {
-  ...{ book, scene, seed: number('way', 1) },
+  ...{ book, scene, seed: number('way', 1), fell },
   ...{ still: query.has('still'), brief: query.has('brief') },
 };
 let running = beginScene(world, 1, stage.space, stage.dust, wish);

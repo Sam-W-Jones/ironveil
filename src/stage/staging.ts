@@ -47,6 +47,11 @@ export interface StagedEnemy extends StagedBody {
   readonly lights: number;
   readonly glow: number;
   readonly shown: number;
+  /** Which of its lamps are lit, from one share of its height up to another. */
+  readonly litFrom: number;
+  readonly litTo: number;
+  /** For one on a base in the floor: how far down into it the rest has gone, in model units. */
+  readonly sunk: number;
 }
 
 export interface Staging {
@@ -62,10 +67,12 @@ export interface Staging {
   readonly up: Vector3;
   /** Your mech, or null where the scene leaves it as it stands. */
   readonly mech: StagedMech | null;
-  /** An enemy, or null for one the scene leaves alone. */
+  /** An enemy, or null for one the scene leaves alone. A boss that has been destroyed may still have a last thing to do. */
   enemy(enemy: Enemy): StagedEnemy | null;
-  /** How far a boss's fall has come by the scene's clock, from 0 to 1, or null to leave it to the simulation's. */
-  readonly fallen: number | null;
+  /** How far a boss's fall has come by the scene's clock, from 0 to 1 and on past it, or null to leave it to the simulation's. The `second` of a pair may go later. */
+  fallen(second: boolean): number | null;
+  /** How much of the room's own light is gone, from 0 to 1. */
+  readonly dark: number;
   /** Adds what the scene throws about, once everything stands where this frame has it. */
   draw(moment: Moment, mech: Mech | null, lamp: PointLight): void;
 }
