@@ -23,6 +23,8 @@ uniform float uCold;
 varying vec2 vUv;
 void main() {
   vec4 t = texture2D(tDiffuse, vUv);
+  // A single broken pixel would be spread over the whole picture, and turn it white.
+  if (!(min(t.r, min(t.g, t.b)) >= 0. && t.r + t.g + t.b < 1e4)) t = vec4(0.);
   float hot = t.r - t.b * 1.2;
   float cold = t.b - t.r * .5;
   gl_FragColor = vec4(t.rgb * max(smoothstep(1.2, 2.3, hot), uCold * smoothstep(.9, 2.2, cold)), 1.);
