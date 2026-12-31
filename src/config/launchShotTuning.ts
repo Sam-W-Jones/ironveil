@@ -49,6 +49,8 @@ export const launchShotSpec = {
     ...{ lamp: 0.1, work: 0.1, ring: 0.73 },
     ...{ flames: 1, glow: 0.4, sparks: 0.8, vapour: 0.8 },
   }),
+  /** Up from an arm to the face: many plates go by close to the lens, and none of them may glare. */
+  launchEyes: levels({ lamp: 0.72, work: 0.4, ring: 0.73, sparks: 0.8, vapour: 0.8 }),
   /** Then the doors part and the barrel's rings light one by one, up to the shot: they are flicker enough beside the lamps' halo. */
   launchRails: levels({ lamp: 0.7, work: 1, ring: 0.73, flames: 1, sparks: 0.4, vapour: 0.5 }),
   /** The shot, from beside the rail. */
@@ -68,7 +70,7 @@ export const launchShotSpec = {
   }),
   /** Over the edge: the sun lies along its plates as it goes over, and the planet is under it. */
   launchOver: levels({
-    ...{ sun: 0.5, fill: 0.5, rim: 0.5, earthshine: 1, windows: 0.2 },
+    ...{ sun: 0.5, fill: 0.12, rim: 0.5, earthshine: 1, windows: 0.2 },
     ...{ flames: 0.6, glow: 0.5, plume: 1, sparks: 1, streaks: 0.9 },
   }),
   /** Down through the air: what burns round it has the light. */
@@ -78,13 +80,13 @@ export const launchShotSpec = {
   }),
   /** Out under the cloud, at night: a little from the sky, and a little from the lamps below. */
   launchUnder: levels({
-    ...{ sun: 0, fill: 1.5, rim: 0.35, earthshine: 1.6, windows: 0 },
+    ...{ sun: 0, fill: 1.9, rim: 0.4, earthshine: 2, windows: 0 },
     ...{ flames: 0.5, glow: 0.7, plume: 1, sparks: 1, vapour: 0.8, streaks: 0.8 },
   }),
   /** Its last burn, which has all of the light. */
   launchBrake: levels({
     ...{ sun: 0, fill: 0.7, rim: 0.25, earthshine: 1.2, windows: 0 },
-    ...{ flames: 0.8, glow: 1.4, plume: 1, sparks: 1, vapour: 0.8, streaks: 0.6 },
+    ...{ flames: 0.3, glow: 1.2, plume: 1, sparks: 1, vapour: 0.8, streaks: 0.6 },
   }),
 };
 export type ShotLevels = keyof typeof launchShotSpec;

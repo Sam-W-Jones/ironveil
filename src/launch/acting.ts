@@ -126,9 +126,12 @@ function ready(out: Act, ms: number, flow: number, cues: Cues, still: boolean): 
   out.cradle = lateGo(span(ms, touch - 60, touch + beat * 2.4), 1.6);
   out.left = lateGo(span(ms, cues.lockLeft - 130, cues.lockLeft), 2.5);
   out.right = lateGo(span(ms, cues.lockRight - 130, cues.lockRight), 2.5);
-  const awake = span(ms, cues.eyes, cues.eyes + 70);
-  // They catch, fail for a moment, and hold.
-  out.eyes = still ? awake : awake * (ms > cues.eyes + 90 && ms < cues.eyes + 150 ? 0.25 : 1);
+  // They catch, and swell. They do not fail and catch again: so near the lens, that would be a flash.
+  out.eyes = mix(
+    span(ms, cues.eyes, cues.eyes + 70),
+    settle(span(ms, cues.eyes, cues.eyes + beat)),
+    0.6,
+  );
   if (ms < touch) {
     mixStance(stance, HUNG, STANDING, smooth(span(ms, touch - 400, touch)));
     return;

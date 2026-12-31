@@ -33,7 +33,7 @@ export function between(
       return at('launchLooks', 'launchBreech', found);
     // Slower for the arm: the light is all there only for the face.
     case 'eyes':
-      return at('launchLooks', 'launchBreech', over(shots.eyes.from, eyes));
+      return at('launchLooks', 'launchEyes', over(shots.eyes.from, eyes));
     case 'doors':
       return at('launchLooks', 'launchRails', found);
     case 'pass':

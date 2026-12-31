@@ -29,7 +29,7 @@ export const launchSpec = {
     standBeats: num(3, 1, 10, 0.5, ''),
     /** ...the clamps close on its feet, one and then the other, and an arm is tried and its eyes light... */
     clampsBeats: num(3, 2, 10, 0.5, ''),
-    eyesBeats: num(3, 2, 10, 0.5, ''),
+    eyesBeats: num(4, 2, 10, 0.5, ''),
     /** ...and its vents open and then, far down the barrel, the outer doors. All of these go on for as long as there are words left. */
     doorsBeats: num(4, 3, 10, 0.5, ''),
     /** The rings light, from behind and then from in front... */

@@ -135,7 +135,7 @@ export function cuesOf(wordsEnd: number, time: Tuning['launch']): Cues {
     lockRight: spread('clamps', 0.7),
     hand: spread('eyes', 0.18),
     eyes: spread('eyes', 0.64),
-    vent: spread('doors', 0.14),
+    vent: spread('doors', 0.25),
     doors: spread('doors', 0.5),
     rings: ringTimes(shots.rails.from, shots.hold.from),
     hush: shots.hold.from,

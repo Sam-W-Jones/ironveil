@@ -17,16 +17,25 @@ export const sizeFrom = (high: number): number => (Math.asin(1 / (1 + high)) * 1
 /** How fast it goes down through the cloud, in model units for each beat. */
 export const SINKS = 190;
 
-/** How high over the yard its feet are as it comes out of the cloud, and as the picture ends. */
+/** How high over the yard its feet are as it comes into the thick of the cloud, as it begins to brake, and as the picture ends. */
 const OUT_AT = 1500;
+const BRAKES_AT = 300;
 const LEFT = 7;
-/** How it slows: 1 would be not at all. */
-const SLOWS = 1.42;
+/** How much of its fall it still has as the picture ends, beside what it would need to come down there evenly. */
+const STILL_FALLS = 0.14;
 
-/** How high over the yard its feet are. */
-export function aboveAt(ms: number, { clear, end, beat }: Cues): number {
+/** How high over the yard its feet are: one speed down to where it brakes, and from that speed slower and slower. */
+export function aboveAt(ms: number, { clear, brake, end, beat }: Cues): number {
   const from = clear - beat;
-  return mix(LEFT, OUT_AT, (1 - span(ms, from, end)) ** SLOWS);
+  if (ms < brake) return mix(OUT_AT, BRAKES_AT, span(ms, from, brake));
+  const pace = (OUT_AT - BRAKES_AT) / (brake - from);
+  // The burn takes hold at the speed it finds.
+  const slows = Math.max(
+    1,
+    ((pace * (end - brake)) / (BRAKES_AT - LEFT) - STILL_FALLS) / (1 - STILL_FALLS),
+  );
+  const rest = 1 - span(ms, brake, end);
+  return LEFT + (BRAKES_AT - LEFT) * mix(rest ** slows, rest, STILL_FALLS);
 }
 
 /** How far it still is behind the yard, for each unit it is over it: it comes down on a slant. */

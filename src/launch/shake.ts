@@ -22,7 +22,7 @@ export function shakeAt(
     blow(fire, look.fireKick, 560) +
     blow(fire + 190, look.fireKick * 0.8, 300) +
     blow(muzzle + beat, look.fireKick * 0.8, 420) +
-    blow(brake, look.fireKick * 0.45, 620);
+    blow(brake, look.fireKick * 0.28, 620);
   const riding =
     ms >= shots.ride.from && ms < shots.ride.to
       ? look.rideShake * (0.6 + 0.6 * span(ms, shots.ride.from, shots.ride.to))

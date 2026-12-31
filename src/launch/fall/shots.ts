@@ -68,7 +68,7 @@ export const FALL_SHOTS: Readonly<Record<FallShot, Framing>> = {
     return stood(middle(scene), {
       down: marks([0, 13], [0.22, 17], [0.5, 36], [0.74, 53], [1, 60]),
       turn: side * marks([0, 12], [0.5, 4], [1, -7]),
-      far: mix(marks([0, 23], [0.5, 25], [1, 21]), 19, held) * bulk(scene),
+      far: mix(marks([0, 20.5], [0.5, 19.5], [1, 19]), 18, held) * bulk(scene),
       across: side * marks([0, -0.13], [0.5, -0.05], [1, 0.02]),
       up: marks([0, -0.12], [0.45, -0.02], [0.68, -0.08], [1, 0.02]),
       fov: marks([0, 58], [0.6, 62], [1, 66]),

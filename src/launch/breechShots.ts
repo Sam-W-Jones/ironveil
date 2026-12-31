@@ -72,19 +72,13 @@ export const BREECH_SHOTS: Readonly<Record<Breech, Framing>> = {
     const between: View = { at: [0.6, 1.3, ahead + 9.5], to: [0, 1.6, 0], fov: 44, roll: 0 };
     return bent(left, between, right, onward(t, 0.04, 0.96));
   },
-  // It comes up with the arm, over the number on its chest, to the face.
+  // It comes in slowly, from an arm and the number on its chest, to the face.
   eyes: ({ spots: { arm, armSide: way, chest, head } }, t) => {
     const low: View = {
-      at: [arm[0] + way * 4.6, arm[1] - 2.6, arm[2] + 6],
-      to: [arm[0], arm[1] - 1.1, arm[2] + 0.2],
-      fov: 38,
+      at: [arm[0] + way * 2.4, arm[1] - 2.2, arm[2] + 7.8],
+      to: [mix(arm[0], chest[0], 0.45), mix(arm[1], chest[1], 0.5), arm[2]],
+      fov: 35,
       roll: way * 5,
-    };
-    const over: View = {
-      at: [chest[0] + way * 3.6, chest[1] - 1.2, chest[2] + 7.4],
-      to: [chest[0] + way * 0.8, chest[1], chest[2]],
-      fov: 32,
-      roll: way * 1,
     };
     // From a little over them, as a deep chest hides a head that sits low behind it.
     const near: View = {
@@ -93,7 +87,7 @@ export const BREECH_SHOTS: Readonly<Record<Breech, Framing>> = {
       fov: 25,
       roll: way * -3.5,
     };
-    return bent(low, over, near, onward(t, 0.2, 0.62));
+    return blend(low, near, onward(t, 0, 0.8));
   },
   // From under its jets as they blow clear, and then away down the hall: the light at the far end comes up over its head as the doors part.
   doors: ({ side, size, spots: { back } }, t) => {

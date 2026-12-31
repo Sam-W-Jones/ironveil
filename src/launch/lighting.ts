@@ -66,13 +66,13 @@ export class Lighting {
   private breech({ shot, ms, act, cues, side, rings, middle, tuning }: Lit): void {
     const { launchLight: look, launchFlame: flame } = tuning;
     const lamps = look.lamp * (1 - 0.75 * lateGo(span(ms, cues.shots.rails.from, cues.fire), 0.8));
-    // An arm held out close to a lamp would glare: for that look they light it from farther off, and as brightly.
-    const off = shot === 'eyes' ? 1.7 : 1;
+    // An arm held out close to a lamp would glare, and so would many small plates that go by the lens: for that look they stand farther off, and light it less.
+    const [off, bright] = shot === 'eyes' ? [1.7, 2.2] : [1, 1];
     LAMP_AT.slice(0, 2).forEach(([x, y, z], i) =>
       this.set(
         i,
         look.lampColour,
-        lamps * (i ? 0.7 : 1) * off * off,
+        lamps * (i ? 0.7 : 1) * bright,
         x * side * 0.93 * off,
         y - 0.9,
         z * off,
@@ -159,6 +159,8 @@ export class Lighting {
     this.edge(lit, 1);
     const [sin, cos] = [Math.sin(act.pitch), Math.cos(act.pitch)];
     const [y, z] = [act.y + middle, act.z];
+    // From beside it: from near the lens, each ring on its back would glare in turn as it comes upright.
+    if (shot === 'under') this.set(0, look.fillColour, look.fill, side * 15, y + 6, z - 4);
     if (ms < cues.burn) {
       // Whatever burns is at its back or its feet; and a push comes from one side.
       const burns = flame.light * Math.max(act.thrust * 0.45, Math.abs(act.push) * 0.3);

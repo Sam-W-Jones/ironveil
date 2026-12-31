@@ -133,8 +133,8 @@ void main() {
     face *= 1. + thing * .8 * (step(max(off.x, off.y), .33) - .5 * step(max(off.x, off.y), .42)) * step(3., rim);
     light = face * uGround * .8;
   } else {
-    // The street's lamps light the foot of its walls.
-    float up = vIn.y;
+    // The street's lamps light the foot of its walls. A wall seen edge-on may be sampled outside itself, and so below its foot.
+    float up = max(0., vIn.y);
     float lit = .35 + .65 * step(.3, fract(vOwn * 7.13));
     light = face * uGround * (.42 + .16 * normal.x);
     light += face * vec3(1., .6, .3) * exp(-up * .14) * lit * 1.6 * uPools;
@@ -169,8 +169,8 @@ void main() {
   vec3 warm = mix(vec3(1., .5, .17), vec3(.95, .85, .66), look.y);
   // One that is finer than it may be drawn keeps most of its light: the eye finds lamps a long way off.
   vLight = warm * look.x * pow(share, .75) * exp(-pow(far * uHaze, 1.25) * 1.15);
-  // One that goes by close to the lens is gone before it is there.
-  vLight *= smoothstep(7., 30., far);
+  // The nearer they are the faster they go by: at full strength, rows of them would flicker.
+  vLight *= mix(.16, 1., smoothstep(180., 1200., far)) * smoothstep(7., 30., far);
   gl_PointSize = drawn * 2.;
 }`;
 
