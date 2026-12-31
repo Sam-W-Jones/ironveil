@@ -124,11 +124,18 @@ function kindIn({ build }: TestState, slot: SlotName): string {
   return core.takes?.[slot] ?? USUAL_KINDS[slot];
 }
 
-/** The parts the bay browses for a slot: the one fitted, then those on the floor, oldest first. */
+/** What lies on the floor for a slot, oldest first: then what it usually takes, if the core gives that kind no slot at all. */
+function onFloorFor(now: TestState, slot: SlotName): TestState['salvage'] {
+  const ofKind = (kind: string) =>
+    now.salvage.filter(({ partId }) => PART.get(partId)?.slot === kind);
+  const usual = USUAL_KINDS[slot];
+  const homeless = SLOT_NAMES.every((each) => kindIn(now, each) !== usual);
+  return homeless ? [...ofKind(kindIn(now, slot)), ...ofKind(usual)] : ofKind(kindIn(now, slot));
+}
+
+/** The parts the bay browses for a slot: the one fitted, then those on the floor. */
 export function listFor(now: TestState, slot: SlotName): Listed[] {
-  const floor = now.salvage
-    .filter((item) => PART.get(item.partId)?.slot === kindIn(now, slot))
-    .map((item) => ({ partId: item.partId, id: item.id }));
+  const floor = onFloorFor(now, slot).map(({ partId, id }) => ({ partId, id }));
   const fitted = now.build[slot];
   return fitted === null ? floor : [{ partId: fitted, id: null }, ...floor];
 }
@@ -186,7 +193,7 @@ export async function expectWords(page: Page): Promise<void> {
   // The six slots, all read at once: their names and parts, and what lies on the floor for each.
   const lines = SLOT_NAMES.map((slot) => {
     const fitted = build[slot];
-    const onFloor = now.salvage.filter((item) => PART.get(item.partId)?.slot === kindIn(now, slot));
+    const onFloor = onFloorFor(now, slot);
     const floor = onFloor.length > 0 ? `.*${onFloor.length} on the floor` : '(?!.*on the floor)';
     const name = fitted === null ? 'Empty' : nameOf(fitted);
     return new RegExp(`^\\d${SLOT_LABEL[slot]}${name}${floor}`);

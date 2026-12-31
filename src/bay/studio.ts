@@ -12,8 +12,15 @@ import type { Box } from './bayView';
 /** The reference's camera: how wide it sees, the height it looks at, and how much of the mech's height and width it fits. */
 export const FOV = 24;
 export const LOOK_AT = 5.75;
-const FIT_HEIGHT = 12.7;
+export const FIT_HEIGHT = 12.7;
 const FIT_WIDTH = 9;
+
+/** How much of the studio a page this high shows from top to bottom, in model units, when a mech fills `box`. */
+export const shownBy = (box: Box, height: number): number =>
+  Math.max(
+    (FIT_HEIGHT * height) / Math.max(1, box.height),
+    (FIT_WIDTH * height) / Math.max(1, box.width),
+  );
 
 /**
  * The dark studio the refit bay is in: its lights, its floor and its camera.
@@ -84,17 +91,12 @@ export class Studio {
   /**
    * Places the camera, tipped down by `tilt` radians, so that something as
    * large as a mech fills `box` on a page of this size, with `lookAt` in the
-   * middle of it. Of something `tall` times as high it stands that much farther
+   * middle of it. Of something `large` times that size it stands that much farther
    * off, so that it still fits.
    */
-  aim(box: Box, width: number, height: number, tilt: number, lookAt = LOOK_AT, tall = 1): void {
+  aim(box: Box, width: number, height: number, tilt: number, lookAt = LOOK_AT, large = 1): void {
     const { camera } = this;
-    const visible =
-      tall *
-      Math.max(
-        (FIT_HEIGHT * height) / Math.max(1, box.height),
-        (FIT_WIDTH * height) / Math.max(1, box.width),
-      );
+    const visible = large * shownBy(box, height);
     const distance = visible / 2 / Math.tan((FOV * Math.PI) / 360);
     camera.aspect = width / height;
     camera.setViewOffset(

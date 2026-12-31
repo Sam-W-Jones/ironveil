@@ -1,4 +1,4 @@
-import { Box3, Group } from 'three';
+import { Group } from 'three';
 import type { Tuning } from '../config/tuning';
 import { Mech, sameMech, type MechSlot } from '../models/mech';
 import { animateParts } from '../models/motion';
@@ -7,6 +7,7 @@ import type { World } from '../sim/world';
 import { closed } from '../stage/footwork';
 import { MODEL_SLOT, wearOf } from '../stage/wear';
 import { coast } from './bayDrag';
+import { bulkOf, standOff, type Bulk } from './bayFit';
 import type { Box, Turn } from './bayView';
 import { CloseUp, type CloseUpReport } from './closeUp';
 import { PairLines } from './pairLines';
@@ -27,8 +28,6 @@ const FACING: Readonly<Record<SlotName, number>> = {
 
 /** Where the print of a part ends, in model units: over the tallest mech. */
 const MECH_TOP = 13;
-/** As high as a mech may be, in model units, and stay clear of the hint along the top. One with a gun on its back, or a back part on its shoulder, is higher. */
-const FITS_TOP = 11.1;
 
 /** What the refit bay shows now. */
 export interface BayShot {
@@ -58,8 +57,8 @@ export class BayStage {
   private page = { width: 0, height: 0 };
   private measured: { at: number; box: CloseUpReport | null } = { at: -Infinity, box: null };
   private mech: Mech | null = null;
-  /** How many times as high as fits it is, at least 1, and what the camera stands back for now: 0 before the first look. */
-  private tall = 1;
+  private bulk: Bulk = { top: 0, reach: 0 };
+  /** How many times as far off as usual the camera stands now: 0 before the first look. */
   private standsAt = 0;
   /** Whether it was built to cast and catch shadows. */
   private shadow = false;
@@ -101,9 +100,9 @@ export class BayStage {
     this.wear(shot);
     this.closeUp.show(shot.world, shot.partId);
     this.turnTable(shot, dt);
-    const more = this.tall - this.standsAt;
-    this.standsAt += this.standsAt === 0 ? more : more * closed(dt, 0.25);
     const { mechBox: box, width: w, height: h } = shot;
+    const more = standOff(this.bulk, box, h) - this.standsAt;
+    this.standsAt += this.standsAt === 0 ? more : more * closed(dt, 0.25);
     this.studio.aim(box, w, h, this.tilt, LOOK_AT * this.standsAt, this.standsAt);
     this.light(shot, tuning.refit.printMs / 1000, dt);
     if (this.mech) this.lines.draw(this.mech, shot.joins, this.time);
@@ -124,8 +123,7 @@ export class BayStage {
     this.shadow = shadow;
     this.mech = new Mech(choice, { shadow, decals: true });
     this.table.add(this.mech.rig.root);
-    this.mech.rig.root.updateMatrixWorld(true);
-    this.tall = Math.max(1, new Box3().setFromObject(this.mech.rig.root).max.y / FITS_TOP);
+    this.bulk = bulkOf(this.mech.rig.root);
     this.print = refitted ? { slot: MODEL_SLOT[slot], age: 0 } : null;
   }
 

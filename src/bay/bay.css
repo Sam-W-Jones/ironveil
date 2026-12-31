@@ -636,6 +636,18 @@
   text-transform: uppercase;
 }
 
+/* Two at once would cover half the mech: they are no larger than the rest, and say so on the same line. */
+.bay-pair.found ~ .bay-pair.found,
+.bay-pair.found:has(~ .bay-pair.found) {
+  font-size: inherit;
+}
+
+.bay-pair.found ~ .bay-pair.found em,
+.bay-pair.found:has(~ .bay-pair.found) em {
+  display: inline;
+  margin-right: 0.8em;
+}
+
 @keyframes bay-found {
   from {
     opacity: 0;
