@@ -16,6 +16,7 @@ import { SILENCE, type MechNoise } from '../stage/mechNoise';
 import { Picture } from '../stage/picture';
 import { guessQuality, QualityGuard, type QualityLevel } from '../stage/quality';
 import { beginScene, type SceneWish } from '../stage/scenes/begin';
+import { Rehearsal } from '../stage/scenes/rehearsal';
 import type { SceneRun } from '../stage/scenes/sceneRun';
 import type { StageView } from '../stage/space';
 import { fade, frameOf, type Layers } from './pageLayers';
@@ -48,9 +49,6 @@ export interface PictureReport {
   readonly closeUp: CloseUpReport | null;
 }
 
-/** How many moments of a cutscene are gone through unseen, evenly spread over it, after its first. */
-const REHEARSED = 3;
-
 /** A little more than two frames of a 60 Hz screen, in milliseconds. */
 const TWO_BEATS_MS = 36;
 
@@ -82,10 +80,8 @@ export class Pictures {
   private scripted: SceneRun | null = null;
   /** The way into this room, when a cutscene showed it in place of the dark. */
   private covered: Transition | null = null;
-  /** A cutscene still to be gone through unseen, under the screen that has the canvas. */
-  private unseen: SceneWish | null = null;
-  /** One that has been: what it is made of is kept on the graphics card until the same one has been seen. */
-  private went: SceneRun | null = null;
+  /** A cutscene that is gone through unseen, under the screen that has the canvas. */
+  private readonly rehearsal = new Rehearsal();
 
   /** `level` fixes the quality. Without it, it is guessed and may step down. */
   constructor(
@@ -202,7 +198,12 @@ export class Pictures {
     canvas: HTMLElement,
     frameMs: number,
   ): void {
-    if (this.screen && this.unseen) this.goThrough(world, alpha, view, canvas, this.unseen);
+    if (this.screen && this.rehearsal.wish) {
+      // Before the screen's own next picture is drawn over it, so that no one sees it.
+      this.picture.fit(frameOf(canvas, this.layers.screen));
+      this.ready(world);
+      this.rehearsal.run(this.fight, world, alpha, view);
+    }
     if (this.drawScreen(frameMs)) {
       // While you read, it gets on with the shapes the fights will need.
       this.fight.prepare(world);
@@ -245,37 +246,14 @@ export class Pictures {
    * canvas gives it back: nothing is left to build then, or to wait for.
    */
   rehearse(wish: SceneWish): void {
-    if (this.screen) this.unseen = wish;
-  }
-
-  /** Goes through a cutscene before the screen's own next picture is drawn, so that no one sees it. */
-  private goThrough(
-    world: World,
-    alpha: number,
-    view: StageView,
-    canvas: HTMLElement,
-    wish: SceneWish,
-  ): void {
-    this.unseen = null;
-    this.picture.fit(frameOf(canvas, this.layers.screen));
-    this.ready(world);
-    const { fight } = this;
-    const run = beginScene(world, alpha, fight.space, fight.dust, wish);
-    fight.hold(run);
-    const step = (run.seconds * (1 - run.share)) / REHEARSED;
-    for (let i = 0; i <= REHEARSED; i++, run.advance(step)) fight.draw(world, alpha, view, run);
-    run.root.removeFromParent();
-    fight.release(true, 1);
-    fight.wipe();
-    this.went?.dispose();
-    this.went = run;
+    if (this.screen) this.rehearsal.wish = wish;
   }
 
   /** Goes back to play. */
   endScene(run: SceneRun, skipped: boolean): void {
     run.dispose();
-    this.went?.dispose();
-    this.scripted = this.went = null;
+    this.rehearsal.over();
+    this.scripted = null;
     this.fight.release(skipped, this.tuning.sceneDust.hurry);
     this.guard.restart();
   }

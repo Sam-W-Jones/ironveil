@@ -4,7 +4,7 @@ import type { Mech } from '../../models/mech';
 import { FALL_AT, type Act } from '../acting';
 import type { Air } from '../air';
 import type { Size } from '../rider';
-import type { Cues, ShotName } from '../timeline';
+import { isFall, type Cues, type ShotName } from '../timeline';
 import type { Weather } from '../weather';
 import { fallingAir, groundAir } from './air';
 import { Burning } from './burn';
@@ -38,7 +38,8 @@ export class FallScene {
   }
 
   pose({ shot, ms, time, cues, act, size, tuning }: Falling, mech: Mech, camera: Camera): void {
-    const falling = shot === 'air' || shot === 'under';
+    // From its first shot on: the highest wisps come up out of the distance before the next begins.
+    const falling = isFall(shot);
     this.root.visible = falling;
     this.burning.light(mech, shot === 'air' ? act.heat : 0, tuning);
     if (!falling) return;
