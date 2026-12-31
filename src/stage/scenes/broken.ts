@@ -23,8 +23,8 @@ const RATTLE = { fast: 34, dies: 9 };
 const SETTLES = { from: 0.55, to: 1.7, by: 0.3, takes: 0.1 };
 /** Under the floor's picture by this much, a plate that lies flat is not seen, in model units. */
 const UNDER = 0.05;
-/** The one that stands: how far it leans at first, in radians, how long it flies, how long it takes to fall over, and how high it is thrown. */
-const STANDS = { lean: 1.33, flies: 0.42, falls: 0.42, high: 3.4 };
+/** The one that stands, in radians, seconds and model units: how far it leans at first, how long it flies, how long it takes to fall over, how high it is thrown, and how long after the blow it is first seen. */
+const STANDS = { lean: 1.33, flies: 0.42, falls: 0.42, high: 3.4, shows: 0.05 };
 
 /** One plate, and how it gives way. */
 interface Plate {
@@ -219,7 +219,12 @@ export class Broken {
     lit: (x: number, z: number) => number,
   ): void {
     const { x, z, way } = this.stands;
-    const { lean: leans, flies, falls, high } = STANDS;
+    const { lean: leans, flies, falls, high, shows } = STANDS;
+    if (since < shows) {
+      // The plates round it are not up yet: it would lie there alone.
+      this.slabs.set(this.count - 1, null, 1, 1);
+      return;
+    }
     const u = Math.min(1, since / flies);
     const [px, pz] = [x * (0.25 + 0.75 * u), z * (0.25 + 0.75 * u)];
     // It rocks as it lands, and again before it goes.
