@@ -70,6 +70,65 @@ test('plays on New run, with its words on the page, and then the run begins', as
   expect(errors).toEqual([]);
 });
 
+test('puts its words large and plain on a plate, up long enough to read, and larger with Large text', async ({
+  page,
+}) => {
+  // A frame counts for 100 ms here, so that a look at it is close to the time.
+  await openTitle(page, '?scenes=1&launch=5&launchstep=100');
+  await begin(page);
+  const text = page.locator('.launch-text');
+  await expect(text).not.toBeEmpty();
+  const look = () =>
+    text.evaluate((e) => {
+      const style = getComputedStyle(e);
+      const plate = getComputedStyle(e.parentElement!);
+      // The page may be drawn scaled: what the player sees is what counts.
+      const shown = e.getBoundingClientRect().width / (e as HTMLElement).offsetWidth;
+      return {
+        px: Number.parseFloat(style.fontSize) * shown,
+        weight: Number(style.fontWeight),
+        plate: plate.backgroundColor,
+        box: e.parentElement!.getBoundingClientRect().toJSON() as Record<string, number>,
+      };
+    });
+  // At 1280 by 720: about 30 px, firm, and on a dark plate that is not under the middle of the picture.
+  const normal = await look();
+  expect(normal.px).toBeGreaterThanOrEqual(28);
+  expect(normal.weight).toBeGreaterThanOrEqual(500);
+  expect(normal.plate).toMatch(/^rgba\(5, 5, 7, 0\.8/);
+  expect(normal.box.top! + normal.box.height!).toBeGreaterThan(720 * 0.7);
+  // Each line is up for 2.4 s at the least, and there is a pause between one and the next.
+  const seen = new Map<number, number>();
+  const until = Date.now() + 100_000;
+  while (Date.now() < until && seen.size < 3) {
+    const now = await launch(page);
+    if (!now) break;
+    if (now.line >= 0 && !seen.has(now.line)) seen.set(now.line, now.elapsedMs);
+    await page.waitForTimeout(40);
+  }
+  const starts = [...seen.entries()].sort(([a], [b]) => a - b).map(([, at]) => at);
+  expect(starts.length).toBeGreaterThanOrEqual(2);
+  starts.slice(1).forEach((at, i) => expect(at - starts[i]!).toBeGreaterThanOrEqual(2400));
+});
+
+test('is a third larger with Large text', async ({ page }) => {
+  // The debug panel takes part of the window, so the picture is smaller than the window.
+  await openTitle(page, `?scenes=1&launch=5&debug=1${FAST}`);
+  const { largeScale, launchMinPx } = defaultTuning().words;
+  await page.getByLabel('words.scale', { exact: true }).fill(String(largeScale));
+  await begin(page);
+  const text = page.locator('.launch-text');
+  await expect(text).not.toBeEmpty();
+  const { px, wide, high } = await text.evaluate((e) => {
+    const { width, height } = e.closest('.launch')!.getBoundingClientRect();
+    return { px: Number.parseFloat(getComputedStyle(e).fontSize), wide: width, high: height };
+  });
+  // The size the sheet works out: 39 of its 1672 by 941 layout, a third larger, and never under the least.
+  const u = Math.min(wide / 1672, high / 941);
+  expect(px).toBeCloseTo(Math.max(launchMinPx * largeScale, 39 * u * largeScale), 0);
+  expect(px).toBeGreaterThanOrEqual(launchMinPx * largeScale);
+});
+
 test('says something else after a run that was ended, and again on the same seed', async ({
   page,
 }) => {

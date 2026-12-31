@@ -1,6 +1,6 @@
 import { expect, test } from 'playwright/test';
-import { open, state, waitSteps } from './game';
-import { openTitle, PAD, plugIn, push, tap, trigger, unplug, untilMenu } from './menus';
+import { open, state, tuning, waitSteps } from './game';
+import { openTitle, PAD, plugIn, push, setting, tap, trigger, unplug, untilMenu } from './menus';
 
 /** A whole visit with a controller and nothing else (plan, Phase 6). */
 
@@ -44,6 +44,28 @@ test('begins, fights and pauses with a controller alone', async ({ page }) => {
   await page.keyboard.press('KeyG');
   await expect(page.locator('body')).toHaveAttribute('data-device', 'keys');
   expect(errors).toEqual([]);
+});
+
+test('the Text setting is reached and changed with a controller alone', async ({ page }) => {
+  await plugIn(page);
+  await openTitle(page, '?debug=1');
+  const settings = page.getByRole('button', { name: 'Settings' });
+  for (let i = 0; i < 8 && !(await settings.evaluate((e) => e === document.activeElement)); i++) {
+    await tap(page, PAD.down);
+  }
+  await expect(settings).toBeFocused();
+  await tap(page, PAD.a);
+  await untilMenu(page, 'settings');
+  const text = setting(page, 'Text');
+  for (let i = 0; i < 12 && !(await text.evaluate((e) => e === document.activeElement)); i++) {
+    await tap(page, PAD.down);
+  }
+  await expect(text).toBeFocused();
+  await tap(page, PAD.a);
+  await expect(page.getByLabel('words.scale', { exact: true })).toHaveValue(
+    String(tuning.words.largeScale),
+  );
+  await expect(text).toContainText('Large');
 });
 
 test('a stick still pushed does nothing in the bay or the pause menu', async ({ page }) => {

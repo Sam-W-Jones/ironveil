@@ -125,6 +125,8 @@ test('keeps the settings, and works them into the game', async ({ page }) => {
   await expect(controls).toContainText('FireLeft mouse button · fixed');
   await expect(controls).toContainText('Dash, alsoRight mouse button · fixed');
   await setting(page, 'Screen shake').click();
+  // Text, for the words that come and go: Normal, or about a third larger.
+  await setting(page, 'Text').click();
   await setting(page, 'Colours').click();
   await setting(page, 'Speed of enemy bullets').click();
   await setting(page, 'Faint phantoms').click();
@@ -137,6 +139,7 @@ test('keeps the settings, and works them into the game', async ({ page }) => {
   await openTitle(page, '?debug=1');
   await expect(shown('camera.shake')).toHaveValue('0');
   await expect(shown('phantoms.plain')).toHaveValue('1');
+  await expect(shown('words.scale')).toHaveValue(String(tuning.words.largeScale));
   await expect(shown('enemies.bulletSpeed')).toHaveValue('0.85');
   await expect(shown('bullets.enemyColor')).not.toHaveValue(tuning.bullets.enemyColor);
   await expect(shown('sound.volume')).toHaveValue(String(tuning.sound.volume * 0.9));

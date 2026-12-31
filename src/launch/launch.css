@@ -42,6 +42,7 @@
   bottom: max(28px, calc(var(--u) * 80));
   transform: translateX(calc(var(--across) * -100%));
   box-sizing: border-box;
+  width: max-content;
   max-width: 62cqw;
   display: grid;
   gap: 0.3em;
@@ -82,11 +83,11 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* A reminder at the other corner, on a small plate of its own. */
+/* A reminder in the top corner, on a small plate of its own, so that no line of the words meets it. */
 .launch-skip {
   position: absolute;
   right: max(28px, calc(var(--u) * 80));
-  bottom: max(28px, calc(var(--u) * 80));
+  top: max(24px, calc(var(--u) * 60));
   margin: 0;
   padding: 0.5em 0.8em;
   border-radius: 0.4em;
