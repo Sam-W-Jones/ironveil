@@ -52,7 +52,7 @@ export const launchShotSpec = {
   /** Low along the deck, between its legs: the lamp behind them must not flicker through. */
   launchClamps: levels({ lamp: 0.7, work: 0.4, ring: 0.73, sparks: 0.8, vapour: 0.6 }),
   /** Up from an arm to the face: many plates go by close to the lens, and none of them may glare. */
-  launchEyes: levels({ lamp: 0.72, work: 0.4, ring: 0.73, sparks: 0.8, vapour: 0.8 }),
+  launchEyes: levels({ lamp: 0.7, work: 0.4, ring: 0.73, sparks: 0.8, vapour: 0.8 }),
   /** Then the doors part and the barrel's rings light one by one, up to the shot: they are flicker enough beside the lamps' halo. */
   launchRails: levels({ lamp: 0.7, work: 1, ring: 0.73, flames: 1, sparks: 0.4, vapour: 0.5 }),
   /** The shot, from beside the rail. */

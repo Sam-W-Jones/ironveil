@@ -67,7 +67,7 @@ export class Lighting {
     const { launchLight: look, launchFlame: flame } = tuning;
     const lamps = look.lamp * (1 - 0.75 * lateGo(span(ms, cues.shots.rails.from, cues.fire), 0.8));
     // An arm held out close to a lamp would glare, and so would many small plates that go by the lens: for that look they stand farther off, and light it less.
-    const [off, bright] = shot === 'eyes' ? [1.7, 2.2] : [1, 1];
+    const [off, bright] = shot === 'eyes' ? [1.7, 1.9] : [1, 1];
     LAMP_AT.slice(0, 2).forEach(([x, y, z], i) =>
       this.set(
         i,
