@@ -1,5 +1,6 @@
 import { Box3, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
+import { loadBuiltInContent } from '../../src/data/content';
 import { animateParts } from '../../src/models/motion';
 import { Part, partShapes, type PartModel } from '../../src/models/part';
 import { PART_FORMS, PART_IDS, type PartId } from '../../src/models/partForms';
@@ -21,6 +22,14 @@ const REFERENCE = PART_IDS.slice(0, 15);
 const NO_MUZZLE = ['arc-blade', 'bulwark-shield', 'wrecking-ball', 'rip-saw', 'shock-maul'];
 
 describe('part forms', () => {
+  test('the strange ones come last, after the others made since the reference', () => {
+    const strange = new Set<string>();
+    for (const { strange: odd, model } of loadBuiltInContent().parts.values())
+      if (odd && 'form' in model) strange.add(model.form);
+    expect(strange.size).toBeGreaterThan(0);
+    expect(new Set(PART_IDS.slice(-strange.size))).toEqual(strange);
+  });
+
   test('the reference has fifteen, each with a name, a mount and one tier of three', () => {
     expect(new Set(PART_IDS).size).toBe(PART_IDS.length);
     for (const mount of ['back', 'leftShoulder', 'rightShoulder', 'leftGrip', 'rightGrip']) {

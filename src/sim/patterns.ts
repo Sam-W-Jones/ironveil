@@ -23,6 +23,8 @@ export interface Emitter {
   fired: number;
   /** Each bullet's damage: the pattern's, unless a charged shot set its own. */
   damage: number;
+  /** How many times that it does: see Muzzle. */
+  hard: number;
 }
 
 /** Where a shooter is, and which way it faces, in the step its emitter fires. */
@@ -35,21 +37,30 @@ export interface Muzzle {
   readonly reach: number;
   /** What a 'player' pattern aims at. With none, it aims like a 'fixed' one. */
   readonly target: Point | null;
+  /** How many times its own damage everything that leaves it does, with what bursts from that in turn: see hitScale.ts. 1 when left out. */
+  readonly hard?: number;
 }
 
 export function createEmitter(): Emitter {
-  return { pattern: null, age: 0, fired: 0, damage: 1 };
+  return { pattern: null, age: 0, fired: 0, damage: 1, hard: 1 };
 }
 
 /**
  * Starts a pattern from its first volley, dropping any pattern still under
- * way. Its bullets do `damage`, the pattern's own unless given.
+ * way. Its bullets do `damage`, the pattern's own unless given, and `hard`
+ * times that: see Muzzle.
  */
-export function startPattern(emitter: Emitter, pattern: PatternDef, damage = pattern.damage): void {
+export function startPattern(
+  emitter: Emitter,
+  pattern: PatternDef,
+  damage = pattern.damage,
+  hard = 1,
+): void {
   emitter.pattern = pattern;
   emitter.age = 0;
   emitter.fired = 0;
   emitter.damage = damage;
+  emitter.hard = hard;
 }
 
 /**
@@ -89,8 +100,9 @@ export function stepEmitter(
   const { pattern } = emitter;
   if (!pattern) return 0;
   const before = emitter.fired;
+  const from = emitter.hard === 1 ? muzzle : { ...muzzle, hard: emitter.hard };
   while (isVolleyDue(emitter)) {
-    fireVolley(pattern, emitter.fired, emitter.damage, muzzle, bullets, arena, rng, sky);
+    fireVolley(pattern, emitter.fired, emitter.damage, from, bullets, arena, rng, sky);
     emitter.fired += 1;
   }
   const fired = emitter.fired - before;
@@ -131,8 +143,14 @@ function rangeOf({ range = Infinity, endsAtAim }: PatternDef, { x, y, reach, tar
 }
 
 /** What each of a pattern's bullets does besides fly. */
-const traitsOf = (pattern: PatternDef, damage: number, range: number): BulletTraits => ({
-  damage,
+const traitsOf = (
+  pattern: PatternDef,
+  damage: number,
+  range: number,
+  hard: number,
+): BulletTraits => ({
+  damage: damage * hard,
+  hard,
   range,
   pierce: pattern.pierce,
   homing: radians(pattern.homing) / STEPS_PER_SECOND,
@@ -146,7 +164,7 @@ const traitsOf = (pattern: PatternDef, damage: number, range: number): BulletTra
   hang: pattern.hangMs === undefined ? 0 : Math.max(1, stepsIn(pattern.hangMs)),
   eats: pattern.eats,
   wander: pattern.wanderMs === undefined ? 0 : Math.max(1, stepsIn(pattern.wanderMs)),
-  burns: pattern.burns,
+  burns: pattern.burns * hard,
 });
 
 /** Fires volley `volley` of a pattern: all its bullets or shells, at once. */
@@ -168,7 +186,7 @@ export function fireVolley(
     if (sky) lobVolley(pattern, centre, muzzle, arena, sky);
     return;
   }
-  const traits = traitsOf(pattern, damage, rangeOf(pattern, muzzle));
+  const traits = traitsOf(pattern, damage, rangeOf(pattern, muzzle), muzzle.hard ?? 1);
   if (pattern.wall) {
     wallVolley(pattern, centre, muzzle, traits, bullets, arena, rng);
     return;
@@ -284,7 +302,8 @@ function lobVolley(
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
     const from = { x: x + cos * reach, y: y + sin * reach };
-    launchShell(sky, pattern, from, { x: x + cos * distance, y: y + sin * distance }, arena);
+    const to = { x: x + cos * distance, y: y + sin * distance };
+    launchShell(sky, pattern, from, to, arena, muzzle.hard);
   }
 }
 

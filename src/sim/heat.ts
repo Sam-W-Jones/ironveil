@@ -25,6 +25,8 @@ export interface HeatSettings {
   readonly restMs?: number;
   /** How many times as fast a rested gun cools. */
   readonly restCool?: number;
+  /** The share of each step the heat gets, for a core that holds the room and it: see sidePace.ts. All of it when left out. */
+  readonly pace?: number;
 }
 
 /**
@@ -61,12 +63,12 @@ export function createHeat(): Heat {
  * core's rate, and faster once the gun is rested (see restBoost).
  */
 export function stepHeat(heat: Heat, settings: HeatSettings): void {
-  const { capacity, floor } = settings;
+  const { capacity, floor, pace = 1 } = settings;
   // A core that never locks ends a lockout the last one left.
   if (settings.heatPerPip !== undefined) heat.lockAge = null;
-  if (heat.sinceShot !== null) heat.sinceShot += 1;
+  if (heat.sinceShot !== null) heat.sinceShot += pace;
   if (heat.lockAge !== null) {
-    heat.lockAge += 1;
+    heat.lockAge += pace;
     const lockout = stepsIn(settings.lockoutMs);
     if (heat.lockAge >= lockout) {
       heat.lockAge = null;
@@ -75,7 +77,7 @@ export function stepHeat(heat: Heat, settings: HeatSettings): void {
       heat.value = floor + (capacity - floor) * (1 - heat.lockAge / lockout);
     }
   } else if (heat.sinceShot === null || heat.sinceShot >= stepsIn(settings.coolDelayMs)) {
-    heat.value -= (settings.coolRate * restBoost(heat, settings)) / STEPS_PER_SECOND;
+    heat.value -= (pace * settings.coolRate * restBoost(heat, settings)) / STEPS_PER_SECOND;
   }
   heat.value = Math.max(floor, heat.value);
 }

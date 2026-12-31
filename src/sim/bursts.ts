@@ -10,7 +10,8 @@ import type { Sky } from './shells';
  * Bursts (plan, Phase 4): a pattern fired where a bullet ends or a shell
  * lands. Its bullets join the same side's store. `phantoms` may double an
  * enemy's, as it does any volley of theirs. With a `sky` a burst may throw
- * shells too, as a cluster does.
+ * shells too, as a cluster does. A burst is as much `hard`er than its pattern
+ * says as the shot it comes from was.
  */
 
 /** Fires burst `id` from (x, y), centred on `heading`, or on the nearest target if it aims. */
@@ -25,11 +26,13 @@ export function fireBurst(
   rng: Rng,
   phantoms: PhantomSource | null = null,
   sky: Sky | null = null,
+  hard = 1,
 ): void {
   const pattern = bullets.patterns.get(id);
   // parseContent refuses a burst that does not exist.
   if (!pattern) throw new Error(`no "${id}" pattern`);
-  const muzzle = { x, y, facing: heading, reach: 0, target: nearestTarget(targets, x, y) };
+  const target = nearestTarget(targets, x, y);
+  const muzzle = { x, y, facing: heading, reach: 0, target, hard };
   const from = bullets.count;
   fireVolley(pattern, 0, pattern.damage, muzzle, bullets, arena, rng, sky);
   doubleVolley(bullets, from, muzzle, arena, phantoms);
@@ -62,6 +65,7 @@ export function fireBursts(
       rng,
       phantoms,
       sky,
+      ends.hard[k],
     );
   }
   bullets.maker = -1;

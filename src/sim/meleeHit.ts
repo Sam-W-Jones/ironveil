@@ -3,6 +3,7 @@ import type { MechStats } from './build';
 import type { Enemy } from './enemy';
 import { harm, stopsFrom } from './enemyHits';
 import { gainGuard } from './guard';
+import { hitScale } from './hitScale';
 import { stagger } from './stagger';
 import type { GunSettings } from './weapon';
 import type { World } from './world';
@@ -11,8 +12,8 @@ import type { World } from './world';
 
 /** How a hit differs from a plain one. */
 export interface HitExtras {
-  /** What comes of guard: a share of a segment. Left out, one hit's worth. */
-  readonly guard?: number;
+  /** What comes of guard: a share of a segment. Left out, one hit's worth. Null for a blow you did not strike yourself, which does not hold up what you have either. */
+  readonly guard?: number | null;
   /** For how many times as long it staggers. */
   readonly staggers?: number;
   /** How many times the damage it then takes from everything. */
@@ -32,12 +33,14 @@ export function landed(
 ): void {
   if (!arm.guards) return;
   stagger(enemy, world.tuning.stagger.ms * staggers, frail);
+  if (guard === null) return;
   gainGuard(world, (guard ?? 1 / world.tuning.guard.hits) * arm.guards, stats);
 }
 
 /**
- * Hurts an enemy with a melee arm. A plate between it and `from` stops the
- * blow; with no `from` nothing does. Returns whether it landed.
+ * Hurts an enemy with a melee arm, as hard as the mech hits now: hitScale.ts,
+ * which no caller applies itself. A plate between it and `from` stops the blow;
+ * with no `from` nothing does. Returns whether it landed.
  */
 export function meleeHit(
   world: World,
@@ -53,7 +56,7 @@ export function meleeHit(
     world.tally.plateHits += 1;
     return false;
   }
-  harm(enemy, damage, false, world.enemies);
+  harm(enemy, damage * hitScale(world.player, stats), false, world.enemies);
   world.tally.enemyHits += 1;
   landed(world, arm, enemy, stats, extras);
   return true;

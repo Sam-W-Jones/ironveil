@@ -11,6 +11,7 @@ import { MechActor } from '../../src/stage/mechActor';
 import type { Moment } from '../../src/stage/moment';
 import { SalvageActors } from '../../src/stage/salvageActors';
 import { ShellActors } from '../../src/stage/shellActors';
+import { StrangeShow } from '../../src/stage/strangeShow';
 
 /** None of this needs a graphics card: only the renderer does, and it is not here. */
 
@@ -22,6 +23,7 @@ export function show(world: World) {
   const enemies = new EnemyActors();
   const dash = new DashMarks();
   const gear = new GearMarks();
+  const strange = new StrangeShow();
   const shells = new ShellActors(enemies.telegraphs);
   const salvage = new SalvageActors();
   /** Shows the world as it is now, or another in its place. */
@@ -41,6 +43,7 @@ export function show(world: World) {
     mech.draw(moment);
     dash.draw(moment);
     gear.draw(mech.x, mech.y, moment);
+    strange.draw(mech, moment);
     enemies.draw(moment);
     shells.draw(moment);
     salvage.draw(moment);
@@ -53,7 +56,7 @@ export function show(world: World) {
       for (let f = 1; f <= frames; f++) draw(f / frames);
     }
   };
-  return { mech, enemies, shells, salvage, marks, draw, play };
+  return { mech, enemies, shells, salvage, strange, marks, draw, play };
 }
 
 /** A mark laid at the bullets' height, by what the fight would measure. */

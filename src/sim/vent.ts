@@ -1,5 +1,6 @@
 import type { MechStats } from './build';
 import { looseShare, ventHeat } from './heat';
+import { hitScale } from './hitScale';
 import { createPulse, stepPulse, type Pulse, type PulseSettings } from './pulse';
 import type { GearSlot } from './slots';
 import { strikeArc } from './sweep';
@@ -34,9 +35,11 @@ export function stepVent(world: World, slot: GearSlot, pressed: boolean, stats: 
   if (!stepPulse(vent, pressed && share > 0, settings) || !settings) return 0;
   vent.share = share;
   tally.vents += 1;
+  // Before the heat is gone, which some cores hit harder with.
+  const scale = hitScale(player, stats);
   ventHeat(player.weapon.heat, stats.heat);
   const { x, y } = player;
   const all = { x, y, reach: settings.radius, heading: 0, half: Math.PI };
   const damage = Math.max(1, Math.round(settings.fullDamage * share));
-  return strikeArc(world.enemies, all, damage, [], world.arena, world.tuning.enemies);
+  return strikeArc(world.enemies, all, damage * scale, [], world.arena, world.tuning.enemies);
 }

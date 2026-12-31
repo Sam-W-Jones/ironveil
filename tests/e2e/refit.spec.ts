@@ -1,6 +1,6 @@
 import { expect, test, type Page } from 'playwright/test';
 import parts from '../../src/data/parts.json' with { type: 'json' };
-import { SLOT_NAMES, USUAL_KINDS } from '../../src/sim/slots';
+import { SLOT_NAMES, USUAL_KINDS, type SlotName } from '../../src/sim/slots';
 import {
   bayClosed,
   bayOf,
@@ -291,8 +291,8 @@ test('at 1280 by 720, no close-up covers its own name and no two texts of the ba
   const slotOf = { core: 0, legs: 1, arm: 2, head: 4, back: 5 } as const;
   const keyOf = { core: 'core', legs: 'legs', arm: 'leftArm', head: 'head', back: 'back' } as const;
   const problems: string[] = [];
-  for (const part of parts) {
-    // The panel's own boxes set the build, hidden or not.
+  // The panel's own boxes set the build, hidden or not.
+  const fit = async (slot: SlotName, id: string) => {
     await page.evaluate(
       ({ label, id }) => {
         const box = document.querySelector<HTMLSelectElement>(`[aria-label="${label}"]`);
@@ -300,11 +300,14 @@ test('at 1280 by 720, no close-up covers its own name and no two texts of the ba
         box.value = id;
         box.dispatchEvent(new Event('change', { bubbles: true }));
       },
-      { label: `build.${keyOf[part.slot as keyof typeof keyOf]}`, id: part.id },
+      { label: `build.${slot}`, id },
     );
-    await poll(async () => (await state(page)).build[keyOf[part.slot as keyof typeof keyOf]]).toBe(
-      part.id,
-    );
+    await poll(async () => (await state(page)).build[slot]).toBe(id);
+  };
+  for (const part of parts) {
+    // After a core that takes other kinds in some of its slots, one that takes the usual ones.
+    if (part.slot !== 'core') await fit('core', 'fission-core');
+    await fit(keyOf[part.slot as keyof typeof keyOf], part.id);
     // Picking the slot again would browse on to the next part: go round by another.
     const slot = keyOf[part.slot as keyof typeof keyOf];
     const first = slotOf[part.slot as keyof typeof slotOf] + 1;

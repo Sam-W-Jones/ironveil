@@ -4,6 +4,7 @@ import { dashShare, dashStepDistance, giveCharge, type Dash, type DashSettings }
 import { isTarget, type Enemy } from './enemy';
 import { harm, stopsFrom } from './enemyHits';
 import { moversMeet } from './hits';
+import { hitScale } from './hitScale';
 import { hurtId } from './pair';
 import type { World } from './world';
 
@@ -42,7 +43,7 @@ export function ramThrough(world: World, stats: MechStats): number {
       enemy.sincePlateHit = 0;
       continue;
     }
-    harm(enemy, ram.damage, false, enemies);
+    harm(enemy, ram.damage * hitScale(player, stats), false, enemies);
     if (hits === 0 && dash.struck.length === 1) giveCharge(dash, ram.charges);
     hits += 1;
   }

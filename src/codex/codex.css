@@ -239,6 +239,15 @@
   text-wrap: pretty;
 }
 
+.codex-page .codex-note {
+  margin: max(calc(var(--u) * 20), 11px) 0 0;
+  padding-left: max(calc(var(--u) * 14), 9px);
+  border-left: 2px solid var(--line);
+  color: #a9a8ad;
+  font-style: italic;
+  text-wrap: pretty;
+}
+
 .codex-stats {
   display: grid;
   gap: max(5px, calc(var(--u) * 10));

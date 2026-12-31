@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { MELEE_USES, meleeUses } from './meleeSchemas';
 import { FORM_IDS } from './modelIds';
 import { partBase, powerDraw, weight } from './partBase';
+import { handOf, orbitOf, sinkOf } from './strangeSchemas';
 
 /** The shape of an arm in parts.json, and of the sound it makes. partSchemas.ts passes these on. */
 
@@ -182,14 +183,26 @@ export const ArmPartSchema = z
     /** Added in Phase 12: for a melee arm, how many plain hits each of its hits is worth to your guard. */
     guardWorth: z.number().positive().optional(),
     ...meleeUses,
+    /** Added in Phase 12: the shots circle you until the trigger is let go. */
+    orbit: orbitOf.optional(),
+    /** Added in Phase 12, each in place of a pattern: it throws a point that draws things in... */
+    sink: sinkOf.optional(),
+    /** ...or it is a hand of its own, which strikes at the aim point. */
+    hand: handOf.optional(),
   })
   .superRefine((arm, ctx) => {
     const refuse = (path: string, message: string): void =>
       ctx.addIssue({ code: 'custom', path: [path], message });
     const melee = MELEE_USES.filter((use) => arm[use] !== undefined);
-    const uses = [arm.patternId, arm.sweep, arm.shield].filter((use) => use !== undefined);
-    if (uses.length + melee.length !== 1) {
-      refuse('patternId', `an arm needs one of patternId, sweep, shield, ${MELEE_USES.join(', ')}`);
+    const others = (['patternId', 'sweep', 'shield', 'sink', 'hand'] as const).filter(
+      (use) => arm[use] !== undefined,
+    );
+    if (others.length + melee.length !== 1) {
+      const all = ['patternId', 'sweep', 'shield', 'sink', 'hand', ...MELEE_USES];
+      refuse('patternId', `an arm needs one of ${all.join(', ')}`);
+    }
+    if (arm.orbit && arm.patternId === undefined) {
+      refuse('orbit', 'only a gun has shots that could circle you');
     }
     const { spinUpMs, auto, echoMs, pile } = arm;
     if (pile && !arm.charge) refuse('pile', 'a pile driver needs a charge, which is its blow');
@@ -206,7 +219,7 @@ export const ArmPartSchema = z
       refuse('fireRate', 'must be above 0, or the arm would never fire');
     }
     const { shield, kick, every, ramp, onDash, patternId } = arm;
-    if (arm.guardWorth !== undefined && melee.length === 0 && !arm.sweep) {
+    if (arm.guardWorth !== undefined && melee.length === 0 && !arm.sweep && !arm.hand) {
       refuse('guardWorth', 'only a melee arm gives guard');
     }
     if (melee.length > 0 && ramp)

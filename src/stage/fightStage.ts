@@ -2,7 +2,7 @@ import { Color, OrthographicCamera, Scene } from 'three';
 import { veilRim, veilRimOf } from '../models/skinShader';
 import type { Tuning } from '../config/tuning';
 import { statsOf, type World } from '../sim/world';
-import { bulletPace } from '../sim/backs';
+import { airPace } from '../sim/sidePace';
 import { STEPS_PER_SECOND } from '../sim/time';
 import { fixedCover, type Arena } from '../sim/arena';
 import { doorZones } from '../sim/doors';
@@ -35,6 +35,7 @@ import { sectorLight } from './sectorLight';
 import type { ScarReport, Scars } from './scars';
 import { Strikes } from './scarWatch';
 import { ShellActors } from './shellActors';
+import { StrangeShow } from './strangeShow';
 import type { Space, StageView } from './space';
 import { aimStageCamera } from './stageCamera';
 
@@ -78,6 +79,7 @@ export class FightStage {
   private readonly guard = new GuardMarks();
   private readonly melee = new MeleeActors();
   private readonly blows = new MeleeMarks();
+  private readonly strange = new StrangeShow();
   private readonly enemies = new EnemyActors();
   private readonly shells = new ShellActors(this.enemies.telegraphs);
   private readonly salvage = new SalvageActors();
@@ -112,6 +114,7 @@ export class FightStage {
       this.mech.root,
       this.drones.root,
       this.melee.root,
+      this.strange.root,
       this.enemies.root,
       this.shells.root,
       this.salvage.root,
@@ -191,6 +194,7 @@ export class FightStage {
     this.melee.draw(this.mech.model, moment);
     this.blows.draw(this.mech.x, this.mech.y, moment);
     this.guard.draw(this.mech.x, this.mech.y, moment);
+    this.strange.draw(this.mech, moment);
     this.glows.carry(this.mech.x, this.mech.y, sectorLight(world), moment);
     this.enemies.draw(moment);
     this.shells.draw(moment);
@@ -218,11 +222,11 @@ export class FightStage {
   /**
    * What the Veil does to the picture's edge: more with each point of
    * exposure your parts carry, and most of its colour goes while a stillness
-   * holds the bullets back.
+   * or a core holds the bullets back.
    */
   private edge({ world, stats, tuning }: Moment): Pick<Finish, 'drain' | 'dark'> {
     const { light, veil } = tuning;
-    const slowed = 1 - bulletPace(world.player.backs, stats.backs);
+    const slowed = 1 - airPace(world.player, stats);
     return {
       drain: Math.min(1, light.edgeDrain * stats.exposure + veil.stillDrain * slowed),
       dark: Math.min(0.6, light.edgeDark * stats.exposure),
@@ -270,6 +274,7 @@ export class FightStage {
     this.mech.dispose();
     this.drones.dispose();
     this.melee.dispose();
+    this.strange.dispose();
     this.enemies.dispose();
     this.shells.dispose();
     this.salvage.dispose();

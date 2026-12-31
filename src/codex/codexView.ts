@@ -54,6 +54,7 @@ export class CodexView {
   private readonly tierLine: HTMLElement;
   private readonly traits: HTMLElement;
   private readonly blurb: HTMLElement;
+  private readonly note: HTMLElement;
   private readonly stats: HTMLElement;
   private readonly count: HTMLElement;
   private readonly rows: RowEls[] = [];
@@ -103,6 +104,7 @@ export class CodexView {
     this.page.setAttribute('aria-describedby', 'codex-blurb');
     this.stats = el('dl', 'codex-stats', {}, this.page);
     this.traits = el('section', 'codex-traits', {}, this.page);
+    this.note = el('p', 'codex-note', {}, this.page);
     this.count = el('p', 'codex-times', {}, this.page);
 
     // A press on empty space keeps the keyboard where it was.
@@ -256,6 +258,8 @@ export class CodexView {
     this.w.text(this.tierLine, page.tierLine);
     this.writeTraits(page);
     this.w.text(this.blurb, page.description);
+    this.w.text(this.note, page.note);
+    this.note.hidden = page.note === '';
     this.w.text(this.count, page.count);
     this.w.flag(this.page, 'unknown', !page.known);
     const model = page.known ? page.name : 'something you have not met';

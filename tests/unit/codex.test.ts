@@ -137,6 +137,15 @@ describe('a page', () => {
     }
   });
 
+  it('has a line more on each strange part, once you have fitted it', () => {
+    for (const { id, slot, strange, base, note = '' } of content.parts.values()) {
+      if (base) continue;
+      expect(note !== '', id).toBe(strange === true);
+      expect(pageOf('parts', id, everything).note, id).toBe(note);
+      expect(pageOf('parts', id, nothing).note, slot).toBe('');
+    }
+  });
+
   it('has words for how often', () => {
     expect(timesText('parts', 0)).toBe('Not fitted yet');
     expect(timesText('parts', 1)).toBe('Fitted once');

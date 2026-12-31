@@ -50,4 +50,5 @@ function noteBurst(store: BulletStore, i: number): void {
   ends.heading[k] = Math.atan2(store.vy[i], store.vx[i]);
   ends.burst[k] = store.burst[i];
   ends.origin[k] = store.origin[i];
+  ends.hard[k] = store.hard[i];
 }

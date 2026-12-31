@@ -2,6 +2,7 @@ import type { Point } from '../data/schemas';
 import { noteBlow } from './blows';
 import type { MechStats } from './build';
 import { isDead, isTarget, type Enemy } from './enemy';
+import { landAt } from './hands';
 import { enemyBy, farSide, isHauled, startHaul } from './haul';
 import { bringDown } from './maul';
 import { meleeHit } from './meleeHit';
@@ -151,6 +152,7 @@ export function strikeWithAll(world: World, enemy: Enemy, stats: MechStats): voi
       gun.saw.bite = stepsIn(arm.saw.upMs);
     }
     if (arm.hook) meleeHit(world, arm, enemy, arm.hook.damage, player, stats);
+    if (arm.hand) landAt(world, slot, arm, enemy, stats);
   }
 }
 

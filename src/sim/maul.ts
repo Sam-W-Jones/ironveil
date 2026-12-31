@@ -2,9 +2,11 @@ import type { MaulDef } from '../data/meleeSchemas';
 import type { Point } from '../data/schemas';
 import { noteBlow } from './blows';
 import type { MechStats } from './build';
+import { doublesOf } from './doubles';
 import { isTarget } from './enemy';
 import { shoveEnemy } from './enemyShove';
 import { guardOnce, meleeHit } from './meleeHit';
+import type { Bearing } from './mounts';
 import { hurtId } from './pair';
 import { clearBullets } from './pulse';
 import { clearRun, isClear } from './sight';
@@ -43,10 +45,15 @@ export const maulShare = ({ raised }: Maul, { fallMs }: MaulDef): number | null 
 const MARK = 4;
 
 /** Where it would come down now: where you point, as near as its reach and the walls allow. */
-export function maulSpot({ player, arena }: World, def: MaulDef, aimAt: Point | null): Point {
-  const { x, y, aim } = player;
+export function maulSpot(
+  { player, arena }: World,
+  def: MaulDef,
+  aimAt: Point | null,
+  from: Bearing = player,
+): Point {
+  const { x, y, aim } = from;
   const wanted = aimAt ? Math.hypot(aimAt.x - x, aimAt.y - y) : def.range;
-  const far = clearRun(player, aim, MARK, Math.min(def.range, wanted), arena);
+  const far = clearRun(from, aim, MARK, Math.min(def.range, wanted), arena);
   return { x: x + Math.cos(aim) * far, y: y + Math.sin(aim) * far };
 }
 
@@ -74,6 +81,11 @@ export function stepMaul(
   if (maul.raised < stepsIn(def.fallMs)) return;
   maul.raised = null;
   bringDown(world, slot, arm, def, { x: maul.x, y: maul.y }, stats);
+  // A mech of yours across the room strikes where it can reach, once and for no guard.
+  for (const { double, does } of doublesOf(world, stats)) {
+    const at = maulSpot(world, def, aimAt, double);
+    ring(world, arm, def, at, def.radius, def.damage * does, stats, false);
+  }
 }
 
 /** It lands. */
@@ -99,6 +111,7 @@ function ring(
   radius: number,
   damage: number,
   stats: MechStats,
+  yours = true,
 ): void {
   const { enemies, enemyBullets, arena, tuning } = world;
   noteBlow(world, 'ring', at, radius);
@@ -112,7 +125,8 @@ function ring(
     struck.add(hurtId(enemy));
     // It comes from above, so no plate stops it.
     const { staggers, frail } = def;
-    const extras = { staggers, frail, ...guardOnce(struck.size === 1) };
+    const guard = yours ? guardOnce(struck.size === 1) : { guard: null };
+    const extras = { staggers, frail, ...guard };
     meleeHit(world, arm, enemy, damage, null, stats, extras);
     shoveEnemy(enemy, Math.atan2(enemy.y - at.y, enemy.x - at.x), def.shove);
   }

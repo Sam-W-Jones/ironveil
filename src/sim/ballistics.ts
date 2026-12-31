@@ -42,7 +42,7 @@ export function stepBallistics(world: World, stats: MechStats): void {
   stepShells(shells, pace);
   for (const shell of shells) {
     if (!isLanding(shell)) continue;
-    const { side, x1, y1, damage, burst, maker } = shell;
+    const { side, x1, y1, damage, burst, maker, hard } = shell;
     const yours = side === 'player';
     tally.shellLandings += 1;
     // Whichever side fired it, a shell breaks every crate in its circle.
@@ -52,8 +52,9 @@ export function stepBallistics(world: World, stats: MechStats): void {
     if (yours) tally.enemyHits += hurtNear(foes, x1, y1, shell.radius, damage, shell.pierces);
     if (burst === null) continue;
     const heading = Math.atan2(y1 - shell.y0, x1 - shell.x0);
-    if (yours) fireBurst(playerBullets, burst, x1, y1, heading, foes, arena, rng, null, yourSky);
-    else {
+    if (yours) {
+      fireBurst(playerBullets, burst, x1, y1, heading, foes, arena, rng, null, yourSky, hard);
+    } else {
       setMaker(enemyBullets, maker);
       fireBurst(enemyBullets, burst, x1, y1, heading, you, arena, rng, phantoms);
       setMaker(enemyBullets, null);
@@ -88,13 +89,17 @@ export function lastBurst(
   setMaker(enemyBullets, null);
 }
 
-/** An enemy shell landing on you in this step, or undefined. `radius` is your hitbox's. */
-export function shellOnPlayer({ shells, player }: World, radius: number): Shell | undefined {
+/** An enemy shell landing on you, or `at` a mech of yours, in this step, or undefined. `radius` is your hitbox's. */
+export function shellOnPlayer(
+  { shells, player }: World,
+  radius: number,
+  at: Point = player,
+): Shell | undefined {
   return shells.find(
     (shell) =>
       shell.side === 'enemy' &&
       shell.damage > 0 &&
       isLanding(shell) &&
-      Math.hypot(shell.x1 - player.x, shell.y1 - player.y) < shell.radius + radius,
+      Math.hypot(shell.x1 - at.x, shell.y1 - at.y) < shell.radius + radius,
   );
 }

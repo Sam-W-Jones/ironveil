@@ -6,7 +6,8 @@ import { endBullet, makerOf } from './bullets';
 import { wasRammed } from './dashRam';
 import { contactOf, isActive } from './enemy';
 import { buildBulletGrid } from './grid';
-import { findHit, moversMeet } from './hits';
+import { wasRunInto } from './drift';
+import { findHit, moversMeet, type Mover } from './hits';
 import { takeOnGuard } from './guard';
 import { weighDown } from './pile';
 import type { HitCause } from './runState';
@@ -24,9 +25,18 @@ import type { World } from './world';
  * whether anything met you, even if an aegis took it whole.
  */
 export function takeHits(world: World, stats: MechStats): boolean {
+  // What would hit you hits a mech of yours across the room as well: see doubles.ts.
+  return (
+    hitAt(world, stats, world.player) ||
+    world.player.strange.doubles.some((double) => hitAt(world, stats, double))
+  );
+}
+
+/** The same for one place you can be hit at: your own, or a double's. */
+function hitAt(world: World, stats: MechStats, at: Mover): boolean {
   const { player, enemyBullets, tuning } = world;
   const radius = stats.player.hitboxRadius;
-  const hit = findHit(world.enemyGrid, enemyBullets, player, radius, world.found);
+  const hit = findHit(world.enemyGrid, enemyBullets, at, radius, world.found);
   if (hit >= 0) {
     hurt(world, enemyBullets.damage[hit], stats, {
       kind: 'bullet',
@@ -37,7 +47,7 @@ export function takeHits(world: World, stats: MechStats): boolean {
     buildBulletGrid(world.enemyGrid, enemyBullets);
     return true;
   }
-  const shell = shellOnPlayer(world, radius);
+  const shell = shellOnPlayer(world, radius, at);
   if (shell) {
     hurt(world, shell.damage, stats, { kind: 'shell', enemyId: shell.maker });
     return true;
@@ -48,7 +58,8 @@ export function takeHits(world: World, stats: MechStats): boolean {
       isActive(enemy, tuning.enemies) &&
       !isStaggered(enemy) &&
       !wasRammed(player.dash, stats.dash, enemy) &&
-      moversMeet(player, enemy, radius + enemy.def.radius),
+      !wasRunInto(player, enemy) &&
+      moversMeet(at, enemy, radius + enemy.def.radius),
   );
   if (body) hurt(world, contactOf(body), stats, { kind: 'body', enemyId: body.def.id });
   return body !== undefined;

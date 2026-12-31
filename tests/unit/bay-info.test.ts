@@ -552,6 +552,19 @@ describe('what the bay explains', () => {
     expect(model(world).offers).toBe('');
   });
 
+  it('has a number for what each strange part does, which no part without it has', () => {
+    const rows: Record<string, string> = {
+      ...{ 'held-breath': 'Held to, %', 'lean-core': 'Heat a miss', weightless: 'Ram damage' },
+      ...{ orrery: 'Circling', sinkhole: 'Draws in, px', 'borrowed-hand': 'Blast, px' },
+      ...{ intake: 'Holds', afterthought: 'Turn, °/s', 'opposite-number': 'Its damage, %' },
+    };
+    for (const [id, label] of Object.entries(rows)) {
+      const made = model(bay(id));
+      expect(row(made, label)?.text, id).toMatch(/\d/);
+    }
+    expect(row(model(bay('scattergun')), 'Circling')).toBeUndefined();
+  });
+
   it('says what goes with an offer by how many there are: an elite room has two', () => {
     const seen = (ids: readonly string[]) => {
       const world = makeWorld(1, 0);

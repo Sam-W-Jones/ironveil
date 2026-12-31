@@ -62,11 +62,11 @@ export function isSafe({ run, refit, enemies, enemyBullets, shells }: World): bo
  * keeps no shots.
  */
 export function isCalm(world: World): boolean {
-  const { crates, playerBullets, shells, echoes } = world;
+  const { crates, playerBullets, shells, echoes, sinks } = world;
   if (!isSafe(world)) return false;
   return (
     crates.every(isBroken) ||
-    (playerBullets.count === 0 && shells.length === 0 && echoes.length === 0)
+    [playerBullets.count, shells.length, echoes.length, sinks.length].every((n) => n === 0)
   );
 }
 

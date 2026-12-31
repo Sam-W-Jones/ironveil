@@ -64,8 +64,8 @@ export const HINTS: readonly Hint[] = [
     due: (world, { nearBullet }) =>
       abilitiesOf(world.player, statsOf(world)).some(({ charge }) => charge === 1) &&
       bulletWithin(world, nearBullet * 1.5),
-    count: ({ pulses, vents, aegisRaised, stills, rushes }) =>
-      pulses + vents + aegisRaised + stills + rushes,
+    count: ({ pulses, vents, aegisRaised, stills, rushes, strange }) =>
+      pulses + vents + aegisRaised + stills + rushes + strange.exchanges,
   },
   {
     id: 'offline',

@@ -3,6 +3,7 @@ import type { Point } from '../data/schemas';
 import type { Back } from './backs';
 import type { MechStats } from './build';
 import { landDash } from './dashLand';
+import type { ExchangeSettings } from './exchange';
 import { ramThrough } from './dashRam';
 import { burn } from './fires';
 import { grindBullets } from './grind';
@@ -13,11 +14,13 @@ import { guardOnce, landed } from './meleeHit';
 import type { Enemy } from './enemy';
 import type { Player } from './player';
 import type { BackStats } from './partStats';
-import { clearBullets, pulseCharge, stepPulse } from './pulse';
+import { clearBullets, pulseCharge, stepPulse, type Pulse } from './pulse';
 import { stepShields } from './shield';
 import { GEAR_SLOTS, type GearSlot } from './slots';
 import { isStill } from './stillness';
 import { cutBullets, isSweeping, strikeArc } from './sweep';
+import { sweepDoubles } from './doubles';
+import { hitScale } from './hitScale';
 import { turnBack, turnOutward } from './turned';
 import { stepVent } from './vent';
 import type { World } from './world';
@@ -44,6 +47,7 @@ export function strike(
   const { player, enemies, arena, tally, tuning } = world;
   // First, since a rush that arrives sets the blades off too.
   stepMelee(world, ability, up, aimAt, stats);
+  const scale = hitScale(player, stats);
   for (const slot of GEAR_SLOTS) {
     const arm = stats.guns[slot];
     const settings = arm?.sweep;
@@ -55,10 +59,12 @@ export function strike(
     const { struck } = sweep;
     const lands = (enemy: Enemy): void =>
       landed(world, arm, enemy, stats, guardOnce(struck.length === 1));
-    tally.enemyHits += strikeArc(enemies, arc, damage, struck, arena, tuning.enemies, lands);
+    const hard = damage * scale;
+    tally.enemyHits += strikeArc(enemies, arc, hard, struck, arena, tuning.enemies, lands);
     const turn = turns ? (i: number): void => turnBack(world, i) : undefined;
     if (cuts) tally.cuts += cutBullets(world.enemyBullets, arc, turn);
   }
+  if (up) tally.enemyHits += sweepDoubles(world, stats);
   for (const slot of GEAR_SLOTS) {
     tally.enemyHits += stepVent(world, slot, ability && up, stats);
   }
@@ -95,7 +101,7 @@ export function guard(world: World, ability: boolean, up: boolean, stats: MechSt
 export interface AbilityState {
   /** The slot of the part that does it. */
   readonly slot: GearSlot;
-  readonly kind: 'pulse' | 'vent' | 'aegis' | 'stillness' | 'rush';
+  readonly kind: 'pulse' | 'vent' | 'aegis' | 'stillness' | 'rush' | 'exchange';
   /** How far it has recharged, from 0 to 1: at 1 a press works in the next step. */
   readonly charge: number;
   /** Whether it is at work now, as a raised aegis is, or a stillness that slows bullets. */
@@ -105,9 +111,19 @@ export interface AbilityState {
 /** Every ability Q uses, one for each back part that has one: none with none, an offline one, or jets. */
 export const abilitiesOf = (player: Player, stats: MechStats): AbilityState[] =>
   GEAR_SLOTS.flatMap((slot) => {
-    const state = abilityOf(player.backs[slot], stats.backs[slot]);
+    const state =
+      abilityOf(player.backs[slot], stats.backs[slot]) ??
+      exchangeState(player.strange.exchanges[slot], stats.backs[slot].exchange);
     return state ? [{ slot, ...state }] : [];
   });
+
+/** The same for a part that changes places with an enemy: see exchange.ts. */
+function exchangeState(
+  pulse: Pulse,
+  exchange: ExchangeSettings | null,
+): Omit<AbilityState, 'slot'> | null {
+  return exchange && { kind: 'exchange', charge: pulseCharge(pulse, exchange), active: false };
+}
 
 /** The ability of one back part, or null without one. */
 function abilityOf(back: Back, stats: BackStats): Omit<AbilityState, 'slot'> | null {

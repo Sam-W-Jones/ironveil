@@ -28,6 +28,14 @@ export interface Graze {
   age: number;
 }
 
+/** What a core that near misses cool gets from each, and when it overheats (Phase 12: a core's `coolsByGraze`). */
+export interface CoolsByGraze {
+  readonly heat: number;
+  /** How much farther off one counts. */
+  readonly reachScale: number;
+  readonly lockScale: number;
+}
+
 /** A bullet's mark once it has counted. */
 const COUNTED = -1;
 
@@ -44,7 +52,7 @@ export function stepGrazes(world: World, stats: MechStats, open: boolean): void 
   // A raised aegis takes whatever would have hit, so nothing near it counts.
   if (!open || isAegisUp(world.player.backs)) return;
   const { player, enemyBullets: bullets, enemyGrid: grid, found } = world;
-  const reach = tuning.graze.reachPx;
+  const reach = tuning.graze.reachPx * (stats.coolsByGraze?.reachScale ?? 1);
   const radius = stats.player.hitboxRadius;
   const moved = Math.hypot(player.x - player.prevX, player.y - player.prevY);
   const count = queryBulletGrid(
@@ -85,11 +93,12 @@ export function stepGrazes(world: World, stats: MechStats, open: boolean): void 
 /** What one near miss gives, and the note of it. */
 function pay(world: World, stats: MechStats, x: number, y: number): void {
   const { player, tally, run, tuning } = world;
-  shedHeat(player.weapon.heat, tuning.graze.heat, stats.heat);
+  shedHeat(player.weapon.heat, tuning.graze.heat + (stats.coolsByGraze?.heat ?? 0), stats.heat);
   const steps = stepsIn(tuning.graze.rechargeMs);
   for (const slot of GEAR_SLOTS) rechargeBack(player.backs[slot], stats.backs[slot], steps);
   world.grazes.push({ x, y, age: 0 });
   tally.grazes += 1;
+  if (stats.coolsByGraze) tally.strange.coolings += 1;
   if (run) run.stats.grazes += 1;
 }
 

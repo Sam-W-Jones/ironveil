@@ -27,6 +27,11 @@ export function throwEnemy(enemy: Enemy, angle: number, px: number, slam: number
   enemy.slam = slam;
 }
 
+/** Drags an enemy by (dx, dy) in this step, with the same two that stay: one that does not move, and one that has shown where it will strike. */
+export function pullEnemy(enemy: Enemy, dx: number, dy: number, arena: Arena): void {
+  if (!isAnchored(enemy) && !enemy.charge && !isLocked(enemy)) push(enemy, dx, dy, arena);
+}
+
 /**
  * Moves an enemy by one step of what it has been thrown. One that is charging
  * or has locked its aim stays where it is, so that what it has shown is true.

@@ -45,7 +45,7 @@ describe('what a build looks like', () => {
     }
   });
 
-  it('flies on thrusters of its own kind on every pair of legs, and stands on the rest', () => {
+  it('flies on thrusters on every pair of legs, and stands on the rest', () => {
     const { content, player } = makeWorld(1, 0);
     const carried = [...content.parts.values()].flatMap((part) => {
       if (part.slot !== 'legs' || part.base) return [];
@@ -60,6 +60,9 @@ describe('what a build looks like', () => {
       'quad-legs': 'quad',
       'siege-legs': 'six',
       'crawler-legs': 'tracks',
+      // The strange ones wear their strangeness over legs of a kind there was.
+      'fold-legs': 'bell',
+      weightless: 'skirt',
     });
   });
 

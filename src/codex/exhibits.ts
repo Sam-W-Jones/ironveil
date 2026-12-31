@@ -4,7 +4,6 @@ import type { Tuning } from '../config/tuning';
 import type { Content } from '../data/content';
 import type { MeshOptions } from '../models/bake';
 import { LoosePart } from '../models/loosePart';
-import { animateParts } from '../models/motion';
 import { PART_FORMS } from '../models/partForms';
 import type { Skin } from '../models/skin';
 import { makeBody, type EnemyBody, type Standing } from '../stage/enemyBody';
@@ -106,7 +105,7 @@ function partExhibit(loose: LoosePart): Exhibit {
     middle: LOOK_AT,
     pose: (at, time, dt) => {
       loose.root.rotation.set(turn, yaw + at, 0, 'YXZ');
-      if (loose.part) animateParts(loose.part, time, dt, 0.5);
+      loose.animate(time, dt, 0.5);
     },
     dispose: () => {
       loose.dispose();

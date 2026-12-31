@@ -1,8 +1,10 @@
 import type { MeleeDefs } from '../data/meleeSchemas';
 
-/** Whether an arm, from its data or its settings, strikes up close: a blade, or one of Phase 12's. */
-export const isMelee = (arm: MeleeDefs & { readonly sweep?: unknown }): boolean =>
-  (arm.sweep ?? arm.ball ?? arm.saw ?? arm.pile ?? arm.hook ?? arm.maul) !== undefined;
+/** Whether an arm, from its data or its settings, strikes by itself: a blade, one of Phase 12's, or a hand that does it from afar. */
+export const isMelee = (
+  arm: MeleeDefs & { readonly sweep?: unknown; readonly hand?: unknown },
+): boolean =>
+  (arm.sweep ?? arm.hand ?? arm.ball ?? arm.saw ?? arm.pile ?? arm.hook ?? arm.maul) !== undefined;
 
 /**
  * What is left of a melee arm that is offline: it swings, bites, strikes or

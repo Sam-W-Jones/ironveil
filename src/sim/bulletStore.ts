@@ -30,6 +30,7 @@ const COLUMNS = [
   'vy',
   'radius',
   'damage',
+  'hard',
   'range',
   'pierce',
   'hits',
@@ -50,6 +51,10 @@ const COLUMNS = [
   'curl',
   'burns',
   'lock',
+  'orbit',
+  'centre',
+  'phase',
+  'round',
 ] as const;
 type Column = (typeof COLUMNS)[number];
 
@@ -80,7 +85,8 @@ export type BulletStore = {
    * x and y: the centre now. prevX and prevY: where the last step started,
    * so the game can draw between steps. vx and vy: velocity in pixels per
    * step. radius: in pixels. damage: armour pips or health it removes on a
-   * hit. range: how much farther it may fly, in pixels, Infinity for no
+   * hit. hard: how many times its own damage it does, that being counted in
+   * already, for what bursts from it. range: how much farther it may fly, in pixels, Infinity for no
    * limit. pierce: how many more enemies it may pass through. hits: how many
    * enemies it has hit. homing: how far it can turn in a step, in radians.
    * life: how many more steps it lasts, Infinity for no limit. burst: its
@@ -98,7 +104,9 @@ export type BulletStore = {
    * drifts along a curve before it homes, and curl: how far it turns in each,
    * in radians. burns: what each hit after the first on an enemy still burning
    * adds to its damage: see burn.ts. lock: 0, or one more than the id of the
-   * enemy it homes on whatever is nearer, while that enemy lives.
+   * enemy it homes on whatever is nearer, while that enemy lives. orbit,
+   * centre, phase and round: for a shot that circles you, see orbits.ts. orbit
+   * is 0 for one that does not.
    */
   readonly [C in Column]: Float64Array;
 };
@@ -112,6 +120,8 @@ export interface BulletEnds {
   readonly burst: Int32Array;
   /** Whose each was, as a bullet's `origin`. */
   readonly origin: Int32Array;
+  /** How many times its own damage its burst does, as a bullet's `hard`. */
+  readonly hard: Float64Array;
 }
 
 /** `patterns` is where bursts are looked up. A store that has none never bursts anything. */
@@ -135,6 +145,7 @@ export function createBulletStore(
       heading: new Float64Array(capacity),
       burst: new Int32Array(capacity),
       origin: new Int32Array(capacity),
+      hard: new Float64Array(capacity),
     } satisfies BulletEnds,
   };
   for (const column of COLUMNS) store[column] = new Float64Array(capacity);
@@ -144,6 +155,8 @@ export function createBulletStore(
 /** What a bullet does besides fly: see spawnBullet. */
 export interface BulletTraits {
   readonly damage: number;
+  /** How many times its own damage `damage` is, so that what bursts from it is as much harder. 1 when left out. */
+  readonly hard?: number;
   /** How far it flies before it is gone, in pixels. Infinity for no limit. */
   readonly range: number;
   /** How many enemies it passes through before one stops it. */
@@ -207,6 +220,7 @@ export function spawnBullet(
   store.vy[i] = Math.sin(angle) * perStep;
   store.radius[i] = radius;
   store.damage[i] = traits.damage;
+  store.hard[i] = traits.hard ?? 1;
   store.range[i] = traits.range;
   store.pierce[i] = Math.min(traits.pierce, HIT_MEMORY - 1);
   store.hits[i] = 0;
@@ -227,6 +241,7 @@ export function spawnBullet(
   store.curl[i] = traits.curl ?? 0;
   store.burns[i] = traits.burns ?? 0;
   store.lock[i] = traits.lock === undefined ? 0 : traits.lock + 1;
+  store.orbit[i] = 0;
   return true;
 }
 

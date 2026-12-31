@@ -33,6 +33,8 @@ export interface Shell {
   readonly damage: number;
   /** Whether a Warden's shield does nothing against it. */
   readonly pierces: boolean;
+  /** How many times its own damage what bursts from it does. 1 when left out. */
+  readonly hard?: number;
   /** The id of the pattern fired where it lands, or null. */
   readonly burst: string | null;
   /** The enemy type that fired it, or null: yours, and any whose maker is not known. */
@@ -57,6 +59,7 @@ export function launchShell(
   from: Point,
   to: Point,
   arena: Arena,
+  hard = 1,
 ): boolean {
   if (!lob || shells.length >= MAX_SHELLS) return false;
   const at = { x: to.x, y: to.y };
@@ -72,7 +75,8 @@ export function launchShell(
     prevAge: 0,
     steps: Math.max(1, Math.ceil(stepsIn(lob.flightMs))),
     radius: lob.landRadius,
-    damage: lob.landDamage,
+    damage: lob.landDamage * hard,
+    hard,
     pierces: piercesShields,
     burst: burst ?? null,
     maker: maker ?? null,

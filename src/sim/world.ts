@@ -33,8 +33,9 @@ import { ageFall, beginFall, clearEnemyFire } from './bossFall';
 import { beginRun, endRun, stepExits, stepFight, stepPause } from './run';
 import { rampPace } from './ramp';
 import { shieldPace } from './shield';
-import { stepSidePace } from './sidePace';
+import { heatPaced, stepSidePace } from './sidePace';
 import { createSpawner, stepSpawner } from './spawning';
+import { guardStrange, moveStrange, strikeStrange } from './strangeSteps';
 import { topUpStress } from './stress';
 import { openRefit, stepRefit } from './refit';
 import { clearFloor, createFloor, dropPart, randomPartId, rollDrop } from './salvage';
@@ -77,6 +78,7 @@ export function createWorld({
     echoes: [],
     fires: [],
     decoys: [],
+    sinks: [],
     grazes: [],
     crates: cratesOf(arena, []),
     impacts: [],
@@ -180,6 +182,7 @@ export function step(world: World, input: PlayerInput): void {
     leaveDecoy(world, stats);
   }
   const act = stepSidePace(world, stats);
+  moveStrange(world, stats, input, !down);
   stepBallistics(world, stats);
   // After the bullets move, so new ones are drawn first at the barrels' tips.
   stepEchoes(world);
@@ -187,7 +190,7 @@ export function step(world: World, input: PlayerInput): void {
     world,
     input.fire && !down,
     input.aimAt,
-    stats,
+    stats.held ? { ...stats, heat: heatPaced(player, stats) } : stats,
     world.tally.armShots,
   );
   const context = enemyContext(world, stats);
@@ -198,6 +201,7 @@ export function step(world: World, input: PlayerInput): void {
   // What a charge broke is open to everything after it in this step.
   settleCrates(world);
   strike(world, input.ability, !down, input.aimAt, stats);
+  strikeStrange(world, stats, input, !down);
   const { dead, floor, content, rng } = world;
   const { salvage, enemies: rules } = world.tuning;
   dead.length = 0;
@@ -241,6 +245,7 @@ export function step(world: World, input: PlayerInput): void {
   }
   tally.eaten += eatBullets(world);
   guard(world, input.ability, !down, stats);
+  guardStrange(world, stats, input, !down);
   takeHeat(world, stats);
   buildBulletGrid(world.enemyGrid, world.enemyBullets);
   const open = !run?.fall && !down && !isPlayerInvulnerable(world, stats);

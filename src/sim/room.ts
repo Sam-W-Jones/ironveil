@@ -4,6 +4,7 @@ import { buildBulletGrid, createBulletGrid } from './grid';
 import { MAX_ENEMY_BULLETS } from './limits';
 import { restMelee } from './melee';
 import { clearSpawner } from './spawning';
+import { leaveRoom } from './strange';
 import type { World } from './world';
 
 /** What a room reset, a door and the debug panel all do to the room the world is in. */
@@ -34,6 +35,8 @@ export function emptyRoom(world: World): void {
   world.fires.length = 0;
   world.decoys.length = 0;
   restMelee(world.player);
+  world.sinks.length = 0;
+  leaveRoom(world.player.strange);
   clearAllBullets(world);
 }
 

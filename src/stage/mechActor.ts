@@ -1,33 +1,20 @@
 import { Group, Vector3 } from 'three';
 import { MECH_SLOTS, Mech, sameMech } from '../models/mech';
-import { SIDES, type Side } from '../models/motion';
 import { isDown } from '../sim/armour';
 import type { Skin } from '../models/skin';
 import { SLOT_NAMES, type SlotName } from '../sim/build';
 import { GEAR_SLOTS } from '../sim/slots';
 import { isInvulnerable, type Player } from '../sim/player';
-import { stepsIn } from '../sim/time';
 import { chargeShares } from '../sim/weapon';
-import { ArmShows } from './armShows';
 import { flashStrength } from './effects';
-import { closed, Footwork } from './footwork';
 import type { Moment } from './moment';
-import { depthOf, place, yawOf } from './space';
+import { place } from './space';
 import { MODEL_SLOT, wearOf } from './wear';
 import { MechBreakup } from './mechBreakup';
-import { MechLegs } from './mechLegs';
+import { isDashing, MechGoing } from './mechGoing';
 import { MechLights } from './mechLights';
 import type { MechNoise } from './mechNoise';
 import { hurtSparks } from './mechShow';
-import { swingNow } from './meleePose';
-
-const ARM_OF: Readonly<Record<Side, 'leftArm' | 'rightArm'>> = {
-  left: 'leftArm',
-  right: 'rightArm',
-};
-const RADIANS = Math.PI / 180;
-/** A jump further than this in one frame is a new place, not a step. */
-const TELEPORT = 80;
 
 const from = new Vector3();
 
@@ -49,17 +36,10 @@ export interface MechReport {
 export class MechActor {
   readonly root = new Group();
   private mech: Mech | null = null;
-  private readonly feet = new Footwork(Math.PI);
-  private readonly legs = new MechLegs();
-  private readonly arms = new ArmShows();
+  private readonly going = new MechGoing();
   private readonly lights = new MechLights();
   private readonly breakup = new MechBreakup();
   private shadow = false;
-  private lastX = Number.NaN;
-  /** How far it moved in the last moment that moved it, for the flames behind it. */
-  private stepX = 0;
-  private stepY = 0;
-  private lastY = Number.NaN;
   private lastHit: number | null = null;
   /** Where the mech is drawn now, in the room. */
   x = 0;
@@ -77,7 +57,7 @@ export class MechActor {
       this.mech = null;
     }
     const mech = this.dress(moment);
-    this.move(mech, moment);
+    this.going.move(mech, moment, { x: this.x, y: this.y, aim: player.aim });
     this.fight(mech, moment);
     this.paint(mech, moment);
     this.fall(mech, moment);
@@ -97,88 +77,18 @@ export class MechActor {
     this.mech = new Mech(choice, mesh);
     this.root.add(this.mech.rig.root);
     // One built behind the refit bay stands there, and lifts off when that closes.
-    this.legs.settle(this.mech, !world.refit, moment);
+    this.going.legs.settle(this.mech, !world.refit, moment);
     return this.mech;
-  }
-
-  /** Stands it where it is, with its legs walking under it and its torso toward the aim. */
-  private move(mech: Mech, moment: Moment): void {
-    const { world, tuning, space, dt, time, stats } = moment;
-    const { player } = world;
-    const { walk } = tuning;
-    // Anything but a pair of legs is on the floor.
-    const flies = mech.under === null;
-    const turnMs = this.legs.turnMs(mech, tuning);
-    const scale = tuning.stage.modelScale;
-    let dx = this.x - this.lastX;
-    let dy = this.y - this.lastY;
-    // Also when it has never been drawn, since NaN is not under any limit.
-    if (!(Math.hypot(dx, dy) < TELEPORT)) dx = dy = 0;
-    this.lastX = this.x;
-    this.lastY = this.y;
-    if (dt > 0) {
-      this.stepX = dx;
-      this.stepY = dy;
-    }
-    const { rig } = mech;
-    const { motion } = rig;
-    const dashing = this.dashing(player, stats.dash.durationMs);
-    const lean = (dashing ? walk.dashLeanDeg : walk.leanDeg) * RADIANS;
-    // A dash is several times faster than a walk, and its lean is given outright.
-    const usual = dashing
-      ? 40 / Math.max(1, stats.dash.distance / (stats.dash.durationMs / 1000) / scale)
-      : 1;
-    this.feet.step(
-      motion,
-      dx / scale,
-      depthOf(space, dy) / scale,
-      yawOf(space, player.aim),
-      dt,
-      (direction) => rig.longestStride(direction),
-      {
-        cadence: walk.cadence,
-        turnTime: turnMs / 1000,
-        lean: lean * usual,
-        leanTime: walk.leanMs / 1000,
-        flies,
-      },
-    );
-    const pace = dt > 0 ? 1 / scale / dt : 0;
-    const going = {
-      vx: dx * pace,
-      vz: depthOf(space, dy) * pace,
-      yaw: this.feet.yaw,
-      dashing,
-      up: !world.refit && !isDown(player.armour),
-      out: player.armour.offline.legs,
-    };
-    this.legs.step(mech, going, moment);
-    motion.squat += ((dashing && !flies ? 0.35 : 0) - motion.squat) * closed(dt, 0.06);
-    this.arms.settle(dt, walk.kickMs);
-    for (const side of SIDES) {
-      motion.arms[side].kick = this.arms.kickOf(ARM_OF[side]);
-      motion.arms[side].aim = mech.holds(side) ? 1 : 0;
-      const gun = player.weapon.guns[ARM_OF[side]];
-      const arm = stats.guns[ARM_OF[side]];
-      const shield = gun.up && arm?.shield ? 1 : 0;
-      motion.arms[side].guard += (shield - motion.arms[side].guard) * closed(dt, 0.05);
-      motion.arms[side].swing = swingNow(motion.arms[side].swing, gun, arm, dt);
-    }
-    rig.root.scale.setScalar(scale);
-    rig.root.rotation.y = this.feet.yaw;
-    place(rig.root.position, space, this.x, this.legs.footing(mech, moment, this.y), 0);
-    const depth = depthOf(space, this.y) / scale;
-    mech.pose(time, dt, { x: this.x / scale, z: depth, yaw: this.feet.yaw });
   }
 
   /** Shots, flames and sparks. */
   private fight(mech: Mech, moment: Moment): void {
     const { player } = moment.world;
-    this.arms.draw(mech, moment, this.x, this.y);
-    this.legs.draw(mech, moment);
+    const { arms, legs, feet, stepX, stepY } = this.going;
+    arms.draw(mech, moment, this.x, this.y);
+    legs.draw(mech, moment);
     if (!isDown(player.armour)) {
-      const dashing = this.dashing(player, moment.stats.dash.durationMs);
-      const { feet, stepX, stepY } = this;
+      const dashing = isDashing(moment);
       this.lights.draw(mech, moment, {
         x: this.x,
         y: this.y,
@@ -222,7 +132,7 @@ export class MechActor {
     for (const slot of GEAR_SLOTS) {
       if (!stats.guns[slot]) continue;
       const skin = mech.partIn(MODEL_SLOT[slot])?.skin;
-      if (skin) skin.glow = Math.max(charge[slot], this.arms.isLit(slot) ? 1 : 0);
+      if (skin) skin.glow = Math.max(charge[slot], this.going.arms.isLit(slot) ? 1 : 0);
     }
   }
 
@@ -232,7 +142,7 @@ export class MechActor {
     const { downFor } = world.player.armour;
     const { rig } = mech;
     if (downFor === null) {
-      this.legs.shade(mech, moment, this.x, this.y);
+      this.going.legs.shade(mech, moment, this.x, this.y);
       rig.root.visible = true;
       for (const slot of MECH_SLOTS) mech.skinOf(slot)?.uncut();
       return;
@@ -240,13 +150,9 @@ export class MechActor {
     this.breakup.draw(mech, this.root, moment, this.x, this.y, downFor);
   }
 
-  private dashing(player: Player, durationMs: number): boolean {
-    return player.dash.age !== null && player.dash.age < stepsIn(durationMs);
-  }
-
   /** What can be heard of its legs now. */
   noise(): MechNoise {
-    return this.legs.noise(this.mech);
+    return this.going.legs.noise(this.mech);
   }
 
   /** The model as it stands now, for the pieces that leave it. */

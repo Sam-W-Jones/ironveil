@@ -3,6 +3,7 @@ import { isDashEnding } from './dash';
 import { hurtNear } from './enemyHits';
 import { isTarget } from './enemy';
 import { shoveEnemy } from './enemyShove';
+import { hitScale } from './hitScale';
 import { clearBullets } from './pulse';
 import type { World } from './world';
 
@@ -35,5 +36,5 @@ export function landDash(world: World, stats: MechStats): number {
   );
   for (const enemy of near) shoveEnemy(enemy, Math.atan2(enemy.y - y, enemy.x - x), shove);
   tally.dashLandings += 1;
-  return hurtNear(near, x, y, radius, damage);
+  return hurtNear(near, x, y, radius, damage * hitScale(player, stats));
 }

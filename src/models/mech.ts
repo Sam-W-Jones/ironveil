@@ -1,4 +1,6 @@
+import type { DressId } from '../data/modelIds';
 import type { MeshOptions } from './bake';
+import { Dress } from './dress';
 import { FRAMES, type BodyChoice } from './frame';
 import { CROUCH_DEPTH, Machine } from './machine';
 import { REST_CARRY, SIDES, type Side } from './motion';
@@ -31,6 +33,8 @@ export interface MechChoice {
   readonly rack?: PartId;
   /** An arm or a back part where the head would be, on a body without one. */
   readonly neck?: PartId;
+  /** What the core, the legs and the head wear over their frames. */
+  readonly dress?: Readonly<Partial<Record<'core' | 'legs' | 'head', DressId>>>;
   /** The slots whose parts have the Veil's finish. Left out, none has. */
   readonly veiled?: readonly MechSlot[];
 }
@@ -70,6 +74,7 @@ export class Mech {
   /** The heavy ones rock on what carries them. Four legs have always stood level. */
   private readonly rocks: boolean;
   private tipped = 0;
+  private readonly dress: readonly Dress[];
 
   constructor(
     readonly choice: MechChoice,
@@ -103,6 +108,11 @@ export class Mech {
     this.rocks = under === 'six' || under === 'tracks';
     if (this.under) rig.root.add(this.under.root);
     this.under?.land();
+    const { dress = {} } = choice;
+    this.dress = (['core', 'legs', 'head'] as const).flatMap((slot) => {
+      const id = dress[slot];
+      return id ? [new Dress(id, rig.skins[slot], rig.nodes, options)] : [];
+    });
     for (const slot of choice.veiled ?? []) {
       const skin = this.skinOf(slot);
       if (skin) skin.veil = 1;
@@ -113,10 +123,12 @@ export class Mech {
   /**
    * Puts everything where the rig's motion says, `time` seconds into its
    * idle and `dt` after the last pose. Two legs follow the motion's walk or
-   * its flight; anything else goes after the `ground` it is over.
+   * its flight; anything else goes after the `ground` it is over. What the
+   * frame wears moves by `pace`: 0 for a room that is held still.
    */
-  pose(time: number, dt = 0, ground = NOWHERE): void {
+  pose(time: number, dt = 0, ground = NOWHERE, pace = 1): void {
     const { rig, under } = this;
+    for (const each of this.dress) each.pose(dt * pace);
     // The hidden pair must not bob the body.
     if (under) rig.motion.walk.stride = 0;
     rig.pose(time);

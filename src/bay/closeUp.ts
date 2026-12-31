@@ -1,6 +1,5 @@
 import { Box3, Group, Mesh, Vector3 } from 'three';
 import { LoosePart } from '../models/loosePart';
-import { animateParts } from '../models/motion';
 import { DISPLAY_SWAY, PART_FORMS } from '../models/partForms';
 import type { World } from '../sim/world';
 import { looseOf } from '../stage/salvageActors';
@@ -93,7 +92,7 @@ export class CloseUp {
     this.pose(loose, Math.sin(time * 0.55) * DISPLAY_SWAY);
     loose.skin.selected = offline ? 0 : 1;
     loose.skin.offline = offline ? 1 : 0;
-    if (loose.part) animateParts(loose.part, time, dt, 0.5);
+    loose.animate(time, dt, 0.5);
   }
 
   /** Where the part is on the page now, as a box in the page's pixels, or null while none is shown. Walks every vertex, so it is for the browser tests. */

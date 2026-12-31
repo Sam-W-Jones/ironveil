@@ -5,6 +5,7 @@ import type { ArmourSettings } from './armour';
 import { budgetOf, powerLeft, speedShare, type Budget } from './budget';
 import type { DashSettings } from './dash';
 import type { GuardSettings } from './guard';
+import type { DriftSettings } from './drift';
 import type { HeatSettings } from './heat';
 import {
   backStats,
@@ -16,6 +17,7 @@ import {
 } from './partStats';
 import type { PlayerSettings } from './player';
 import type { HeldSettings } from './sidePace';
+import type { CoolsByGraze } from './graze';
 import {
   GEAR_SLOTS,
   isRequired,
@@ -97,6 +99,8 @@ export interface MechStats extends PlayerSettings, HeadStats {
   readonly guard: GuardSettings;
   /** How the enemies' side of the room goes by you, or null with a core that leaves it alone: see sidePace.ts. */
   readonly held: HeldSettings | null;
+  /** What a near miss does for the heat besides what it always does, or null: see graze.ts. */
+  readonly coolsByGraze: CoolsByGraze | null;
   /** Power, weight and heat load: see budget.ts. */
   readonly budget: Budget;
   /** The share of the legs' speed and dash distance the weight leaves: 1 within their limit, or on steady legs. */
@@ -146,6 +150,7 @@ export function mechStats(
     // Offline, it is stopped by cover like any other.
     slips: legs.dash.slips && !offline.legs,
     ...(offline.legs && { land: undefined, ram: undefined, leaves: undefined, springs: undefined }),
+    folds: legs.dash.folds && !offline.legs,
   };
   const armour: ArmourSettings = {
     pips: core.pips,
@@ -162,6 +167,7 @@ export function mechStats(
     player: {
       moveSpeed: legs.moveSpeed * share * (offline.legs ? weak.legsSpeedShare : 1),
       glide: legs.glide ?? null,
+      drift: driftNow(legs.drift, share, offline.legs ? weak.legsSpeedShare : null),
       bodyRadius: tuning.player.bodyRadius,
       hitboxRadius: tuning.player.hitboxRadius,
     },
@@ -171,7 +177,7 @@ export function mechStats(
       capacity: core.heatCapacity * (offline.core ? weak.coreHeatShare : 1),
       coolRate: core.coolRate,
       coolDelayMs: core.coolDelayMs,
-      lockoutMs: tuning.heat.lockoutMs,
+      lockoutMs: tuning.heat.lockoutMs * (core.coolsByGraze?.lockScale ?? 1),
       restMs: tuning.heat.restMs,
       restCool: tuning.heat.restCool,
       floor: budget.heatLoad,
@@ -182,12 +188,25 @@ export function mechStats(
     guard: { arms: melee, most, rules: tuning.guard },
     backs: perSlot((slot) => backStats(working(slot))),
     held: (!offline.core && core.held) || null,
+    coolsByGraze: core.coolsByGraze ?? null,
     budget,
     speedShare: share,
     exposure: fitted.reduce((sum, part) => sum + part.exposure, 0),
     // Only the head slot ever takes a head.
     ...headStats(working('head')),
   };
+}
+
+/** Drifting legs' numbers, with as much of their speed as the weight leaves. Offline ones are slow, and running into things with them is only that. */
+function driftNow(
+  drift: DriftSettings | undefined,
+  share: number,
+  offlineShare: number | null,
+): DriftSettings | null {
+  if (!drift) return null;
+  const topSpeed = drift.topSpeed * share * (offlineShare ?? 1);
+  if (offlineShare === null) return { ...drift, topSpeed };
+  return { ...drift, topSpeed, fastShare: 1, ram: null };
 }
 
 /** The part with this id if its slot takes its kind, or null: the panel can make a build where one does not. */

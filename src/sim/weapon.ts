@@ -12,6 +12,9 @@ import type { GrindSettings } from './grind';
 import type { PaintSettings } from './paint';
 import type { MeleeDefs } from '../data/meleeSchemas';
 import { createMelee, isMeleeBusy, type MeleeState } from './melee';
+import type { HandSettings } from './hands';
+import type { OrbitSettings } from './orbits';
+import type { SinkSettings } from './sinks';
 import { NO_DASH, type DashNow, type OnDash } from './onDash';
 import { climbed, rampRate, type RampSettings } from './ramp';
 import type { ShieldSettings } from './shield';
@@ -89,6 +92,10 @@ export interface GunSettings extends MeleeDefs {
   readonly paint?: PaintSettings;
   /** For a melee arm that works, whose hits stagger: how many plain hits each is worth to the guard. See meleeHit.ts. */
   readonly guards?: number;
+  /** For a gun whose shots circle you, an arm that throws a point that draws things in, and one that is a hand of its own: see orbits.ts, sinks.ts and hands.ts. */
+  readonly orbit?: OrbitSettings;
+  readonly sink?: SinkSettings;
+  readonly hand?: HandSettings;
 }
 
 /** One arm's trigger: when it may fire next, and the emitter its shots fire through. */
