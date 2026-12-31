@@ -71,8 +71,8 @@ export interface GunSettings extends MeleeDefs {
   readonly ramp?: RampSettings;
   /** For an arm that does something as you dash: see onDash.ts. */
   readonly onDash?: OnDash;
-  /** For a melee arm that works: its hits give guard and stagger. See meleeHit.ts. */
-  readonly guards?: boolean;
+  /** For a melee arm that works, whose hits stagger: how many plain hits each is worth to the guard. See meleeHit.ts. */
+  readonly guards?: number;
 }
 
 /** One arm's trigger: when it may fire next, and the emitter its shots fire through. */

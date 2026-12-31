@@ -1,4 +1,4 @@
-import { defaultTuning } from '../../src/config/tuning';
+import { defaultTuning, type Tuning } from '../../src/config/tuning';
 import type { Content } from '../../src/data/content';
 import type { Build } from '../../src/sim/build';
 import { isOverheated } from '../../src/sim/heat';
@@ -56,6 +56,20 @@ export interface Job {
   readonly seed: number;
   /** Whether it keeps the parts it began with. */
   readonly fixed?: boolean;
+  /** Numbers of the tuning to try, as `guard.hits=4,guard.idleMs=3000`. */
+  readonly tuning?: string;
+}
+
+/** The tuning with some of its numbers changed. */
+function tuningWith(changes = ''): Tuning {
+  const tuning = defaultTuning();
+  for (const change of changes.split(',').filter((word) => word !== '')) {
+    const [group, key, value] = change.split(/[.=]/);
+    const numbers = (tuning as unknown as Record<string, Record<string, number>>)[group];
+    if (typeof numbers?.[key] !== 'number') throw new Error(`no number ${group}.${key}`);
+    numbers[key] = Number(value);
+  }
+  return tuning;
 }
 
 /** A fight that goes on this long, in seconds, ends the run as stuck. */
@@ -65,7 +79,7 @@ export function playJob(content: Content, job: Job, maxMinutes = 60, onHit?: Hit
   const slots = content.builds.get(job.build)?.slots ?? BUILDS[job.build];
   const world = createWorld({
     seed: job.seed,
-    tuning: defaultTuning(),
+    tuning: tuningWith(job.tuning),
     content,
     mode: 'run',
     build: { ...slots },

@@ -477,6 +477,7 @@
       "throwRange": 250,
       "throwSpeed": 780
     },
+    "guardWorth": 0.8,
     "sound": {
       "wave": "sine",
       "volume": 0.24,
@@ -577,6 +578,7 @@
       "radius": 6,
       "damage": 8
     },
+    "guardWorth": 2,
     "sound": {
       "wave": "triangle",
       "volume": 0.3,

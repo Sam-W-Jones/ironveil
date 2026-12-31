@@ -88,7 +88,7 @@ export class MeleeMarks {
         // It comes down out of the air on that place, over its last third.
         const fall = Math.max(0, share * 3 - 2);
         if (fall > 0) {
-          place(at, space, toX, toY, FALL * (1 - fall));
+          place(at, space, toX, toY, 14 + FALL * (1 - fall));
           marks.jet(at, UP, FALL * 0.9, 30, flame, 0.8 * fall);
           marks.inAir(at, 16, glow, fall);
         }
@@ -187,7 +187,7 @@ export class MeleeMarks {
     const reach = wide * (0.35 + 0.65 * (1 - left ** 3));
     marks.onPlane(x, y, reach, ringOf(edge, 2 + 6 * left, reach), left);
     marks.light(x, y, wide * 1.3, light, left);
-    if (kind === 'ring' || kind === 'burst') marks.onPlane(x, y, reach, light, 0.3 * left);
+    if (kind === 'ring' || kind === 'burst') marks.onPlane(x, y, reach, light, 0.12 * left);
     if (kind !== 'arrive') marks.inAir(at, 14 * left, glow, left);
     if (kind === 'pile') {
       // The way the ram went through, out of the far side.

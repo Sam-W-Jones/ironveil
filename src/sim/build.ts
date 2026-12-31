@@ -157,6 +157,7 @@ export function mechStats(
     return part?.slot === 'arm' ? gunOf(part, offline[slot], tuning) : null;
   });
   const melee = GEAR_SLOTS.filter((slot) => guns[slot]?.guards).length;
+  const most = Math.min(tuning.guard.most, melee * tuning.guard.perArm);
   return {
     player: {
       moveSpeed: legs.moveSpeed * share * (offline.legs ? weak.legsSpeedShare : 1),
@@ -178,7 +179,7 @@ export function mechStats(
       ...(core.heatPerPip !== undefined && { heatPerPip: core.heatPerPip }),
     },
     guns,
-    guard: { arms: melee, most: melee * tuning.guard.perArm, rules: tuning.guard },
+    guard: { arms: melee, most, rules: tuning.guard },
     backs: perSlot((slot) => backStats(working(slot))),
     held: (!offline.core && core.held) || null,
     budget,

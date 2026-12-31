@@ -88,6 +88,7 @@ describe('the checks on load refuse', () => {
     ['an arm that does nothing', 'autocannon', { patternId: undefined }, /patternId/],
     ['a gun with a blade', 'autocannon', { sweep }, /one of patternId, sweep, shield/],
     ['a blade that spins up', 'arc-blade', { spinUpMs: 100 }, /only a gun may have/],
+    ['a gun that gives guard', 'autocannon', { guardWorth: 2 }, /only a melee arm gives guard/],
     ['a gun with two twists', 'charge-lance', { spinUpMs: 100 }, /at most one of/],
     ['a gun that never fires', 'autocannon', { fireRate: 0 }, /fireRate/],
     ['a missing pattern', 'missile-pod', { patternId: 'nope' }, /unknown pattern "nope"/],

@@ -135,6 +135,8 @@ export const ArmPartSchema = z
      * charged arm has its full charge for as long as the dash lasts.
      */
     onDash: z.enum(['fire', 'charge']).optional(),
+    /** Added in Phase 12: for a melee arm, how many plain hits each of its hits is worth to your guard. */
+    guardWorth: z.number().positive().optional(),
     ...meleeUses,
   })
   .superRefine((arm, ctx) => {
@@ -160,6 +162,9 @@ export const ArmPartSchema = z
       refuse('fireRate', 'must be above 0, or the arm would never fire');
     }
     const { shield, kick, every, ramp, onDash } = arm;
+    if (arm.guardWorth !== undefined && melee.length === 0 && !arm.sweep) {
+      refuse('guardWorth', 'only a melee arm gives guard');
+    }
     if (melee.length > 0 && ramp)
       refuse('ramp', 'only a gun or a blade fires faster as it goes on');
     if (melee.some((use) => use !== 'pile') && (kick !== undefined || onDash)) {

@@ -30,6 +30,18 @@ export function pipSpan(tuning: Tuning, i: number, pips: number): { x: number; w
   return { x: barX(tuning) + i * (width + pipGap), width };
 }
 
+/** Segment `i` of your guard, a strip over the armour pips: as wide as it would be with `most` of them. */
+export function guardSpan(
+  tuning: Tuning,
+  rows: readonly HudRow[],
+  i: number,
+  most: number,
+): { x: number; y: number; width: number; height: number } {
+  const { stripGap, stripHeight } = tuning.guardLook;
+  const y = rowY(tuning, rows, 'ARMOUR') - tuning.hud.pipHeight / 2 - stripGap - stripHeight;
+  return { ...pipSpan(tuning, i, most), y, height: stripHeight };
+}
+
 /** A rectangle in the view's pixels. */
 export interface Box {
   readonly left: number;

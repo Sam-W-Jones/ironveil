@@ -76,7 +76,7 @@ export function gunOf(
     }),
     ...meleeOf(arm, offline),
     ...(!offline && {
-      ...(isMelee(arm) && { guards: true }),
+      ...(isMelee(arm) && { guards: arm.guardWorth ?? 1 }),
       ...(kick !== undefined && { kick }),
       ...(every && { every }),
       ...(ramp && { ramp }),

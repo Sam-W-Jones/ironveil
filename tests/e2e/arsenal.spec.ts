@@ -65,6 +65,9 @@ test('the arc blade sweeps once a click, hurts what is in its arc, and cuts enem
   expect((await theEnemy(page)).enemy.health).toBe(full - bladeSweep.damage);
   expect((await click.stop()).heat).toBeGreaterThanOrEqual(bladeHeat);
 
+  // An enemy it hurts loses the volley it was about to fire. This one is to go on firing.
+  await page.getByLabel('stagger.ms').fill('0');
+
   // Held, it sweeps again and again. A sweep leaves no enemy bullet in its arc
   // while it cuts, though the Husk fires straight through that arc.
   const half = (bladeSweep.arcDeg / 2) * (Math.PI / 180);

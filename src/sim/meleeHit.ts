@@ -32,7 +32,7 @@ export function landed(
 ): void {
   if (!arm.guards) return;
   stagger(enemy, world.tuning.stagger.ms * staggers, frail);
-  gainGuard(world, guard ?? 1 / world.tuning.guard.hits, stats);
+  gainGuard(world, (guard ?? 1 / world.tuning.guard.hits) * arm.guards, stats);
 }
 
 /**

@@ -19,6 +19,7 @@ import {
   HUD_ROWS,
   hudRows,
   markX,
+  guardSpan,
   pipSpan,
   rowY,
   type HudRow,
@@ -152,13 +153,11 @@ export class HudScene extends Phaser.Scene {
     }
 
     // Your guard, over them: a strip for each segment there is, with room left for the most there may be.
-    const { stripHeight, stripGap, stripColor } = tuning.guardLook;
-    const strip = at('ARMOUR') - look.pipHeight / 2 - stripGap - stripHeight;
+    g.fillStyle(toColor(tuning.guardLook.stripColor));
     for (let i = 0; i < guard.segments; i++) {
-      const { x, width } = pipSpan(tuning, i, stats.guard.most);
-      const last = i === guard.segments - 1 ? drainShare(guard, stats.guard) : 1;
-      g.fillStyle(toColor(stripColor));
-      g.fillRect(x, strip, width * last, stripHeight);
+      const strip = guardSpan(tuning, rows, i, stats.guard.most);
+      const left = i === guard.segments - 1 ? drainShare(guard, stats.guard) : 1;
+      g.fillRect(strip.x, strip.y, strip.width * left, strip.height);
     }
 
     // A mark for each slot, in slot order: lit while its part works, dark

@@ -14,10 +14,11 @@ const on = (leftArm: string, rightArm: string, back: string): Build => ({
 
 export const BUILDS: Readonly<Record<string, Build>> = {
   'guns-near': on('autocannon', 'scattergun', 'pulse'),
-  'guns-far': on('rotary-cannon', 'burst-rifle', 'pulse'),
+  'guns-far': on('rotary-cannon', 'charge-lance', 'pulse'),
   blades: on('arc-blade', 'arc-blade', 'pulse'),
   'ball-saw': on('wrecking-ball', 'rip-saw', 'rush-pack'),
   'pile-maul': on('pile-driver', 'shock-maul', 'rush-pack'),
   'hook-saw': on('grapple', 'rip-saw', 'pulse'),
+  'blade-gun': on('arc-blade', 'autocannon', 'pulse'),
   'ball-gun': on('wrecking-ball', 'autocannon', 'pulse'),
 };

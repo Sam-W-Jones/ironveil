@@ -238,6 +238,7 @@ test('the ABILITY row names each back part, and has the colour of its bar', asyn
     ['pulse', 'pulse', tuning.pulse.color],
     ['razor-fins', 'vent', tuning.gear.ventColor],
     ['aegis-projector', 'aegis', tuning.bullets.playerColor],
+    ['rush-pack', 'rush', tuning.bullets.playerColor],
   ] as const;
   for (const [back, kind, colour] of kinds) {
     await fit(page, { back });
@@ -254,8 +255,7 @@ test('the ABILITY row names each back part, and has the colour of its bar', asyn
     await unfreeze(page);
   }
   // Each kind writes its own word.
-  const [pulse, vent, aegis] = [...labels.values()];
-  expect(new Set([pulse, vent, aegis]).size).toBe(3);
+  expect(new Set(labels.values()).size).toBe(kinds.length);
 
   // A pulse that has been used shows its bar nearly empty, in the track colour.
   await fit(page, { back: 'pulse' });

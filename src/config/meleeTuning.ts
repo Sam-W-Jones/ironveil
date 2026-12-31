@@ -10,16 +10,18 @@ export const meleeSpec = {
   guard: {
     /** The most segments each melee arm can hold. */
     perArm: num(2, 0, 6, 1, ''),
+    /** And the most of them all, however many arms there are. */
+    most: num(4, 0, 12, 1, ''),
     /** How many hits make a segment. */
-    hits: num(3, 1, 12, 0.5, ''),
+    hits: num(4, 1, 12, 0.5, ''),
     /** How long a saw has to bite to make one. */
-    sawMs: num(1200, 200, 6000, 100, 'ms'),
+    sawMs: num(2000, 200, 6000, 100, 'ms'),
     /** With nothing hit for this long, it begins to go... */
-    idleMs: num(4000, 0, 15000, 250, 'ms'),
+    idleMs: num(3000, 0, 15000, 250, 'ms'),
     /** ...one segment in this long. */
-    drainMs: num(2000, 100, 10000, 100, 'ms'),
+    drainMs: num(1000, 100, 10000, 100, 'ms'),
     /** How long nothing can hit you after one breaks. */
-    graceMs: num(500, 0, 2000, 50, 'ms'),
+    graceMs: num(100, 0, 2000, 50, 'ms'),
   },
   /** What a melee hit does to a small enemy: see stagger.ts. */
   stagger: {

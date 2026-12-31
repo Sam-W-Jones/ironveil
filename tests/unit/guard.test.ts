@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { defaultTuning } from '../../src/config/tuning';
+import { loadBuiltInContent } from '../../src/data/content';
 import { spawnBullet } from '../../src/sim/bullets';
 import type { Enemy } from '../../src/sim/enemies';
 import { drainShare } from '../../src/sim/guard';
+import { landed } from '../../src/sim/meleeHit';
+import { stepsIn } from '../../src/sim/time';
 import { statsOf, type World } from '../../src/sim/world';
 import { act, acts, ring, until } from './meleeRange';
 import { arrive, makeRun, press } from './runWorlds';
@@ -11,6 +15,20 @@ import { addTarget } from './shootingRange';
 
 /** A target that does nothing at all, close in front. */
 const dummy = (world: World, distance = 50): Enemy => addTarget(world, distance, 1000);
+
+/** How many plain hits one of an arm's is worth. */
+function worth(id: string): number {
+  const part = loadBuiltInContent().parts.get(id);
+  return (part?.slot === 'arm' && part.guardWorth) || 1;
+}
+
+/** Tells the world that an arm in the left slot has landed a hit. */
+function gainOf(world: World, id: string): void {
+  const stats = statsOf(world);
+  const arm = stats.guns.leftArm;
+  if (!arm) throw new Error(`${id} is not fitted`);
+  landed(world, arm, dummy(world), stats);
+}
 
 /** An enemy bullet on the cockpit. */
 function shoot(world: World): void {
@@ -64,18 +82,47 @@ describe('guard', () => {
     expect(pips(world)).toBe(1);
   });
 
-  it('comes back with about three hits, up to two segments for an arm', () => {
+  it('comes back with a few hits, up to two segments for an arm', () => {
+    const { hits, perArm } = defaultTuning().guard;
     const world = ring({ leftArm: 'arc-blade', core: 'cold-core' });
     dummy(world);
     act(world);
     world.player.guard.segments = 0;
-    until(world, () => world.tally.sweeps === 2 && world.tally.enemyHits === 2, { fire: true });
+    until(world, () => world.tally.enemyHits === hits - 1, { fire: true });
     expect(world.player.guard.segments).toBe(0);
-    until(world, () => world.tally.enemyHits === 3, { fire: true });
+    until(world, () => world.tally.enemyHits === hits, { fire: true });
     expect(world.player.guard.segments).toBe(1);
-    until(world, () => world.tally.enemyHits === 12, { fire: true });
-    expect(world.player.guard.segments).toBe(2);
-    expect(world.tally.guardGained).toBe(2);
+    until(world, () => world.tally.enemyHits === hits * 4, { fire: true });
+    expect(world.player.guard.segments).toBe(perArm);
+    expect(world.tally.guardGained).toBe(perArm);
+  });
+
+  it('comes the faster of an arm whose hits are worth more', () => {
+    /** What one hit of an arm gives, as a share of a segment. */
+    const gain = (id: string): number => {
+      const world = ring({ leftArm: id });
+      act(world);
+      const { guard } = world.player;
+      Object.assign(guard, { segments: 0, part: 0 });
+      gainOf(world, id);
+      return guard.segments + guard.part;
+    };
+    const plain = 1 / defaultTuning().guard.hits;
+    expect(gain('arc-blade')).toBeCloseTo(plain);
+    expect(gain('grapple')).toBeCloseTo(plain * worth('grapple'));
+    expect(gain('wrecking-ball')).toBeCloseTo(plain * worth('wrecking-ball'));
+    expect(worth('grapple')).toBeGreaterThan(1);
+  });
+
+  it('is worth no more for a blow that strikes a crowd', () => {
+    const world = ring({ leftArm: 'arc-blade' });
+    for (let i = 0; i < 4; i++) dummy(world, 40 + i * 3);
+    act(world);
+    Object.assign(world.player.guard, { segments: 0, part: 0 });
+    until(world, () => world.tally.enemyHits === 4, { fire: true });
+    expect(world.tally.sweeps).toBe(1);
+    expect(world.player.guard.segments).toBe(0);
+    expect(world.player.guard.part).toBeCloseTo(1 / defaultTuning().guard.hits);
   });
 
   it('does not come of a gun’s hits', () => {
@@ -92,14 +139,16 @@ describe('guard', () => {
     act(world);
     const { guard } = world.player;
     guard.segments = 3;
-    acts(world, 239);
+    const { idleMs, drainMs } = defaultTuning().guard;
+    const drain = stepsIn(drainMs);
+    acts(world, stepsIn(idleMs) - 1);
     expect(guard.segments).toBe(3);
     expect(drainShare(guard, statsOf(world).guard)).toBe(1);
-    acts(world, 60);
+    acts(world, drain / 2);
     expect(drainShare(guard, statsOf(world).guard)).toBeCloseTo(0.5, 1);
-    acts(world, 61);
+    acts(world, drain / 2 + 1);
     expect(guard.segments).toBe(2);
-    acts(world, 120);
+    acts(world, drain);
     expect(guard.segments).toBe(1);
     expect(world.tally.guardBroken).toBe(0);
   });
@@ -107,7 +156,9 @@ describe('guard', () => {
   it('is only as much as the arms that still work can hold', () => {
     const world = ring({ leftArm: 'arc-blade', rightArm: 'rip-saw' });
     act(world);
-    world.player.guard.segments = 4;
+    world.player.guard.segments = 9;
+    act(world);
+    expect(world.player.guard.segments).toBe(defaultTuning().guard.most);
     world.player.armour.offline.rightArm = true;
     act(world);
     expect(world.player.guard.segments).toBe(2);

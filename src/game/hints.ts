@@ -39,7 +39,8 @@ export const HINTS: readonly Hint[] = [
     id: 'fire',
     text: ({ fire }) => `${fire} to fire`,
     due: ({ enemies }) => enemies.length > 0,
-    count: ({ shots }) => shots,
+    // A weight that swings and a saw that bites are no shots, but each arm counts them.
+    count: ({ shots, armShots }) => Math.max(shots, ...Object.values(armShots)),
   },
   {
     id: 'dash',
@@ -63,7 +64,8 @@ export const HINTS: readonly Hint[] = [
     due: (world, { nearBullet }) =>
       abilitiesOf(world.player, statsOf(world)).some(({ charge }) => charge === 1) &&
       bulletWithin(world, nearBullet * 1.5),
-    count: ({ pulses, vents, aegisRaised, stills }) => pulses + vents + aegisRaised + stills,
+    count: ({ pulses, vents, aegisRaised, stills, rushes }) =>
+      pulses + vents + aegisRaised + stills + rushes,
   },
   {
     id: 'offline',
