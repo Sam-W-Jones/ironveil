@@ -55,27 +55,44 @@ export class GearMarks {
         marks.arc(x, y, player.aim, half, radius, ring, 0.7 + 0.3 * struck);
         marks.arc(x, y, player.aim, half, radius, light, 0.14 + 0.4 * struck);
       }
-      const { age, angle } = gun.sweep;
-      if (!settings?.sweep || age === null) continue;
-      const { half, ms } = settings.sweep;
-      // A charge in it reaches farther, and shows as a wider edge.
-      const { radius } = sweepNow(gun.sweep, settings.sweep, settings, stats.guns);
-      const edgeWidth = 2 + 7 * gun.sweep.charge;
-      const cut = Math.max(1, stepsIn(ms));
-      const share = (age + alpha) / cut;
-      const fade = 1 - Math.max(0, share - 1) / (Math.max(1, gear.sweepFadeMs) / Math.max(1, ms));
-      if (fade <= 0) continue;
-      // The whole arc cuts from the first step, so all of it shows; the
-      // blade runs across it, from one side with one arm and back with the other.
-      const side = slot === 'leftArm' ? -1 : 1;
-      const run = side * half * (1 - 2 * Math.min(1, share));
-      marks.arc(x, y, angle, half, radius, light, 0.14 * fade);
-      marks.arc(x, y, angle, half, radius, ringOf(edge, edgeWidth, radius), 0.8 * fade);
-      const trail = half * TRAIL;
-      const middle = Math.max(-half + trail, Math.min(half - trail, run + side * trail));
-      marks.arc(x, y, angle + middle, trail, radius, light, 0.4 * fade * fade);
-      if (share < 1) marks.band(x, y, angle + run, radius, 5, this.looks(tuning).blade, 1);
+      this.sweep(slot, x, y, gun.sweep.angle, moment);
+      // A mech of yours across the room cuts as you do, where it aims.
+      for (const double of player.strange.doubles) {
+        const [atX, atY] = [
+          double.prevX + (double.x - double.prevX) * alpha,
+          double.prevY + (double.y - double.prevY) * alpha,
+        ];
+        this.sweep(slot, atX, atY, double.aim, moment);
+      }
     }
+  }
+
+  /** The arc a blade is cutting from (x, y), and the blade that runs across it. */
+  private sweep(slot: GearSlot, x: number, y: number, angle: number, moment: Moment): void {
+    const { world, stats, marks, tuning, alpha } = moment;
+    const { gear } = tuning;
+    const settings = stats.guns[slot];
+    const { sweep } = world.player.weapon.guns[slot];
+    if (!settings?.sweep || sweep.age === null) return;
+    const { edge, light, blade } = this.looks(tuning);
+    const { half, ms } = settings.sweep;
+    // A charge in it reaches farther, and shows as a wider edge.
+    const { radius } = sweepNow(sweep, settings.sweep, settings, stats.guns);
+    const edgeWidth = 2 + 7 * sweep.charge;
+    const cut = Math.max(1, stepsIn(ms));
+    const share = (sweep.age + alpha) / cut;
+    const fade = 1 - Math.max(0, share - 1) / (Math.max(1, gear.sweepFadeMs) / Math.max(1, ms));
+    if (fade <= 0) return;
+    // The whole arc cuts from the first step, so all of it shows; the
+    // blade runs across it, from one side with one arm and back with the other.
+    const side = slot === 'leftArm' ? -1 : 1;
+    const run = side * half * (1 - 2 * Math.min(1, share));
+    marks.arc(x, y, angle, half, radius, light, 0.14 * fade);
+    marks.arc(x, y, angle, half, radius, ringOf(edge, edgeWidth, radius), 0.8 * fade);
+    const trail = half * TRAIL;
+    const middle = Math.max(-half + trail, Math.min(half - trail, run + side * trail));
+    marks.arc(x, y, angle + middle, trail, radius, light, 0.4 * fade * fade);
+    if (share < 1) marks.band(x, y, angle + run, radius, 5, blade, 1);
   }
 
   private aegis(slot: GearSlot, x: number, y: number, moment: Moment): void {

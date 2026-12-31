@@ -161,8 +161,9 @@ export function step(world: World, input: PlayerInput): void {
     return;
   }
   if (run) ageFall(run);
-  stepArmour(world.player.armour);
-  if (isResetDue(world.player.armour, statsOf(world).armour)) {
+  const { armour } = world.player;
+  stepArmour(armour);
+  if (isDown(armour) && isResetDue(armour, statsOf(world).armour)) {
     if (run) {
       endRun(world, run, 'lost');
       world.tick += 1;

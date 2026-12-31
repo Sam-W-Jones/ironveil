@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadBuiltInContent } from '../../src/data/content';
 import { upgradedId } from '../../src/sim/madeParts';
-import { show } from './stages';
+import { noteMarks, show } from './stages';
 import { dummy, strangeRoom } from './strangeFit';
 
 /** Your mech as it is drawn, on every pair of legs, with arms and back parts that were not made beside them. */
@@ -55,6 +55,19 @@ describe('a mech off the floor', () => {
 });
 
 describe('every melee arm', () => {
+  it('shows the arc it cuts in wherever it cuts, across the room too', () => {
+    const world = strangeRoom({ leftArm: 'arc-blade', back: 'opposite-number' });
+    const { marks, play } = show(world);
+    play(20, { moveX: 1 });
+    const laid = noteMarks(marks);
+    play(1, { fire: true, aimAt: { x: 700, y: 450 } });
+    const cutFrom = laid.filter(({ kind, reach }) => kind === 'band' && reach > 40);
+    const [double] = world.player.strange.doubles;
+    for (const { x } of [world.player, double]) {
+      expect(cutFrom.some((mark) => Math.abs(mark.x - x) < 1)).toBe(true);
+    }
+  });
+
   it.each(legs)('is drawn at its work on %s, across the room too', (id) => {
     for (const arm of melee) {
       const world = strangeRoom({ legs: id, leftArm: arm, back: 'opposite-number' });
