@@ -56,6 +56,18 @@ describe('Afterthought', () => {
     });
     expect(hits).toEqual([1, 0]);
   });
+
+  it('does not keep them going round a place on the floor for ever', () => {
+    const world = strangeRoom({ head: 'afterthought', leftArm: 'autocannon' });
+    const most = (seconds: number): number => {
+      hold(world, { fire: true, aimAt: { x: 800, y: 450 } }, 60 * seconds);
+      return world.playerBullets.count;
+    };
+    expect(most(5)).toBeGreaterThan(5);
+    expect(most(10)).toBeLessThan(40);
+    hold(world, { aimAt: { x: 800, y: 450 } }, 240);
+    expect(world.playerBullets.count).toBe(0);
+  });
 });
 
 describe('Opposite number', () => {
