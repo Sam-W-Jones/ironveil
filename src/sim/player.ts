@@ -16,11 +16,12 @@ import {
 import { springOff } from './dashSpring';
 import { steerVelocity, stopAgainstBlocks, type GlideSettings } from './glide';
 import type { BackStats } from './partStats';
+import { isUntouched } from './untouched';
 import { createShove, type Shove } from './shove';
 import { createSidePace, type SidePace } from './sidePace';
 import type { PerSlot } from './slots';
 import { STEPS_PER_SECOND } from './time';
-import { createWeapon, type Weapon } from './weapon';
+import { createWeapon, type GunSettings, type Weapon } from './weapon';
 
 /** The player's mech. */
 export interface Player {
@@ -118,6 +119,8 @@ export interface PlayerSettings {
   readonly armour: ArmourSettings;
   /** The back parts' aegis. Left out where there is none to ask about. */
   readonly backs?: PerSlot<Pick<BackStats, 'aegis'>>;
+  /** The arms: any that leave you untouchable. Left out where there are none to ask about. */
+  readonly guns?: PerSlot<Pick<GunSettings, 'untouchedMs'> | null>;
 }
 
 /** Aims up the screen until the pointer first moves. */
@@ -222,7 +225,8 @@ export function isInvulnerable(player: Player, settings: PlayerSettings): boolea
   return (
     isDashInvulnerable(player.dash, settings.dash) ||
     isArmourInvulnerable(player.armour, settings.armour) ||
-    (settings.backs !== undefined && isBackGrace(player.backs, settings.backs))
+    (settings.backs !== undefined && isBackGrace(player.backs, settings.backs)) ||
+    (settings.guns !== undefined && isUntouched(player.weapon, settings.guns))
   );
 }
 

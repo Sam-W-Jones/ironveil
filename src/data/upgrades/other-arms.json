@@ -1,1 +1,153 @@
-[]
+[
+  {
+    "id": "swarm",
+    "part": "missile-pod",
+    "name": "Swarm",
+    "line": "Many small missiles that wander before they turn on a target.",
+    "set": {
+      "heatPerShot": 16
+    },
+    "pattern": {
+      "bulletsPerVolley": 12,
+      "spreadDeg": 150,
+      "damage": 1,
+      "bulletRadius": 2.5,
+      "speed": 300,
+      "homing": 260,
+      "wanderMs": 650,
+      "curlDeg": 220,
+      "lifeMs": 3000
+    }
+  },
+  {
+    "id": "painted",
+    "part": "missile-pod",
+    "name": "Painted",
+    "line": "Hold fire to mark up to six targets. Let go, and each gets a missile.",
+    "set": {
+      "fireRate": 1,
+      "heatPerShot": 6,
+      "paint": {
+        "max": 6,
+        "markMs": 170,
+        "reach": 34
+      }
+    },
+    "pattern": {
+      "bulletsPerVolley": 1,
+      "spreadDeg": 0,
+      "damage": 3,
+      "speed": 360,
+      "homing": 300
+    }
+  },
+  {
+    "id": "cluster",
+    "part": "siege-mortar",
+    "name": "Cluster",
+    "line": "Its shell breaks into four more, each landing a little further on.",
+    "set": {
+      "heatPerShot": 30
+    },
+    "pattern": {
+      "lob": {
+        "landDamage": 2
+      },
+      "burst": "mortar-cluster"
+    }
+  },
+  {
+    "id": "minelayer",
+    "part": "siege-mortar",
+    "name": "Minelayer",
+    "line": "Its shells lie where they land, and wait for an enemy to touch them.",
+    "set": {
+      "fireRate": 0.7,
+      "heatPerShot": 20
+    },
+    "pattern": {
+      "lob": {
+        "landDamage": 0,
+        "landRadius": 22
+      },
+      "burst": "mortar-mine"
+    }
+  },
+  {
+    "id": "parry",
+    "part": "arc-blade",
+    "name": "Parry",
+    "line": "Bullets it cuts go back as yours. It cuts less deep.",
+    "set": {
+      "sweep": {
+        "turns": true,
+        "damage": 4
+      }
+    }
+  },
+  {
+    "id": "lunge",
+    "part": "arc-blade",
+    "name": "Lunge",
+    "line": "Each cut carries you forward, and nothing hits you on the way.",
+    "set": {
+      "kick": -70,
+      "untouchedMs": 220,
+      "heatPerShot": 12
+    }
+  },
+  {
+    "id": "mirrorface",
+    "part": "bulwark-shield",
+    "name": "Mirror face",
+    "line": "What it stops goes back as yours, for a little more heat.",
+    "set": {
+      "shield": {
+        "turns": true,
+        "heatPerBullet": 7
+      }
+    }
+  },
+  {
+    "id": "ram",
+    "part": "bulwark-shield",
+    "name": "Ram",
+    "line": "A dash behind it strikes and shoves whatever is in front.",
+    "set": {
+      "shield": {
+        "ram": {
+          "damage": 6,
+          "shove": 90,
+          "reach": 30
+        }
+      }
+    }
+  },
+  {
+    "id": "pair",
+    "part": "spotter-drone",
+    "name": "Pair",
+    "line": "Two of them, each with its own target. It runs hotter.",
+    "set": {
+      "auto": {
+        "count": 2
+      },
+      "fireRate": 4.5,
+      "heatPerShot": 2.4
+    }
+  },
+  {
+    "id": "sentout",
+    "part": "spotter-drone",
+    "name": "Sent out",
+    "line": "It flies to where you point, and shoots from there.",
+    "set": {
+      "auto": {
+        "range": 280,
+        "sent": {
+          "leash": 380
+        }
+      }
+    }
+  }
+]

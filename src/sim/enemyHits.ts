@@ -2,6 +2,7 @@ import type { Tuning } from '../config/tuning';
 import type { Point } from '../data/schemas';
 import { endBullet, hasHit, passThrough, type BulletStore } from './bullets';
 import { healthOf, isDead, isTarget, phaseShareOf, plateOf, type Enemy } from './enemy';
+import { burnDamage } from './burn';
 import { bulletMeets, meetingAngle } from './hits';
 import { hurtId, isSecond, partnerOf } from './pair';
 import { countOne } from './tally';
@@ -49,7 +50,10 @@ export function takePlayerFire(
         enemy.sincePlateHit = 0;
         plateHits += 1;
       } else {
-        harm(enemy, bullets.damage[i], pierces, enemies);
+        const burn = bullets.burns[i];
+        const damage =
+          burn > 0 ? bullets.damage[i] + burnDamage(enemy, burn, settings) : bullets.damage[i];
+        harm(enemy, damage, pierces, enemies);
         hits += 1;
         if (passThrough(bullets, i, hurtId(enemy))) continue;
       }

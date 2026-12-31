@@ -33,6 +33,10 @@ export const enemySpec = {
     sightRadius: num(6, 0, 20, 1, 'px'),
     /** One that circles you closes on its distance evenly over this last stretch, and at full speed outside it. */
     orbitBand: num(60, 10, 200, 5, 'px'),
+    /** A hit of a burning shot carries the burn on if it comes within this long of the last. */
+    burnGapMs: num(300, 50, 2000, 50, 'ms'),
+    /** The most hits a burn builds up, and so the most it adds, in times its shot's `burns`. */
+    burnMost: num(8, 1, 30, 1, ''),
     /** How long a boss stands still, unhurt, as each new phase begins. */
     phasePauseMs: num(1000, 0, 4000, 50, 'ms'),
     /** What fires from the room's edges never does so from an edge closer to you than this. */

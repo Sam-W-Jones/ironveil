@@ -36,7 +36,7 @@ export function gunOf(
   { parts, offline: weak }: PartRules,
 ): GunSettings {
   const { patternId, barrelLength, charge, spinUpMs, auto, echoMs, sweep, shield } = arm;
-  const { kick, every, ramp, onDash } = arm;
+  const { kick, every, ramp, onDash, untouchedMs, grind, paint } = arm;
   return {
     ...(patternId !== undefined && { patternId }),
     fireRate: offline ? Math.min(arm.fireRate, weak.armFireRate) : arm.fireRate,
@@ -44,7 +44,13 @@ export function gunOf(
     barrelLength,
     charge: offline ? null : (charge ?? null),
     single: offline,
-    ...(auto && { auto: { range: auto.range } }),
+    ...(auto && {
+      auto: {
+        range: auto.range,
+        count: offline ? 1 : auto.count,
+        ...(!offline && auto.sent && { sent: auto.sent }),
+      },
+    }),
     ...(echoMs !== undefined && !offline && { echoMs }),
     ...(spinUpMs !== undefined &&
       !offline && {
@@ -67,6 +73,7 @@ export function gunOf(
         heatPerBullet: shield.heatPerBullet,
         speedShare: shield.speedShare,
         turns: shield.turns && !offline,
+        ...(!offline && shield.ram && { ram: shield.ram }),
       },
     }),
     ...(!offline && {
@@ -74,6 +81,16 @@ export function gunOf(
       ...(every && { every }),
       ...(ramp && { ramp }),
       ...(onDash && { onDash }),
+      ...(untouchedMs !== undefined && { untouchedMs }),
+      ...(grind && {
+        grind: {
+          radius: grind.radius,
+          half: halfArc(grind.arcDeg),
+          spinShare: grind.spinShare,
+          heatPerBullet: grind.heatPerBullet,
+        },
+      }),
+      ...(paint && { paint }),
     }),
   };
 }

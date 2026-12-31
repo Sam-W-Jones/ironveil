@@ -43,6 +43,30 @@
     "bulletRadius": 6
   },
   {
+    "id": "lance-thunderhead",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 1000,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 6,
+    "burst": "thunder-ring",
+    "burstOnHit": true
+  },
+  {
+    "id": "thunder-ring",
+    "bulletsPerVolley": 8,
+    "spreadDeg": 360,
+    "speed": 460,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 3.5,
+    "damage": 2,
+    "range": 170
+  },
+  {
     "id": "rotary-cannon",
     "bulletsPerVolley": 1,
     "spreadDeg": 0,
@@ -118,6 +142,61 @@
     "aim": "fixed",
     "bulletRadius": 3,
     "range": 110
+  },
+  {
+    "id": "mortar-cluster",
+    "bulletsPerVolley": 4,
+    "spreadDeg": 80,
+    "speed": 0,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 6,
+    "range": 110,
+    "lob": {
+      "flightMs": 420,
+      "landRadius": 34,
+      "landDamage": 2,
+      "reach": 110
+    },
+    "burst": "cluster-burst"
+  },
+  {
+    "id": "cluster-burst",
+    "bulletsPerVolley": 3,
+    "spreadDeg": 360,
+    "speed": 380,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 3,
+    "range": 80
+  },
+  {
+    "id": "mortar-mine",
+    "bulletsPerVolley": 1,
+    "spreadDeg": 0,
+    "speed": 0,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 11,
+    "damage": 2,
+    "lifeMs": 15000,
+    "burst": "mine-blast",
+    "burstOnHit": true
+  },
+  {
+    "id": "mine-blast",
+    "bulletsPerVolley": 8,
+    "spreadDeg": 360,
+    "speed": 440,
+    "volleys": 1,
+    "volleyIntervalMs": 0,
+    "aim": "fixed",
+    "bulletRadius": 3.5,
+    "damage": 2,
+    "range": 130
   },
   {
     "id": "spotter-drone",

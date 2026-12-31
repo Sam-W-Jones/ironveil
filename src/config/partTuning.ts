@@ -24,6 +24,13 @@ export const partSpec = {
     /** ...and at least this fast, so that one that lay still flies too. */
     minSpeed: num(300, 0, 1000, 10, 'px/s'),
   },
+  /** Drones that are more than a drone on a shoulder: see drones.ts. */
+  drones: {
+    /** The second drone of a pair hovers this far to the other side of the mech. */
+    pairSide: num(22, 0, 60, 1, 'px'),
+    /** A drone sent out flies toward where you aim this fast. */
+    speed: num(7, 1, 30, 0.5, 'px/step'),
+  },
   /** Pushes, as from an arm's kick or the end of a dash: see shove.ts. */
   shove: {
     /** The share of what is left of a push that each step takes. 1 is all in one jump. */

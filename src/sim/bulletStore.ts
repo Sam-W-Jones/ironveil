@@ -46,6 +46,10 @@ const COLUMNS = [
   'returns',
   'hang',
   'eats',
+  'wander',
+  'curl',
+  'burns',
+  'lock',
 ] as const;
 type Column = (typeof COLUMNS)[number];
 
@@ -90,7 +94,11 @@ export type BulletStore = {
    * more times it springs off what stops it. returns: the range it turns
    * round with, or 0 for one that does not, or has. hang: how many more steps
    * it takes to slow to rest, or 0 for one that does not, or has. eats: how
-   * many more enemy bullets it takes out.
+   * many more enemy bullets it takes out. wander: how many more steps it
+   * drifts along a curve before it homes, and curl: how far it turns in each,
+   * in radians. burns: what each hit after the first on an enemy still burning
+   * adds to its damage: see burn.ts. lock: 0, or one more than the id of the
+   * enemy it homes on whatever is nearer, while that enemy lives.
    */
   readonly [C in Column]: Float64Array;
 };
@@ -160,6 +168,13 @@ export interface BulletTraits {
   readonly hang?: number;
   /** How many enemy bullets it takes out on its way. */
   readonly eats?: number;
+  /** How many steps it drifts, turning `curl` radians in each, before its homing takes hold. */
+  readonly wander?: number;
+  readonly curl?: number;
+  /** What it adds to its damage for each hit before it on an enemy still burning. */
+  readonly burns?: number;
+  /** The id of the enemy it homes on, in place of the nearest. */
+  readonly lock?: number;
 }
 
 /** A plain bullet: 1 damage, no range, no piercing. */
@@ -208,6 +223,10 @@ export function spawnBullet(
   store.returns[i] = traits.returns ? traits.range : 0;
   store.hang[i] = traits.hang ?? 0;
   store.eats[i] = traits.eats ?? 0;
+  store.wander[i] = traits.wander ?? 0;
+  store.curl[i] = traits.curl ?? 0;
+  store.burns[i] = traits.burns ?? 0;
+  store.lock[i] = traits.lock === undefined ? 0 : traits.lock + 1;
   return true;
 }
 
@@ -249,6 +268,7 @@ export function addPhantom(
   store.phantom[at] = 1;
   store.graze[at] = 0;
   store.eats[at] = 0;
+  store.burns[at] = 0;
 }
 
 /** Whether bullet i is a phantom. */

@@ -61,6 +61,16 @@ export const telegraphSpec = {
     /** The tallest the flames of floor a dash has left burning are, and how long it or a decoy takes to fade at its end. */
     fireHeight: num(48, 0, 120, 1, 'px'),
     fireFadeMs: num(350, 0, 2000, 10, 'ms'),
+    /** How big a drone that is not on the mech's shoulder is drawn, against the usual size of a model, and how high it hovers. */
+    droneScale: num(0.55, 0.2, 1.5, 0.05, '×'),
+    droneHeight: num(26, 10, 120, 1, 'px'),
+    /** How long the light of barrels grinding, or a shield that rammed, stays bright after each stop or blow. */
+    grindMs: num(160, 0, 500, 10, 'ms'),
+    /** How wide a mark on an enemy a painting gun has marked is, past the enemy's own edge. */
+    markPad: num(9, 0, 30, 1, 'px'),
+    /** How long the streak of a lunge's light takes to fade, and how long it is. */
+    streakMs: num(260, 0, 1000, 10, 'ms'),
+    streakLength: num(80, 0, 200, 5, 'px'),
     /** The HUD's bar for the vent, once it is ready. The pulse's is pulse.color, and the aegis's your bullets' colour. */
     ventColor: color('#ff8a3c'),
   },

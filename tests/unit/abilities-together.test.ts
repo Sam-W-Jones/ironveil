@@ -103,6 +103,41 @@ const MECHS: [string, Partial<Build>][] = [
     },
   ],
   [
+    'a painter with grinding barrels',
+    {
+      ...{ core: 'cold-core', legs: 'sprint-legs', back: 'pulse' },
+      ...{ leftArm: 'missile-pod^painted', rightArm: 'rotary-cannon^grindstone' },
+    },
+  ],
+  [
+    'mines, and barrels that fire all round',
+    {
+      ...{ core: 'bastion-core', legs: 'biped-legs' },
+      ...{ leftArm: 'siege-mortar^minelayer', rightArm: 'rotary-cannon^centrifuge' },
+    },
+  ],
+  [
+    'a drone sent out, and centrifuge',
+    {
+      ...{ core: 'skirmish-core', legs: 'hover-legs' },
+      ...{ leftArm: 'spotter-drone^sentout', rightArm: 'rotary-cannon^centrifuge' },
+    },
+  ],
+  [
+    'a pair of drones, and flash load',
+    {
+      ...{ core: 'fission-core', legs: 'siege-legs' },
+      ...{ leftArm: 'spotter-drone^pair', rightArm: 'scattergun^flashload' },
+    },
+  ],
+  [
+    'a ram behind a shield, with centrifuge',
+    {
+      ...{ core: 'overclocked-core', legs: 'quad-legs' },
+      ...{ leftArm: 'bulwark-shield^ram', rightArm: 'rotary-cannon^centrifuge' },
+    },
+  ],
+  [
     'a ghost with a stillness',
     {
       ...{ core: 'null-core', legs: 'odd-ghost', back: 'stillness', head: 'tracker' },

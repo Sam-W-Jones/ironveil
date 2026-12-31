@@ -80,6 +80,8 @@ export interface Enemy {
   harm: number;
   /** Steps since your bullet last hit it: 0 in the step it does. Null before the first. */
   sinceHit: number | null;
+  /** How many burning hits it has taken one after another: see burn.ts. */
+  burn: number;
   /** The same for your bullets that its plate stopped. */
   sincePlateHit: number | null;
   /** The share of damage it takes now: 1, or less while a Warden shields it. */
@@ -187,6 +189,7 @@ export function createEnemy(
     age: 0,
     harm: 0,
     sinceHit: null,
+    burn: 0,
     sincePlateHit: null,
     damageShare: 1,
     next: 0,

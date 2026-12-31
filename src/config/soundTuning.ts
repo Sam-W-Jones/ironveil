@@ -79,6 +79,12 @@ export const soundSpec = {
   stillSound: sound(0.4, 300, 900, 0.25, 0.1),
   /** Heat burning a pip of your armour away. */
   burnSound: sound(0.35, 240, 260, 0.5, 0.85),
+  /** Your painting gun marking an enemy: a short high tick. */
+  markSound: sound(0.14, 1400, 110, 0.7, 0.05),
+  /** Barrels grinding a bullet away: a scrape. */
+  grindSound: sound(0.14, 1800, 70, 0.5, 0.85),
+  /** A shield ramming an enemy: a low blow. */
+  ramSound: sound(0.4, 140, 260, 0.3, 0.4),
   /** You dashing. */
   dashSound: sound(0.16, 200, 160, 0.5, 0.95),
   /**

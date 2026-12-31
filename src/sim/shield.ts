@@ -23,6 +23,8 @@ export interface ShieldSettings {
   readonly speedShare: number;
   /** Whether the bullets it stops go back as yours: see turned.ts. */
   readonly turns?: boolean;
+  /** For a shield that strikes with a dash: see shieldRam.ts. */
+  readonly ram?: { readonly damage: number; readonly shove: number; readonly reach: number };
 }
 
 /** The share of its speed the mech walks at, with whatever shields are up. Two slow it no more than one. */

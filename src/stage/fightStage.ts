@@ -7,7 +7,9 @@ import { STEPS_PER_SECOND } from '../sim/time';
 import { fixedCover, type Arena } from '../sim/arena';
 import { doorZones } from '../sim/doors';
 import type { FallReport } from './bossFall';
+import { ArmMarks } from './armMarks';
 import { DashMarks } from './dashMarks';
+import { DroneActors } from './droneActors';
 import { CrateActors, type CrateReport } from './crateActors';
 import { doorwayOf } from './doorways';
 import type { Burst } from './effects';
@@ -68,6 +70,8 @@ export class FightStage {
   private readonly mech = new MechActor();
   private readonly gear = new GearMarks();
   private readonly dash = new DashMarks();
+  private readonly arms = new ArmMarks();
+  private readonly drones = new DroneActors();
   private readonly enemies = new EnemyActors();
   private readonly shells = new ShellActors(this.enemies.telegraphs);
   private readonly salvage = new SalvageActors();
@@ -100,6 +104,7 @@ export class FightStage {
       this.glows.lamp,
       this.marks.root,
       this.mech.root,
+      this.drones.root,
       this.enemies.root,
       this.shells.root,
       this.salvage.root,
@@ -174,6 +179,8 @@ export class FightStage {
     this.mech.draw(moment);
     this.dash.draw(moment);
     this.gear.draw(this.mech.x, this.mech.y, moment);
+    this.arms.draw(moment, this.mech.x, this.mech.y);
+    this.drones.draw(moment);
     this.glows.carry(this.mech.x, this.mech.y, sectorLight(world), moment);
     this.enemies.draw(moment);
     this.shells.draw(moment);
@@ -251,6 +258,7 @@ export class FightStage {
     this.room?.dispose();
     this.fixtures?.dispose();
     this.mech.dispose();
+    this.drones.dispose();
     this.enemies.dispose();
     this.shells.dispose();
     this.salvage.dispose();

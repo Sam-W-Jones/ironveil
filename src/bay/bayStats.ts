@@ -48,7 +48,8 @@ type Weapon = Pick<
 export function gunDps(gun: Weapon, content: Content): number {
   const rate = gun.fireRate * (gun.ramp?.rate ?? 1);
   if (gun.sweep) return rate * gun.sweep.damage;
-  const own = shotDamage(gun, gun.patternId, content);
+  // A full charge that fires a pattern of its own is counted by that.
+  const own = shotDamage(gun, gun.charge?.full ?? gun.patternId, content);
   if (!gun.every) return rate * own;
   const { shots, patternId } = gun.every;
   return rate * (own + (shotDamage(gun, patternId, content) - own) / shots);
@@ -76,7 +77,14 @@ function bulletDamage(pattern: PatternDef, charged: number | undefined, content:
 export function armDps(arm: ArmPart, content: Content): number {
   const { sweep, fireRate, patternId, echoMs, every, ramp, charge = null } = arm;
   if (sweep) return fireRate * (ramp?.rate ?? 1) * sweep.damage;
-  return gunDps({ patternId, fireRate, charge, echoMs, every, ramp, single: false }, content);
+  const gun = { patternId, fireRate, charge, echoMs, every, ramp, single: false };
+  const { paint, auto } = arm;
+  if (paint) {
+    // A round of marking, which takes as long as its marks do, and then one shot at each.
+    const missile = shotDamage(gun, patternId, content);
+    return (paint.max * missile) / ((paint.max * paint.markMs) / 1000 + 1 / fireRate);
+  }
+  return gunDps(gun, content) * (auto?.count ?? 1);
 }
 
 /**

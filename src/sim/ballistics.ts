@@ -9,7 +9,7 @@ import { hurtNear } from './enemyHits';
 import { noteImpact } from './impacts';
 import { phantomsOf } from './phantoms';
 import { airPace } from './sidePace';
-import { isLanding, stepShells, type Shell } from './shells';
+import { isLanding, stepShells, type Shell, type Sky } from './shells';
 import type { World } from './world';
 
 /**
@@ -26,6 +26,7 @@ export function stepBallistics(world: World, stats: MechStats): void {
   const you = [quarryOf(world)];
   const pace = airPace(player, stats);
   const phantoms = phantomsOf(world, stats.exposure);
+  const yourSky: Sky = { shells, side: 'player' };
   stepBullets(playerBullets, world.arena, foes, 1, (store, i, at) => {
     noteImpact(world, 'player', store, i);
     hurtWith(world, store, i, at, store.damage[i]);
@@ -36,7 +37,7 @@ export function stepBallistics(world: World, stats: MechStats): void {
   });
   // Before the bursts, so they fly through what has just broken.
   settleCrates(world);
-  fireBursts(playerBullets, foes, world.arena, rng);
+  fireBursts(playerBullets, foes, world.arena, rng, null, yourSky);
   fireBursts(enemyBullets, you, world.arena, rng, phantoms);
   stepShells(shells, pace);
   for (const shell of shells) {
@@ -51,7 +52,7 @@ export function stepBallistics(world: World, stats: MechStats): void {
     if (yours) tally.enemyHits += hurtNear(foes, x1, y1, shell.radius, damage, shell.pierces);
     if (burst === null) continue;
     const heading = Math.atan2(y1 - shell.y0, x1 - shell.x0);
-    if (yours) fireBurst(playerBullets, burst, x1, y1, heading, foes, arena, rng);
+    if (yours) fireBurst(playerBullets, burst, x1, y1, heading, foes, arena, rng, null, yourSky);
     else {
       setMaker(enemyBullets, maker);
       fireBurst(enemyBullets, burst, x1, y1, heading, you, arena, rng, phantoms);

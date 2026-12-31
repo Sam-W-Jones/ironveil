@@ -7,7 +7,10 @@
     "set": {
       "fireRate": 6,
       "heatPerShot": 5,
-      "every": { "shots": 6, "patternId": "flak-shell" }
+      "every": {
+        "shots": 6,
+        "patternId": "flak-shell"
+      }
     }
   },
   {
@@ -17,7 +20,130 @@
     "line": "It fires faster the longer you hold the trigger, up to double, and you walk slower.",
     "set": {
       "heatPerShot": 3.6,
-      "ramp": { "upMs": 2200, "downMs": 700, "rate": 2, "walkShare": 0.55 }
+      "ramp": {
+        "upMs": 2200,
+        "downMs": 700,
+        "rate": 2,
+        "walkShare": 0.55
+      }
+    }
+  },
+  {
+    "id": "slug",
+    "part": "scattergun",
+    "name": "Slug",
+    "line": "One heavy round that goes through everything, and throws you backwards.",
+    "set": {
+      "fireRate": 1.2,
+      "heatPerShot": 18,
+      "kick": 55
+    },
+    "pattern": {
+      "bulletsPerVolley": 1,
+      "spreadDeg": 0,
+      "speed": 900,
+      "bulletRadius": 5,
+      "damage": 8,
+      "pierce": 31,
+      "range": 620
+    }
+  },
+  {
+    "id": "flashload",
+    "part": "scattergun",
+    "name": "Flash load",
+    "line": "Its pellets eat the enemy bullets they meet, and fly on.",
+    "set": {
+      "heatPerShot": 14
+    },
+    "pattern": {
+      "eats": 2,
+      "bulletRadius": 3.5,
+      "range": 300
+    }
+  },
+  {
+    "id": "mirrorcut",
+    "part": "beam-cutter",
+    "name": "Mirror cut",
+    "line": "It bounces off walls and cover, twice.",
+    "set": {
+      "heatPerShot": 3.5
+    },
+    "pattern": {
+      "bounces": 2,
+      "range": 340
+    }
+  },
+  {
+    "id": "longburn",
+    "part": "beam-cutter",
+    "name": "Long burn",
+    "line": "It hurts more the longer it stays on one enemy, and fires a little slower.",
+    "set": {
+      "fireRate": 10
+    },
+    "pattern": {
+      "burns": 0.15,
+      "range": 260
+    }
+  },
+  {
+    "id": "thunderhead",
+    "part": "charge-lance",
+    "name": "Thunderhead",
+    "line": "A full charge bursts into a ring where it first strikes. A part charge is weaker.",
+    "set": {
+      "charge": {
+        "fullDamage": 7,
+        "full": "lance-thunderhead"
+      }
+    }
+  },
+  {
+    "id": "quickdraw",
+    "part": "charge-lance",
+    "name": "Quickdraw",
+    "line": "A dash fills the charge at once. Without one, it charges slowly.",
+    "set": {
+      "onDash": "charge",
+      "charge": {
+        "fullMs": 1600
+      }
+    }
+  },
+  {
+    "id": "grindstone",
+    "part": "rotary-cannon",
+    "name": "Grindstone",
+    "line": "At full speed its barrels grind away the bullets in front of you. It spins up slower.",
+    "set": {
+      "spinUpMs": 1700,
+      "grind": {
+        "radius": 58,
+        "arcDeg": 110,
+        "spinShare": 0.9,
+        "heatPerBullet": 1.5
+      }
+    }
+  },
+  {
+    "id": "centrifuge",
+    "part": "rotary-cannon",
+    "name": "Centrifuge",
+    "line": "It fires all round you instead of ahead.",
+    "set": {
+      "fireRate": 12,
+      "heatPerShot": 5
+    },
+    "pattern": {
+      "bulletsPerVolley": 8,
+      "spreadDeg": 360,
+      "aim": "random",
+      "speed": 520,
+      "damage": 2,
+      "range": 300,
+      "bulletRadius": 3
     }
   }
 ]

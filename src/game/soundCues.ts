@@ -26,6 +26,9 @@ type SoundGroup =
   | 'echoSound'
   | 'stillSound'
   | 'burnSound'
+  | 'markSound'
+  | 'grindSound'
+  | 'ramSound'
   | 'dashSound'
   | 'plateSound'
   | 'crateHitSound'
@@ -87,6 +90,12 @@ export const CUES = {
   echo: { count: (t: Tally) => t.echoes, sound: tuned('echoSound', 'triangle') },
   still: { count: (t: Tally) => t.stills, sound: tuned('stillSound', 'sine') },
   burn: { count: (t: Tally) => t.burns, sound: tuned('burnSound', 'sawtooth') },
+  mark: { count: (t: Tally) => t.marks, sound: tuned('markSound', 'triangle') },
+  grind: {
+    count: (t: Tally) => t.ground,
+    sound: (tuning) => ({ look: tuning.grindSound, wave: 'sawtooth', gapMs: 90 }),
+  },
+  ram: { count: (t: Tally) => t.rams, sound: tuned('ramSound', 'sine') },
   dash: { count: (t: Tally) => t.dashes, sound: tuned('dashSound', 'sine') },
   crateHit: {
     count: (t: Tally) => t.crateHits,

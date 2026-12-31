@@ -71,6 +71,8 @@ export class ArmShows {
       animateParts(part, time, dt, 1, { fast: show.flash > 0 || spin > 0.4 });
       // A back part in an arm's place has no more to show.
       if (!stats.guns[slot]) continue;
+      // A drone that is sent out is not on its shoulder: it is drawn where it is.
+      part.root.visible = !stats.guns[slot]?.auto?.sent;
       const { recoil } = part.moving;
       if (recoil) recoil.node.position.z = recoil.restPosition.z - show.kick * RECOIL;
       const muzzle = part.muzzles[shots % Math.max(1, part.muzzles.length)];

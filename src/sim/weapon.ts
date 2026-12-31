@@ -8,6 +8,8 @@ import {
 } from './heat';
 import { createEmitter, isFiring, type Emitter } from './patterns';
 import type { EveryNth } from './everyNth';
+import type { GrindSettings } from './grind';
+import type { PaintSettings } from './paint';
 import { NO_DASH, type DashNow, type OnDash } from './onDash';
 import { climbed, rampRate, type RampSettings } from './ramp';
 import type { ShieldSettings } from './shield';
@@ -23,6 +25,8 @@ export interface ChargeSettings {
   readonly fullMs: number;
   readonly minMs: number;
   readonly fullDamage: number;
+  /** The pattern a full charge fires instead of the arm's own. */
+  readonly full?: string;
 }
 
 /** How a gun that spins up does it: its fire rate climbs from a share of the full one. */
@@ -52,7 +56,13 @@ export interface GunSettings {
   /** Left out for an arm that has its full fire rate at once. */
   readonly spin?: SpinSettings;
   /** For an arm that aims and fires by itself: how far it can see. */
-  readonly auto?: { readonly range: number };
+  readonly auto?: {
+    readonly range: number;
+    /** How many drones: each shoots a different enemy if there is one. */
+    readonly count: number;
+    /** For a drone sent out to where you aim: how far from you it may go. See drones.ts. */
+    readonly sent?: { readonly leash: number };
+  };
   /** For an arm whose volleys are fired again: how long after. See echoes.ts. */
   readonly echoMs?: number;
   /** For a blade: what each sweep does. */
@@ -67,6 +77,12 @@ export interface GunSettings {
   readonly ramp?: RampSettings;
   /** For an arm that does something as you dash: see onDash.ts. */
   readonly onDash?: OnDash;
+  /** For an arm that leaves you untouchable for this long after each shot or sweep: see lunge.ts. */
+  readonly untouchedMs?: number;
+  /** For a gun whose barrels cut bullets at full spin: see grind.ts. */
+  readonly grind?: GrindSettings;
+  /** For a gun that marks what you aim at, and fires at every mark when you let go: see paint.ts. */
+  readonly paint?: PaintSettings;
 }
 
 /** One arm's trigger: when it may fire next, and the emitter its shots fire through. */
@@ -94,6 +110,12 @@ export interface Gun {
   sinceShot: number | null;
   /** The way that one went, in radians. */
   shotAngle: number;
+  /** The enemies a painting arm has marked, by hurtId, oldest first: see paint.ts. */
+  marks: number[];
+  /** Steps until a painting arm may mark the next, once held. */
+  markWait: number;
+  /** Where a drone that is sent out is now, or null before it has flown: see drones.ts. */
+  post: { x: number; y: number } | null;
 }
 
 /** The mech's weapons: a gun for each slot an arm may be in, and the heat they share. */
@@ -114,6 +136,9 @@ const createGun = (): Gun => ({
   sweep: createSweep(),
   sinceShot: null,
   shotAngle: 0,
+  marks: [],
+  markWait: 0,
+  post: null,
 });
 
 export function createWeapon(): Weapon {
@@ -150,7 +175,8 @@ export function pullTriggers(
   const locked = isOverheated(weapon.heat);
   const shots = perSlot(() => 0);
   for (const slot of GEAR_SLOTS) {
-    const wanted = guns[slot]?.auto ? targets[slot] : held;
+    // A painting arm marks while the trigger is held and fires when it is let go.
+    const wanted = guns[slot]?.auto ? targets[slot] : held && !guns[slot]?.paint;
     shots[slot] = pullTrigger(weapon.guns[slot], wanted, locked, guns[slot], dash);
   }
   for (const slot of GEAR_SLOTS) {
