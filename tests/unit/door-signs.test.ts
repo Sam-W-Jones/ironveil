@@ -77,6 +77,8 @@ function crossroads(behind: Partial<Record<Side, Behind>> = {}, width = 1500, he
       visited: false,
       cleared: false,
       floor: [],
+      heaps: [],
+      assayed: false,
       benchUsed: false,
       offers: [],
       crates: [],

@@ -45,6 +45,31 @@ export const createHand = (): Hand => ({
   ...{ age: null, fromX: 0, fromY: 0 },
 });
 
+/** Where a hand hangs with nothing to do: ahead of you, on its own side. */
+function restOf({ player, tuning }: World, slot: GearSlot): Point {
+  const { restAhead, restAside } = tuning.strangeHand;
+  const side = slot === 'leftArm' ? -1 : slot === 'rightArm' ? 1 : 0;
+  const cos = Math.cos(player.aim);
+  const sin = Math.sin(player.aim);
+  return {
+    x: player.x + cos * restAhead - sin * restAside * side,
+    y: player.y + sin * restAhead + cos * restAside * side,
+  };
+}
+
+/** Whether a hand has never been anywhere, as one just fitted. */
+export const isPlaceless = ({ age, x, y }: Hand): boolean => age === null && x === 0 && y === 0;
+
+/** Has every hand hang by you again, with its last blow over, as when a door has moved you. */
+export function gatherHands(world: World): void {
+  for (const slot of GEAR_SLOTS) {
+    const hand = world.player.strange.hands[slot];
+    if (isPlaceless(hand)) continue;
+    const { x, y } = restOf(world, slot);
+    Object.assign(hand, createHand(), { x, y, prevX: x, prevY: y });
+  }
+}
+
 /** Sends a hand off to strike. */
 export function startBlow(hand: Hand): void {
   hand.age = 0;
@@ -93,7 +118,7 @@ export function landAt(
 /** Moves every hand, and lands the blows that are due. */
 export function stepHands(world: World, stats: MechStats, aimAt: Point | null, up: boolean): void {
   const { player, arena, tuning } = world;
-  const { restAhead, restAside, restShare, stayMs } = tuning.strangeHand;
+  const { restAhead, restShare, stayMs } = tuning.strangeHand;
   const aims = strikeAims(world, stats, aimAt);
   for (const slot of GEAR_SLOTS) {
     const arm = stats.guns[slot];
@@ -103,22 +128,16 @@ export function stepHands(world: World, stats: MechStats, aimAt: Point | null, u
       Object.assign(hand, createHand());
       continue;
     }
-    // Where it hangs with nothing to do: ahead of you, on its own side.
-    const side = slot === 'leftArm' ? -1 : slot === 'rightArm' ? 1 : 0;
-    const cos = Math.cos(player.aim);
-    const sin = Math.sin(player.aim);
-    const restX = player.x + cos * restAhead - sin * restAside * side;
-    const restY = player.y + sin * restAhead + cos * restAside * side;
-    // One just fitted, or that a door has left behind, is at its place at once.
-    if (hand.age === null && hand.x === 0 && hand.y === 0)
-      Object.assign(hand, { x: restX, y: restY });
+    const rest = restOf(world, slot);
+    // One just fitted is at its place at once.
+    if (isPlaceless(hand)) Object.assign(hand, rest);
     hand.prevX = hand.x;
     hand.prevY = hand.y;
     const lands = landStep(settings);
     const { floor } = arena;
     const at = aims[slot] ?? {
-      x: player.x + cos * restAhead * 3,
-      y: player.y + sin * restAhead * 3,
+      x: player.x + Math.cos(player.aim) * restAhead * 3,
+      y: player.y + Math.sin(player.aim) * restAhead * 3,
     };
     if (hand.age !== null && hand.age < lands) {
       hand.age += 1;
@@ -134,7 +153,7 @@ export function stepHands(world: World, stats: MechStats, aimAt: Point | null, u
     }
     if (hand.age !== null) hand.age += 1;
     if (hand.age !== null && hand.age < lands + stepsIn(stayMs)) continue;
-    hand.x += (restX - hand.x) * restShare;
-    hand.y += (restY - hand.y) * restShare;
+    hand.x += (rest.x - hand.x) * restShare;
+    hand.y += (rest.y - hand.y) * restShare;
   }
 }

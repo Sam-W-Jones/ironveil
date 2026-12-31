@@ -38,15 +38,13 @@ export interface Floor {
   requests: number;
   /** Scrap that lies about, to be walked over: see heaps.ts. */
   readonly heaps: Heap[];
-  /** The room that has paid double for a part already, as heaps.ts names it, or null. */
-  assayed: string | null;
 }
 
 export function createFloor(): Floor {
-  return { items: [], nextId: 0, requests: 0, heaps: [], assayed: null };
+  return { items: [], nextId: 0, requests: 0, heaps: [] };
 }
 
-/** Takes every part off the floor, as when the room resets. Ids carry on. */
+/** Takes every part and all the scrap off the floor, as when the room resets. Ids carry on. */
 export function clearFloor(floor: Floor): void {
   floor.items.length = 0;
   floor.heaps.length = 0;

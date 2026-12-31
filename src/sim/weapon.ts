@@ -12,7 +12,7 @@ import { createMelee, isMeleeBusy, type MeleeState } from './melee';
 import { NO_DASH, type DashNow } from './onDash';
 import { climbed, rampRate } from './ramp';
 import { createSweep, type Sweep } from './sweep';
-import { GEAR_SLOTS, perSlot, type GearSlot, type PerSlot } from './slots';
+import { GEAR_SLOTS, perSlot, type GearSlot, type PerSlot, type SlotName } from './slots';
 import { stepsIn } from './time';
 
 /** The slots an arm may be in, its own two first, left before right. All fire from the left button. */
@@ -81,6 +81,11 @@ const createGun = (): Gun => ({
 
 export function createWeapon(): Weapon {
   return { heat: createHeat(), guns: perSlot(createGun) };
+}
+
+/** Has an arm just fitted in `slot` start afresh, or it would wait out the reload of the one it replaced. */
+export function freshGun({ guns }: Weapon, slot: SlotName): void {
+  for (const each of GEAR_SLOTS) if (each === slot) Object.assign(guns[each], createGun());
 }
 
 const NO_TARGETS = perSlot(() => false);

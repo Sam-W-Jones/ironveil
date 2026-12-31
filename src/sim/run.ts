@@ -4,7 +4,9 @@ import { isDown, mendPips } from './armour';
 import type { MechStats } from './build';
 import { endFall, isFallOver } from './bossFall';
 import { arrivalAt, isLocked, knockAt, pushesOut, sideAt, stepLock } from './doors';
+import { gatherDrones } from './drones';
 import type { EnemyContext } from './enemies';
+import { gatherHands } from './hands';
 import { actionFor } from './interact';
 import { growSectorMap, OPPOSITE, type RoomId, type Side } from './map';
 import type { PlayerInput } from './player';
@@ -173,7 +175,8 @@ function stepTransition(world: World, run: Run, transition: Transition): void {
     if (side === null) {
       enterSector(world, run, run.sector + 1);
     } else {
-      run.rooms[run.roomId].floor = [...world.floor.items];
+      const { items, heaps } = world.floor;
+      Object.assign(run.rooms[run.roomId], { floor: [...items], heaps: [...heaps] });
       enterRoom(world, run, to, OPPOSITE[side]);
     }
   }
@@ -200,6 +203,8 @@ function enterSector(world: World, run: Run, index: number): void {
     visited: false,
     cleared: false,
     floor: [],
+    heaps: [],
+    assayed: false,
     benchUsed: false,
     offers: [],
     crates: [],
@@ -221,6 +226,7 @@ function enterRoom(world: World, run: Run, id: RoomId, side: Side | null): void 
   emptyRoom(world);
   clearFloor(world.floor);
   world.floor.items.push(...state.floor);
+  world.floor.heaps.push(...state.heaps);
   if (room.kind === 'bay' && !state.visited) setOutOffers(world, run);
   state.visited = true;
   standAt(world, side);
@@ -235,7 +241,9 @@ function enterRoom(world: World, run: Run, id: RoomId, side: Side | null): void 
   else setPhase(run, room.encounterId === null ? 'quiet' : 'arriving');
 }
 
-function standAt({ player, arena, room, tuning }: World, side: Side | null): void {
+/** Stands the mech where a door or the lift brings it, and whatever flies about it there with it. */
+function standAt(world: World, side: Side | null): void {
+  const { player, arena, room, tuning } = world;
   const at = side
     ? arrivalAt(arena, side, tuning.run.arriveInset)
     : { ...room.playerStart, aim: -Math.PI / 2 };
@@ -244,6 +252,8 @@ function standAt({ player, arena, room, tuning }: World, side: Side | null): voi
   player.prevX = at.x;
   player.prevY = at.y;
   player.aim = at.aim;
+  gatherHands(world);
+  gatherDrones(world);
 }
 
 /** The fight is won: the doors open, and the room gives what a cleared room gives. */

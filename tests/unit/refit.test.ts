@@ -170,6 +170,18 @@ describe('the refit bay', () => {
     expect(world.tally.partsFitted).toBe(2);
   });
 
+  it('has an arm just fitted fire at once, and not wait out the reload of the last one', () => {
+    const world = withPart('autocannon');
+    world.player.build.leftArm = 'siege-mortar';
+    press(world, { fire: true });
+    expect(world.tally.armShots.leftArm).toBe(1);
+    expect(world.player.weapon.guns.leftArm.reload).toBeGreaterThan(30);
+    press(world, { interact: true });
+    fit(world, 'leftArm');
+    press(world, { fire: true });
+    expect(world.tally.armShots.leftArm).toBe(2);
+  });
+
   it('drops nothing when the slot was empty', () => {
     const world = withPart('scanner');
     press(world, { interact: true });

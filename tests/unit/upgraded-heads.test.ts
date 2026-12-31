@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { Build } from '../../src/sim/build';
 import type { Enemy } from '../../src/sim/enemy';
 import { resumeRun, takeSnapshot, type RunSnapshot } from '../../src/sim/snapshot';
+import { isLocked } from '../../src/sim/doors';
 import { stepsIn } from '../../src/sim/time';
 import { step, type World } from '../../src/sim/world';
 import { NO_INPUT } from '../../src/sim/player';
-import { makeRun, press, wait } from './runWorlds';
+import { dropPart } from '../../src/sim/salvage';
+import { goTo, makeRun, press, wait, waive } from './runWorlds';
 import { addTarget, fitted, hold, rest, right } from './shootingRange';
 import { strangeRoom } from './strangeFit';
 import { openOn } from './worksRoom';
@@ -132,6 +134,20 @@ describe('the prospector’s grave goods', () => {
     expect(world.run!.scrap).toBe(scrap + heap.scrap);
   });
 
+  it('is there again when you come back to the room, with the parts that lie there', () => {
+    const world = killing(10);
+    const { heaps, items } = world.floor;
+    dropPart(world.floor, 'pulse', { x: 300, y: 300 }, false, world.tuning.salvage);
+    const [heap] = heaps;
+    const home = world.run!.roomId;
+    const next = world.run!.map.rooms.find(({ id }) => id !== home)!.id;
+    goTo(world, next);
+    expect([heaps.length, items.length]).toEqual([0, 0]);
+    goTo(world, home);
+    expect(heaps).toEqual([heap]);
+    expect(items).toHaveLength(1);
+  });
+
   it('is there again when the run is taken up', () => {
     const world = killing(14);
     rest(world, 60);
@@ -142,8 +158,8 @@ describe('the prospector’s grave goods', () => {
 });
 
 describe('the prospector’s assay', () => {
-  it('pays double for the first part you strip in each room', () => {
-    const world = makeRun(5).world;
+  it('pays double for the first part you strip in each room, whenever you come back to it', () => {
+    const { world, run } = makeRun(5);
     world.player.build.head = 'prospector^assay';
     const strip = (): number => {
       const before = world.run!.scrap;
@@ -158,10 +174,15 @@ describe('the prospector’s assay', () => {
     expect(strip()).toBe(military * 2);
     expect(strip()).toBe(military);
     // It is the room that has paid, and a run taken up knows which.
-    expect(resumed(world, takeSnapshot(world)).floor.assayed).toBe(world.floor.assayed);
-    // As it is in the next room: another one has paid.
-    world.floor.assayed = 'elsewhere';
+    const first = run.roomId;
+    expect(resumed(world, takeSnapshot(world)).run!.rooms[first]!.assayed).toBe(true);
+    const next = run.map.rooms.find(({ id }) => id !== first)!.id;
+    goTo(world, next);
+    if (isLocked(run)) waive(world);
     expect(strip()).toBe(military * 2);
+    expect(strip()).toBe(military);
+    goTo(world, first);
+    expect(strip()).toBe(military);
   });
 });
 

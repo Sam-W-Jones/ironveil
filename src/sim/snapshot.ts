@@ -109,7 +109,6 @@ export function resumeRun(
   world.floor.items.splice(0, Infinity, ...floor.items);
   world.floor.nextId = floor.nextId;
   world.floor.heaps.splice(0, Infinity, ...floor.heaps);
-  world.floor.assayed = floor.assayed;
   Object.assign(world.tally, tally);
   rebuildArena(world);
   return world;

@@ -70,7 +70,7 @@ export interface BaySlot {
   /** Whether the fitted part is offline. */
   readonly offline: boolean;
   readonly selected: boolean;
-  /** How many parts on the floor could go in it. */
+  /** How many parts on the floor it lists: those that could go in it, and any that no slot takes. */
   readonly onFloor: number;
   /** How many of those are a salvage bay's offers. */
   readonly offered: number;
@@ -257,7 +257,9 @@ export function bayModel(
   // Once an upgrade is asked for, the numbers are what it would make of them.
   const asked = askedPart(world, refit);
   const now = mechStats(build, content, world.tuning, armour.offline);
-  const next = asked ?? (isFitted ? null : shownPart);
+  // One that no slot takes would leave the mech as it is.
+  const goes = shownPart && fitRefusal(build, selected, shownPart.id, content) !== 'kind';
+  const next = !goes ? null : (asked ?? (isFitted ? null : shownPart));
   const preview = next && statsWith(world, selected, next.id, offline);
 
   return {
@@ -336,7 +338,8 @@ function actionFor(
     return { label: 'EQUIP', enabled: false, note: '', refused: true, refusal };
   }
   if (refusal !== null) {
-    const refusal = 'It does not go in this slot.';
+    // The bay lists a part for this slot that no slot takes, so that it can be stripped.
+    const refusal = 'Your core has no slot for it.';
     return { label: 'EQUIP', enabled: false, note: '', refused: true, refusal };
   }
   const notes = [

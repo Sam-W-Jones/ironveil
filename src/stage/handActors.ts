@@ -4,7 +4,7 @@ import type { Mech } from '../models/mech';
 import { Part } from '../models/part';
 import { PART_FORMS, type PartId } from '../models/partForms';
 import { isDown } from '../sim/armour';
-import { landStep } from '../sim/hands';
+import { isPlaceless, landStep } from '../sim/hands';
 import { GEAR_SLOTS, perSlot, type GearSlot } from '../sim/slots';
 import { stepsIn } from '../sim/time';
 import { ringOf } from './looks';
@@ -46,8 +46,11 @@ export class HandActors {
       if (!settings || !shown.part) continue;
       // The mech carries only the cuff.
       if (worn?.moving.float) worn.moving.float.node.visible = false;
-      shown.part.root.visible = !isDown(world.player.armour);
-      this.place(shown, slot, moment, looks);
+      const { armour, strange } = world.player;
+      // One fitted in the bay has no place in the room until the bay has closed.
+      const there = !isPlaceless(strange.hands[slot]);
+      shown.part.root.visible = there && !isDown(armour);
+      if (there) this.place(shown, slot, moment, looks);
     }
     this.bursts.draw(moment, looks);
   }

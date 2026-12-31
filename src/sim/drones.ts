@@ -46,6 +46,14 @@ export function droneMount(
   return { x: player.x + out * Math.cos(way), y: player.y + out * Math.sin(way) };
 }
 
+/** Has every drone that is sent out back at its mount, as when a door has moved you. */
+export function gatherDrones({ player, tuning }: World): void {
+  for (const slot of GEAR_SLOTS) {
+    const gun = player.weapon.guns[slot];
+    if (gun.post) gun.post = armMount(player, slot, tuning.arms);
+  }
+}
+
 /** Flies every drone that is sent out one step toward where you aim, or home to its mount when you have none or fall. */
 export function flyDrones(world: World, aimAt: Point | null, stats: MechStats): void {
   const { player, arena, tuning } = world;

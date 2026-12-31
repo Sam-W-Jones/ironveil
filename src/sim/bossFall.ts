@@ -2,11 +2,10 @@ import type { MechStats } from './build';
 import { isDown } from './armour';
 import type { Enemy } from './enemy';
 import { plainId } from './madeParts';
-import { lootOf, pays, pickFrom } from './loot';
+import { layDown, lootOf, pays, pickFrom } from './loot';
 import { clearStore } from './bullets';
 import { buildBulletGrid } from './grid';
 import type { Run } from './runState';
-import { dropPart } from './salvage';
 import { stepsIn } from './time';
 import type { World } from './world';
 
@@ -64,8 +63,9 @@ export function clearEnemyFire(world: World): void {
 }
 
 /**
- * Drops a boss's parts, all different plain parts, round the edge of where it stood, so
- * none is inside cover. The first is of the tier loot.json promises.
+ * Drops a boss's parts, all different plain parts, round the edge of where it
+ * stood, or beside that where it touched cover or a wall. The first is of the
+ * tier loot.json promises.
  */
 export function dropBossParts(
   world: World,
@@ -73,7 +73,7 @@ export function dropBossParts(
   boss: Pick<Enemy, 'x' | 'y' | 'def'>,
   { luck }: MechStats,
 ): void {
-  const { tuning, floor } = world;
+  const { tuning } = world;
   const { boss: odds } = lootOf(world, run);
   const parts: string[] = [];
   for (let i = 0; i < tuning.run.bossDrops; i++) {
@@ -84,12 +84,14 @@ export function dropBossParts(
     });
     if (id !== null) parts.push(id);
   }
+  // A pixel less than its ring, so that one pushed just clear of a block counts as clear.
+  const clear = tuning.salvage.ringRadius - 1;
   parts.forEach((partId, i) => {
     const angle = (2 * Math.PI * i) / parts.length;
     const at = {
       x: boss.x + Math.cos(angle) * boss.def.radius,
       y: boss.y + Math.sin(angle) * boss.def.radius,
     };
-    dropPart(floor, partId, at, false, tuning.salvage);
+    layDown(world, partId, at, clear);
   });
 }

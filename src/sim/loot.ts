@@ -225,19 +225,21 @@ export function leaveFrom(
   if (id !== null) layDown(world, id, at);
 }
 
-/** Puts a part on the floor at `at`, or clear of one that lies there. */
-export function layDown(world: World, id: string, at: Point): void {
-  dropPart(world.floor, id, freeSpot(world, at), false, world.tuning.salvage);
+/** Puts a part on the floor at `at`, or clear of one that lies there, and `off` cover and walls by this much. */
+export function layDown(world: World, id: string, at: Point, off?: number): void {
+  dropPart(world.floor, id, freeSpot(world, at, off), false, world.tuning.salvage);
 }
 
 /** How many ways round a spot are tried for a place, before the nearest to the mech is taken as it is. */
 const DIRECTIONS = 16;
 
-/** Whether a part may lie at p: on the floor, off cover and the room's doors, and clear of every other part's ring. */
-function isFreeAt(world: World, p: Point): boolean {
+/** Whether a part may lie at p: on the floor, `off` cover and walls by this much, off the room's doors, and clear of every other part's ring. */
+function isFreeAt(world: World, p: Point, off: number): boolean {
   const { floor, arena, tuning, run } = world;
   const inside = (r: Rect) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
-  if (!inside(arena.floor) || arena.cover.some((block) => circleTouchesRect(p.x, p.y, 1, block))) {
+  const { x, y, w, h } = arena.floor;
+  const wall = Math.min(p.x - x, p.y - y, x + w - p.x, y + h - p.y);
+  if (wall < off || arena.cover.some((b) => circleTouchesRect(p.x, p.y, Math.max(1, off), b))) {
     return false;
   }
   const doors = run ? Object.keys(run.map.rooms[run.roomId].doors) : [];
@@ -251,8 +253,8 @@ function isFreeAt(world: World, p: Point): boolean {
  * that is: first a ring's width and a half nearer the mech, then round it by
  * a turn, then farther out. Cover and the walls push a try aside first.
  */
-export function freeSpot(world: World, at: Point): Point {
-  if (isFreeAt(world, at)) return { x: at.x, y: at.y };
+export function freeSpot(world: World, at: Point, off = 0): Point {
+  if (isFreeAt(world, at, off)) return { x: at.x, y: at.y };
   const { player, arena, tuning } = world;
   const ring = tuning.salvage.ringRadius;
   const way = Math.atan2(player.y - at.y, player.x - at.x);
@@ -267,7 +269,7 @@ export function freeSpot(world: World, at: Point): Point {
       for (const block of arena.cover) pushCircleOutOfRect(spot, ring, block);
       keepCircleInRect(spot, ring, arena.floor);
       first ??= spot;
-      if (isFreeAt(world, spot)) return spot;
+      if (isFreeAt(world, spot, off)) return spot;
     }
   }
   return first ?? { x: at.x, y: at.y };

@@ -45,16 +45,16 @@ export function takeHeaps(world: World): void {
   }
 }
 
-const roomName = ({ run }: World): string | null => (run ? `${run.sector}/${run.roomId}` : null);
-
 /** How many times its scrap the next part stripped here pays. */
 export function assayOf(world: World, stats: Pick<MechStats, 'headPart'>): number {
   const times = headAs(stats, 'prospector')?.assay;
-  return times === undefined || world.floor.assayed === roomName(world) ? 1 : times;
+  const { run } = world;
+  return times === undefined || !run || run.rooms[run.roomId].assayed ? 1 : times;
 }
 
 /** Notes that this room has paid it. */
 export function spendAssay(world: World): void {
-  world.floor.assayed = roomName(world);
+  const { run } = world;
+  if (run) run.rooms[run.roomId].assayed = true;
   flare(world, 'assay', world.player);
 }

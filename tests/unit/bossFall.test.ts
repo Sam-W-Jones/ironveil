@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { setMaker, spawnBullet } from '../../src/sim/bullets';
 import { isDown } from '../../src/sim/armour';
+import { dropBossParts } from '../../src/sim/bossFall';
+import { circleTouchesRect, isCircleInRect } from '../../src/sim/collision';
 import { NO_INPUT } from '../../src/sim/player';
 import { addEnemy } from '../../src/sim/spawning';
 import { launchShell } from '../../src/sim/shells';
 import { stepsIn } from '../../src/sim/time';
-import { enemyContext, step, type World } from '../../src/sim/world';
+import { enemyContext, statsOf, step, type World } from '../../src/sim/world';
 import { bossOf } from '../../src/sim/runState';
 import { takeSnapshot } from '../../src/sim/snapshot';
 import { kill, openRoom, play, put } from './foes';
@@ -169,6 +171,33 @@ describe('a boss falling', () => {
       expect(Math.hypot(item.x - x, item.y - y)).toBeCloseTo(boss.def.radius);
     }
     expect(world.tally.bossFalls).toBe(1);
+  });
+
+  it('leaves its parts whole on the floor, wherever it fell against cover or a wall', () => {
+    const cover = [{ x: 500, y: 300, w: 80, h: 80 }];
+    const { ringRadius: ring } = openRoom().tuning.salvage;
+    for (const id of BOSSES) {
+      const { radius } = openRoom().content.enemies.get(id)!;
+      for (const at of [
+        { x: 580 + radius, y: 340 },
+        { x: 500 - radius, y: 340 },
+        { x: 1176 - radius, y: 500 },
+        { x: 24 + radius, y: 24 + radius },
+      ]) {
+        const { world, run } = makeRun(7);
+        world.arena = openRoom({ cover }).arena;
+        dropBossParts(world, run, { ...at, def: world.content.enemies.get(id)! }, statsOf(world));
+        const { items } = world.floor;
+        expect(items).toHaveLength(world.tuning.run.bossDrops);
+        for (const { x, y } of items) {
+          const where = `${id} from ${at.x},${at.y}: ${x},${y}`;
+          expect(circleTouchesRect(x, y, ring - 1, cover[0]!), where).toBe(false);
+          expect(isCircleInRect({ x, y }, ring - 1, world.arena.floor), where).toBe(true);
+        }
+        const [one, two] = items;
+        expect(Math.hypot(one!.x - two!.x, one!.y - two!.y)).toBeGreaterThanOrEqual(ring);
+      }
+    }
   });
 
   it('lets nothing hurt you, but lets you move, dash and shoot', () => {

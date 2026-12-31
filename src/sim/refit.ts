@@ -23,8 +23,10 @@ import {
   takeSalvage,
   type Salvage,
 } from './salvage';
+import { USUAL_KINDS, type PartKind } from './slots';
 import { countOne } from './tally';
 import { stepsIn } from './time';
+import { freshGun } from './weapon';
 import { askWorks, slotToUpgrade, type Asked } from './works';
 import type { World } from './world';
 
@@ -72,10 +74,18 @@ export function firstPick(build: Build, partId: string, content: Content): SlotN
   return kind ? slotsFor(kind, build, content.parts)[0] : 'core';
 }
 
-/** The parts lying in the room that are the kind a slot takes, oldest first. */
+/**
+ * The parts lying in the room that are the kind a slot takes, oldest first.
+ * After them come those of the kind it usually takes, if your core gives that
+ * kind no slot at all: they cannot be fitted, but they can be stripped.
+ */
 export function partsFor({ player, content, floor }: World, slot: SlotName): Salvage[] {
-  const kind = slotKinds(player.build, content.parts)[slot];
-  return floor.items.filter((item) => content.parts.get(item.partId)?.slot === kind);
+  const kinds = slotKinds(player.build, content.parts);
+  const ofKind = (kind: PartKind): Salvage[] =>
+    floor.items.filter((item) => content.parts.get(item.partId)?.slot === kind);
+  const usual = USUAL_KINDS[slot];
+  const homeless = SLOT_NAMES.every((each) => kinds[each] !== usual);
+  return homeless ? [...ofKind(kinds[slot]), ...ofKind(usual)] : ofKind(kinds[slot]);
 }
 
 /**
@@ -212,6 +222,7 @@ export function fitSalvage(world: World, id: number, slot: SlotName): boolean {
   if (item.offer) clearOffers(world.floor);
   putPart(build, slot, item.partId);
   armour.offline[slot] = item.offline;
+  freshGun(player.weapon, slot);
   if (replaced !== null) {
     dropPart(world.floor, replaced, player, wasOffline, world.tuning.salvage);
   }

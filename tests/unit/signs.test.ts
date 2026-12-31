@@ -56,6 +56,8 @@ const state = (over: Partial<RoomState> = {}): RoomState => ({
   visited: false,
   cleared: false,
   floor: [],
+  heaps: [],
+  assayed: false,
   benchUsed: false,
   offers: [],
   crates: [],

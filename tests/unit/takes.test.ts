@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { bayModel } from '../../src/bay/bayInfo';
 import { defaultTuning } from '../../src/config/tuning';
 import { parseContent } from '../../src/data/content';
 import { Mech } from '../../src/models/mech';
@@ -186,6 +187,40 @@ describe('what goes by the slots', () => {
     dropPart(world.floor, 'siege-mortar', world.player, false, world.tuning.salvage);
     dropPart(world.floor, 'scanner', world.player, false, world.tuning.salvage);
     expect(partsFor(world, 'back').map(({ partId }) => partId)).toEqual(['siege-mortar']);
+    // And the head no slot takes is listed under the head, after what goes there.
+    expect(partsFor(world, 'head').map(({ partId }) => partId)).toEqual([
+      'siege-mortar',
+      'scanner',
+    ]);
+  });
+
+  it('a part no slot takes can be browsed to and stripped, but not fitted', () => {
+    const world = worldOf(FOUR, 'run');
+    for (const id of ['siege-mortar', 'scanner', 'pulse']) {
+      dropPart(world.floor, id, world.player, false, world.tuning.salvage);
+    }
+    press(world, { interact: true });
+    const build = { ...world.player.build };
+    for (const [slot, id] of [
+      ['head', 'scanner'],
+      ['back', 'pulse'],
+    ] as const) {
+      press(world, { pickSlot: slot });
+      const shown = () => bayModel(world, content)!.shown!;
+      for (let i = 0; i < 5 && shown().partId !== id; i++) press(world, { browse: 1 });
+      // The fitted arm, the mortar, and then the part that has no slot.
+      expect(shown()).toMatchObject({ partId: id, position: '03 / 03' });
+      const { action, totals } = bayModel(world, content)!;
+      expect(action).toMatchObject({ enabled: false, refusal: 'Your core has no slot for it.' });
+      expect(totals.every(({ afterShare }) => afterShare === null)).toBe(true);
+      press(world, { confirm: true });
+      expect(world.player.build).toEqual(build);
+      const { scrap } = world.run!;
+      press(world, { strip: true });
+      press(world, { strip: true });
+      expect(world.run!.scrap).toBeGreaterThan(scrap);
+    }
+    expect(world.floor.items.map(({ partId }) => partId)).toEqual(['siege-mortar']);
   });
 
   it('nothing drops that no slot takes, but a sign still pays what it promised', () => {

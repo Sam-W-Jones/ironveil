@@ -2,6 +2,7 @@ import type { Tuning } from '../config/tuning';
 import type { CrateMemory } from './crates';
 import type { Point, SectorDef } from '../data/schemas';
 import type { Enemy } from './enemies';
+import type { Heap } from './heaps';
 import type { MapRoom, RoomId, SectorMap, Side } from './map';
 import type { Rng } from './rng';
 import type { Salvage } from './salvage';
@@ -34,6 +35,10 @@ export interface RoomState {
   cleared: boolean;
   /** What lay on its floor when you left. The current room's is in world.floor instead. */
   floor: readonly Salvage[];
+  /** The scrap that lay there with it, as heaps.ts leaves it. */
+  heaps: readonly Heap[];
+  /** Whether a part stripped here has paid double: see heaps.ts. */
+  assayed: boolean;
   /** Whether a salvage bay's bench has done its one repair. */
   benchUsed: boolean;
   /** The parts a salvage bay offered, in the order of its stands. Empty until you first enter it. */
