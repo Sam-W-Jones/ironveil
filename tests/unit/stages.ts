@@ -1,6 +1,7 @@
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
 import { statsOf, step, type World } from '../../src/sim/world';
+import { ArmMarks } from '../../src/stage/armMarks';
 import { DashMarks } from '../../src/stage/dashMarks';
 import { EnemyActors } from '../../src/stage/enemyActor';
 import { FamilyMarks } from '../../src/stage/familyMarks';
@@ -30,6 +31,7 @@ export function show(world: World) {
   const enemies = new EnemyActors();
   const dash = new DashMarks();
   const gear = new GearMarks();
+  const arms = new ArmMarks();
   const strange = new StrangeShow();
   const family = new FamilyMarks();
   const field = new FieldMarks();
@@ -58,6 +60,7 @@ export function show(world: World) {
     dash.draw(moment);
     frame.draw(moment);
     gear.draw(mech.x, mech.y, moment);
+    arms.draw(moment, mech.x, mech.y);
     melee.draw(mech.model, moment);
     blows.draw(mech.x, mech.y, moment);
     guard.draw(mech.x, mech.y, mech.height, moment);

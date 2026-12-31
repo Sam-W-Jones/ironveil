@@ -165,7 +165,7 @@
     "id": "smokescreen",
     "part": "crawler-legs",
     "name": "Smoke screen",
-    "line": "A dash leaves smoke behind it, and enemies shoot at where you went in.",
+    "line": "A dash leaves smoke. While you are in it, enemies shoot at where you went in.",
     "set": {
       "dash": {
         "leaves": {

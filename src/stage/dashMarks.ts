@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
+import { hiddenAt } from '../sim/smoke';
 import { stepsIn } from '../sim/time';
 import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
@@ -9,12 +10,17 @@ import { place } from './space';
 
 const at = new Vector3();
 
-/** A decoy's shape, from the feet up: how high the middle of each glow is, and how big, in pixels. */
+/** A decoy's shape, from the feet up: how far to the side and how high the middle of each glow is, and how big, in pixels. */
 const FIGURE = [
-  { height: 10, radius: 11 },
-  { height: 30, radius: 14 },
-  { height: 52, radius: 17 },
-  { height: 72, radius: 9 },
+  { side: -10, height: 8, radius: 7 },
+  { side: 10, height: 8, radius: 7 },
+  { side: -8, height: 24, radius: 8 },
+  { side: 8, height: 24, radius: 8 },
+  { side: 0, height: 42, radius: 13 },
+  { side: -15, height: 58, radius: 9 },
+  { side: 15, height: 58, radius: 9 },
+  { side: 0, height: 62, radius: 12 },
+  { side: 0, height: 80, radius: 7 },
 ] as const;
 
 /** Where a dash came down, a moment ago. */
@@ -61,22 +67,31 @@ export class DashMarks {
     });
   }
 
-  private decoys({ world, marks, tuning, space, alpha, time }: Moment): void {
-    const { edge, flame, light } = this.looks(tuning);
+  private decoys(moment: Moment): void {
+    const { world, tuning, alpha } = moment;
     const fade = Math.max(1, stepsIn(tuning.gear.fireFadeMs));
     for (const { x, y, aim, age, steps } of world.decoys) {
-      const strength = Math.min(1, (steps - age - alpha) / fade);
-      if (strength <= 0) continue;
-      const flicker = strength * (0.75 + 0.25 * Math.sin(time * 31 + x));
-      marks.light(x, y, 60, light, strength * 0.8);
-      marks.onFloor(x, y, 17, ringOf(edge, 1.5, 17), strength);
-      for (const { height, radius } of FIGURE) {
-        place(at, space, x, y, height);
-        marks.inAir(at, radius, flame, flicker * 0.7);
-      }
-      // Its gun arm, the way the mech was aiming.
-      marks.band(x, y, aim, 28, 3, edge, flicker * 0.7);
+      this.figure(x, y, aim, Math.min(1, (steps - age - alpha) / fade), moment);
     }
+    // The same light stands where enemies look for you while smoke hides you.
+    const entry = world.decoys.length === 0 && hiddenAt(world);
+    if (entry) this.figure(entry.x, entry.y, world.player.aim, 0.8, moment);
+  }
+
+  /** A mech of light, at what they aim at in your place. */
+  private figure(x: number, y: number, aim: number, strength: number, moment: Moment): void {
+    if (strength <= 0) return;
+    const { marks, tuning, space, time } = moment;
+    const { edge, flame, light } = this.looks(tuning);
+    const flicker = strength * (0.75 + 0.25 * Math.sin(time * 31 + x));
+    marks.light(x, y, 60, light, strength * 0.8);
+    marks.onFloor(x, y, 17, ringOf(edge, 1.5, 17), strength);
+    for (const { side, height, radius } of FIGURE) {
+      place(at, space, x + side, y, height);
+      marks.inAir(at, radius, flame, flicker * 0.7);
+    }
+    // Its gun arm, the way the mech was aiming.
+    marks.band(x, y, aim, 28, 3, edge, flicker * 0.7);
   }
 
   private land({ world, stats, marks, tuning, dt }: Moment): void {

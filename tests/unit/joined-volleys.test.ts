@@ -57,11 +57,11 @@ describe('Cold snap', () => {
     const { weapon, frame } = world.player;
     weapon.heat.value = statsOf(world).heat.capacity * 0.8;
     hold(world, { fire: true, aimAt });
-    hold(world, { aimAt });
+    hold(world, { aimAt }, 240);
+    expect(weapon.heat.value).toBe(statsOf(world).heat.floor);
     expect(frame.triple.leftArm).toBe(true);
     world.playerBullets.count = 0;
     const before = world.tally.armShots.leftArm;
-    hold(world, { aimAt }, 20);
     hold(world, { fire: true, aimAt });
     hold(world, { aimAt }, 12);
     expect(world.tally.armShots.leftArm - before).toBe(3);

@@ -10,7 +10,9 @@ import { openRoom } from './foes';
 import { muzzle, pattern, room } from './patternRun';
 import { put } from './foes';
 import { defaultTuning } from '../../src/config/tuning';
+import { NO_INPUT } from '../../src/sim/player';
 import { stepsIn } from '../../src/sim/time';
+import { step } from '../../src/sim/world';
 
 /** The abilities the arms' upgrades needed, each alone: wandering, locking on, burning, and what data may say of them. */
 
@@ -110,6 +112,20 @@ describe('a burning shot', () => {
     enemy.burn = 5;
     enemy.sinceHit = null;
     expect(burnDamage(enemy, 1, rules)).toBe(0);
+  });
+
+  it('is out after a gap, so that a hit of another arm does not light it again', () => {
+    const world = openRoom();
+    const enemy = put(world, 'husk', { x: 700, y: 450 });
+    enemy.burn = 5;
+    enemy.sinceHit = 0;
+    const gap = stepsIn(rules.burnGapMs);
+    for (let k = 0; k < gap; k++) step(world, NO_INPUT);
+    expect(enemy.burn).toBe(5);
+    step(world, NO_INPUT);
+    expect(enemy.burn).toBe(0);
+    enemy.sinceHit = 0;
+    expect(burnDamage(enemy, 1, rules)).toBe(1);
   });
 });
 

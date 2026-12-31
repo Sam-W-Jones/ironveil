@@ -170,7 +170,10 @@ if (bump != 0.) {
   vec3 r1 = cross(py, normal), r2 = cross(normal, px);
   float det = dot(px, r1);
   vec3 slope = sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2) * vScale;
-  normal = normalize(abs(det) * normal - slope);
+  vec3 tipped = abs(det) * normal - slope;
+  float size = dot(tipped, tipped);
+  // A side seen edge on has no slope to work out. With none, one pixel of it could light the whole picture.
+  if (size > 1e-12) normal = tipped / sqrt(size);
 }`;
 
 /**

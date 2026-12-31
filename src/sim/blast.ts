@@ -27,6 +27,8 @@ export interface Blast {
   readonly x: number;
   readonly y: number;
   readonly radius: number;
+  /** Where what gave it to you was, for the stage to show it coming. */
+  readonly from?: Point;
   /** Steps since: 0 in the step it fell. */
   age: number;
 }
@@ -61,10 +63,16 @@ export function strikeRound(
 }
 
 /** Rings a place for the stage, as a part shows what it has done there. It hurts nothing. */
-export function showRing({ blasts, tally }: World, at: Point, radius: number): void {
+export function showRing({ blasts, tally }: World, at: Point, radius: number, from?: Point): void {
   tally.rings += 1;
   if (blasts.length >= MAX_BLASTS) blasts.shift();
-  blasts.push({ x: at.x, y: at.y, radius, age: 0 });
+  blasts.push({
+    x: at.x,
+    y: at.y,
+    radius,
+    age: 0,
+    ...(from && { from: { x: from.x, y: from.y } }),
+  });
 }
 
 /** Ages the rings, and takes away those the stage has long shown. */

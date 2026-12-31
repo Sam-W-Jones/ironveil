@@ -24,7 +24,7 @@ export function isSkating(player: Player, held: boolean, settings: DashSettings)
 export const skateSpeed = (dash: Dash, settings: DashSettings): number =>
   dash.skating && settings.skate && dashShare(dash, settings) === 0 ? settings.skate.speedShare : 1;
 
-/** Takes the heat a step's skate costs, once the step has been moved. */
+/** Takes the heat a step's skate costs. Run after the arms, so that a core that bursts as it overheats sees it. */
 export function paySkate({ player }: World, stats: MechStats): void {
   const { skate } = stats.dash;
   if (!skate || !player.dash.skating || isDown(player.armour)) return;

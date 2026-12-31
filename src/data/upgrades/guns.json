@@ -32,7 +32,7 @@
     "id": "slug",
     "part": "scattergun",
     "name": "Slug",
-    "line": "One heavy round that goes through everything, and throws you backwards.",
+    "line": "One heavy round that goes through every enemy and plate, and throws you backwards.",
     "set": {
       "fireRate": 1.2,
       "heatPerShot": 18,
@@ -45,6 +45,7 @@
       "bulletRadius": 5,
       "damage": 8,
       "pierce": 31,
+      "piercesShields": true,
       "range": 620
     }
   },

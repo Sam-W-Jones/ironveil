@@ -58,13 +58,18 @@ export const telegraphSpec = {
     ventMs: num(320, 50, 1000, 10, 'ms'),
     /** How long the ring of a dash that ends in a blow takes to fade. Its size is what the dash reaches. */
     landMs: num(300, 50, 1000, 10, 'ms'),
-    /** The ring round the mech when a core does something small: a snap of the heat, a dash given back, a pip mended. */
+    /** The ring round the mech when a core does something small: a core cooled right down, a dash given back, a pip mended. */
     markRadius: num(50, 10, 120, 1, 'px'),
+    /** How much wider than a bullet of yours its halo is, when it hits as hard as your core can make it. */
+    hardHalo: num(3, 0, 8, 0.25, '×'),
+    /** How far the heat a dash throws off is seen to go, and how tall it burns out of a core held at its limit. */
+    plumeReach: num(95, 10, 250, 5, 'px'),
+    limitFlame: num(44, 0, 120, 2, 'px'),
+    /** How high legs that jump over cover have the mech, halfway there. */
+    leapRise: num(80, 0, 200, 5, 'px'),
     /** The tallest the flames of floor a dash has left burning are, and how long it or a decoy takes to fade at its end. */
     fireHeight: num(48, 0, 120, 1, 'px'),
     fireFadeMs: num(350, 0, 2000, 10, 'ms'),
-    /** How high legs that jump over cover have the mech, halfway there. */
-    jumpPx: num(46, 0, 150, 2, 'px'),
     /** How big a drone that is not on the mech's shoulder is drawn, against the usual size of a model, and how high it hovers. */
     droneScale: num(0.55, 0.2, 1.5, 0.05, '×'),
     droneHeight: num(26, 10, 120, 1, 'px'),
@@ -72,9 +77,20 @@ export const telegraphSpec = {
     grindMs: num(160, 0, 500, 10, 'ms'),
     /** How wide a mark on an enemy a painting gun has marked is, past the enemy's own edge. */
     markPad: num(9, 0, 30, 1, 'px'),
-    /** How long the streak of a lunge's light takes to fade, and how long it is. */
+    /** How long the streaks of a lunge's light take to fade, and how long they are. */
     streakMs: num(260, 0, 1000, 10, 'ms'),
-    streakLength: num(80, 0, 200, 5, 'px'),
+    streakLength: num(110, 0, 200, 5, 'px'),
+    /** How long the light is behind each shot of a beam that bounces or burns, a slug, and a bullet you sent back. */
+    beamTail: num(90, 0, 300, 5, 'px'),
+    slugTail: num(150, 0, 400, 5, 'px'),
+    turnedTail: num(42, 0, 200, 2, 'px'),
+    /** How far a gun that throws you back is seen to blow out ahead of it. */
+    kickReach: num(85, 0, 250, 5, 'px'),
+    /** How long the rings that close on you take, when a dash fills a charge. */
+    fillMs: num(280, 0, 1000, 10, 'ms'),
+    /** How tall the flames on a burning enemy get, past its own size, and how long it takes to cool. */
+    burnFlame: num(30, 0, 120, 1, 'px'),
+    burnFadeMs: num(260, 0, 2000, 10, 'ms'),
     /** The HUD's bar for the vent, once it is ready. The pulse's is pulse.color, and the aegis's your bullets' colour. */
     ventColor: color('#ff8a3c'),
   },

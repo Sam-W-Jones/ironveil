@@ -2,6 +2,7 @@ import type { Tuning } from '../config/tuning';
 import type { Arena } from './arena';
 import { isLocked, isRooted, stepAttacks } from './attacks';
 import type { BulletStore } from './bullets';
+import { letDie } from './burn';
 import { stepCharge } from './charges';
 import { isActive, isTarget, plateOf, type Enemy, type EnemyContext } from './enemy';
 import { stepShove } from './enemyShove';
@@ -39,6 +40,7 @@ export function stepEnemies(
     enemy.prevX = enemy.x;
     enemy.prevY = enemy.y;
     if (enemy.sinceHit !== null) enemy.sinceHit += 1;
+    letDie(enemy, context.settings);
     if (enemy.sincePlateHit !== null) enemy.sincePlateHit += 1;
     stepShove(enemy, context.arena, context.shove);
   }

@@ -1,4 +1,4 @@
-import { isPhantom, removeBullet, spawnBullet, type BulletStore } from './bullets';
+import { isPhantom, removeBullet, setMaker, spawnBullet, type BulletStore } from './bullets';
 import { STEPS_PER_SECOND } from './time';
 import type { World } from './world';
 
@@ -10,6 +10,9 @@ import type { World } from './world';
  * partTuning.ts. It has no burst, homing or range any more, though a hollow one
  * stays hollow. A phantom is nobody's to turn, and is only gone.
  */
+
+/** Whose bullets they are from then on, so that the stage can show them as what they are. */
+export const TURNED = 'turned';
 
 /** Takes enemy bullet i out of their store, as removeBullet does, and sends it off as yours at `angle`. */
 export function turnBullet(world: World, i: number, angle: number): void {
@@ -49,8 +52,12 @@ export function giveBack(world: World, taken: Taken, x: number, y: number, angle
     pierce: 0,
     hollow: taken.hollow,
   };
+  // One may be turned while an arm is firing, whose own the next have to be.
+  const firing = yours.maker;
+  setMaker(yours, TURNED);
   // With no room left among yours it is only stopped.
   if (spawnBullet(yours, x, y, angle, speed, taken.radius, traits)) tally.turned += 1;
+  yours.maker = firing;
 }
 
 /** Sends it back the way it came, or straight away from you if it lay still. */

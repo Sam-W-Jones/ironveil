@@ -9,10 +9,8 @@ export interface Frame {
   clean: number;
   /** Near misses since you were last hit. */
   misses: number;
-  /** Whether the trigger was held in the last step. */
-  held: boolean;
-  /** Steps since a snap of the heat, or null before the first. */
-  sinceSnap: number | null;
+  /** Whether the heat has run high since it was last right down. Only a core that snaps counts it. */
+  hot: boolean;
   /** Which arms owe a volley of three, after a snap. */
   readonly triple: Record<GearSlot, boolean>;
   /** Steps stood still. */
@@ -22,8 +20,7 @@ export interface Frame {
 export const createFrame = (): Frame => ({
   clean: 0,
   misses: 0,
-  held: false,
-  sinceSnap: null,
+  hot: false,
   triple: perSlot(() => false),
   still: 0,
 });

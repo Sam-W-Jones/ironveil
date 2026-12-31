@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { putPart, type Build } from '../../src/sim/build';
 import { spawnBullet } from '../../src/sim/bullets';
 import { isOverheated } from '../../src/sim/heat';
+import { snapShare } from '../../src/sim/heatQuirks';
 import { quarryOf } from '../../src/sim/decoys';
 import { onKills } from '../../src/sim/hitQuirks';
 import { NO_INPUT } from '../../src/sim/player';
@@ -50,6 +51,14 @@ describe('the fission core’s flashpoint', () => {
     }
   });
 
+  it('bursts as well when it is a skate that overheats it', () => {
+    const world = room('fission-core^flashpoint', { legs: 'hover-legs^skate' });
+    const press = { ...NO_INPUT, moveX: 1, dashHeld: true };
+    step(world, { ...press, dash: true });
+    for (let k = 0; k < 400 && !isOverheated(heatOf(world)); k++) step(world, press);
+    expect(world.tally.blasts).toBe(1);
+  });
+
   it('does not burst for any heat short of the limit', () => {
     const world = room('fission-core^flashpoint');
     const near = addTarget(world, 80, 40, 60);
@@ -72,8 +81,19 @@ describe('the fission core’s slow burn', () => {
     expect(shot(world, 0)).toBe(shot(plain, 80));
     expect(shot(world, 50) / shot(world, 0)).toBeCloseTo(1.4, 1);
     expect(shot(world, 90)).toBeGreaterThan(shot(world, 50));
-    // The blade's cut as well.
     expect(shot(plain, 90)).toBe(shot(plain, 0));
+  });
+
+  it('makes a mortar’s shell land harder too, though its damage is its landing’s', () => {
+    const lands = (core: string, heat: number): number => {
+      const world = room(core, { rightArm: 'siege-mortar' });
+      heatOf(world).value = heat;
+      hit(world);
+      return world.shells[0]!.damage;
+    };
+    const plain = lands('fission-core', 50);
+    expect(lands('fission-core^slowburn', 50)).toBeCloseTo(plain * 1.4, 1);
+    expect(lands('fission-core^slowburn', 0) / plain).toBeCloseTo(1, 1);
   });
 
   it('starts cooling later', () => {
@@ -152,13 +172,23 @@ describe('the overclocked core’s dump valve', () => {
 });
 
 describe('the cold core’s cold snap', () => {
-  it('takes the heat off when you let go over half, and the next volley of each arm is three', () => {
-    const world = room('cold-core^coldsnap', { leftArm: 'autocannon' });
-    heatOf(world).value = 60;
+  /** Fires once with this much heat on, then rests this many steps. */
+  const ease = (world: World, heat: number, steps: number): void => {
+    heatOf(world).value = heat;
     hit(world);
-    rest(world, 1);
-    expect(heatOf(world).value).toBeLessThan(5);
-    for (const gun of Object.values(world.player.weapon.guns)) gun.reload = 0;
+    rest(world, steps);
+  };
+
+  it('makes the next volley of each arm three once you have cooled right down from over half', () => {
+    const world = room('cold-core^coldsnap', { leftArm: 'autocannon' });
+    ease(world, 60, 10);
+    // Cooler, but not right down: nothing is owed yet, and it shows how far there is to go.
+    expect(world.player.frame.triple.leftArm).toBe(false);
+    expect(snapShare(world, statsOf(world))).toBeGreaterThanOrEqual(0);
+    rest(world, 90);
+    expect(heatOf(world).value).toBe(statsOf(world).heat.floor);
+    expect(world.player.frame.triple).toMatchObject({ leftArm: true, rightArm: true, head: false });
+    expect(snapShare(world, statsOf(world))).toBe(1);
     const before = world.tally.armShots.leftArm;
     hold(world, 10);
     // Three volleys from the left arm in the time the plain gun fires twice.
@@ -168,29 +198,31 @@ describe('the cold core’s cold snap', () => {
     expect(plain.tally.armShots.leftArm).toBe(2);
     // Only that one.
     hold(world, 30);
-    expect(world.player.frame.triple).toEqual({
-      leftArm: false,
-      rightArm: false,
-      head: false,
-      back: false,
-    });
+    expect(Object.values(world.player.frame.triple)).toEqual([false, false, false, false]);
+    expect(snapShare(world, statsOf(world))).toBeNull();
   });
 
-  it('waits before it will again, and needs the heat to be over half', () => {
+  it('owes nothing for heat under half, nor for an overheat, which drains by itself', () => {
     const world = room('cold-core^coldsnap');
-    heatOf(world).value = 30;
-    hit(world);
-    rest(world, 1);
-    expect(world.player.frame.sinceSnap).toBeNull();
-    heatOf(world).value = 60;
-    hit(world);
-    rest(world, 1);
-    expect(world.player.frame.sinceSnap).not.toBeNull();
-    heatOf(world).value = 60;
-    hit(world);
-    rest(world, 1);
-    // Not within a second and a half.
-    expect(heatOf(world).value).toBeGreaterThan(40);
+    ease(world, 30, 120);
+    expect(heatOf(world).value).toBe(0);
+    expect(world.player.frame.triple.rightArm).toBe(false);
+    const locked = room('cold-core^coldsnap');
+    ease(locked, 84.5, 1);
+    expect(isOverheated(heatOf(locked))).toBe(true);
+    rest(locked, 120);
+    expect(heatOf(locked).value).toBe(0);
+    expect(locked.player.frame.triple.rightArm).toBe(false);
+  });
+
+  it('forgets what it owed when another core takes its place', () => {
+    const world = room('cold-core^coldsnap');
+    ease(world, 60, 100);
+    expect(world.player.frame.triple.rightArm).toBe(true);
+    putPart(world.player.build, 'core', 'cold-core');
+    const before = world.tally.armShots.rightArm;
+    hold(world, 5);
+    expect(world.tally.armShots.rightArm - before).toBe(1);
   });
 });
 
@@ -292,6 +324,8 @@ describe('the skirmish core’s hunter', () => {
       for (let k = 0; k < 30 && world.tally.kills === 0; k++) hit(world);
       expect(world.tally.kills).toBe(1);
       expect(world.player.dash.spent).toBe(core.endsWith('hunter') ? 0 : 2);
+      // The stage shows them coming from what fell.
+      if (core.endsWith('hunter')) expect(world.blasts.at(-1)!.from).toBeDefined();
     }
   });
 });

@@ -42,13 +42,14 @@ export function onKills(world: World, stats: MechStats, kills: number, own = kil
   if (kills === 0 || isDown(player.armour)) return;
   if (killDashes && player.dash.spent > 0) {
     giveCharge(player.dash, player.dash.spent);
-    showRing(world, player, world.tuning.gear.markRadius);
+    // From what fell to you, so that it is plain what gave them back.
+    showRing(world, player, world.tuning.gear.markRadius, world.dead[0]);
   }
   if (!rebuild || own === 0) return;
   const { frame, armour } = player;
   frame.clean += own;
   if (frame.clean < rebuild.kills) return;
-  // With nothing to mend, the count waits at full for the next hit.
+  // With nothing to mend the count stays full, and the hit that takes a pip starts it again.
   if (pipsLeft(armour, stats.armour) >= stats.armour.pips) frame.clean = rebuild.kills;
   else {
     mendPips(armour, 1, stats.armour);

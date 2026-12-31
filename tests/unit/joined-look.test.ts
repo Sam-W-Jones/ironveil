@@ -46,9 +46,9 @@ describe('a mech off the floor', () => {
       high = Math.max(high, yours.y - was);
       highToo = Math.max(highToo, across.y - wasToo);
     }
-    const { jumpPx } = world.tuning.gear;
-    expect(high).toBeGreaterThan(jumpPx * 0.8);
-    expect(highToo).toBeGreaterThan(jumpPx * 0.8);
+    const { leapRise } = world.tuning.gear;
+    expect(high).toBeGreaterThan(leapRise * 0.8);
+    expect(highToo).toBeGreaterThan(leapRise * 0.8);
     play(60);
     expect(mech.height).toBe(0);
   });

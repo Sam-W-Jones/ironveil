@@ -26,8 +26,8 @@ export const partSpec = {
   },
   /** Drones that are more than a drone on a shoulder: see drones.ts. */
   drones: {
-    /** The second drone of a pair hovers this far to the other side of the mech. */
-    pairSide: num(22, 0, 60, 1, 'px'),
+    /** The second drone of a pair hovers this far to the other side of the mech, clear of its shoulder. */
+    pairSide: num(38, 0, 60, 1, 'px'),
     /** A drone sent out flies toward where you aim this fast. */
     speed: num(7, 1, 30, 0.5, 'px/step'),
   },
