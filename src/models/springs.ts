@@ -50,6 +50,11 @@ export class Spring {
     this.speed = Math.max(-most, Math.min(most, this.speed + by));
   }
 
+  /** Moves it at once by `by`, without a word to its speed: what a blow does before anything has had time to swing. */
+  jolt(by: number): void {
+    this.at += by;
+  }
+
   /** Puts it at rest at `at`. */
   rest(at = 0): void {
     this.at = at;
@@ -65,6 +70,11 @@ export class Sway {
   step(x: number, z: number, pull: number, settle: number): void {
     this.x.step(x, pull, settle);
     this.z.step(z, pull, settle);
+  }
+
+  jolt(x: number, z: number): void {
+    this.x.jolt(x);
+    this.z.jolt(z);
   }
 
   /** Knocks it toward (x, z), and never lets it go faster than `most` along either. */

@@ -119,20 +119,20 @@ export function poseDash(
       pose.tip = look.spinDeg * RADIANS * (age < lasts ? 1 : 0.55);
       pose.spin = TURN * smooth(age / turns) * Math.round(spins);
       hold(pose.lead, 0.1, -0.7);
-      // Its arms go in to its sides, as a skater's do.
-      arms(pose, 0.5, -0.16);
+      // With its arms out: held in, nothing of it is seen to go round.
+      arms(pose, 0.2, 1);
       break;
     }
     case 'carve': {
-      // Over to one side, and through to the other.
+      // Feet first, as on a board, over to one side and through to the other.
       const round = TURN * Math.min(1, through);
-      pose.tip = 0.35;
+      pose.tip = -look.carveBackDeg * RADIANS;
       pose.roll = look.carveDeg * RADIANS * Math.sin(TURN * Math.min(1, through) ** 0.85);
       pose.sweep = -look.carveLegDeg * RADIANS * Math.sin(round - 0.7);
       pose.rise = -5 * hump(through);
-      hold(pose.lead, 0.35, 0.35);
-      hold(pose.rear, 0.1, -0.4);
-      arms(pose, 0.35, 0.95);
+      hold(pose.lead, 0.62, -0.5);
+      hold(pose.rear, 0.25, 0.2);
+      arms(pose, 0.3, 1.05);
       break;
     }
     case 'slip': {

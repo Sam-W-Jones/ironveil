@@ -127,6 +127,9 @@ export interface MachineMotion {
 /** How little a machine on wheels or tracks shivers over its engine. */
 const SHIVER = 0.03;
 
+/** How long feet that are carried take to come in under the body, in seconds. */
+const DRAWN_IN = 0.03;
+
 /** Where a foot is drawn up to: this far out from under its hip, and this far below it, as a share of where it stands. */
 const UP_CLOSE = { out: 0.62, below: 0.5 } as const;
 
@@ -160,6 +163,10 @@ export class Machine {
   limp = false;
   /** How far its feet are drawn up under it, from 0 to 1, as in a leap: they no longer reach the floor. */
   tuck = 0;
+  /** Whether its feet go along under it as they are, rather than step: see `Footfalls.carry`. */
+  carried = false;
+  private wasX = 0;
+  private wasZ = 0;
   /** How far all its feet are behind where they would be, and to its right of it, as when they all push at once. */
   behind = 0;
   beside = 0;
@@ -247,7 +254,20 @@ export class Machine {
     const { motion, model, root, body, falls, limp } = this;
     if (falls) falls.dragged = limp ? (model.legs?.drags ?? null) : null;
     if (this.tracks) this.tracks.seized = limp ? -1 : 0;
-    if (dt > 0) falls?.step(motion.x, motion.z, motion.yaw, motion.vx, motion.vz, dt);
+    const { x, z, yaw } = motion;
+    if (dt > 0 && this.carried)
+      falls?.carry(
+        x,
+        z,
+        yaw,
+        x - this.wasX,
+        z - this.wasZ,
+        Math.exp(-dt / DRAWN_IN),
+        this.tuck > 0,
+      );
+    else if (dt > 0) falls?.step(x, z, yaw, motion.vx, motion.vz, dt);
+    this.wasX = x;
+    this.wasZ = z;
     root.position.set(motion.x, 0, motion.z);
     root.rotation.y = motion.yaw;
     animateParts(body, time, dt, 0.5, this.drive);

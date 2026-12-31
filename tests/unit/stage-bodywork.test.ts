@@ -155,6 +155,43 @@ describe('a body in motion', () => {
     expect(often).toBeLessThan(most * 1.2);
   });
 
+  it('gives way to a hit in the frame it lands, and gets up again slowly', () => {
+    const it = body();
+    it.play(0.5);
+    it.causes.hitX = 1;
+    const lean = (): number => it.motion.body.tipSide + it.motion.body.bendSide;
+    const seen: number[] = [];
+    it.play(0.5, () => seen.push(lean()));
+    const most = Math.max(...seen);
+    expect(seen[0]).toBeGreaterThan(most * 0.45);
+    expect(seen.indexOf(most)).toBeLessThan(10);
+  });
+
+  it('bends the elbow of an arm with nothing in it, and keeps its hand clear of the thigh', () => {
+    const it = body();
+    it.causes.holds.left = true;
+    it.causes.wayZ = 1;
+    let [bend, out] = [0, 1];
+    it.play(1.5, () => {
+      const { left, right } = it.motion.body.arms;
+      bend = Math.max(bend, right.bend);
+      out = Math.min(out, right.out);
+      expect(left.bend).toBe(0);
+    });
+    expect(bend).toBeGreaterThan(15 * RADIANS);
+    expect(out).toBeGreaterThan(10 * RADIANS);
+  });
+
+  it.each(['leap', 'shove', 'lurch'] as const)('never bows to the floor as it brakes: %s', (on) => {
+    const it = body({ carriage: on });
+    it.causes.wayZ = 1;
+    it.play(1);
+    Object.assign(it.causes, { dash: 0, dashX: 0, dashZ: 1 });
+    it.play(0.2);
+    Object.assign(it.causes, { dash: null, wayZ: 0 });
+    it.play(1, () => expect(Math.abs(it.motion.body.bendForward)).toBeLessThan(35 * RADIANS));
+  });
+
   it('looks the same at 30, 60 and 144 frames a second, and holds together at 3', () => {
     const at = (fps: number): number[] => {
       const it = body({ fps });
@@ -244,6 +281,21 @@ describe('a dash', () => {
     expect(lurch.motion.body.hullForward).toBeGreaterThan(5 * RADIANS);
     lurch.play(0.15);
     expect(lurch.motion.body.hullForward).toBeLessThan(-5 * RADIANS);
+  });
+
+  it('carries the feet of one that leaps or shoves, and lets the others step', () => {
+    for (const [carriage, carried] of [
+      ['leap', 1],
+      ['shove', 1],
+      ['lurch', 0],
+    ] as const) {
+      const it = dash(carriage);
+      it.play(0.1);
+      expect(it.motion.body.carried, carriage).toBe(carried);
+      it.causes.dash = null;
+      it.play(0.1);
+      expect(it.motion.body.carried, carriage).toBe(0);
+    }
   });
 
   it('ends with a brake: it is thrown back, and its thrusters are told to push against it', () => {

@@ -25,6 +25,8 @@ export interface ArmSway {
    * shoulder's mount is best, and goes the way of `yaw`.
    */
   hold: number;
+  /** How far a shot has just pushed it back along that line. */
+  back: number;
   /** The same for a weapon its shoulder carries: it is kept level and turned that way, wherever the shoulder is. */
   level: number;
   /** How far its barrels are tipped up as it is built, which is taken back then. */
@@ -60,6 +62,8 @@ export interface BodyMotion {
   hullForward: number;
   hullSide: number;
   tuck: number;
+  /** Not 0 where its feet are carried along, rather than step: in a dash they would only flicker. */
+  carried: number;
   /** The same one: how far all its feet push out behind it, and to its own right. */
   strideBack: number;
   strideSide: number;
@@ -88,6 +92,7 @@ const stillArm = (): ArmSway => ({
   turn: 0,
   dip: 0,
   hold: 0,
+  back: 0,
   level: 0,
   rest: 0,
   x: 0,
@@ -115,6 +120,7 @@ export const createBodyMotion = (): BodyMotion => ({
   hullForward: 0,
   hullSide: 0,
   tuck: 0,
+  carried: 0,
   strideBack: 0,
   strideSide: 0,
   rideForward: 0,

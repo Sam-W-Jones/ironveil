@@ -27,11 +27,16 @@ const DEAD_REACH = 0.93;
 
 /** How much of its length a leg has left when it is drawn right up, and how far its knee comes forward then. */
 const TUCKED = { reach: 0.46, ahead: 0.75 } as const;
-/** The furthest a leg swings on its hip, ahead and behind, in radians: past that it would go through the body. */
-const SWINGS = { ahead: 1.35, behind: 1.5 } as const;
+/** The furthest a leg swings on its hip, ahead, ahead with its knee drawn up, and behind, in radians: past that it would go through the body. */
+const SWINGS = { ahead: 1.08, drawn: 1.35, behind: 1.5 } as const;
 
-/** How much straighter a leg gets for each radian it swings ahead: going backward it braces, rather than sit. */
-const BRACE = 0.36;
+/**
+ * Going backward, or stopping, both legs are out ahead and brace against it,
+ * rather than sit: `by` radians ahead they are at their longest, with no more
+ * than `apart` of what is usually between them, and `together` of their splay
+ * gone. A knee drawn up there would hide the gun behind it.
+ */
+const BRACE = { by: 0.75, reach: 0.9, apart: 0.3, together: 1.7 } as const;
 
 /** How far out the legs hang, in radians. */
 const SPLAY = 0.13;
@@ -72,11 +77,14 @@ export function hangLeg(
   const up = Math.max(0, tuck);
   const straight = Math.max(dead, -tuck);
   // Behind it there is room to trail, and ahead of it hardly any.
-  const own = hang.ahead * (1 - straight) + (ahead > 0 ? ahead * 0.55 : ahead);
-  const thrown = own + throwAhead + up * TUCKED.ahead;
-  const swing = Math.max(-SWINGS.behind, Math.min(SWINGS.ahead, thrown));
-  const out = SIDE_SIGN[side] * SPLAY * (1 + Math.min(0, tuck)) + across + throwAcross;
-  const drawn = Math.min(DEAD_REACH, hang.reach + Math.max(0, ahead) * BRACE);
+  const goes = (ahead > 0 ? ahead * 0.55 : ahead) + throwAhead;
+  const braced = Math.max(0, Math.min(1, goes / BRACE.by)) * (1 - up);
+  const own = hang.ahead * (1 - straight) * (1 - braced * (1 - BRACE.apart));
+  const most = SWINGS.ahead + (SWINGS.drawn - SWINGS.ahead) * up;
+  const swing = Math.max(-SWINGS.behind, Math.min(most, own + goes + up * TUCKED.ahead));
+  const splay = SPLAY * (1 + Math.min(0, tuck)) * (1 - braced * BRACE.together);
+  const out = SIDE_SIGN[side] * splay + across + throwAcross;
+  const drawn = hang.reach + (BRACE.reach - hang.reach) * braced;
   const reach =
     drawn + (DEAD_REACH - drawn) * straight + (TUCKED.reach - drawn) * up * (1 - straight);
   const length = (legs.thigh + legs.shin) * reach;

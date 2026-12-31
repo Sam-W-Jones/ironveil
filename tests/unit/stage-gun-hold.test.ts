@@ -121,6 +121,29 @@ describe('a gun that fires', () => {
     }
   });
 
+  it('is not held inside the chest, whichever way it points', () => {
+    // Standing, the shots leave nearest to the body: a hand that went where they start would be in it.
+    for (let way = 0; way < 8; way++) {
+      const world = makeWorld(5, 0);
+      world.invulnerable = true;
+      Object.assign(world.player.build, { leftArm: 'autocannon', rightArm: 'autocannon' });
+      const stage = show(world);
+      const { player } = world;
+      const angle = (way / 8) * Math.PI * 2;
+      const aimAt = { x: player.x + Math.cos(angle) * 180, y: player.y + Math.sin(angle) * 180 };
+      stage.play(45, { aimAt, fire: true });
+      const { mech } = stage.mech as unknown as { mech: Mech };
+      mech.rig.root.updateMatrixWorld(true);
+      const { nodes } = mech.rig;
+      const scale = mech.rig.root.scale.y;
+      for (const side of SIDES) {
+        const shoulder = nodes[`${side}UpperArm`].getWorldPosition(at);
+        const far = nodes[`${side}Hand`].getWorldPosition(spot).distanceTo(shoulder) / scale;
+        expect(far, `${side} at ${way}`).toBeGreaterThan(1.5);
+      }
+    }
+  });
+
   it.each(SHOULDER)('on the shoulder, points along its shots: %s', (gun) => {
     const { turned, beside } = offTheMark(gun, LEGS[0]);
     expect(turned.length).toBeGreaterThan(5);

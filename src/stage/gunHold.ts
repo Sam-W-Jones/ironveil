@@ -94,7 +94,8 @@ export class GunHold {
     const base = aimOf(space, loose + turnBetween(loose, yawOf(space, aim)) * firm);
     // As the simulation places it: beside the middle, and out along the shot. See armMuzzle.
     const beside = (side === 'left' ? -1 : 1) * tuning.arms.spread;
-    const far = settings.barrelLength - work.slideOf(side);
+    const slide = work.slideOf(side);
+    const far = settings.barrelLength - slide;
     const muzzleX = x - beside * Math.sin(base) + Math.cos(facing) * far;
     const muzzleY = y + beside * Math.cos(base) + Math.sin(facing) * far;
     place(muzzle, space, muzzleX, muzzleY, space.plane);
@@ -113,10 +114,12 @@ export class GunHold {
     const slope = seenSlope(space);
     body.seenX = -slope * sin;
     body.seenZ = slope * cos;
-    const ready = tuning.turning.readyHold;
+    // In a spin it goes round with the body, unless it is firing.
+    const ready = tuning.turning.readyHold * (1 - Math.abs(Math.sin(body.spin / 2)));
     const hand = mech.holds(side);
     arm.hold = hand ? ready + (1 - ready) * firm : 0;
     arm.level = hand ? 0 : firm;
     arm.rest = this.up;
+    arm.back = Math.max(0, slide) / root.scale.x;
   }
 }

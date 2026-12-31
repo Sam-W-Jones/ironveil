@@ -101,6 +101,8 @@ export const bodySpec = {
     hitChest: num(13, 0, 30, 0.5, '/s'),
     hitTurn: num(8, 0, 25, 0.5, '/s'),
     hitSink: num(7, 0, 25, 0.5, '/s'),
+    /** How far its chest is thrown already in the frame the hit lands, and its hips by half of that: without it, a blow looks like a push. */
+    hitSnapDeg: num(16, 0, 45, 1, '°'),
     /** How far it flings its legs and its free arms, next to a stop from full speed. */
     hitFling: num(1.1, 0, 2, 0.05, '×'),
   },
@@ -136,10 +138,10 @@ export const bodySpec = {
   /** Bodies that stand on more than two legs, or on tracks: what they carry is thrown the way it was going. */
   heavy: {
     runDeg: num(12, 0, 45, 1, '°'),
-    throwDeg: num(21, 0, 60, 1, '°'),
+    throwDeg: num(14, 0, 60, 1, '°'),
     startKick: num(5, 0, 20, 0.5, '/s'),
     /** What carries it goes over with it: how far. */
-    hullDeg: num(11, 0, 25, 1, '°'),
+    hullDeg: num(9, 0, 25, 1, '°'),
     hullMs: num(130, 20, 600, 5, 'ms'),
     hullSettle: num(0.3, 0.1, 1.5, 0.02, ''),
     /** How far it sways over the feet that are down, and how far it sinks as others land. */
@@ -158,9 +160,10 @@ export const bodySpec = {
     /** Sprint legs: how far over, and how long one turn about its own length takes. */
     spinDeg: num(48, 0, 85, 1, '°'),
     spinMs: num(280, 60, 1000, 10, 'ms'),
-    /** Hover legs: how far it lies over to each side of a carve, and how far its legs swing out. */
-    carveDeg: num(46, 0, 80, 1, '°'),
-    carveLegDeg: num(50, 0, 90, 1, '°'),
+    /** Hover legs go feet first: how far it lies back, how far over to each side of a carve, and how far its legs swing out. */
+    carveBackDeg: num(30, 0, 70, 1, '°'),
+    carveDeg: num(34, 0, 80, 1, '°'),
+    carveLegDeg: num(16, 0, 90, 1, '°'),
     /** Slip legs: how narrow and how tall it is drawn on the way. */
     slipWide: num(0.2, 0.05, 1, 0.05, '×'),
     slipTall: num(1.22, 0.5, 2, 0.02, '×'),

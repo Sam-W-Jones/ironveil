@@ -133,6 +133,7 @@ export class Mech {
     motion.leanForward = this.rock.forward + throws.hullForward;
     motion.leanSide = this.rock.side - this.tipped + throws.hullSide;
     under.tuck = throws.tuck;
+    under.carried = throws.carried > 0;
     under.behind = throws.strideBack;
     under.beside = throws.strideSide;
     motion.crouch = sunk / CROUCH_DEPTH;

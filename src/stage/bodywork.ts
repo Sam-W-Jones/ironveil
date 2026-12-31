@@ -143,6 +143,10 @@ export class Bodywork {
     if (hitX === 0 && hitZ === 0) return;
     const felt = fresh(state.sinceHit, recoil.freshMs);
     const { hitHips, hitChest, hitTurn, hitSink } = recoil;
+    // It is over in the frame it lands: only getting up again takes time.
+    const snap = felt * recoil.hitSnapDeg * RADIANS;
+    state.hips.jolt(hitX * snap * 0.5, hitZ * snap * 0.5);
+    state.chest.jolt(hitX * snap, hitZ * snap);
     // What stands on the floor is thrown against its load, so the other way about: see `lean`.
     const fling = felt * recoil.hitFling * (onFloor(carriage) ? -1 : 1);
     state.throwX += hitX * fling;

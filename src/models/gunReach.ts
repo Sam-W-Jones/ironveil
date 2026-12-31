@@ -32,6 +32,14 @@ export interface Hung {
 /** The least and the most of its length an arm is ever laid out to: straight, it would have no way to bend. */
 const LEAST = 0.3;
 const MOST = 0.97;
+/**
+ * How far out it holds a gun that would else be nearer, as a share of its
+ * length, and how far at most it holds one out for that, in model units. Any
+ * nearer, and the hand is in the chest and the gun behind it: any further, and
+ * its shots would start inside the barrel.
+ */
+const HELD_OUT = 0.76;
+const PUSHED = 2;
 /** How far under the shoulder a gun is held, in model units. */
 const DROP = 0.75;
 /** How far a gun on a shoulder slides over toward its line, in model units. */
@@ -109,7 +117,8 @@ export function holdGun(hung: Hung, reach: Reach, sway: ArmSway, body: BodyMotio
   const most = (upperBone + foreBone) * MOST;
   lift.set(body.seenX, 1, body.seenZ);
   liftInReach(stood, hand, line, lift, most);
-  slideInReach(stood, hand, line, (upperBone + foreBone) * LEAST, most);
+  const bones = upperBone + foreBone;
+  slideInReach(stood, hand, line, bones * LEAST, bones * HELD_OUT, sway.back, most);
 
   hand.applyMatrix4(back);
   line.transformDirection(back);
@@ -171,20 +180,27 @@ function liftInReach(
   hand.addScaledVector(seen, by);
 }
 
-/** Moves `hand` along `line` until it is no nearer to the shoulder than `least`, and no farther than `most` if it can be. */
+/**
+ * Moves `hand` along `line` until it is `held` from the shoulder, less what a
+ * shot has pushed it `back`, as far as it may be pushed for that, or further
+ * out if its shots leave there: but never nearer than `least`, nor farther
+ * than `most` if it can be.
+ */
 function slideInReach(
   shoulder: Vector3,
   hand: Vector3,
   line: Vector3,
   least: number,
+  held: number,
+  back: number,
   most: number,
 ): void {
   gap.copy(hand).sub(shoulder);
   const ahead = gap.dot(line);
   const aside = gap.lengthSq() - ahead * ahead;
-  const longest = Math.sqrt(Math.max(0, most * most - aside));
-  const shortest = Math.sqrt(Math.max(0, least * least - aside));
-  const to = Math.max(shortest, Math.min(longest, ahead));
+  const reaches = (far: number): number => Math.sqrt(Math.max(0, far * far - aside));
+  const out = Math.max(ahead, Math.min(ahead + PUSHED, reaches(held) - back));
+  const to = Math.max(reaches(least), Math.min(reaches(most), out));
   hand.addScaledVector(line, to - ahead);
 }
 

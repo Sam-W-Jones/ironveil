@@ -16,13 +16,17 @@ const MOST = {
   nod: 1,
   cant: 0.6,
   chest: 0.95,
+  /** The chest of one on the floor, as what carries it goes over with it. */
+  carried: 0.55,
   look: 1.25,
   ahead: 1.5,
   out: 1.2,
   whip: 0.9,
 } as const;
-/** How far a free arm may come in to the side of the body. */
+/** How far an arm with a gun may come in to the side of the body, how far out one with nothing in it stays, clear of the thigh, and how far its elbow bends as it swings, in radians. */
 const IN = 0.2;
+const CLEAR = 0.2;
+const BENT = 0.95;
 
 const within = (value: number, most: number): number => Math.max(-most, Math.min(most, value));
 const mix = (a: number, b: number, share: number): number => a + (b - a) * share;
@@ -75,8 +79,9 @@ function writeTrunk(state: BodyState, motion: Motion, causes: Causes, look: Body
   // The way it turns is a way to lean, as on a bicycle.
   const turns = within(state.facing.speed / FULL_TURN, 1.5);
   const swerve = turns * look.turning.leanDeg * RADIANS * share;
-  const forward = within(forwardOf(bendX, bendZ), MOST.chest);
-  const side = within(leftOf(bendX, bendZ) - swerve - idle.side * share * 1.6, MOST.chest);
+  const most = flies ? MOST.chest : MOST.carried;
+  const forward = within(forwardOf(bendX, bendZ), most);
+  const side = within(leftOf(bendX, bendZ) - swerve - idle.side * share * 1.6, most);
   // All of that is in the directions of a mech that is not spun: a spin turns them under it.
   const spin = pose.on ? pose.spin * flies : 0;
   const sin = Math.sin(spin);
@@ -151,6 +156,7 @@ function writeUnder(state: BodyState, body: BodyMotion, causes: Causes, look: Bo
   const sway = causes.treadSide * look.heavy.swayDeg * RADIANS * share * stands;
   body.hullSide = leftOf(hullX, hullZ) + sway;
   body.tuck = pose.on ? pose.tuck * Math.min(1, share) : 0;
+  body.carried = pose.on && (pose.tuck > 0 || pose.stride !== 0) ? 1 : 0;
   const strideX = stride.x.seen(ahead) * share;
   const strideZ = stride.z.seen(ahead) * share;
   body.strideBack = forwardOf(strideX, strideZ);
@@ -183,11 +189,12 @@ function writeArms(
     const loose = held ? 0.3 : 1;
     arm.ahead = within((x * sin + z * cos) * loose, MOST.ahead);
     const out = within(SIDE_SIGN[side] * (x * cos - z * sin) * loose, MOST.out);
-    arm.out = Math.max(-IN, out + flung * loose);
-    arm.bend = held ? 0 : Math.max(0, -arm.ahead) * 0.35;
+    arm.out = Math.max(held ? -IN : CLEAR * share, out + flung * loose);
+    // Swung straight out it would pass for a leg.
+    arm.bend = held ? 0 : Math.min(1, Math.hypot(arm.ahead, arm.out)) * BENT;
     arm.shrug = (causes.charge[side] * 0.16 + hit) * share;
     arm.thrust = -state.slideOf(side) * 0.02 * share;
-    arm.turn = (state.gunFaces(side) - state.faces) * share;
+    arm.turn = (state.gunFaces(side) - state.faces) * share + body.spin * (1 - body.steady);
     arm.dip = (look.turning.readyDip * RADIANS + lower[side]) * share;
   }
 }
