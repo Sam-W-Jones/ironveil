@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../../src/config/tuning';
 import { shiver } from '../../src/launch/curve';
+import { levelled } from '../../src/launch/levels';
 import { shakeAt } from '../../src/launch/shake';
 import { cuesOf } from '../../src/launch/timeline';
 
@@ -66,8 +67,13 @@ describe('a launch that is safe to watch', () => {
   });
 
   it('keeps the sun and the ship windows low against the whipping camera', () => {
-    expect(light.sun).toBeLessThanOrEqual(3);
-    expect(light.windows).toBeLessThanOrEqual(0.5);
+    // Each shot has its own share of them now, so what counts is what there is while the camera whips by.
+    const cues = cuesOf(5000, tuning.launch);
+    for (let ms = cues.muzzle + cues.beat * 0.2; ms < cues.shots.pose.from; ms += 1000 / 60) {
+      const now = levelled(tuning, 'out', ms, cues).launchLight;
+      expect(now.sun).toBeLessThanOrEqual(3);
+      expect(now.windows).toBeLessThanOrEqual(0.5);
+    }
   });
 
   it('spreads the turn of the dive over more than a beat, and over a longer smear than before', () => {

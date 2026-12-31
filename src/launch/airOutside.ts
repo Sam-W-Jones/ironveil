@@ -1,11 +1,11 @@
 import { Vector3 } from 'three';
-import { flightAt, PASS_AT, POSE_AT } from './acting';
+import { flightAt, PASS_AT, POSE_AT, type Act } from './acting';
 import { LOOKS, type Air } from './air';
 import { lateGo, settle, shock, span, spread } from './curve';
 import { BARREL } from './railKits';
 import type { Weather } from './weather';
 
-/** What flies outside the ship: the blast at the muzzle, the ribbon the mech leaves, and the grains round the pose. */
+/** What flies outside the ship: the blast at the muzzle, the lines that slip past the mech, the grains round the pose, and the ribbon it leaves as it dives. */
 
 const a = new Vector3();
 const b = new Vector3();
@@ -13,11 +13,14 @@ const c = new Vector3();
 const d = new Vector3();
 const head = new Vector3();
 const tail = new Vector3();
+const way = new Vector3();
+const came = { y: 0, z: 0 };
+const goes = { y: 0, z: 0 };
 const TAU = Math.PI * 2;
 
-/** Outside the ship: the flash at the muzzle, what comes out with it, and the line it leaves. */
-export function outsideAir(air: Air, { ms, time, cues, act, size, tuning }: Weather): void {
-  const { vapour, sparks, blast, ribbon: bright } = tuning.launchWorld;
+/** Outside the ship: the flash at the muzzle, what comes out with it, and the lines that slip past it. The flame it leaves is Flames' own. */
+export function outsideAir(air: Air, { ms, cues, act, size, tuning }: Weather): void {
+  const { vapour, sparks, blast, streaks } = tuning.launchWorld;
   const t = ms - cues.muzzle;
   // Light gathers in the mouth just before.
   air.puff(
@@ -66,33 +69,40 @@ export function outsideAir(air: Air, { ms, time, cues, act, size, tuning }: Weat
   }
   // A thin ring that goes outward is no flash, so one who switched those off sees the blow by it.
   shockRing(air, s, blast * shock(ms, cues.muzzle, 460, 16));
-  // Its own ribbon of light, along the way it came.
   const beats = t / cues.beat;
-  const way = { y: 0, z: 0 };
-  ribbon(
-    air,
-    (share, out) => {
-      flightAt(beats * share, way);
-      // It ends at its feet, wherever those are as it turns.
-      const legs = -size.top * 0.45 * share ** 3;
-      out.set(
-        act.x,
-        way.y + BARREL.axis + Math.cos(act.pitch) * legs,
-        way.z + Math.sin(act.pitch) * legs,
-      );
-    },
-    0.7 * bright * lateGo(span(beats, 0.1, 0.8), 2),
-  );
+  speedLines(air, beats, act, size.top * 0.5, streaks);
   const far = Math.abs(act.z - PASS_AT);
-  const beat = 1 + 0.1 * Math.sin(time * 50);
   air.puff(
     act.x,
     act.y + 5.5,
     act.z - 6,
-    (2.4 + far * 0.022) * beat,
+    2.4 + far * 0.022,
     LOOKS.spot,
     Math.min(0.8, Math.max(0, far - 50) / 110),
   );
+}
+
+/** Long faint lines that lie along its way and slip back past it. They are slow, and too faint to be a flicker however many go by. */
+function speedLines(air: Air, beats: number, act: Act, middle: number, bright: number): void {
+  const share = bright * 0.4 * span(beats, 0.45, 0.8);
+  if (share <= 0) return;
+  flightAt(beats - 0.05, came);
+  flightAt(beats + 0.05, goes);
+  way.set(0, goes.y - came.y, goes.z - came.z).normalize();
+  for (let i = 0; i < 80; i++) {
+    const angle = spread(i, 91) * TAU;
+    const out = 12 + spread(i, 92) * 40;
+    const long = 12 + spread(i, 93) * 26;
+    // Each comes in ahead of it and is gone behind it, with no jump at either end.
+    const gone = (spread(i, 94) + beats * (0.3 + spread(i, 95) * 0.27)) % 1;
+    const seen = Math.min(1, 6 * Math.min(gone, 1 - gone));
+    c.set(act.x + Math.cos(angle) * out, act.y + middle + Math.sin(angle) * out, act.z);
+    a.copy(c).addScaledVector(way, 60 - 150 * gone);
+    b.copy(a).addScaledVector(way, -long);
+    // As thin on the picture near the lens as far off, and gone before it is upon it.
+    const thin = Math.min(0.5, air.off(a) * 0.003);
+    air.streak(a, b, thin, LOOKS.streak, share * seen * air.clear(b.x, b.y, b.z, 34));
+  }
 }
 
 /** The blow itself, going out from the muzzle: a thin ring that is wide before the eye has found it. */

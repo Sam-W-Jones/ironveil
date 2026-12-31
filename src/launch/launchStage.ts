@@ -5,6 +5,7 @@ import type { Smear } from '../models/glow';
 import type { MechChoice } from '../models/mech';
 import type { Plan } from './draw';
 import { FAR, LaunchScene } from './launchScene';
+import { levelled } from './levels';
 import { shakeAt } from './shake';
 import { viewOf, type View } from './shots';
 import { flowAt } from './tempo';
@@ -59,8 +60,8 @@ export class LaunchStage {
     studio.draw(tuning, 0);
   }
 
-  draw(studio: Studio, width: number, height: number, tuning: Tuning, moment: Moment): void {
-    this.prepare(studio, tuning);
+  draw(studio: Studio, width: number, height: number, full: Tuning, moment: Moment): void {
+    this.prepare(studio, full);
     const { scene, cues } = this;
     if (!scene) return;
     const { still } = moment;
@@ -68,6 +69,8 @@ export class LaunchStage {
     const ms = picture?.ms ?? moment.ms;
     const shot = picture?.name ?? shotAt(ms, cues);
     this.report = { shot };
+    // A still picture does not whip by, so the way out keeps the light it has at the muzzle.
+    const tuning = levelled(full, shot, still && shot === 'out' ? cues.muzzle : ms, cues);
     const outside = shot === 'out' || shot === 'pose' || shot === 'dive';
     this.dress(studio, tuning, outside);
     studio.stand(scene.root);
