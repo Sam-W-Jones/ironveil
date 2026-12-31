@@ -104,3 +104,57 @@ Added by the human on 30 Dec 2026: your mech should look as if it floats on thru
 - Browser tests: a scene plays and hands the game back where it was; a press skips it and does nothing else; off means off; no step runs meanwhile.
 - `scenes=0` in the address turns them off, for every other browser test.
 - Pictures of every scene at four moments, looked at by someone who did not make them.
+
+## As built
+
+Built on 30 and 31 Dec 2026 on `wip/p11-shared`, and not yet on `main`. How it was
+made is in [log.md](../log.md), and the choices nobody had planned are in
+[decisions.md](../decisions.md). Where it differs from the plan:
+
+- **Sections 1, 2 and 4 are as planned:** scenes are data in `scenes.json`; the
+  simulation waits; there are eight landings and six entrances and six ends; any
+  press skips, and the setting is `Cutscenes`. `?scenes=0` turns them off. An
+  entrance is about 4.5 s the first time and 2 s after, an end about 3 s, a
+  landing about 2.6 s (`scenes.landingMs`).
+- **A landing plays in each sector new to the run,** not at each arrival. Coming
+  back to a sector's first room plays none. Which landing comes is drawn with the
+  last five kept out (`scenes.keptOut`).
+- **Which legs a landing suits.** Two-legged mechs all fly now, so they stand
+  on their feet in a scene, with their thrusters out, and lift off when it ends.
+  Hover legs come down on wide jets and break nothing. Slip legs come down on
+  threads, with no flame. Four legs, six and tracks each have poses of their
+  own. Six legs and tracks are left out of the kick-off and the roll.
+- **The Gatekeeper is folded across the door you came in by,** not the far one:
+  a boss room has one door. Where you are still in that doorway, it is folded
+  against a wall without one.
+- **Cover in the way is left out of a scene,** which the plan did not say. It
+  comes back on the way home, and where a block could only come back in full
+  view, the way home begins with a cut to half of it.
+- **The launch is a shot from a rail cannon,** as section 3 was changed to say,
+  with seventeen shots rather than seven or eight, all on one beat
+  (`launch.beatMs`): lower, stand, two clamps, four close looks, the doors, the
+  rails, a brace and a hold, the pass, the ride, the way out, the pose and the
+  dive. The part after the words is about 9.8 s, and with its opening the film is
+  16.6 s, so it is longer than the ten seconds planned. The pose lasts five
+  beats. There are four odd launches (a ring that does not light, a second empty
+  sled, the doors already open, no hiss), and five still pictures with reduced
+  motion. The words are as planned, in `launches.json`.
+- **The launch was brought under the rule on flashing pictures** (WCAG 2.3.1)
+  after it was built, and is dimmer for it. The limit is 0.25 of the screen and
+  the worst measured is 0.171.
+- **Sound.** All the new sounds are made with the synth. The sector's music
+  waits while the launch plays, where the plan had it duck. What it does before
+  a boss's entrance was not looked at again.
+- **Section 6.** Two-legged mechs fly, and six legs and tracks stand on the floor
+  and are heard. The Breaker begins on six legs and is no longer slowed, so it
+  runs at 195 px/s, up from 167. Crawler legs draw 1 power. The Paragon moves as
+  yours does, except for dash poses. The whole body moves as the plan lists, and
+  `body.amount` is how much. The setting against shaking leaves 0.3 of the sway
+  (`body.calmShare`) and no dash spin.
+- **How it was tested.** The unit tests and browser specs the plan names are
+  there (`scene-*`, `launch-*`, `cutscenes`, `landings`; `scenes`, `boss-scenes`
+  and `launch` specs). The pictures of every scene were looked at by the
+  builders and two reviewers, and not yet by the owner.
+- **Not done:** the frame rate and the feel of any of it, and how it sounds.
+  What is left is in [log.md](../log.md) and in `docs/dev-handover.md`, under
+  known issues.

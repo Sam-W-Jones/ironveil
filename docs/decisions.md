@@ -1011,6 +1011,41 @@ After the review:
 
 ## Phase 11 (31 Dec 2026)
 
+Legs that fly, and heavy legs:
+
+- **A flying mech is drawn lower on screen by the height it gains** (`standBelow` in `src/stage/space.ts`), so that its body stays on its hitbox. Without it, it stood about 8 px above its own shots.
+- **Legs are named by gait in the data:** fly, hover, dart and slip fly; quad, six and tracks stand on the floor. A new pair picks one, and its look follows.
+- **Crawler legs draw 1 power, not the 3 the plan gave.** At 3 they were plainly worse than six legs and four.
+- **The Paragon has a build of its own, `paragon`,** with no place among the starting builds. Otherwise the Breaker's six legs would have become the boss's.
+- **A foot ahead of its place no longer counts as lagging** (`src/models/footfalls.ts`). Before, some feet of a four-legged mech were left up to 46 model units behind for good after setting off.
+- **The knee glow of four legs does not swell in a dash.** It was a round orange ball about the size of a bullet.
+- **A track slower than 0.6 units a second stops dead.** Its speed used to shrink and never reach zero.
+- **The rush of thrusters is quiet** (`rushSound.volume`), as it never stops: it is meant to sit about as loud as an enemy shot at full push.
+- **Slip legs burn nothing, and dust is one plain grey-brown in every sector.** A test keeps both away from the colours of phantoms, warnings and lights, so that none is taken for a bullet.
+
+The launch from the ship:
+
+- **The launch is a shot from a rail cannon, not a drop through a hatch.** The human asked for that on 30 Dec, and the first version was replaced. What kept from it: the words, how they are drawn and read out, the skip, and the run being saved before it plays.
+- **It runs on one beat** (`launch.beatMs`), and every cut falls on it, as does the music. The wait for the words is made by lengthening three early shots by whole beats, so the cuts stay on the beat for any length of words.
+- **The beat cannot go below 336 ms.** That is three bright rings a second, and the ride would strobe with more. The rings of the ride are smeared into dim lines, with one bright ring on each beat.
+- **With flashes off, the shot and the muzzle do not flash,** the rings do not flare as they catch, and the bright rings of the ride fall to a quarter.
+- **The cold lights are dark colours given strongly.** Pale ones were too near the salvage blue and the hitbox white for the readability tests. The colours were changed, not the tests.
+- **The eyes light for every build,** also one with no head part.
+- **The music of the sector waits while a launch plays,** and the launch has music of its own.
+- **The skip reminder goes when the words are over,** and is not shown again once you have skipped a launch or watched one to its end (`knowsSkip`, in `LaunchMemory`).
+- **An odd launch is one of four quirks,** drawn with the lines: a ring that does not light, a second empty sled whose clamps close as yours do, outer doors already open, or no hiss under the words. Nothing in the picture or the words remarks on it.
+- **The held pose goes slowly round,** so that it is not a still picture. It lasts five beats (`launch.poseBeats`).
+- **Which launch is drawn is kept in its own `localStorage` key, `ironveil.launch`,** and not in the save, so that it works where the save is refused.
+- **A past run remembers what ended it, whether you ended it yourself, and its exposure** (`by`, `quit` and `exposure`, each optional with a catch), so that the words can say so. `RUN_VERSION` did not change.
+- **The launch saves the run as it begins,** or a reload during it would find none to continue.
+- **No thruster, track or step is heard while a launch or a scene plays,** and the steps taken in a scene have the scene's own sounds.
+- **`dev/launch.html` draws any moment of a launch,** and can render its sound offline to be measured.
+
+Bosses' scenes:
+
+- **A boss's scene is found by the boss's id in `scenes.json`** (`sceneFor`), so a new boss needs a pair of scenes and no code.
+- **Each boss has a sound of its own in a scene** (`gate`, `engine`, `wires`, `turning`, `waking`, `blades`), made with the synth as the rest are.
+
 Scenes, and the legs they were not made for:
 
 - **A mech that flies stands on its feet for as long as a scene has it,** thrusters out. When the scene ends it lifts off as it does when the refit bay closes, from just where the scene left it. The Paragon does the same.

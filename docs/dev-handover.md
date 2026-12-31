@@ -97,6 +97,13 @@ your shots, theirs, a shell or a charge, and stay broken. E then opens the refit
 lying in the room, repairs you at a salvage bay's bench, or rides the lift
 once a boss is dead. Going down ends the run.
 
+A run begun from New run goes launch, landing, play, and each is ended by a
+press of its own: any key, button or click. The press does nothing else, and a
+key held through one does not end the next. A boss has an entrance when you
+meet it and an end when it falls; the world waits while any scene plays, so a
+seed and its inputs still give the same run. Settings has `Cutscenes`, on or
+off. With less movement asked for, the camera stands still.
+
 In the refit bay, 1 to 6, up and down or
 a click pick a slot; left and right browse the parts on the floor that fit
 it; Enter or the Equip button fits the one shown; X takes a part off; and
@@ -128,6 +135,14 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   frames run late.
 - `?build=ID` starts with a build from `src/data/builds.json`: `start` (the
   default), `light` or `heavy`.
+- `?scenes=0` turns every cutscene off, whatever the setting says. Nearly all
+  browser tests use it. Without it, a run begun from the address plays a
+  landing in its first room. The launch plays only from New run on the title.
+- `?landing=ID` plays one landing at every arrival, by its id in `scenes.json`:
+  `hard-drop`, `burn`, `skid`, `pod`, `break-in`, `kick-off`, `anchor` or `roll`.
+- `?launch=N` fixes the draw of the launch's words and its odd moments by a
+  seed. `?launchstep=N` makes each frame of the launch count for N
+  milliseconds, so that a test or a film does not depend on the frame rate.
 
 ## Where things are
 
@@ -163,6 +178,35 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   `enemyHits.ts`, the elites' signs in `eliteSigns.ts`, your own mech's lights
   in `mechLights.ts`, and how machines come apart in `bossFall.ts`, `wreck.ts`
   and `mechBreakup.ts`.
+- `src/stage/scenes`: the player of a scripted scene, in three.js. It reads
+  a scene from `src/data/scenes.json` and the world, and never changes the
+  world. `begin.ts` makes a showing and chooses where it stands in the room
+  (`ways.ts`, `sceneRoom.ts`, `sight.ts`). `track.ts` reads a scene's keys at
+  any time, `sceneRun.ts` runs it, `cuePlayer.ts` plays its cues (dust,
+  sparks, jets, light, shake, sound, marks, captions), and `sceneCamera.ts`
+  and `besideShot.ts` place the camera. `leftOut.ts` and `inTheWay.ts` leave
+  out cover that would spoil a picture, and `pod.ts`, `rubble.ts` and
+  `scenery.ts` are the things a scene brings. `yours.ts` puts your mech's own
+  parts into a pose.
+- `src/game/cutscenes.ts` decides when a scene plays and hands the world
+  back after it. `landings.ts` draws which landing comes, `bossWatch.ts` sees
+  a boss come and fall, `bossGlance.ts` turns the view to one that wakes out
+  of sight, `sceneFrame.ts` is the bars, the words and the skip hint,
+  `sceneSounds.ts` the sounds of the scenes, and `scenesWanted.ts` the setting
+  and `?scenes=0`. `src/input/skipping.ts` says which presses may end a
+  scene or the launch.
+- `src/launch`: the launch from the ship. `launch.ts` plays it,
+  `timeline.ts` lays its shots on one beat, `shots.ts` is the camera of each,
+  `acting.ts` poses the mech, and `breech.ts`, `barrel.ts`, `ship.ts`,
+  `tunnel.ts` and `sky.ts` are what it passes through. The flames are in
+  `flames.ts`, in `jetsOf`. `draw.ts` chooses the words and an odd launch,
+  `memory.ts` remembers what was heard, and `words.ts` and `radio.ts` say
+  them. Its sound and music are in `launchAudio.ts`, `voices.ts` and
+  `score.ts`. The words are in `src/data/launches.json`.
+- Legs: `src/stage/thrusters.ts` is how each kind of legs burns, `mechMotion.ts`
+  and `bodywork.ts` the whole body's springs, `dashPoses.ts` a dash for each
+  kind of legs, and `src/models/tracks.ts` the crawler's tracks. Where the
+  flames come out is in `src/models/forms/legJets.ts`.
 - `src/bay`: the refit bay. `bayStage.ts` is its 3D scene, `bayView.ts` its
   words and buttons (HTML), and `bayInfo.ts` works out what they say.
   `studio.ts` is the dark studio it stands in, which the codex shares.
@@ -181,7 +225,9 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   options), `/dev/cover.html` (every form of cover and crate), `/dev/scars.html` (the marks a fight
   leaves), `/dev/foes.html` (enemies: elites, hits
   and a boss's fall, by its options), `/dev/bay.html` (the bay) and
-  `/dev/menu.html` (any menu). They are not in the build.
+  `/dev/menu.html` (any menu), `/dev/scenes.html` (any scene, stopped at any
+  moment) and `/dev/launch.html` (any moment of the launch). They are not in
+  the build.
 - `src/data`: content as JSON, checked by the Zod schemas in `schemas.ts`.
   New content should not need new code.
 - `src/menu`: the title, pause, settings, new-run and summary screens, all HTML.
@@ -197,6 +243,58 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
 - `docs/plans`: one plan per phase, approved before building.
 - `docs/decisions.md`: every choice the plans left open, task by task.
 - `docs/log.md`: what each task did, with its results.
+
+## Adding to the arrivals
+
+Scenes are data. A scene is in `src/data/scenes.json`, checked by
+`sceneSchemas.ts` and `sceneContent.ts`, and its times are shares of its
+length (0 to 1). `/dev/scenes.html` shows it while you write it:
+`?scene=ID&t=0.5` stops it at a moment, and `?strip=12&to=1.12` lays out twelve
+moments side by side (past 1 the play goes on from there). Also `?build=`,
+`?core=`, `?legs=`, `?left=`, `?right=`, `?head=`, `?back=` for your mech,
+`?sector=` and `?seed=` for the room, `?way=` for which of its ways it goes,
+`?still=1` for less movement and `?brief=1` for one seen before. For a boss,
+`?wait=` seconds and `?door=1` say how long after the doors lock, and whether
+you have just walked in.
+
+- **A landing.** Add a scene with `"kind": "landing"` and a new id. It needs
+  a `cast` (the mech's path and poses), `shots` and `cues`, and its last shot
+  must go `home`, to the view the fight is seen from. `unfit` names the legs
+  it does not suit (`reversed`, `four`, `six`, `tracks`), and `vary` how much
+  one showing differs from the next. `scenes.keptOut` counts how many of the
+  last landings are kept out of the draw, and the draw always leaves two.
+  A cue can say `"legs": "cushioned"` (hover legs only) or `"touching"`.
+  A shot can have its own `six` values for six legs.
+- **A boss's entrance or end.** Add two scenes with `"kind": "entrance"` and
+  `"end"` and `"boss"` set to the boss's id in `enemies.json`. They are found
+  by that id, so no code is needed. A boss that is not a mech is posed with
+  `machine` keys, and one that is with `pose` keys. An end may give `falls`,
+  when it comes apart, over the fall in `src/stage/bossFall.ts`. `beside` on a
+  shot takes you or the second of a pair into it. The `caption` cue sets the
+  name card.
+- **A cue.** A kind of cue is in `sceneCues.ts`, and is played in `cuePlayer.ts`.
+  A sound is one of `SCENE_SOUNDS` there, with its numbers in
+  `sceneTuning.ts` and its voice in `src/game/sceneSounds.ts`.
+- **A launch line.** Add a set to `src/data/launches.json`: an id, a `when`
+  (`first`, `lost`, `ended`, `won` or `any`), and one to four lines, each
+  from `control`, `pilot` or nobody. Only `{place}` and `{enemy}` may be
+  named in a line, and not in a set for a first launch. Each ending needs at
+  least one plain set that names nothing. `"odd": true` marks one heard only
+  now and then. `launch-content.test.ts` runs the checks.
+- **An odd launch.** Add its name to `QUIRKS` in `src/launch/draw.ts`, stage it
+  in `breech.ts` (and where the sound is, `launchAudio.ts`), and nothing
+  else remarks on it.
+- **A launch shot.** Add it to `SHOTS` and give it its beats in
+  `timeline.ts`, its camera in `shots.ts` and its pose in `acting.ts`. Cuts
+  fall on the beat. After a change, film it and measure it against the rule on
+  flashing pictures: the limit is 0.25 of the screen (WCAG 2.3.1), and the
+  launch stood at 0.16 to 0.17. The measuring script needs Python and is
+  not in the project.
+- **A kind of legs.** Add the part to `parts.json` with a gait: `fly`,
+  `hover`, `dart` or `slip` for one that flies, `quad`, `six` or `tracks` for
+  one on the floor. Its flames are in `legJets.ts` and `thrusters.ts`. A scene
+  also needs a stance for it if it is not a two-legged kind, in `STANCES` in
+  `sceneSchemas.ts`.
 
 ## How the work runs
 
@@ -250,6 +348,7 @@ as a run artifact for 14 days.
 - **Phase 8 (choices):** built. The plan is `docs/plans/phase-8.md`.
 - **Phase 9 (places):** built. The plan is `docs/plans/phase-9.md`.
 - **Phase 10 (reasons to return):** built. The plan is `docs/plans/phase-10.md`.
+- **Phase 11 (arrivals):** built, on the branch `wip/p11-shared`, and not yet on `main`. The plan is `docs/plans/phase-11.md`.
 
 Phases 2b to 6 were built in one long unattended run: see
 `docs/plans/roadmap.md`. Phase 7 began a second one, after five reviews of the
@@ -258,6 +357,27 @@ a person yet. [playtest.md](playtest.md) lists what to try.
 
 ## Open questions and known issues
 
+- **Nobody has seen or heard the arrivals.** The launch, the landings, the
+  bosses' scenes and the sounds of thrusters, tracks and scenes were checked
+  by tests, by pictures and by levels. Their frame rate is unknown, as they
+  were drawn in software.
+- **The launch is lit low on purpose.** It was brought under the rule on
+  flashing pictures, and some force was lost. Raising a light brings the
+  flicker back, so film and measure it again.
+- **A block of cover left out of a scene leaves its faint shade** on the
+  floor, and in one Loom room a machine frame stands at the picture's edge.
+  `scenes.coverNear` above 1 takes it out.
+- **After a boss's end,** a blade's sweep shows again for the moment it has
+  left to run, and a mech right against the boss can overlap it in the later
+  break-up shot.
+- **The setting named "Screen shake"** also calms the mech's sway and removes
+  dash spins. The words for the walk ("WASD to walk", "Legs walk at") are old.
+- **Files over about 300 lines:** `skeleton.ts`, `machine.ts`, `pictures.ts`,
+  `enemyActor.ts`, `fightStage.ts`, `mechActor.ts` and `bodywork.ts`, as well
+  as the dozen before.
+- **A mech that stands still in a scene** has nothing of its own movement added
+  to its pose: this was measured joint by joint. If a pose seems to
+  move, suspect the body's own work (`rest` in `mechMotion.ts`) first.
 - **A boss's wreck** is about 35 loose meshes, so its room draws about twice as
   much as before, steadily. If a real graphics card minds, join the pieces into
   one mesh once they have landed.
