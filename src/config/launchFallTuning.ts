@@ -6,8 +6,8 @@ import { color, num } from './spec';
  */
 export const launchFallSpec = {
   launchFall: {
-    /** How far the planet's cloud stands out in relief, how much of the ground it covers at the top of the fall, and how bright the lights on its dark side are. */
-    relief: num(1, 0, 4, 0.05, ''),
+    /** How far the planet's cloud stands out in relief: more, and its folds flicker as they go by. How much of the ground it covers at the top of the fall, and how bright the lights on its dark side are. */
+    relief: num(0.75, 0, 4, 0.05, ''),
     cover: num(0.5, 0, 1, 0.01, ''),
     cities: num(1, 0, 4, 0.05, ''),
     /** The burning air: its colour, how bright it is on the mech's foremost plates, in the sheath round it, and in what streams off it. */
