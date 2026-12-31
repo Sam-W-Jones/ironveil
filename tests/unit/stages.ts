@@ -7,10 +7,14 @@ import { FamilyMarks } from '../../src/stage/familyMarks';
 import { FieldMarks } from '../../src/stage/fieldMarks';
 import { FightMarks } from '../../src/stage/fightMarks';
 import { spaceOf } from '../../src/stage/fightStage';
+import { FrameMarks } from '../../src/stage/frameMarks';
 import { GearFlares } from '../../src/stage/gearFlares';
 import { GearMarks } from '../../src/stage/gearMarks';
+import { GuardMarks } from '../../src/stage/guardMarks';
 import type { MarkLook } from '../../src/stage/marks';
 import { MechActor } from '../../src/stage/mechActor';
+import { MeleeActors } from '../../src/stage/meleeActors';
+import { MeleeMarks } from '../../src/stage/meleeMarks';
 import type { Moment } from '../../src/stage/moment';
 import { SalvageActors } from '../../src/stage/salvageActors';
 import { ShellActors } from '../../src/stage/shellActors';
@@ -30,6 +34,10 @@ export function show(world: World) {
   const family = new FamilyMarks();
   const field = new FieldMarks();
   const flares = new GearFlares();
+  const frame = new FrameMarks();
+  const melee = new MeleeActors();
+  const blows = new MeleeMarks();
+  const guard = new GuardMarks();
   const shells = new ShellActors(enemies.telegraphs);
   const salvage = new SalvageActors();
   /** Shows the world as it is now, or another in its place. */
@@ -48,7 +56,11 @@ export function show(world: World) {
     marks.begin(moment.dt, shown.tuning.sparks);
     mech.draw(moment);
     dash.draw(moment);
+    frame.draw(moment);
     gear.draw(mech.x, mech.y, moment);
+    melee.draw(mech.model, moment);
+    blows.draw(mech.x, mech.y, moment);
+    guard.draw(mech.x, mech.y, mech.height, moment);
     strange.draw(mech, moment);
     family.draw(mech.worn, mech.x, mech.y, moment);
     field.draw(mech.x, mech.y, moment);

@@ -202,7 +202,7 @@ export class FightStage {
     this.drones.draw(moment);
     this.melee.draw(this.mech.model, moment);
     this.blows.draw(this.mech.x, this.mech.y, moment);
-    this.guard.draw(this.mech.x, this.mech.y, moment);
+    this.guard.draw(this.mech.x, this.mech.y, this.mech.height, moment);
     this.strange.draw(this.mech, moment);
     this.family.draw(this.mech.worn, this.mech.x, this.mech.y, moment);
     this.field.draw(this.mech.x, this.mech.y, moment);

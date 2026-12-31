@@ -158,6 +158,11 @@ export class MechActor {
     this.breakup.draw(mech, this.root, moment, this.x, this.y, downFor);
   }
 
+  /** How high over the floor a jump or a lift has it, in pixels. */
+  get height(): number {
+    return this.going.height;
+  }
+
   /** What can be heard of its legs now. */
   noise(): MechNoise {
     return this.going.legs.noise(this.mech);

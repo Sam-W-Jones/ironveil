@@ -35,9 +35,12 @@ export class GuardMarks {
   private turn = 0;
   private segments = 0;
   private broken: number | null = null;
+  private high = 0;
 
-  draw(x: number, y: number, moment: Moment): void {
+  /** Round a mech shown at (x, y), and so high over the floor. */
+  draw(x: number, y: number, high: number, moment: Moment): void {
     const { world, stats, tuning, dt } = moment;
+    this.high = high;
     const { guard, armour } = world.player;
     const look = tuning.guardLook;
     const { segments } = guard;
@@ -98,9 +101,9 @@ export class GuardMarks {
       const half = radius * Math.tan(each / 2);
       const [atX, atY] = [x + cos * radius * out, y + sin * radius * out];
       wide.set(-sin * half, 0, depthOf(space, cos * half));
-      marks.pane(place(at, space, atX, atY, middle), wide, tall, fill, strength * 0.17);
+      marks.pane(place(at, space, atX, atY, this.high + middle), wide, tall, fill, strength * 0.17);
       for (const height of [foot, top]) {
-        marks.pane(place(at, space, atX, atY, height), wide, RIM, edge, strength * 0.9);
+        marks.pane(place(at, space, atX, atY, this.high + height), wide, RIM, edge, strength * 0.9);
       }
     }
   }

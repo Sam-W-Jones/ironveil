@@ -109,6 +109,12 @@ export class MechGoing {
     const ground = { x: x / scale, z: depthOf(space, y) / scale, yaw };
     mech.pose(time, dt, ground, player.side.now);
   }
+
+  /** How high over the floor a jump or a lift has it, in pixels. */
+  get height(): number {
+    return this.rise.height;
+  }
+
   /** The shadow under it, for a mech the simulation has at (x, y). */
   shade(mech: Mech, moment: Moment, x: number, y: number): void {
     this.legs.shade(mech, moment, x, y, this.rise.shadow(moment));

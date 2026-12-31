@@ -29,6 +29,7 @@ import { qualityFromQuery } from '../src/stage/quality';
  * `onward(10)` in the console takes it ten steps further. ?reach=200 is how far
  * off you point, ?walk=30 walks that way from the start, ?again=60 dashes a
  * second time then, and ?theirs=20 sends that many enemy bullets at you.
+ * ?follow=1 keeps you in the middle of the view.
  * Upgraded parts are named as in the bay: ?core=fission-core^flashpoint.
  */
 const query = new URLSearchParams(location.search);
@@ -118,6 +119,7 @@ const turn = (i: number, show: boolean): void => {
     fire: i >= 20 && i < number('let', Infinity) && query.get('fire') !== '0',
     ability: query.get('q') === '1' && i === 25,
   });
+  if (query.get('follow') === '1') Object.assign(view, { x: player.x, y: player.y });
   if (show) stage.draw(world, 1, view);
 };
 let done = 0;
