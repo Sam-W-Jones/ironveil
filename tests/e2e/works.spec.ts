@@ -1,4 +1,5 @@
 import { expect, test, type Page } from 'playwright/test';
+import { defaultTuning } from '../../src/config/tuning';
 import { bayOf, bayUp, dropAtFeet } from './bay';
 import { readLayout, wordProblems } from './bayLayout';
 import { open, state } from './game';
@@ -6,6 +7,9 @@ import { PAD, plugIn, tap } from './menus';
 import { runState } from './run';
 
 /** Scrap and upgrades in the refit bay (Phase 12): by key, by mouse and in words. */
+
+/** What an upgrade costs, as the bay says it. */
+const price = `${defaultTuning().scrap.upgradeCost} scrap`;
 
 const poll = <T>(read: () => Promise<T>) => expect.poll(read, { intervals: [50] });
 const scrap = async (page: Page): Promise<number> => (await runState(page)).scrap;
@@ -38,7 +42,7 @@ test('two presses of a key upgrade the part you wear, and the bay shows it at on
     works(page).getByRole('button').nth(0),
     works(page).getByRole('button').nth(1),
   ];
-  await expect(first).toContainText(/^RFlak belt4 scrap.*bursts into eight/);
+  await expect(first).toContainText(new RegExp(`^RFlak belt${price}.*bursts into eight`));
   await expect(second).toContainText(/^TWalking fire/);
   // Any other key takes the first press back.
   await page.keyboard.press('KeyR');
@@ -126,8 +130,38 @@ test('what it says fits beside everything else, in a small window too', async ({
   await bayUp(page);
   await page.keyboard.press('Backquote');
   await page.keyboard.press('Digit3');
-  await expect(works(page)).toContainText('4 scrap, 4 short');
+  await expect(works(page)).toContainText(`${price}, ${defaultTuning().scrap.upgradeCost} short`);
   await expect(page.locator('.bay-cost')).toContainText('Load over the limit');
+  await fitsEverySize(page);
+  expect(errors).toEqual([]);
+});
+
+test('an upgrade you have no power for still says what it costs, and that fits', async ({
+  page,
+}) => {
+  const errors = await runWith(page, 1);
+  // With a coupling's words under the mech as well.
+  for (const [label, id] of [
+    ['build.leftArm', 'charge-lance'],
+    ['build.rightArm', 'arc-blade'],
+    ['build.legs', 'fold-legs'],
+    ['build.head', 'tracker'],
+    ['build.back', 'vector-jets'],
+  ] as const) {
+    await page.getByLabel(label).selectOption(id);
+  }
+  await page.locator('#game').click();
+  await page.keyboard.press('KeyE');
+  await bayUp(page);
+  await page.keyboard.press('Backquote');
+  await page.keyboard.press('Digit3');
+  await expect(works(page)).toContainText(new RegExp(`${price}, \\d+ power short`));
+  await fitsEverySize(page);
+  expect(errors).toEqual([]);
+});
+
+/** Looks at the open bay in windows of four sizes: no words may lie over others, or be cut short. */
+async function fitsEverySize(page: Page): Promise<void> {
   for (const [width, height] of [
     [1280, 720],
     [960, 540],
@@ -137,5 +171,4 @@ test('what it says fits beside everything else, in a small window too', async ({
     await page.setViewportSize({ width, height });
     await poll(async () => wordProblems(await readLayout(page))).toEqual([]);
   }
-  expect(errors).toEqual([]);
-});
+}

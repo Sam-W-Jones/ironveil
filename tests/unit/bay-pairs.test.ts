@@ -62,7 +62,7 @@ describe('the bay on parts that go together', () => {
 
   it('tells of one you have made before, while you hold its other half', () => {
     const world = openOn('arc-blade', { rightArm: 'charge-lance' });
-    expect(pairs(world, ['longedge']).works).toBe('Long edge, with your Charge lance.');
+    expect(pairs(world, ['longedge']).works).toBe('Makes Long edge with your Charge lance.');
   });
 
   it('joins a head or a back part to every arm it works with, while both work', () => {

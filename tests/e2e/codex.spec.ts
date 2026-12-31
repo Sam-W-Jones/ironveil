@@ -3,6 +3,7 @@ import enemies from '../../src/data/enemies.json' with { type: 'json' };
 import parts from '../../src/data/parts.json' with { type: 'json' };
 import { bayUp } from './bay';
 import { open, state, waitSteps } from './game';
+import { PAD, plugIn, tap } from './menus';
 import { goTo, untilRun } from './run';
 
 /** The codex in the browser: its pages, its keys and the mouse, and that the game waits under it (plan, Phase 5). */
@@ -233,6 +234,24 @@ test('reads a page longer than the screen by keys alone', async ({ page }) => {
   await page.keyboard.press('ArrowDown');
   await expect(codex.name).not.toHaveText('Charge lance');
   expect(await scrolled()).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('reads a long page with a controller too, and names its buttons', async ({ page }) => {
+  await plugIn(page);
+  await page.setViewportSize({ width: 960, height: 540 });
+  await remember(page, { parts: { 'charge-lance': 5 }, couplings: { longedge: 1 } });
+  const errors = await open(page, 'seed=7');
+  await tap(page, PAD.select);
+  const codex = codexOf(page);
+  await codex.options.filter({ hasText: 'Charge lance' }).click();
+  await expect(codex.name).toHaveText('Charge lance');
+  await expect(codex.root.getByText('A to read on')).toBeVisible();
+  await tap(page, PAD.a);
+  await expect(codex.root.getByText('Left stick or cross to read on')).toBeVisible();
+  await tap(page, PAD.down);
+  expect(await codex.page.evaluate((node) => node.scrollTop)).toBeGreaterThan(20);
+  await expect(codex.name).toHaveText('Charge lance');
   expect(errors).toEqual([]);
 });
 

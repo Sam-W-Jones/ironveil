@@ -44,8 +44,9 @@ interface Measure {
   readonly read: (stats: MechStats, content: Content) => Reading;
   /** The value a full bar stands for, when the total has no limit. */
   readonly top?: (content: Content) => number;
-  /** The unit, for a total with no limit: with one, the limit is shown instead. */
+  /** The unit, for a total with no limit: with one, the limit is shown instead. `one` is what a single one is called. */
   readonly unit: string;
+  readonly one?: string;
   /** Whether the value is shown as a whole number. */
   readonly whole?: boolean;
   /** Whether less of it is better. */
@@ -78,6 +79,7 @@ const MEASURES: readonly Measure[] = [
     read: (stats) => ({ value: stats.armour.pips, limit: null }),
     top: (content) => maxOf(content, (p) => (p.slot === 'core' ? p.pips : 0)),
     unit: 'pips',
+    one: 'pip',
     over: noLimit,
   },
   {
@@ -182,7 +184,11 @@ export function bayTotals(now: MechStats, after: MechStats | null, content: Cont
       id: measure.id,
       label: measure.label,
       text: measure.whole ? String(Math.round(next.value)) : fmt(next.value),
-      unit: limited ? `/ ${fmt(next.limit ?? 0)}` : measure.unit,
+      unit: limited
+        ? `/ ${fmt(next.limit ?? 0)}`
+        : next.value === 1
+          ? (measure.one ?? measure.unit)
+          : measure.unit,
       share: shareOf(before, top),
       afterShare: same ? null : shareOf(next, top),
       change,

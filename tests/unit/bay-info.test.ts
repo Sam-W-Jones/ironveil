@@ -417,6 +417,13 @@ describe('the totals', () => {
     ]);
   });
 
+  it('say pips, but one pip', () => {
+    const world = bay('scattergun');
+    const core = world.content.parts.get(world.player.build.core!)!;
+    Object.assign(core, { pips: 1 });
+    expect(total(model(world), 'armour')).toMatchObject({ text: '1', unit: 'pip' });
+  });
+
   it('give the mech as it is, from the sim, with nothing to preview on the fitted part', () => {
     const world = bay('scattergun');
     pick(world, 'leftArm');

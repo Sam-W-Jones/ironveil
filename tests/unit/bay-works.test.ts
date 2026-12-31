@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bayModel, type BayModel } from '../../src/bay/bayInfo';
+import { defaultTuning } from '../../src/config/tuning';
 import { putPart } from '../../src/sim/build';
 import { dropPart } from '../../src/sim/salvage';
 import { statsOf, type World } from '../../src/sim/world';
@@ -10,6 +11,8 @@ import { makeWorld } from './worlds';
 /** What the refit bay says of scrap and upgrades (Phase 12). */
 
 const model = (world: World): BayModel => bayModel(world, world.content)!;
+
+const { upgradeCost: cost } = defaultTuning().scrap;
 
 /** The bay open on what you wear in the left arm, the autocannon, with this much scrap. */
 function onArm(scrap: number): World {
@@ -28,13 +31,13 @@ describe('the works in the bay', () => {
   });
 
   it('say what you have, what each upgrade does and what it costs', () => {
-    expect(model(onArm(9)).works).toEqual({
-      scrap: 9,
+    expect(model(onArm(cost + 5)).works).toEqual({
+      scrap: cost + 5,
       // It is on the mech, so it cannot be stripped.
       strip: null,
       choices: [
-        { name: 'Test', line: 'A test.', note: '4 scrap', enabled: true, asked: false },
-        { name: 'Test', line: 'A test.', note: '4 scrap', enabled: true, asked: false },
+        { name: 'Test', line: 'A test.', note: `${cost} scrap`, enabled: true, asked: false },
+        { name: 'Test', line: 'A test.', note: `${cost} scrap`, enabled: true, asked: false },
       ],
       ...{ made: null, none: '', said: '' },
     });
@@ -42,9 +45,9 @@ describe('the works in the bay', () => {
 
   it('say how much scrap or power is lacking', () => {
     const poor = model(onArm(1)).works!.choices[0]!;
-    expect(poor).toMatchObject({ enabled: false, note: '4 scrap, 3 short' });
+    expect(poor).toMatchObject({ enabled: false, note: `${cost} scrap, ${cost - 1} short` });
     // The tracker's test upgrade draws 40.
-    const world = quietRoom(9);
+    const world = quietRoom(cost + 5);
     putPart(world.player.build, 'head', 'tracker');
     press(world, { interact: true });
     press(world, { pickSlot: 'head' });
@@ -52,18 +55,18 @@ describe('the works in the bay', () => {
     const short = powerDraw - 2 + 40 - powerSupply;
     expect(model(world).works!.choices[0]).toMatchObject({
       enabled: false,
-      note: `Needs ${short} more power`,
+      note: `${cost} scrap, ${short} power short`,
     });
   });
 
   it('ask for a second press, and show the numbers it would come to', () => {
-    const world = onArm(9);
+    const world = onArm(cost + 5);
     const before = model(world);
     press(world, { upgrade: 0 });
     const { works, rows, totals, shown } = model(world);
     expect(works!.choices.map(({ asked }) => asked)).toEqual([true, false]);
-    expect(works!.choices[0]!.note).toBe('Press again: 4 scrap');
-    expect(works!.said).toBe('Press again to make Test for 4 scrap.');
+    expect(works!.choices[0]!.note).toBe(`Press again: ${cost} scrap`);
+    expect(works!.said).toBe(`Press again to make Test for ${cost} scrap.`);
     // The test upgrade fires three a second, not eight. Nothing is made yet.
     const damage = (rows: BayModel['rows']) => rows.find(({ label }) => label === 'Damage / s')!;
     expect(damage(before.rows).delta).toBe('');

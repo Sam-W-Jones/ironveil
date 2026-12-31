@@ -357,6 +357,12 @@
   line-height: 1.4;
 }
 
+/* Something a shoulder carries may glow behind it. */
+.bay-hint span {
+  background: rgb(11 10 13 / 72%);
+  box-shadow: 0 0 5px 3px rgb(11 10 13 / 72%);
+}
+
 /* The part panel. */
 .bay-part {
   position: absolute;
@@ -564,6 +570,7 @@
 /* The couplings the mech has, along its feet. */
 .bay-pairs {
   position: absolute;
+  isolation: isolate;
   left: max(calc(var(--u) * 88), 24px);
   right: max(calc(var(--u) * 78), 24px);
   bottom: max(calc(var(--u) * 166), 98px);
@@ -576,13 +583,24 @@
 }
 
 .bay-pair {
+  position: relative;
+  justify-self: center;
+  padding: 0.25em 1em;
   color: #c4c3c8;
-  /* The mech's feet stand behind it, and a blade may glow there. */
-  text-shadow:
-    0 0 2px #0b0a0d,
-    0 0 6px #0b0a0d,
-    0 0 12px #0b0a0d;
   text-wrap: balance;
+}
+
+/* The mech's feet stand behind it, and a blade may glow there: a shade that fades out on every side. */
+.bay-pair::before {
+  content: '';
+  position: absolute;
+  inset: -0.7em 0;
+  z-index: -1;
+  background: rgb(11 10 13 / 82%);
+  mask:
+    linear-gradient(90deg, transparent, #000 14% 86%, transparent),
+    linear-gradient(transparent, #000 28% 72%, transparent);
+  mask-composite: intersect;
 }
 
 .bay-pair[hidden] {

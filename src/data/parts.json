@@ -876,7 +876,7 @@
     "slot": "head",
     "tier": "civil",
     "description": "Melee arms strike by themselves at what is in reach. One that would carry you waits for you.",
-    "alone": "Whatever your arms, enemies close to you show through cover.",
+    "alone": "Whatever your arms are, enemies close to you show through cover.",
     "powerDraw": 1,
     "weight": 1,
     "heatLoad": 0,

@@ -65,9 +65,12 @@ export const statsWith = (
   });
 
 /** What to say of a part that asks for more power than there is. */
-export function needsPower(world: World, slot: SlotName, partId: string): string {
+export const needsPower = (world: World, slot: SlotName, partId: string): string =>
+  `Needs ${lacksPower(world, slot, partId)} more power`;
+
+function lacksPower(world: World, slot: SlotName, partId: string): string {
   const { budget } = statsWith(world, slot, partId, world.player.armour.offline[slot]);
-  return `Needs ${fmt(Math.ceil(-powerLeft(budget) - 1e-9))} more power`;
+  return fmt(Math.ceil(-powerLeft(budget) - 1e-9));
 }
 
 /** The part shown as the upgrade that was asked for would make it, or null with none asked for. */
@@ -137,7 +140,9 @@ function refusalNote(
   const have = world.run?.scrap ?? 0;
   if (refusal === 'scrap') return `${scrapWord(upgradeCost)}, ${fmt(upgradeCost - have)} short`;
   if (refusal === 'power') {
-    return needsPower(world, selected, upgradedId(part.id, upgradesFor(world, part)[at]!.id));
+    const id = upgradedId(part.id, upgradesFor(world, part)[at]!.id);
+    // With what it costs, or you would not know what to save for.
+    return `${scrapWord(upgradeCost)}, ${lacksPower(world, selected, id)} power short`;
   }
   return 'It does not fit';
 }

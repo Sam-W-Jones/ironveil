@@ -88,7 +88,7 @@ function wordsFor(
         (isSide(one, shown, patterns) && isSide(two, part, patterns)) ||
         (isSide(two, shown, patterns) && isSide(one, part, patterns)),
     );
-    if (other) lines.push(`${name}, with your ${bayName(other, world)}.`);
+    if (other) lines.push(`Makes ${name} with your ${bayName(other, world)}.`);
   }
   return lines.join(' ');
 }
