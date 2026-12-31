@@ -101,6 +101,10 @@ describe('a crawler’s tracks', () => {
       expect(Math.abs(y2! - y1!)).toBeLessThan(Math.abs(x2! - x1!));
     }
     expect(stage.mech.noise().tracks).toBeGreaterThan(0.8);
+    // Down the room and stopped: the hull is still coming round, but in a moment nothing runs.
+    stage.play(60, { moveY: 1 });
+    stage.play(60, {});
+    expect(stage.mech.noise().tracks).toBe(0);
   });
 });
 

@@ -49,7 +49,7 @@ export function* buildingTracks(tracks: MachineTracks): InSteps<TrackShapes> {
   return shapes;
 }
 
-/** Slower than this over the ground, in model units a second, a track stays turned the way it is. */
+/** Slower than this over the ground, in model units a second, a track stands: it does not run, or turn another way. */
 const STANDING = 0.6;
 /** How long a track takes to swing about two thirds of the way to a new course, in seconds. */
 const SWING = 0.055;
@@ -140,7 +140,8 @@ export class Tracks {
     }
     const [sin, cos] = [Math.sin(track.heading), Math.cos(track.heading)];
     const along = overX * sin + overZ * cos;
-    track.pace = stuck ? 0 : along;
+    // The hull comes round ever more slowly, and never quite stops: its tracks do.
+    track.pace = stuck || pace <= STANDING ? 0 : along;
     track.skid = stuck ? pace : Math.abs(overX * cos - overZ * sin);
     track.run += (track.pace * dt) / this.pitch;
     track.run -= Math.floor(track.run);
