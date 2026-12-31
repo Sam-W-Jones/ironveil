@@ -166,7 +166,8 @@ export class Flames {
       this.root.setXYZ(count, at.x, at.y, at.z);
       way.multiplyScalar(long * flicker);
       this.reach.setXYZ(count, way.x, way.y, way.z);
-      this.look.setXYZ(count, wide, Math.min(1.2, 0.35 + strength * 0.75), i);
+      const glow = Math.min(1.2, 0.35 + strength * 0.75) * (wing ? look.wingBright : 1);
+      this.look.setXYZ(count, wide, glow, i);
       count += 1;
     });
     this.mesh.geometry.instanceCount = count;

@@ -40,6 +40,8 @@ export const launchSpec = {
     outBeats: num(2.5, 1, 8, 0.5, ''),
     poseBeats: num(5, 2, 12, 0.5, ''),
     diveBeats: num(2.5, 1, 8, 0.5, ''),
+    /** How many beats after the dive's cut it takes to turn over: a slower turn smears its jets over more frames, which is easier on the eye. */
+    flipBeats: num(1.95, 0.5, 3, 0.05, ''),
     /** The picture comes up out of black over this time... */
     fadeInMs: num(420, 0, 3000, 20, 'ms'),
     /** ...and the last of the dive goes to black over this time, as the run takes over. */

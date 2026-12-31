@@ -280,7 +280,8 @@ function braced(scene: Scene, t: number): View {
 }
 
 /** The shot as it is at a moment, with nothing shaking it. */
-export const viewOf = (name: ShotName, scene: Scene): View => {
+export const viewOf = (name: ShotName, scene: Scene, rideRoll = 1): View => {
   const { from, to } = scene.cues.shots[name];
-  return SHOTS[name](scene, span(scene.ms, from, to));
+  const view = SHOTS[name](scene, span(scene.ms, from, to));
+  return name === 'ride' ? { ...view, roll: view.roll * rideRoll } : view;
 };

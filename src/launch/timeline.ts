@@ -97,6 +97,8 @@ export interface Cues {
   readonly muzzle: number;
   readonly open: number;
   readonly dive: number;
+  /** When it has finished turning over. */
+  readonly flipped: number;
   readonly end: number;
 }
 
@@ -134,6 +136,7 @@ export function cuesOf(wordsEnd: number, time: Tuning['launch']): Cues {
     muzzle: into('out', 0.5),
     open: into('pose', 1),
     dive: shots.dive.from,
+    flipped: shots.dive.from + time.flipBeats * beat,
     end: at,
   };
 }

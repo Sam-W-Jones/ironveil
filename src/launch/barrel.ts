@@ -64,6 +64,8 @@ export class Barrel {
         uBar: { value: 1 },
         uWalls: { value: 1 },
         uFire: { value: 0 },
+        uHaze: { value: 0 },
+        uHazeAt: { value: 0 },
         uFireAt: { value: 0 },
         uLamp: { value: new Color() },
       },
@@ -85,8 +87,11 @@ export class Barrel {
     glow.needsUpdate = true;
     const { uniforms } = this.material;
     uniforms.uRing.value.set(look.ringColour);
-    uniforms.uBar.value = look.ringBar;
-    uniforms.uWalls.value = look.ringOnWalls;
+    const kept = fire > 0 ? look.barAfter : 1;
+    uniforms.uBar.value = look.ringBar * kept;
+    uniforms.uWalls.value = look.ringOnWalls * kept;
+    uniforms.uHaze.value = look.haze;
+    uniforms.uHazeAt.value = look.hazeLevel;
     uniforms.uFire.value = fire;
     uniforms.uFireAt.value = fireZ;
     uniforms.uLamp.value.set(look.lampColour);
@@ -122,7 +127,7 @@ void main() {
 // the wall does: by how far along the barrel it is, and which way the point faces.
 const FRAGMENT = `
 uniform vec3 uRing, uLamp;
-uniform float uBar, uWalls, uFire, uFireAt;
+uniform float uBar, uWalls, uFire, uFireAt, uHaze, uHazeAt;
 varying vec3 vAt, vNormal2, vWorld, vEye;
 varying float vShade, vRole;
 varying vec4 vGlow;
@@ -157,6 +162,7 @@ void main() {
   vec3 to = normalize(vec3(vec2(0., AXIS) - vWorld.xy, -gap * .6));
   colour += vec3(1., .4, .12) * base * uFire * max(0., dot(n, to) * .7 + .3) * 3. / (1. + gap * gap * .012);
   if (vRole > 5.5 && vRole < 6.5) colour = uRing * uBar * vGlow.x + uRing * .04;
+  colour = mix(colour, uRing * uHazeAt, 1. - exp(-length(vEye) * uHaze));
   gl_FragColor = vec4(colour, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

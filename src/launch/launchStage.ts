@@ -76,7 +76,7 @@ export class LaunchStage {
     camera.near = NEAR;
     camera.far = outside ? FAR.outside : FAR.inside;
     camera.clearViewOffset();
-    const view = viewOf(shot, scene.scene(ms));
+    const view = viewOf(shot, scene.scene(ms), tuning.launchCamera.rideRoll);
     const look = tuning.launchCamera;
     const shake = still ? ([0, 0, 0] as const) : shakeAt(ms, flowAt(ms, cues) / 1000, cues, look);
     this.aim(camera, view, shake);
@@ -127,7 +127,7 @@ export class LaunchStage {
     const { scene, cues } = this;
     if (!scene || look.shutterMs <= 0 || ms - GLANCE < cues.shots[shot].from)
       return [0, 0, rush, 0];
-    const was = viewOf(shot, scene.scene(ms - GLANCE));
+    const was = viewOf(shot, scene.scene(ms - GLANCE), look.rideRoll);
     scene.scene(ms);
     ahead
       .set(...view.to)
