@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../../src/config/tuning';
 import { Hints } from '../../src/game/hints';
+import { wordMs } from '../../src/ui/wordsRule';
 import { DEFAULT_BINDINGS } from '../../src/input/bindings';
 import { inputNames } from '../../src/input/names';
 import { spawnBullet } from '../../src/sim/bulletStore';
@@ -13,13 +14,23 @@ import { makeWorld } from './worlds';
 const { hints: look } = defaultTuning();
 const names = inputNames('keys', DEFAULT_BINDINGS);
 const MS = 1000 / 60;
+/** Past the time any line needs to be read, and its linger after. */
+const GONE = look.lingerMs + 6000;
 
 function start(learnt: string[] = []) {
   const kept: string[][] = [];
   const world = makeWorld(1, 0);
   world.enemies.length = 0;
-  const hints = new Hints(learnt, (all) => kept.push(all));
-  return { world, kept, hints, next: (ms = MS) => hints.next(world, names, look, ms) };
+  const hints = new Hints(learnt, (all) => kept.push(all), defaultTuning().words);
+  return {
+    world,
+    kept,
+    hints,
+    next: (ms = MS) => {
+      world.tick += 1;
+      return hints.next(world, names, look, ms);
+    },
+  };
 }
 
 describe('the hints', () => {
@@ -40,11 +51,24 @@ describe('the hints', () => {
     expect(next()).toMatch(/^Space to dash/);
     world.enemyBullets.count = 0;
     expect(next(look.lingerMs / 2)).toMatch(/dash/);
-    expect(next(look.lingerMs)).toBe('');
+    expect(next(GONE)).toBe('');
     world.tally.dashes += 1;
     next();
     spawnBullet(world.enemyBullets, world.player.x + 60, world.player.y, 0, 10, 5);
     expect(next()).toBe('');
+  });
+
+  it('stay up for as long as it takes to read them, whatever stops mattering sooner', () => {
+    const { world, next } = start(['move', 'fire']);
+    spawnBullet(world.enemyBullets, world.player.x + 60, world.player.y, 0, 10, 5);
+    const line = next();
+    const need = wordMs(line, defaultTuning().words);
+    expect(need).toBeGreaterThanOrEqual(2400);
+    world.enemyBullets.count = 0;
+    // Gone from the bullet's reach and past the linger, but not yet read.
+    expect(next(need - look.lingerMs - 100)).toBe(line);
+    expect(next(look.lingerMs)).toBe(line);
+    expect(next(GONE)).toBe('');
   });
 
   it('say of the dash only what the legs fitted make true', () => {
@@ -102,13 +126,18 @@ describe('the hints', () => {
     const hints = new Hints(
       ['move', 'fire', 'dash', 'refit', 'ability', 'offline', 'lift', 'signs'],
       () => {},
+      defaultTuning().words,
     );
-    const next = () => hints.next(world, names, look, MS);
+    const next = () => {
+      world.tick += 1;
+      return hints.next(world, names, look, MS);
+    };
     expect(next()).toBe('Clear a room to open its doors. The boss is at the far end');
     goTo(world, roomOf(run, 'fight')!);
     // It lingers a moment once the first room is left, then goes: it was never learnt.
     expect(next(), 'still up').not.toBe('');
-    hints.next(world, names, look, look.lingerMs);
+    world.tick += 1;
+    hints.next(world, names, look, GONE);
     expect(next()).toBe('');
     win(world);
     expect(next()).toBe('');
@@ -124,7 +153,7 @@ describe('the hints', () => {
     world.player.armour.offline.leftArm = false;
     world.player.build.head = null;
     world.player.armour.offline.head = true;
-    next(look.lingerMs);
+    next(GONE);
     expect(next()).toBe('');
     world.player.armour.offline.leftArm = true;
     next();
@@ -138,8 +167,12 @@ describe('the hints', () => {
     const hints = new Hints(
       ['move', 'fire', 'dash', 'refit', 'ability', 'offline', 'aim'],
       () => {},
+      defaultTuning().words,
     );
-    const next = () => hints.next(world, names, look, MS);
+    const next = () => {
+      world.tick += 1;
+      return hints.next(world, names, look, MS);
+    };
     goTo(world, roomOf(run, 'boss')!);
     startFight(world);
     expect(next()).toBe('');
@@ -150,7 +183,8 @@ describe('the hints', () => {
     stand(world, run.lift!.x + look.liftNear / 2, run.lift!.y);
     expect(next()).toBe('The lift goes down to the next sector');
     run.sector = world.content.sectors.length - 1;
-    hints.next(world, names, look, look.lingerMs);
+    world.tick += 1;
+    hints.next(world, names, look, GONE);
     expect(next()).toBe('The lift ends the run');
   });
 
@@ -159,6 +193,7 @@ describe('the hints', () => {
     const hints = new Hints(
       ['move', 'fire', 'dash', 'ability', 'offline', 'aim', 'lift'],
       () => {},
+      defaultTuning().words,
     );
     goTo(world, roomOf(run, 'boss')!);
     win(world);
@@ -186,7 +221,7 @@ describe('the hints', () => {
     );
     run.map = { ...run.map, rooms };
     const kept: string[][] = [];
-    const hints = new Hints(learnt, (all) => kept.push(all));
+    const hints = new Hints(learnt, (all) => kept.push(all), defaultTuning().words);
     const next = (ms = MS) => {
       press(world);
       return hints.next(world, names, look, ms);
@@ -268,7 +303,7 @@ describe('the hints', () => {
     world.grazes.push({ x: 0, y: 0, age: 0 });
     expect(next()).toMatch(/^A near miss/);
     spawnBullet(world.enemyBullets, world.player.x + 60, world.player.y, 0, 10, 5);
-    next(look.lingerMs);
+    next(GONE);
     expect(next()).toMatch(/to dash/);
   });
 

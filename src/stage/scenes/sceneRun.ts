@@ -179,12 +179,18 @@ export class SceneRun implements Staging {
     return openMs > 0 ? Math.min(1, (this.shownFor * 1000) / openMs) : 1;
   }
 
-  /** The words at the foot of the picture now. */
-  get caption(): { text: string; under: string } | null {
-    const { share } = this;
+  /**
+   * The words at the foot of the picture now, and for how many ms they have
+   * been up and have yet to be. A scene shown in brief starts with them up.
+   */
+  get caption(): { text: string; under: string; age: number; left: number } | null {
+    const { share, seconds } = this;
+    const start = this.show.brief ? this.show.scene.brief : 0;
     for (const cue of this.played) {
       if (cue.kind !== 'caption' || share < cue.at || share >= cue.until) continue;
-      return { text: cue.text, under: cue.under ?? '' };
+      const age = (share - Math.max(cue.at, start)) * seconds * 1000;
+      const left = (cue.until - share) * seconds * 1000;
+      return { text: cue.text, under: cue.under ?? '', age, left };
     }
     return null;
   }

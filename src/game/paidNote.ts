@@ -3,6 +3,7 @@ import type { PartDef, PrizeId } from '../data/schemas';
 import { SLOT_NAMES, type SlotName } from '../sim/build';
 import { currentRoom, type Run } from '../sim/runState';
 import type { World } from '../sim/world';
+import { wordMs } from '../ui/wordsRule';
 import { fade } from './hudNotes';
 import { SIGN_WORDS } from './signs';
 
@@ -47,17 +48,29 @@ interface Before {
  */
 export class PaidNote {
   private before: Before | null = null;
-  private note: { readonly run: Run; readonly roomId: number; text: string; left: number } | null =
-    null;
+  private note: {
+    readonly run: Run;
+    readonly roomId: number;
+    text: string;
+    left: number;
+    total: number;
+  } | null = null;
 
-  update(world: World, ms: number, look: Tuning['runHud']): PaidLine | null {
+  update(
+    world: World,
+    ms: number,
+    look: Tuning['runHud'],
+    words: Tuning['words'],
+  ): PaidLine | null {
     const { run, floor, player } = world;
     if (!run) return null;
     const { before } = this;
     const here = before?.run === run && before.roomId === run.roomId;
     if (here && before.fighting && run.phase === 'cleared') {
       const text = paidText(world, run, before);
-      this.note = text ? { run, roomId: run.roomId, text, left: look.paidMs } : null;
+      // It says what stands to be taken, so it is up for as long as the room's prize was named before, or the words take to read if more.
+      const total = Math.max(look.paidMs, wordMs(text, words));
+      this.note = text ? { run, roomId: run.roomId, text, left: total, total } : null;
     } else if (this.note) {
       this.note.left -= ms;
     }
@@ -74,7 +87,7 @@ export class PaidNote {
       this.note = null;
       return null;
     }
-    const alpha = fade(look.paidMs - note.left, note.left, look.fadeInMs, look.fadeOutMs);
+    const alpha = fade(note.total - note.left, note.left, words.fadeInMs, words.fadeOutMs);
     return { text: note.text, alpha };
   }
 }

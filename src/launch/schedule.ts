@@ -1,4 +1,5 @@
 import type { Tuning } from '../config/tuning';
+import { wordMs, type WordsLook } from '../ui/wordsRule';
 import type { LaunchLine } from './schema';
 
 /** When one line is on the screen, in milliseconds from the start. */
@@ -9,11 +10,7 @@ export interface Slot {
 }
 
 /** What the timing of the words reads of the tuning. */
-type Timing = Pick<Tuning['launch'], 'leadMs' | 'lineBaseMs' | 'lineLetterMs' | 'gapMs'>;
-
-/** How long a line stays up: a base, and a time for each letter, so that a long one can be read. */
-export const lineMs = (text: string, timing: Timing): number =>
-  timing.lineBaseMs + timing.lineLetterMs * text.length;
+type Timing = Pick<Tuning['launch'], 'leadMs' | 'gapMs'>;
 
 /**
  * Where each line goes, one at a time, after a moment with the picture alone.
@@ -22,10 +19,12 @@ export const lineMs = (text: string, timing: Timing): number =>
 export function schedule(
   lines: readonly LaunchLine[],
   timing: Timing,
+  /** How long a line stays is the words' rule (src/ui/wordsRule.ts), the same as for every other text. */
+  words: WordsLook,
 ): { readonly slots: readonly Slot[]; readonly end: number } {
   let at = timing.leadMs;
   const slots = lines.map((line) => {
-    const slot = { line, from: at, to: at + lineMs(line.text, timing) };
+    const slot = { line, from: at, to: at + wordMs(line.text, words) };
     at = slot.to + timing.gapMs;
     return slot;
   });

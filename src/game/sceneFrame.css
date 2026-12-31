@@ -26,19 +26,27 @@
   inset: auto 0 0;
 }
 
+/* The words stand on a plate of their own, so that dust and sparks behind them do not matter. */
 .scene-caption {
   position: absolute;
   left: 6cqw;
   bottom: 13cqh;
-  /* Dust and sparks fly behind it. */
-  text-shadow:
-    0 0 0.12em #000,
-    0 0 0.7em rgb(0 0 0 / 80%);
+  max-width: 62cqw;
+  padding: 0.5em 0.8em 0.6em;
+  border-radius: 0.4em;
+  background: var(--plate);
+  box-shadow: 0 0 1.6em 0.5em var(--plate);
+  opacity: var(--level, 1);
+}
+
+.scene-caption[hidden] {
+  display: none;
 }
 
 .scene-words {
+  color: var(--ink);
   font:
-    600 max(16px, 6cqh) / 1 'Barlow Condensed',
+    600 max(var(--least), calc(6.4cqh * var(--ws))) / 1 'Barlow Condensed',
     system-ui,
     sans-serif;
   letter-spacing: 0.08em;
@@ -46,10 +54,10 @@
 }
 
 .scene-under {
-  margin-top: 0.5em;
-  color: #cfced1;
+  margin-top: 0.4em;
+  color: var(--under);
   font:
-    600 max(12px, 2.4cqh) / 1.3 Montserrat,
+    600 max(var(--least), calc(3.6cqh * var(--ws))) / 1.3 Montserrat,
     system-ui,
     sans-serif;
 }
@@ -61,10 +69,10 @@
   height: 8.5cqh;
   display: flex;
   align-items: center;
-  color: #96959a;
+  color: #cfced1;
   /* As the launch says it. */
   font:
-    600 max(11px, 1.9cqh) / 1 'Barlow Condensed',
+    600 max(var(--least), 2.8cqh) / 1 'Barlow Condensed',
     'Arial Narrow',
     sans-serif;
   letter-spacing: 0.18em;

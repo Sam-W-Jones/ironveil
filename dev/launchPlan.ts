@@ -39,7 +39,7 @@ export function planOf(query: URLSearchParams): {
   const { plan } = drawLaunch(loadBuiltInLaunches(), facts, noMemory(), tuning.launch, seed);
   const quirk = QUIRKS.find((name) => name === query.get('quirk')) ?? null;
   const look = { ...plan.look, ring: Number(query.get('ring') ?? plan.look.ring) };
-  const { slots, end } = schedule(plan.lines, tuning.launch);
+  const { slots, end } = schedule(plan.lines, tuning.launch, tuning.words);
   return {
     plan: { ...plan, quirk, look },
     cues: cuesOf(end, tuning.launch),

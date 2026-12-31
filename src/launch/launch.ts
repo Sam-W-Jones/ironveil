@@ -132,7 +132,7 @@ export class Launch {
       game.seed(),
     );
     game.memory.keep(memory);
-    const { slots, end } = schedule(plan.lines, time);
+    const { slots, end } = schedule(plan.lines, time, game.tuning().words);
     const cues = cuesOf(end, time);
     const stage = new LaunchStage(wearOf(game.build(), game.content), plan, cues);
     const screen: StudioScreen = {
@@ -146,7 +146,7 @@ export class Launch {
       plan,
       stage,
       screen,
-      words: new Words(game.host, !memory.knowsSkip),
+      words: new Words(game.host, !memory.knowsSkip, game.tuning().words),
       radio: new Radio(game.bench, () => game.tuning().launch),
       audio: new LaunchAudio(game.bench, game.tuning, plan, cues),
       slots,
@@ -216,6 +216,8 @@ export class Launch {
         words.over();
       }
     }
+    const slot = slots[visit.line];
+    if (slot) words.level(elapsed - slot.from, slot.to - slot.from);
     words.fade(
       Math.max(
         1 - span(elapsed, 0, time.fadeInMs),

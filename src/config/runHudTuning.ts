@@ -40,7 +40,7 @@ export const runHudSpec = {
     signMoveMs: num(90, 0, 600, 10, 'ms'),
     /** Its words show once the mech is this near the door. */
     signReach: num(170, 0, 600, 5, 'px'),
-    /** How long a room's prize is named for, once it has paid. */
+    /** How long a room's prize is named for, once it has paid, if the words rule asks for less. */
     paidMs: num(5000, 0, 15000, 100, 'ms'),
     /** The boss's health. It gives way to the map, and is never wider than the room left of it. */
     bossWidth: num(380, 100, 800, 10, 'px'),
@@ -59,16 +59,11 @@ export const runHudSpec = {
     /** A dark edge round the words that stand over the room, so that they read over a pale floor. */
     outline: num(3, 0, 8, 1, 'px'),
     outlineColor: color('#05070a'),
-    /** The sector's name as you enter it, and how long it stays. A boss's card, while it warms up, is the same. */
+    /** The sector's name as you enter it. A boss's card, while it wakes, is the same. How long they stay is words.* (src/ui/wordsRule.ts). */
     bannerSize: num(30, 10, 80, 1, 'px'),
-    bannerMs: num(2600, 0, 8000, 100, 'ms'),
-    /** How long the banner and the card take to appear and to go. */
+    /** How long the door signs take to appear and to go. */
     fadeInMs: num(300, 0, 2000, 50, 'ms'),
     fadeOutMs: num(700, 0, 2000, 50, 'ms'),
-    /** An elite's trait, by the enemy as it arrives: how long it stays. */
-    traitMs: num(1500, 0, 6000, 100, 'ms'),
-    /** A part going offline, by its mark: how long each stays. Several stack up from the mark. */
-    offlineMs: num(2500, 0, 8000, 100, 'ms'),
     /** Space between an enemy and the trait named over it. */
     tagGap: num(6, 0, 40, 1, 'px'),
     /** A part on the floor shows its name and tier once the mech is this near: how near, and how far below the part they stand, clear of its ring. */

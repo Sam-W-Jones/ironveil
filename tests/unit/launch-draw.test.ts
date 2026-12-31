@@ -247,16 +247,21 @@ describe('the odd launches', () => {
 });
 
 describe('how long the words stay', () => {
-  const time = defaultTuning().launch;
+  const { launch: time, words } = defaultTuning();
   const lines = (...texts: string[]) => texts.map((text) => ({ who: 'control' as const, text }));
 
   it('is a base and a time for each letter, one line after another', () => {
     const { slots, end } = schedule(
-      lines('Hatch in five.', 'A much longer line than that one is.'),
+      lines('Hatch in five.', 'A much longer line than that one is, and then some more of it.'),
       time,
+      words,
     );
     expect(slots[0]!.from).toBe(time.leadMs);
-    expect(slots[0]!.to - slots[0]!.from).toBe(time.lineBaseMs + time.lineLetterMs * 14);
+    // A short line stays its floor, and a long one a base and a time for each letter.
+    expect(slots[0]!.to - slots[0]!.from).toBe(words.floorMs);
+    expect(slots[1]!.to - slots[1]!.from).toBe(
+      words.baseMs + words.letterMs * slots[1]!.line.text.length,
+    );
     expect(slots[1]!.from - slots[0]!.to).toBe(time.gapMs);
     expect(slots[1]!.to - slots[1]!.from).toBeGreaterThan(slots[0]!.to - slots[0]!.from);
     expect(end).toBe(slots[1]!.to);
@@ -264,9 +269,11 @@ describe('how long the words stay', () => {
 
   it('keeps a line up longer the longer it is', () => {
     for (const set of sets) {
-      const { slots } = schedule(set.lines, time);
+      const { slots } = schedule(set.lines, time, words);
       slots.forEach((slot, i) => {
-        expect(slot.to).toBeGreaterThan(slot.from);
+        expect(slot.to - slot.from).toBeGreaterThanOrEqual(2400);
+        // A pause in which nothing is said, between one line and the next.
+        if (i > 0) expect(slot.from - slots[i - 1]!.to).toBeGreaterThanOrEqual(400);
         if (i > 0) expect(slot.from).toBeGreaterThanOrEqual(slots[i - 1]!.to);
       });
     }
