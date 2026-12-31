@@ -135,6 +135,11 @@ const DRAWN_IN = 0.03;
 /** Where a foot is drawn up to: this far out from under its hip, and this far below it, as a share of where it stands. */
 const UP_CLOSE = { out: 0.62, below: 0.5 } as const;
 
+/** How high a foot that was spread lifts to step back in, against a step of its walk. */
+const STEPS_IN = 0.8;
+/** How far its knees turn upward for so far that its feet are spread. */
+const KNEES_UP = 4;
+
 /** Draws a foot up toward its hip. */
 function drawnUp(foot: Vector3, joint: Vector3, share: number): void {
   foot.x += (joint.x - foot.x) * (1 - UP_CLOSE.out) * share;
@@ -166,6 +171,9 @@ export class Machine {
   limp = false;
   /** How far its feet are drawn up under it, from 0 to 1, as in a leap: they no longer reach the floor. */
   tuck = 0;
+  /** How much farther out than usual its feet are planted, and how far they have stepped back in from there, one set after the other. */
+  spread = 0;
+  gather = 0;
   /** Whether its feet go along under it as they are, rather than step: see `Footfalls.carry`. */
   carried = false;
   private wasX = 0;
@@ -318,7 +326,7 @@ export class Machine {
     const sin = Math.sin(motion.yaw);
     const cos = Math.cos(motion.yaw);
     body.root.updateMatrix();
-    legs.legs.forEach(({ hip: at, toe }, i) => {
+    legs.legs.forEach(({ hip: at, stand, toe }, i) => {
       const foot = falls.feet[i];
       const limb = this.limbs[i];
       hip.set(...at).applyMatrix4(body.root.matrix);
@@ -330,9 +338,16 @@ export class Machine {
         foot.lift + legs.ankle,
         dx * sin + dz * cos - this.behind,
       );
+      if (this.spread !== 0) {
+        const come = Math.min(1, Math.max(0, this.gather * 2 - stand.set));
+        const out = this.spread * (1 - come * come * (3 - 2 * come));
+        ankle.x += stand.x * out;
+        ankle.z += stand.z * out;
+        ankle.y += Math.sin(Math.PI * come) * legs.stepping.height * STEPS_IN;
+      }
       if (this.tuck > 0) drawnUp(ankle, hip, this.tuck);
       const out = toe ?? Math.atan2(at[0], Math.max(0.6, Math.abs(at[2]) + 0.6)) * 0.35;
-      layLeg(legs.bones, hip, ankle, out, limb.thigh, limb.shin);
+      layLeg(legs.bones, hip, ankle, out, limb.thigh, limb.shin, this.spread * KNEES_UP);
       limb.foot.position.copy(ankle);
       limb.foot.rotation.set(foot.lift * 0.35, out, 0);
     });

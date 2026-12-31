@@ -4,7 +4,7 @@ import type { SectorLight } from '../data/schemas';
 import { place, type Space, type StageView } from './space';
 
 /** The way over the floor the key comes from: x is right, z toward the viewer. How high it stands is the sector's. */
-const KEY_SIDE = new Vector3(-0.5, 0, 0.62).normalize();
+export const KEY_SIDE = new Vector3(-0.5, 0, 0.62).normalize();
 /** The way the other two come from. */
 const COOL_FROM = new Vector3(-0.8, 0.55, -0.75).normalize();
 const WARM_FROM = new Vector3(0.8, 0.6, -0.7).normalize();

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  firstLanding,
   isHome,
   loadBuiltInScenes,
   parseScenes,
@@ -20,8 +21,11 @@ const changed = (change: (scene: Record<string, unknown>) => void): unknown => {
 };
 
 describe('the scenes file', () => {
-  it('has the eight landings of the plan', () => {
-    expect(landings.map(({ id }) => id).sort()).toEqual(
+  it('has the one landing every run begins with, and the eight that are drawn after it', () => {
+    expect(firstLanding(book)?.id).toBe('first-landing');
+    expect(landings.filter(({ first }) => first)).toHaveLength(1);
+    const drawn = landings.filter(({ first }) => !first);
+    expect(drawn.map(({ id }) => id).sort()).toEqual(
       ['anchor', 'break-in', 'burn', 'hard-drop', 'kick-off', 'pod', 'roll', 'skid'].sort(),
     );
   });

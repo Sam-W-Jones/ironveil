@@ -26,7 +26,9 @@ const ALIKE = 0.5;
  */
 export function shotsFor(scene: SceneDef, place: Place, tried: Blocking): readonly ShotDef[] {
   const sign = tried.mirrored ? -1 : 1;
-  const shots = scene.shots.map((shot) => (isHome(shot) ? shot : onLegs(shot, place.stance)));
+  const shots = scene.shots.map((shot) =>
+    isHome(shot) ? shot : onLegs(tried.other ? changed(shot, shot.or) : shot, place.stance),
+  );
   return shots.map((shot, i) => {
     if (isHome(shot)) return shot;
     if (!shot.beside) return shot.who === 'mech' ? shot : onto(shot, tried.onward);
@@ -71,11 +73,15 @@ export function shotsFor(scene: SceneDef, place: Place, tried: Blocking): readon
 
 type Shot = Exclude<ShotDef, { home: true }>;
 
-/** A shot as it is for a mech on these legs: six of them are twice as wide as two, and lower. */
+/** A shot as it is for a mech on these legs. */
 function onLegs(shot: Shot, stance: StanceKind): Shot {
-  const { six } = shot;
-  if (stance !== 'six' || !six) return shot;
-  return { ...shot, from: { ...shot.from, ...six.from }, to: { ...shot.to, ...six.to } };
+  return changed(shot, stance === 'plain' ? undefined : shot[stance]);
+}
+
+/** A shot with what is another way put over it. */
+function changed(shot: Shot, other: Shot['or']): Shot {
+  if (!other) return shot;
+  return { ...shot, from: { ...shot.from, ...other.from }, to: { ...shot.to, ...other.to } };
 }
 
 /** A shot of a boss that comes to rest `onward` beyond its place: where it does not go along, it would look at an empty one, or stand in the way. */

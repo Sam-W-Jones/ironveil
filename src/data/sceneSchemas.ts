@@ -32,7 +32,7 @@ const ArmSchema = some({
   ...{ aim: at, raise: turn, out: turn, turn, bend: turn },
   ...{ plant: at, spotOut: z.number(), spotUp: z.number(), spotAhead: z.number() },
 });
-const LegSchema = some({ ahead: z.number(), out: z.number(), up: z.number(), toe: turn });
+const LegSchema = some({ ahead: z.number(), out: z.number(), up: z.number(), toe: turn, turn });
 
 /** What a pose changes of how a body stands: see src/models/act.ts, which says what each number does. */
 const ActSchema = some({
@@ -41,11 +41,12 @@ const ActSchema = some({
     ...{ nod: turn, tip: turn, turn },
   }),
   chest: some({ nod: turn, tip: turn, turn }),
-  head: some({ nod: turn, turn }),
+  head: some({ nod: turn, tip: turn, turn }),
   leftArm: ArmSchema,
   rightArm: ArmSchema,
   leftLeg: LegSchema,
   rightLeg: LegSchema,
+  base: some({ spread: z.number(), gather: at, nose: turn, up: z.number() }),
 });
 export type PoseChange = z.infer<typeof ActSchema>;
 
@@ -94,7 +95,7 @@ export type PoseKey = z.infer<typeof PoseKeySchema>;
 /** The pose that is not in the file: your own mech's, with the parts it has, as a mirror before it would show it. */
 export const YOURS = 'yours';
 
-/** How a machine holds itself, and its lights. A boss that is a mech has only its lights from here. */
+/** How a machine holds itself, and its lights. */
 export const MachineKeySchema = z.strictObject({
   at,
   /** 0 stands, 1 is a full crouch, and more lies on the floor. */
@@ -121,8 +122,10 @@ export const PartSchema = z.strictObject({
   path: z.array(PathKeySchema).default([]),
   /** For a mech: named poses. */
   pose: z.array(PoseKeySchema).default([]),
-  /** For any other machine. */
+  /** For any other machine. Your own mech, or a boss that is one, has only its lights and its glow from here. */
   machine: z.array(MachineKeySchema).default([]),
+  /** When your own mech goes up on its thrusters, if it flies. Left out, it does so once the scene is over. */
+  lifts: at.optional(),
 });
 export type PartDef = z.infer<typeof PartSchema>;
 
@@ -155,6 +158,7 @@ const LookShape = {
 };
 const LookSchema = z.strictObject({ ...LookShape, tilt: turn.default(0) });
 export type LookDef = z.infer<typeof LookSchema>;
+const OtherLookSchema = some({ from: some(LookShape), to: some(LookShape) });
 
 /**
  * One shot: how the camera sees the scene from `at` on, until the next one
@@ -177,12 +181,17 @@ export const ShotSchema = z.union([
      * from the boss to the other, and `frame` the least it takes in.
      */
     beside: z.enum(['mech', 'second']).optional(),
-    /** What is another way with your mech on six legs, which are far wider than two. */
-    six: z
-      .strictObject({ from: some(LookShape).optional(), to: some(LookShape).optional() })
-      .optional(),
+    /** Another way to see the same, which half of the showings take, with every other shot that has one. */
+    or: OtherLookSchema.optional(),
+    /** What is another way with your mech on other legs: six are far wider than two, and tracks hide what is behind them. */
+    six: OtherLookSchema.optional(),
+    four: OtherLookSchema.optional(),
+    tracks: OtherLookSchema.optional(),
+    reversed: OtherLookSchema.optional(),
     /** Whether it is one of the shots shown, without moving, to those who asked for less movement. */
     still: z.boolean().default(true),
+    /** Whether it is short on purpose, for a blow. Any other has to last long enough to be seen: see scenePace.ts. */
+    blow: z.boolean().default(false),
   }),
   z.strictObject({ at, home: z.literal(true), ease }),
 ]);
@@ -202,6 +211,12 @@ export const SceneSchema = z.strictObject({
   boss: z.string().optional(),
   /** Where a scene cut short begins, for one seen before. */
   brief: at.default(0),
+  /** Whether it is how every run begins: it plays in the first room of a run, and in no other. */
+  first: z.boolean().default(false),
+  /** Where it begins when it follows straight on from the launch, which has told the rest. */
+  joins: at.default(0),
+  /** The landing it is too much like to come next after. */
+  like: z.string().optional(),
   /** For an end: when the boss begins to come apart, and when it is done. The bursts between keep their own spacing. */
   falls: z.tuple([at, at]).optional(),
   /** The same for the second of a pair. Left out, both go at once. */
@@ -215,7 +230,7 @@ export const SceneSchema = z.strictObject({
   forward: z.union([turn, z.enum(['wall', 'door', 'mech', 'second'])]).default(0),
   /** The legs it does not suit. */
   unfit: z.array(z.enum(STANCES)).default([]),
-  /** The arm that does the work: the scene is mirrored if that gives the job to a hand with no gun in it. */
+  /** The arm that does the work: the scene is mirrored if that gives the job to a hand with no gun in it, or with one rather than a blade or a shield. If both hands have those, no hand is planted. */
   hand: z.enum(['left', 'right']).optional(),
   /** How much one showing differs from the next: the way it travels, where the camera stands, and how fast it goes. */
   vary: z.strictObject({

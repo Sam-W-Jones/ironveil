@@ -170,7 +170,10 @@ if (bump != 0.) {
   vec3 r1 = cross(py, normal), r2 = cross(normal, px);
   float det = dot(px, r1);
   vec3 slope = sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2) * vScale;
-  normal = normalize(abs(det) * normal - slope);
+  vec3 bent = abs(det) * normal - slope;
+  // Seen edge on there is nothing to bend, and the length of nothing divides by nought.
+  float size = length(bent);
+  if (size > 0.) normal = bent / size;
 }`;
 
 /**
@@ -179,7 +182,7 @@ if (bump != 0.) {
  * own hue: see also floor.ts.
  */
 const HUE = `{
-  outgoingLight *= vDim;
+  outgoingLight = max(outgoingLight * vDim, 0.);
   // Bare edges catch the lamp, and must not shine like a shot.
   float most = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)) / uGlint;
   outgoingLight /= pow(1. + pow(most, 4.), .25);

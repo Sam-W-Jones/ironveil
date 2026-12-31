@@ -41,6 +41,9 @@ export function parseScenes(file: unknown): SceneBook {
       }
     }
     if (scene.kind !== 'landing' && !scene.boss) wrong('it does not say whose it is');
+    if (scene.first && (scene.kind !== 'landing' || scene.unfit.length > 0)) {
+      wrong('only a landing that suits all legs can begin every run');
+    }
     for (const cue of scene.cues) {
       if ('until' in cue && cue.until !== undefined && cue.until <= cue.at) {
         wrong(`the ${cue.kind} at ${cue.at} ends before it begins`);
@@ -51,6 +54,11 @@ export function parseScenes(file: unknown): SceneBook {
       if ('on' in cue && cue.on === 'prop' && scene.props.length === 0) {
         wrong(`the ${cue.kind} at ${cue.at} is on a prop, and there is none`);
       }
+    }
+  }
+  for (const { id, like } of scenes) {
+    if (like !== undefined && !byId.has(like)) {
+      throw new ContentError(`scenes.json: ${id}: there is no scene "${like}" for it to be like`);
     }
   }
   return { poses: new Map(Object.entries(poses)), scenes: byId };
@@ -83,6 +91,10 @@ export const isHome = (shot: ShotDef | undefined): shot is Extract<ShotDef, { ho
 /** The scenes of one kind, in the file's order, or the one that belongs to a boss. */
 export const scenesOf = ({ scenes }: SceneBook, kind: SceneKind): SceneDef[] =>
   [...scenes.values()].filter((scene) => scene.kind === kind);
+
+/** The landing every run begins with, if there is one. */
+export const firstLanding = (book: SceneBook): SceneDef | null =>
+  scenesOf(book, 'landing').find(({ first }) => first) ?? null;
 
 export const sceneFor = (book: SceneBook, kind: SceneKind, boss: string): SceneDef | null =>
   scenesOf(book, kind).find((scene) => scene.boss === boss) ?? null;

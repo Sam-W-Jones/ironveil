@@ -144,6 +144,8 @@ export class Mech {
     motion.leanForward = forward + (act ? act.hips.nod * RADIANS : 0);
     motion.leanSide = side + (act ? act.hips.tip * RADIANS : 0);
     motion.crouch = (sunk + kneels * under.model.height) / CROUCH_DEPTH;
+    under.spread = act?.base.spread ?? 0;
+    under.gather = act?.base.gather ?? 0;
     under.tuck = throws.tuck;
     under.carried = throws.carried > 0;
     under.behind = throws.strideBack;

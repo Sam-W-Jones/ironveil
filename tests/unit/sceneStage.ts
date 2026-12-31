@@ -1,4 +1,4 @@
-import { PointLight, Vector3, type BufferGeometry } from 'three';
+import { PointLight, Texture, Vector3, type BufferGeometry } from 'three';
 import { defaultTuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import { loadBuiltInScenes } from '../../src/data/sceneContent';
@@ -67,13 +67,15 @@ export function stageScene(
   const [marks, dust, lamp] = [new FightMarks(space), new Dust(), new PointLight()];
   const { mech, enemies } = actors ?? { mech: new MechActor(), enemies: new EnemyActors() };
   const run: SceneRun = beginScene(world, 1, space, dust, { book, ...wish });
+  const { width, height: depth } = world.arena;
+  const floor = { picture: new Texture(), width, depth };
   let time = 0;
   const draw = (staged: boolean): void => {
     time += run.dt;
     const moment: Moment = {
       ...{ world, stats: statsOf(world), tuning: world.tuning, space, marks },
       ...{ alpha: 1, time, dt: run.dt, mesh: { shadow: false, decals: false } },
-      staging: staged ? run : null,
+      ...{ floor, staging: staged ? run : null },
     };
     marks.begin(run.dt, world.tuning.sparks);
     marks.scars.begin(world, space, run.dt);

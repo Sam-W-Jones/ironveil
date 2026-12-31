@@ -24,6 +24,8 @@ export interface Place {
   >;
   /** Which hands have a gun in them. */
   readonly holds: Readonly<Record<'left' | 'right', boolean>>;
+  /** Which have a blade or a shield, that no fist can be made round. */
+  readonly full?: Readonly<Record<'left' | 'right', boolean>>;
   readonly stance: StanceKind;
 }
 

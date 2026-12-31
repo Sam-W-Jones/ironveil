@@ -1,5 +1,5 @@
 import { Group, Vector3, type Object3D } from 'three';
-import { actArm, actFoot, actTrunk, toePitch } from './act';
+import { actArm, actFoot, actTrunk, toePitch, toeTurn } from './act';
 import { bendTrunk, swayArm, type Trunk } from './bodyPose';
 import { FRAMES, handScale, type BodyChoice, type LegsSpec, type TorsoSpec } from './frame';
 import {
@@ -285,6 +285,7 @@ export class Skeleton {
     const ahead = legs.stance[side === 'left' ? 1 : 2] * (1 - gait.gather);
     const act = motion.act?.[`${side}Leg`];
     const pitch = step.pitch * Math.cos(walk.direction) + (act ? toePitch(act) : 0);
+    const toeOut = x * (legs.toeOut + (act ? toeTurn(act) : 0));
     ankle.set(
       x * footWidth(legs, gait.gather, walk.direction) + step.along * Math.sin(walk.direction),
       soleRise(legs, pitch) + step.lift,
@@ -292,14 +293,14 @@ export class Skeleton {
     );
     if (act) actFoot(side, act, legs, ankle);
     hip.set(x * legs.hip[0], legs.hip[1], 0).applyMatrix4(this.nodes.pelvis.matrix);
-    foot.rotation.set(pitch, x * legs.toeOut, 0);
+    foot.rotation.set(pitch, toeOut, 0);
     if (flight.air > 0) {
       hangLeg(hanging, hung, legs, hip, side, flight);
       ankle.lerp(hanging, flight.air);
       foot.rotation.x = mix(foot.rotation.x, hung.pitch, flight.air);
       foot.rotation.z = hung.roll * flight.air;
     }
-    layLeg(legs, hip, ankle, x * legs.toeOut, thigh, shin);
+    layLeg(legs, hip, ankle, toeOut, thigh, shin);
     foot.position.copy(ankle);
   }
 }

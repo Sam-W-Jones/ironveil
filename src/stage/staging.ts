@@ -1,5 +1,6 @@
 import type { Group, PerspectiveCamera, PointLight, Vector3 } from 'three';
 import type { Act } from '../models/act';
+import type { Smear } from '../models/glow';
 import type { Mech } from '../models/mech';
 import type { Rect } from '../data/schemas';
 import type { Enemy } from '../sim/enemies';
@@ -31,6 +32,17 @@ export interface StagedMech extends StagedBody {
   readonly walks: boolean;
   /** Whether it is out of sight. */
   readonly hidden: boolean;
+  /** Whether it goes up on its thrusters, if it has any that carry it: it hangs there from then on. */
+  readonly flies: boolean;
+  /** From 0 to 1: how much of its lights are lit, and how hot what it came down on still is. */
+  readonly lights: number;
+  readonly glow: number;
+}
+
+/** How something that stood loose has jumped: off the floor, in pixels, and over, in radians. */
+export interface Jolt {
+  readonly up: number;
+  readonly tip: number;
 }
 
 export interface StagedEnemy extends StagedBody {
@@ -55,6 +67,13 @@ export interface StagedEnemy extends StagedBody {
   readonly sunk: number;
 }
 
+/** What an open lens does to the picture. */
+export interface Lens {
+  /** How far the camera's own movement drags it, and how much of the last picture stays in this one. */
+  readonly smear: Smear;
+  readonly linger: number;
+}
+
 export interface Staging {
   /** Holds what it brings with it, such as a pod. */
   readonly root: Group;
@@ -63,6 +82,7 @@ export interface Staging {
   readonly camera: PerspectiveCamera;
   /** Aims the camera. `play` is what the fight's own would show. */
   aim(play: StageView): void;
+  readonly lens: Lens;
   /** The way the camera looks, and what is up in its picture. */
   readonly ahead: Vector3;
   readonly up: Vector3;
@@ -74,6 +94,8 @@ export interface Staging {
   fallen(second: boolean): number | null;
   /** Whether a block of the room's cover, or a crate, is not to be drawn now: it would stand in the way. */
   leavesOut(rect: Rect): boolean;
+  /** How a crate has jumped at a blow, or null while it stands. */
+  jolt(rect: Rect): Jolt | null;
   /** How much of the room's own light is gone, from 0 to 1. */
   readonly dark: number;
   /** How far the camera is on its way back to the fight, from 0 to 1. */

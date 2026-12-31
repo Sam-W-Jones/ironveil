@@ -12,6 +12,7 @@ import {
 import { createAct, type Act } from '../../models/act';
 import { CROUCH_DEPTH } from '../../models/machine';
 import type { Mech } from '../../models/mech';
+import { SIDES, type Side } from '../../models/motion';
 import type { Enemy } from '../../sim/enemies';
 import { turnBetween } from '../footwork';
 import { depthOf, roomYOf, type Space } from '../space';
@@ -37,6 +38,9 @@ const RADIANS = Math.PI / 180;
 const CHEST = 7;
 const HEAD = 9.5;
 
+/** How much higher a fist on the floor is with a gun under it, in model units. */
+const GUN_UNDER = 0.42;
+
 /** Where an actor is by the simulation: a scene leaves it there. */
 export interface Home {
   readonly x: number;
@@ -47,6 +51,8 @@ export interface Home {
   readonly stance: StanceKind;
   /** For your mech: whether its legs let it down on their jets. */
   readonly cushioned?: boolean;
+  /** For your mech: which hands have a gun in them. */
+  readonly holds?: Readonly<Record<Side, boolean>>;
   /** How large its model is drawn, against your mech's. */
   readonly size: number;
   /** How far it reaches from its middle, in model units. */
@@ -90,11 +96,24 @@ export class Cast {
       if (!part || !home) continue;
       this.players[who] = {
         part,
-        poses: actKeys(part.pose, poses, home.stance, showing.mirrored),
+        poses: this.keysOf(part, poses, home),
         act: createAct(),
         path: createPathPoint(),
       };
     }
+  }
+
+  /** Its poses. A hand that cannot be planted, for what it holds, is held as the pose has it without, and one with a gun rests on that. */
+  private keysOf(part: PartDef, poses: SceneBook['poses'], { stance, holds }: Home): ActKey[] {
+    const keys = actKeys(part.pose, poses, stance, this.showing.mirrored);
+    for (const { act } of keys) {
+      for (const side of SIDES) {
+        const arm = act[`${side}Arm`];
+        if (!this.showing.plants) arm.plant = 0;
+        if (holds?.[side]) arm.spotUp += GUN_UNDER;
+      }
+    }
+    return keys;
   }
 
   /** Puts everyone where they are at `time`, a share of the scene. Arms and heads run `lag` of it late. */
@@ -110,7 +129,12 @@ export class Cast {
       const body = { ...this.body(who, home, path), act, walks: walksAt(part.path, time) };
       if (who === 'mech') {
         const hidden = part.path.filter(({ at }) => at <= time).at(-1)?.hidden ?? false;
-        this.mech = { ...body, hidden };
+        const { nose, up } = act.base;
+        body.pitch -= nose * RADIANS;
+        body.up += up * this.unit;
+        const { lights, glow } = sample(part.machine, MACHINE_NUMBERS, time, createMachinePoint());
+        const flies = part.lifts !== undefined && time >= part.lifts;
+        this.mech = { ...body, hidden, flies, lights, glow };
         continue;
       }
       const point = sample(part.machine, MACHINE_NUMBERS, time, createMachinePoint());

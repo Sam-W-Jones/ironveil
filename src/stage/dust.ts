@@ -32,9 +32,22 @@ export interface DustBurst {
   readonly drift?: Vector3;
 }
 
+/** A block that stands in the way of dust, on the stage's floor. */
+export interface Solid {
+  readonly left: number;
+  readonly right: number;
+  readonly back: number;
+  readonly front: number;
+}
+
+/** How much of the way it cannot go forward dust goes up instead, against a wall. */
+const CLIMBS = 0.75;
+
 interface Puff {
   readonly at: Vector3;
   readonly way: Vector3;
+  /** The share of its way at which it meets something, and climbs that instead: 1 if it never does. */
+  meets: number;
   age: number;
   life: number;
   size: number;
@@ -59,6 +72,8 @@ export class Dust {
   private readonly random = new ModelRandom(7331);
   private readonly places: InstancedBufferAttribute;
   private readonly looks: InstancedBufferAttribute;
+  /** What stands in the room it is thrown in. */
+  solid: readonly Solid[] = [];
   /** How many times as fast it goes: more once the fight is on. */
   private haste = 1;
 
@@ -118,6 +133,7 @@ export class Dust {
       const far = burst.reach * (0.35 + 0.65 * random.next());
       puff.way.set(cos * far, burst.lift * (0.2 + 0.8 * random.next()), sin * far);
       if (burst.drift) puff.way.addScaledVector(burst.drift, 0.5 + 0.5 * random.next());
+      puff.meets = meetsAt(puff.at, puff.way, this.solid);
       puff.life = burst.life * (0.55 + 0.45 * random.next());
       puff.size = burst.size * (0.6 + 0.4 * random.next());
       puff.thick = burst.thick * (0.7 + 0.3 * random.next());
@@ -183,7 +199,7 @@ export class Dust {
     const puff = (this.puffs[this.count] ??= {
       at: new Vector3(),
       way: new Vector3(),
-      ...{ age: 0, life: 1, size: 1, thick: 1, seed: 0, far: 0 },
+      ...{ meets: 1, age: 0, life: 1, size: 1, thick: 1, seed: 0, far: 0 },
     });
     this.count += 1;
     return puff;
@@ -201,9 +217,36 @@ export class Dust {
   }
 }
 
-/** Where a puff is: thrown out fast, and stopped by the air. */
-const placeOf = ({ at: from, way, age }: Puff, out: Vector3): Vector3 =>
-  out.copy(from).addScaledVector(way, 1 - Math.exp(-3.2 * age));
+/** Where a puff is: thrown out fast, and stopped by the air. One that meets a wall goes up it instead. */
+function placeOf({ at: from, way, meets, age }: Puff, out: Vector3): Vector3 {
+  const share = 1 - Math.exp(-3.2 * age);
+  out.copy(from).addScaledVector(way, share);
+  const over = share - meets;
+  if (over <= 0) return out;
+  out.x -= way.x * over;
+  out.z -= way.z * over;
+  out.y += Math.hypot(way.x, way.z) * over * CLIMBS;
+  return out;
+}
+
+/** The share of its way at which something thrown from a point meets a block, or 1. From inside one, it goes free. */
+function meetsAt(from: Vector3, way: Vector3, solid: readonly Solid[]): number {
+  let first = 1;
+  for (const { left, right, back, front } of solid) {
+    const [ax, bx] = crossing(from.x, way.x, left, right);
+    const [az, bz] = crossing(from.z, way.z, back, front);
+    const [comes, goes] = [Math.max(ax, az), Math.min(bx, bz)];
+    if (comes > 0 && comes < goes) first = Math.min(first, comes);
+  }
+  return first;
+}
+
+/** When something at `at`, going `way`, is between two lines: from when, and until when. */
+function crossing(at: number, way: number, low: number, high: number): [number, number] {
+  if (Math.abs(way) < 1e-6) return at > low && at < high ? [-Infinity, Infinity] : [1, 0];
+  const [a, b] = [(low - at) / way, (high - at) / way];
+  return a < b ? [a, b] : [b, a];
+}
 
 const VERTEX = `
 attribute vec4 place;

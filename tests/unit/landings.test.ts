@@ -5,7 +5,9 @@ import { STANCES, type StanceKind } from '../../src/data/sceneSchemas';
 import { drawLanding, shownAfter } from '../../src/game/landings';
 import { ModelRandom } from '../../src/models/random';
 
-const landings = scenesOf(loadBuiltInScenes(), 'landing');
+const all = scenesOf(loadBuiltInScenes(), 'landing');
+const landings = all.filter(({ first }) => !first);
+const FIRST = all.find(({ first }) => first)!.id;
 const { keptOut } = tuning.scenes;
 
 /** The landings of so many arrivals in a row. */
@@ -13,7 +15,7 @@ function drawn(times: number, stance: StanceKind, seed = 1, kept = keptOut): str
   const random = new ModelRandom(seed);
   let seen: string[] = [];
   return Array.from({ length: times }, () => {
-    const { id } = drawLanding(landings, seen, stance, kept, () => random.next())!;
+    const { id } = drawLanding(all, seen, stance, kept, () => random.next())!;
     seen = shownAfter(seen, id);
     return id;
   });
@@ -56,6 +58,23 @@ describe('which landing comes next', () => {
     const { id } = drawLanding(landings, ['gone', 'gone too', 'burn'], 'plain', 1, () => 0)!;
     expect(id).not.toBe('burn');
     expect(drawLanding([], [], 'plain', 5, () => 0)).toBeNull();
+  });
+
+  it('is never the one every run begins with', () => {
+    expect(drawn(200, 'plain')).not.toContain(FIRST);
+  });
+
+  it('is not one too much like that right after it, and may be later', () => {
+    const like = landings.filter((it) => it.like === FIRST).map(({ id }) => id);
+    expect(like).toEqual(['hard-drop']);
+    const random = new ModelRandom(3);
+    const next = (seen: string[]): string[] =>
+      Array.from(
+        { length: 200 },
+        () => drawLanding(all, seen, 'plain', 5, () => random.next())!.id,
+      );
+    expect(next([FIRST])).not.toContain('hard-drop');
+    expect(next([FIRST, 'burn'])).toContain('hard-drop');
   });
 
   it('keeps each once, where it was last shown', () => {

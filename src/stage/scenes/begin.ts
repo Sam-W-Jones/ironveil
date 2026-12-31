@@ -7,11 +7,13 @@ import type { EnemyDef, Rect } from '../../data/schemas';
 import type { Build } from '../../sim/build';
 import type { Enemy } from '../../sim/enemies';
 import { isSecond } from '../../sim/pair';
+import type { Arena } from '../../sim/arena';
 import { doorZones } from '../../sim/doors';
 import type { World } from '../../sim/world';
-import type { Dust } from '../dust';
-import { yawOf, type Space } from '../space';
+import type { Dust, Solid } from '../dust';
+import { depthOf, yawOf, type Space } from '../space';
 import { wearOf } from '../wear';
+import { duskOf } from './airLight';
 import { blockingOf, type Blocking } from './blocking';
 import { shotsFor } from './besideShot';
 import type { Home, Homes } from './cast';
@@ -19,7 +21,7 @@ import { leftOutOf, type Blocked } from './leftOut';
 import type { Strung } from './lines';
 import { clear, COVER_TOP, type Place } from './sceneRoom';
 import { SceneRun } from './sceneRun';
-import { heldBy, poseOfYours, swapped, type Held } from './yours';
+import { fullOf, heldBy, poseOfYours, swapped, type Held } from './yours';
 
 /** What is asked of one showing. */
 export interface SceneWish {
@@ -33,8 +35,11 @@ export interface SceneWish {
   readonly fell?: readonly Enemy[];
   /** With still pictures only. */
   readonly still?: boolean;
-  /** Told of each sound as it comes. */
+  /** Whether it follows straight on from the launch: its beginning is then left out. */
+  readonly joins?: boolean;
+  /** Told of each sound as it comes, and of the scene's own blow as it lands, with how hard it is. */
   readonly heard?: (sound: SceneSound) => void;
+  readonly struck?: (strength: number) => void;
 }
 
 /** Farther than any wall is, in model units. */
@@ -103,6 +108,13 @@ function homesOf(
   };
 }
 
+/** What stands in the way of dust: the walls, and the cover that the scene leaves where it is. */
+const standing = ({ walls, cover }: Arena, space: Space, out: ReadonlySet<Rect>): Solid[] =>
+  [...walls, ...cover.filter((block) => !out.has(block))].map(({ x, y, w, h }) => ({
+    ...{ left: x, right: x + w },
+    ...{ back: depthOf(space, y), front: depthOf(space, y + h) },
+  }));
+
 /** Begins a scene in the room the world has now, with everyone as they stand `alpha` of the way through its last step. */
 export function beginScene(
   world: World,
@@ -115,7 +127,8 @@ export function beginScene(
   const { book, scene, seed } = wish;
   const random = new ModelRandom(seed);
   const holds = heldBy(player.build, content);
-  const homes = homesOf(world, alpha, space, wish.fell ?? []);
+  const { mech, ...others } = homesOf(world, alpha, space, wish.fell ?? []);
+  const homes = { ...others, mech: { ...mech, holds } };
   // A landing is about your mech, and the rest about the boss.
   const mark = scene.kind !== 'landing' && homes.boss ? 'boss' : 'mech';
   const { x, y, yaw } = homes[mark] ?? homes.mech;
@@ -129,6 +142,7 @@ export function beginScene(
     cover: arena.cover,
     doors: doorZones(world),
     holds,
+    full: fullOf(player.build, content),
   };
   const theirs: Held = twin ? heldBy(twin.slots, content) : holds;
   const yours = poseOfYours(holds, theirs, stance);
@@ -157,5 +171,10 @@ export function beginScene(
       return [{ cue, reach: clear({ ...place, cover }, yaw, FARTHEST, 0) }];
     });
   const heard = wish.heard ?? (() => undefined);
-  return new SceneRun({ ...show(blocking), dust, strung, heard });
+  const struck = wish.struck ?? (() => undefined);
+  const joins = wish.joins ?? false;
+  const shown = show(blocking);
+  dust.solid = standing(arena, space, leftOutOf(shown).blocks);
+  const dusk = duskOf(world, tuning);
+  return new SceneRun({ ...shown, dust, strung, heard, struck, joins, seed, dusk });
 }

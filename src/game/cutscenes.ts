@@ -1,5 +1,5 @@
 import type { Tuning } from '../config/tuning';
-import { scenesOf, sceneFor, type SceneBook } from '../data/sceneContent';
+import { firstLanding, scenesOf, sceneFor, type SceneBook } from '../data/sceneContent';
 import type { SceneKind, SceneSound } from '../data/sceneSchemas';
 import { ModelRandom } from '../models/random';
 import type { World } from '../sim/world';
@@ -34,6 +34,10 @@ export interface CutsceneGame {
   /** The stage they play on, once there is one. */
   stage(): Pick<Pictures, 'beginScene' | 'endScene'> | null;
   heard(sound: SceneSound): void;
+  /** Told as a scene's own blow lands, with how hard it is from 0 to 1, for whatever else is to be struck by it. */
+  struck?(strength: number): void;
+  /** Whether the launch has just been watched to its end, for the landing that goes straight on from it. Asked once for each run's first. */
+  launched(): boolean;
   /** The landings shown lately, the last one last, and keeps a new list. */
   landings(): readonly string[];
   keepLandings(ids: string[]): void;
@@ -65,8 +69,8 @@ export interface CutsceneReport {
 
 /**
  * Says when a cutscene plays, and plays it: a landing when you reach a
- * sector, the first included, an entrance when a boss comes, and an end when
- * it is destroyed. The world stands still meanwhile, as under a menu, and any
+ * sector, and always the same one as a run begins, an entrance when a boss
+ * comes, and an end when it is destroyed. The world stands still meanwhile, as under a menu, and any
  * press ends it. A run you take up again goes on where you left it.
  *
  * Another kind of scene is due where `due` is set. Call update before each
@@ -135,7 +139,7 @@ export class Cutscenes {
       this.end(true);
       // Back in the room you landed in, you are on the floor already.
       const isNew = last?.world !== world || last.sector !== world.run?.sector;
-      this.due = isNew ? this.landingIn(world) : null;
+      this.due = isNew ? this.landingIn(world, last?.world !== world) : null;
       this.named = false;
     }
     const news = world && this.bosses.look(world);
@@ -187,8 +191,8 @@ export class Cutscenes {
     };
   }
 
-  /** The landing that plays in the room you have just come to, if you have come to a sector. */
-  private landingIn(world: World): Due | null {
+  /** The landing that plays in the room you have just come to, if you have come to a sector: with `begins`, a run's first. */
+  private landingIn(world: World, begins: boolean): Due | null {
     const { run } = world;
     if (run?.map.rooms[run.roomId]?.kind !== 'start') return null;
     const { game } = this;
@@ -196,8 +200,11 @@ export class Cutscenes {
     // The same run looks different the next time, as what was shown lately has changed.
     const random = new ModelRandom((run.seed + run.sector * 977 + hash(seen.join())) % 0x7fffffff);
     random.next();
+    const always = game.book.scenes.get(game.always ?? '');
+    const first = begins ? firstLanding(game.book) : null;
     const scene =
-      game.book.scenes.get(game.always ?? '') ??
+      always ??
+      first ??
       drawLanding(
         scenesOf(game.book, 'landing'),
         seen,
@@ -221,7 +228,10 @@ export class Cutscenes {
       ...due,
       book: game.book,
       still: game.still(),
+      // The launch may still have been going when the landing came due.
+      joins: due.scene.first && game.launched(),
       heard: (sound) => game.heard(sound),
+      struck: (strength) => game.struck?.(strength),
     });
     const { id, kind, boss } = due.scene;
     this.boss = boss ?? null;

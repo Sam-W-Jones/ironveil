@@ -46,7 +46,8 @@ describe.each(each)('the landing %s', (_, scene) => {
       for (const build of ['start', 'heavy', 'light']) {
         const world = arrived(12, 0, build, legs);
         const { run, mech, playTo } = stageScene(world, { scene, seed: 9 });
-        let landed = false;
+        const { lifts } = scene.cast.mech!;
+        let [landed, lowest] = [false, Infinity];
         playTo(
           1,
           () => {
@@ -56,11 +57,14 @@ describe.each(each)('the landing %s', (_, scene) => {
             const dip = run.mech!.pitch === 0 ? -0.9 : -1.4;
             expect(low, `${legs}, ${build}, at ${run.share.toFixed(2)}`).toBeGreaterThan(dip);
             if (low < 1) landed = true;
+            if (run.share < (lifts ?? 1)) lowest = low;
           },
           1 / 12,
         );
         expect(landed, legs).toBe(true);
-        expect(lowestOf(mech, world), legs).toBeLessThan(1);
+        // It stands on the floor until it goes up on its thrusters, if that is in the scene, and no higher than it flies.
+        expect(lowest, legs).toBeLessThan(1);
+        expect(lowestOf(mech, world), legs).toBeLessThan(lifts === undefined ? 1 : 2.5);
       }
     }
   });
