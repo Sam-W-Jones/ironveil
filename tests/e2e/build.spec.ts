@@ -52,6 +52,7 @@ test('the panel fits a part in each slot, and each arm fires its own gun', async
   await expect.poll(async () => (await state(page)).build.leftArm).toBe('scattergun');
   expect((await state(page)).mech.guns.leftArm).toEqual({
     patternId: 'scattergun',
+    family: 'gun',
     fireRate: 2,
     heatPerShot: 12,
     barrelLength: 16,
