@@ -10,11 +10,14 @@ const RADIANS = Math.PI / 180;
 const GOING = 0.06;
 /** Turning its head faster than this, in radians a second, it is not at rest. */
 const TURNING = 1.2;
-/** How much of its press on the mech a gun keeps each step. */
-const PRESS_KEEP = Math.exp(-SPRING_STEP / 0.22);
+/** How fast a gun has to set off to go back as far as it is said to, next to how fast its spring swings. */
+const SLIDES = 2;
 
 /** How fast a spring has to swing to be a quarter of the way round in `ms`. */
 const pullOf = (ms: number): number => Math.PI / 2 / Math.max(ms / 1000, 0.01);
+
+/** How much is left after one step of what dies away over `ms`. */
+const keptOver = (ms: number): number => Math.exp((-SPRING_STEP * 1000) / Math.max(ms, 1));
 
 /** How much of a blow is felt `since` seconds after the last: next to nothing right after it, and all of it once that has died away. */
 const fresh = (since: number, ms: number): number => {
@@ -133,18 +136,23 @@ export class Bodywork {
   }
 
   /** A hit throws it away from where it came from, and down onto its legs. */
-  private strike({ dt, aim, hitX, hitZ }: Causes, { body, recoil }: BodyLook): void {
+  private strike({ dt, aim, hitX, hitZ, carriage }: Causes, { body, recoil }: BodyLook): void {
     const { state } = this;
     const most = body.mostKick;
     state.sinceHit += dt;
     if (hitX === 0 && hitZ === 0) return;
-    const kick = recoil.hit * fresh(state.sinceHit, recoil.freshMs);
+    const felt = fresh(state.sinceHit, recoil.freshMs);
+    const { hitHips, hitChest, hitTurn, hitSink } = recoil;
+    // What stands on the floor is thrown against its load, so the other way about: see `lean`.
+    const fling = felt * recoil.hitFling * (onFloor(carriage) ? -1 : 1);
+    state.throwX += hitX * fling;
+    state.throwZ += hitZ * fling;
     state.sinceHit = 0;
-    state.hips.knock(hitX * kick * 0.6, hitZ * kick * 0.6, most);
-    state.chest.knock(hitX * kick * 1.3, hitZ * kick * 1.3, most);
+    state.hips.knock(hitX * felt * hitHips, hitZ * felt * hitHips, most);
+    state.chest.knock(hitX * felt * hitChest, hitZ * felt * hitChest, most);
     const spins = Math.sin(aim) * hitZ - Math.cos(aim) * hitX;
-    state.round.knock(spins * kick * 0.8, most);
-    state.sink.knock(kick * 0.9, most);
+    state.round.knock(spins * felt * hitTurn, most);
+    state.sink.knock(felt * hitSink, most);
   }
 
   /** A shot runs from the gun through its shoulder into all of it. */
@@ -158,16 +166,17 @@ export class Bodywork {
       const hard = shot[side];
       if (hard <= 0) continue;
       // One that fires fast is one long push, or the whole mech would shiver.
-      const felt = hard * fresh(state.since[side], recoil.freshMs);
+      const rested = fresh(state.since[side], recoil.freshMs);
+      const felt = hard * (recoil.leastFelt + (1 - recoil.leastFelt) * rested);
       state.since[side] = 0;
       state.press = Math.min(1, state.press + (hard - felt) * 0.9);
       state.hips.knock(backX * felt * recoil.hips, backZ * felt * recoil.hips, most);
       state.chest.knock(backX * felt * recoil.chest, backZ * felt * recoil.chest, most);
       state.round.knock(SIDE_SIGN[side] * felt * recoil.turn, most);
       // As far as it goes, whatever comes after: a gun is never pushed right through the shoulder.
-      const slide = pullOf(recoil.slideMs) * recoil.slidePx * Math.sqrt(hard);
       const gun = state.slides[side];
-      gun.speed = Math.max(gun.speed, slide * (0.56 + 1.04 * felt));
+      const left = recoil.slidePx * Math.sqrt(hard) - gun.at;
+      gun.speed = Math.max(gun.speed, left * pullOf(recoil.slideMs) * SLIDES);
     }
   }
 
@@ -179,16 +188,22 @@ export class Bodywork {
     const { pose } = state;
     const dashPull = pullOf(dashPose.intoMs);
     state.into.step(pose.on ? 1 : 0, pose.on ? dashPull * 1.6 : pullOf(dashPose.outMs) * 1.6, 1);
-    const keep = Math.exp((-SPRING_STEP * 1000) / Math.max(body.throwMs, 1));
+    const keep = keptOver(body.throwMs);
     state.throwX *= keep;
     state.throwZ *= keep;
-    state.press *= PRESS_KEEP;
+    state.press *= keptOver(recoil.pressMs);
     const braced = Math.max(charge.left, charge.right) * recoil.braceDeg * RADIANS;
-    this.lean(causes, look, braced - state.press * recoil.pressDeg * RADIANS, dashPull);
-    this.carry(causes, look);
+    const stands = causes.fires ? recoil.standDeg * RADIANS : 0;
+    const pressed = state.press * recoil.pressDeg * RADIANS;
+    this.lean(causes, look, stands + braced - pressed, dashPull);
+    this.carry(causes, look, dashPull);
     this.turn(causes, look);
     const down = pose.on ? -pose.rise : causes.treadUp * look.heavy.sinkPx + braced * 9;
-    state.sink.step(down, pose.on ? 42 : 17, pose.on ? 0.9 : 0.45);
+    state.sink.step(
+      down,
+      pose.on ? dashPull : pullOf(body.sinkMs),
+      pose.on ? 0.9 : body.sinkSettle,
+    );
     this.hang(causes, look);
   }
 
@@ -220,33 +235,35 @@ export class Bodywork {
       const curl = 1 + body.curl * (1 - Math.max(0, Math.min(1, state.into.at)));
       chest.step(hips.x.at * curl, hips.z.at * curl, pullOf(body.chestMs), body.chestSettle);
     }
-    state.head.step(chest.x.at, chest.z.at, pullOf(body.neckMs), 0.5);
+    state.head.step(chest.x.at, chest.z.at, pullOf(body.neckMs), body.neckSettle);
   }
 
   /** What is under it: its legs are thrown the other way, and come forward to brake. */
-  private carry({ dashX, dashZ }: Causes, { body, heavy }: BodyLook): void {
+  private carry({ dashX, dashZ }: Causes, { body, heavy }: BodyLook, dashPull: number): void {
     const { state } = this;
     const { pose, throwX, throwZ } = state;
     const legs = body.legDeg * RADIANS;
     state.legs.step(-throwX * legs, -throwZ * legs, pullOf(body.legMs), body.legSettle);
     const over = heavy.hullDeg * RADIANS;
     const nose = pose.on ? pose.hull : 0;
-    const pull = pullOf(pose.on ? 45 : heavy.hullMs);
+    const pull = pose.on ? dashPull * 0.85 : pullOf(heavy.hullMs);
     const toX = dashX * nose - throwX * over;
     state.hull.step(toX, dashZ * nose - throwZ * over, pull, heavy.hullSettle);
     const pushes = pose.on ? pose.stride : 0;
-    state.stride.step(dashX * pushes, dashZ * pushes, 34, 0.8);
+    state.stride.step(dashX * pushes, dashZ * pushes, dashPull * 0.85, 0.8);
   }
 
   /** How it comes round to its aim: the head first, then the chest. */
   private turn({ fires, holds, charge }: Causes, { turning }: BodyLook): void {
     const { state } = this;
-    state.gaze.step(state.aim, pullOf(turning.headMs), 0.8);
+    state.gaze.step(state.aim, pullOf(turning.headMs), turning.headSettle);
     const chestMs = fires ? turning.firingMs : turning.chestMs;
-    state.facing.step(state.aim, pullOf(chestMs), fires ? 0.8 : turning.chestSettle);
+    const settle = fires ? turning.firingSettle : turning.chestSettle;
+    state.facing.step(state.aim, pullOf(chestMs), settle);
     const one = Number(holds.left) - Number(holds.right);
     const wound = (charge.right - charge.left) * 0.3;
-    state.round.step(-one * turning.leadDeg * RADIANS + wound, 15, 0.42);
+    const lead = -one * turning.leadDeg * RADIANS;
+    state.round.step(lead + wound, pullOf(turning.leadMs), turning.leadSettle);
   }
 
   /** What hangs on it: its arms, its guns and what is on its back. */
@@ -268,7 +285,7 @@ export class Bodywork {
       state.arms[side].step(toX, toZ, pull * own, loose.armSettle);
       state.guns[side].step(state.aim, pullOf(turning.armMs) * own, turning.armSettle);
       const drawn = causes.charge[side] * recoil.drawPx;
-      state.slides[side].step(drawn, pullOf(recoil.slideMs), 0.62);
+      state.slides[side].step(drawn, pullOf(recoil.slideMs), recoil.slideSettle);
     }
   }
 }

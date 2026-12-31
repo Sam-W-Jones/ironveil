@@ -17,11 +17,6 @@ import { depthOf } from './space';
 const LAST_SQUAT = 2.6;
 export const LAST_LEAN = { forward: 0.2, side: 0.16 };
 
-/** The speed, in model units a second, at which it leans the whole way. */
-const FULL_SPEED = 38;
-/** How hard each of its shots is felt: as a gun of middling weight. */
-const SHOT = 0.45;
-
 /** A mech like yours, for the boss that is one. It flies as yours does, and stands where it is only shown. */
 export class MechBody implements EnemyBody {
   readonly root: Group;
@@ -133,7 +128,10 @@ export class MechBody implements EnemyBody {
     const dx = at.x - this.x;
     const dz = at.z - this.z;
     // A dash is several times faster, and leans no further.
-    const fast = Math.max(FULL_SPEED * dt, Math.hypot(dx, dz) / 1.15);
+    const fast = Math.max(
+      (tuning.body.fullSpeed / tuning.stage.modelScale) * dt,
+      Math.hypot(dx, dz) / 1.15,
+    );
     causes.time = time;
     causes.dt = dt;
     causes.aim = at.aim;
@@ -141,7 +139,7 @@ export class MechBody implements EnemyBody {
     causes.wayZ = dz / fast;
     for (const side of SIDES) {
       causes.holds[side] = mech.holds(side);
-      causes.shot[side] = mech.parts[side] ? this.kicked * SHOT : 0;
+      causes.shot[side] = mech.parts[side] ? this.kicked * tuning.recoil.bossShot : 0;
     }
     this.kicked = 0;
     this.work.step(causes, tuning);

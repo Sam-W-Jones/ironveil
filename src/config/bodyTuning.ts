@@ -15,6 +15,8 @@ export const bodySpec = {
     amount: num(1, 0, 2, 0.05, '×'),
     spins: num(1, 0, 1, 0.05, '×'),
     calmShare: num(0.3, 0, 1, 0.05, ''),
+    /** The speed at which it leans the whole way. */
+    fullSpeed: num(230, 50, 800, 10, 'px/s'),
     /** How far it tips, from its feet to its head, at full speed; how much further into a change of speed, and how long that lasts; and the most of the two. */
     runDeg: num(25, 0, 60, 1, '°'),
     throwDeg: num(27, 0, 60, 1, '°'),
@@ -35,23 +37,31 @@ export const bodySpec = {
     /** How much of its lean the neck takes back, to look where it aims, and how late it is. */
     gaze: num(0.62, 0, 1, 0.02, ''),
     neckMs: num(110, 20, 600, 5, 'ms'),
+    neckSettle: num(0.5, 0.1, 1.5, 0.02, ''),
     /** How far its legs are thrown the other way by a change of speed: ahead of it as it brakes. */
     legDeg: num(48, 0, 90, 1, '°'),
     legMs: num(150, 20, 800, 10, 'ms'),
     legSettle: num(0.42, 0.1, 1.5, 0.02, ''),
+    /** How it goes down onto its legs under a blow, and comes up again. */
+    sinkMs: num(92, 20, 600, 2, 'ms'),
+    sinkSettle: num(0.45, 0.1, 1.5, 0.05, ''),
   },
   /** How it turns to a new aim: the head first, then the shoulders, then the arms and the hips. */
   turning: {
     headMs: num(42, 10, 400, 2, 'ms'),
+    headSettle: num(0.8, 0.1, 1.5, 0.02, ''),
     chestMs: num(105, 10, 600, 5, 'ms'),
     chestSettle: num(0.6, 0.1, 1.5, 0.02, ''),
     /** The same while it fires. */
     firingMs: num(60, 10, 600, 5, 'ms'),
+    firingSettle: num(0.8, 0.1, 1.5, 0.02, ''),
     /** The arms go past, and come back. */
     armMs: num(125, 10, 600, 5, 'ms'),
     armSettle: num(0.44, 0.1, 1.5, 0.02, ''),
-    /** With a gun in one hand alone, how far that shoulder leads. */
+    /** With a gun in one hand alone, how far that shoulder leads, and how the shoulders swing back to that. */
     leadDeg: num(24, 0, 60, 1, '°'),
+    leadMs: num(105, 20, 600, 5, 'ms'),
+    leadSettle: num(0.42, 0.1, 1.5, 0.02, ''),
     /** How far it leans into a turn of its aim, for each turn a second. */
     leanDeg: num(5, 0, 30, 0.5, '°'),
     /** How long a gun stays on its line after a shot, and how long it takes to come off it. */
@@ -61,23 +71,38 @@ export const bodySpec = {
     readyHold: num(0.55, 0, 1, 0.05, ''),
     readyDip: num(9, 0, 60, 1, '°'),
   },
-  /** What a shot does. A gun is as heavy as its weight and its fire rate say: the heaviest is 1. */
+  /** What a shot does, and a hit. */
   recoil: {
+    /** A gun is as heavy as its weight over the root of its shots a second: how much is all there is to feel. */
+    heaviest: num(9, 1, 30, 0.5, ''),
+    /** How heavy the guns of the boss that is a mech are, next to that. */
+    bossShot: num(0.45, 0, 1, 0.05, ''),
     /** How far the gun goes back along its line, in pixels, and how long it takes to come home. */
     slidePx: num(9, 0, 24, 0.5, 'px'),
     slideMs: num(75, 10, 400, 5, 'ms'),
+    slideSettle: num(0.62, 0.1, 1.5, 0.02, ''),
     /** How fast it throws the hips and the chest back, and turns that shoulder. */
     hips: num(5, 0, 20, 0.5, '/s'),
     chest: num(9, 0, 30, 0.5, '/s'),
     turn: num(13, 0, 40, 0.5, '/s'),
-    /** A gun that fires fast leans on it instead: how far, at the most, and how soon a gun counts as fresh again. */
+    /** How far it leans into its guns while it fires. */
+    standDeg: num(10, 0, 30, 1, '°'),
+    /** A gun that fires fast leans on it instead: how far, at the most, how long that lasts, and how soon a gun counts as fresh again. */
     pressDeg: num(9, 0, 30, 1, '°'),
+    pressMs: num(220, 20, 1000, 10, 'ms'),
     freshMs: num(420, 10, 2000, 10, 'ms'),
+    /** How much of each shot is still felt however fast they come. */
+    leastFelt: num(0.16, 0, 1, 0.02, ''),
     /** Charging: how far it leans into the gun, and how far that is drawn back. */
     braceDeg: num(15, 0, 45, 1, '°'),
     drawPx: num(5, 0, 20, 0.5, 'px'),
-    /** How fast a hit throws it away from where it came from. */
-    hit: num(8, 0, 25, 0.5, '/s'),
+    /** How fast a hit throws its hips and its chest away from where it came from, turns its shoulders, and drives it down. */
+    hitHips: num(7, 0, 25, 0.5, '/s'),
+    hitChest: num(13, 0, 30, 0.5, '/s'),
+    hitTurn: num(8, 0, 25, 0.5, '/s'),
+    hitSink: num(7, 0, 25, 0.5, '/s'),
+    /** How far it flings its legs and its free arms, next to a stop from full speed. */
+    hitFling: num(1.1, 0, 2, 0.05, '×'),
   },
   /** What hangs free on it: an arm with nothing in it, and what is on its back. */
   loose: {
@@ -114,7 +139,7 @@ export const bodySpec = {
     throwDeg: num(21, 0, 60, 1, '°'),
     startKick: num(5, 0, 20, 0.5, '/s'),
     /** What carries it goes over with it: how far. */
-    hullDeg: num(8, 0, 25, 1, '°'),
+    hullDeg: num(11, 0, 25, 1, '°'),
     hullMs: num(130, 20, 600, 5, 'ms'),
     hullSettle: num(0.3, 0.1, 1.5, 0.02, ''),
     /** How far it sways over the feet that are down, and how far it sinks as others land. */
@@ -148,6 +173,6 @@ export const bodySpec = {
     /** How far out behind it their feet push, in lengths of its own model: a mech is ten tall. */
     strideOut: num(2.3, 0, 4, 0.1, ''),
     /** Tracks: how far its nose goes down, and then up. */
-    lurchDeg: num(15, 0, 40, 1, '°'),
+    lurchDeg: num(23, 0, 40, 1, '°'),
   },
 };

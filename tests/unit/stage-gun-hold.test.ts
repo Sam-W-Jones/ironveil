@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { createBodyMotion } from '../../src/models/bodyMotion';
 import type { Mech } from '../../src/models/mech';
 import { SIDES } from '../../src/models/motion';
 import { placeOutlet, type Outlet } from '../../src/models/part';
@@ -8,6 +9,7 @@ import type { Build } from '../../src/sim/build';
 import { statsOf } from '../../src/sim/world';
 import { spaceOf } from '../../src/stage/fightStage';
 import { turnBetween } from '../../src/stage/footwork';
+import { MechMotion } from '../../src/stage/mechMotion';
 import { seenAt } from '../../src/stage/space';
 import { show } from './stages';
 import { makeWorld } from './worlds';
@@ -142,6 +144,37 @@ describe('a body that is thrown about', () => {
     // In pixels: a mech is some sixty tall. The largest machines ride lower than their dot, as they always have.
     expect(sum / frames).toBeLessThan(HEAVY.includes(legs) ? 7 : 3);
     expect(most).toBeLessThan(HEAVY.includes(legs) ? 13 : 7);
+  });
+
+  it('starts at rest in a mech that has just been built, however the last one was thrown', () => {
+    const world = makeWorld(5, 0);
+    const stage = show(world);
+    const mechOf = (): Mech => (stage.mech as unknown as { mech: Mech }).mech;
+    const tip = (): number => {
+      const { tipForward, tipSide } = mechOf().rig.motion.body;
+      return Math.hypot(tipForward, tipSide);
+    };
+    stage.play(8, { moveX: 1 });
+    const thrown = tip();
+    expect(thrown).toBeGreaterThan(0.2);
+    const worn = mechOf();
+    world.player.build.legs = 'sprint-legs';
+    stage.draw();
+    expect(mechOf()).not.toBe(worn);
+    // It is still on its way, and so already off again.
+    expect(tip()).toBeLessThan(thrown / 2);
+  });
+
+  it('gives way to a scene that poses the mech itself', () => {
+    let last: Mech | null = null;
+    fight({ legs: 'biped-legs' }, 60, ({ mech }) => (last = mech));
+    const mech = last as Mech | null;
+    if (!mech) throw new Error('nothing was drawn');
+    const { body, flight } = mech.rig.motion;
+    expect(Math.hypot(body.tipForward, body.tipSide)).toBeGreaterThan(0.05);
+    new MechMotion().rest(mech, 1);
+    expect(body).toEqual(createBodyMotion());
+    expect(flight.legs.left).toMatchObject({ throwAhead: 0, throwAcross: 0, tuck: 0 });
   });
 
   it('holds together with every part there is on it', () => {

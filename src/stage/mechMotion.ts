@@ -1,3 +1,4 @@
+import type { Tuning } from '../config/tuning';
 import type { Mech } from '../models/mech';
 import { restMotion, SIDES, type Side } from '../models/motion';
 import { isDown } from '../sim/armour';
@@ -13,10 +14,6 @@ import type { Moment } from './moment';
 import { depthOf, yawOf } from './space';
 
 const ARM_OF: Readonly<Record<Side, ArmSlot>> = { left: 'leftArm', right: 'rightArm' };
-/** The speed, in pixels a second, at which a body leans the whole way. */
-const FULL_SPEED = 230;
-/** How hard the heaviest gun there is throws its mech: its weight over the root of its shots a second. */
-const HEAVIEST = 9;
 
 /** The way each kind of legs dashes. */
 const CARRIAGE = {
@@ -33,9 +30,13 @@ export const carriageOf = ({ rig, under, choice }: Mech): Carriage =>
   CARRIAGE[under ? (choice.body.under ?? 'quad') : rig.jetKind];
 
 /** How hard a shot of this gun is felt, from 0 to 1. One that finds its own targets hangs over the shoulder, and is not felt. */
-export function hardnessOf(settings: GunSettings | null, weight: number): number {
+export function hardnessOf(
+  settings: GunSettings | null,
+  weight: number,
+  { heaviest }: Tuning['recoil'],
+): number {
   if (!settings || settings.auto || settings.sweep || settings.shield) return 0;
-  const heft = weight / Math.sqrt(Math.max(settings.fireRate, 0.1)) / HEAVIEST;
+  const heft = weight / Math.sqrt(Math.max(settings.fireRate, 0.1)) / heaviest;
   return Math.min(1, heft) ** 0.6;
 }
 
@@ -74,8 +75,9 @@ export class MechMotion {
     return this.guns[side].firm;
   }
 
-  /** Takes on a mech that has just been built. */
+  /** Takes on a mech that has just been built: at rest, as it may stand behind the refit bay. */
   wear(mech: Mech): void {
+    this.letGo();
     for (const side of SIDES) this.guns[side].measure(mech, side);
     this.causes.carriage = carriageOf(mech);
   }
@@ -104,7 +106,7 @@ export class MechMotion {
     const vy = (player.y - player.prevY) * STEPS_PER_SECOND;
     const pace = Math.hypot(vx, vy);
     const far = Math.hypot(vx, depthOf(space, vy));
-    const share = far > 0 ? Math.min(1.1, pace / FULL_SPEED) / far : 0;
+    const share = far > 0 ? Math.min(1.1, pace / tuning.body.fullSpeed) / far : 0;
     causes.wayX = vx * share;
     causes.wayZ = depthOf(space, vy) * share;
     const { age, dirX, dirY } = player.dash;
@@ -126,7 +128,7 @@ export class MechMotion {
       const weight = part?.slot === 'arm' ? part.weight : 0;
       // A charged one is as hard as it was charged, which it no longer is once it has gone.
       const power = settings?.charge ? 0.3 + 0.7 * this.charged[side] : 1;
-      causes.shot[side] = shot ? hardnessOf(settings, weight) * power : 0;
+      causes.shot[side] = shot ? hardnessOf(settings, weight, tuning.recoil) * power : 0;
       causes.charge[side] = this.charged[side] = charges[slot];
       causes.holds[side] = mech.holds(side);
       const gun = this.guns[side];
