@@ -1,3 +1,4 @@
+import type { PatternDef } from '../data/schemas';
 import type { MechStats } from './build';
 import { heatHardness, redlineRate } from './heatQuirks';
 import { wagerHardness } from './hitQuirks';
@@ -12,3 +13,9 @@ export const fireRateScale = ({ player }: World, stats: MechStats): number =>
 /** How many times as hard the arms hit now: for the heat, and the near misses. */
 export const hitScale = (world: World, stats: MechStats): number =>
   heatHardness(world, stats) * wagerHardness(world, stats);
+
+/** A pattern whose shells land that many times as hard: what a lobbed shell does is its pattern's own, not its shot's. */
+export const landingHarder = (pattern: PatternDef, hard: number): PatternDef =>
+  pattern.lob && hard !== 1
+    ? { ...pattern, lob: { ...pattern.lob, landDamage: pattern.lob.landDamage * hard } }
+    : pattern;

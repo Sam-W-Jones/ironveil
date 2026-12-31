@@ -111,7 +111,7 @@ export const soundSpec = {
   chargeSound: sound(0.35, 80, 480, 1.5, 0.6),
   /** Your core striking a blow, as when it overheats. */
   blastSound: sound(0.45, 180, 420, 0.3, 0.7),
-  /** A small ring from your core or legs: a snap of heat, a dash given back, a pip mended, a track grinding. */
+  /** A small ring from your core or legs: a core cooled right down, a dash given back, a pip mended, a track grinding. */
   ringSound: sound(0.18, 640, 200, 1.4, 0.1),
   /** A spray thrown from the mech: a plate, or heat out of a dash. */
   spraySound: sound(0.25, 420, 180, 0.5, 0.5),

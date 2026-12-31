@@ -5,7 +5,7 @@ import type { MechStats } from './build';
 import { addEcho } from './echoes';
 import { patternOf } from './everyNth';
 import type { Enemy } from './enemies';
-import { fireRateScale, hitScale } from './frameRates';
+import { fireRateScale, hitScale, landingHarder } from './frameRates';
 import { kickBack } from './kick';
 import { dashNow } from './onDash';
 import { singleShot, startPattern, stepEmitter, type Muzzle } from './patterns';
@@ -164,7 +164,7 @@ export function fireArms(
       if (shots[slot] > 0) {
         const { triple } = player.frame;
         const gap = triple[slot] ? (stats.quirks.snap?.gapMs ?? 0) : null;
-        const shot = shotOf(world, gun, settings, stats.homing, gap);
+        const shot = landingHarder(shotOf(world, gun, settings, stats.homing, gap), hard);
         triple[slot] = false;
         const damage = shotDamage(settings, shot.damage, shots[slot]) * hard;
         startPattern(gun.emitter, shot, damage);

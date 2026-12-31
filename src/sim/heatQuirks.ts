@@ -3,14 +3,13 @@ import type { SlowField } from './bullets';
 import type { MechStats } from './build';
 import { isDown } from './armour';
 import { isOverheated, looseShare, shedHeat, type Heat, type HeatSettings } from './heat';
-import { perSlot } from './slots';
+import { GEAR_SLOTS } from './slots';
 import { sprayFrom } from './sprays';
-import { stepsIn } from './time';
 import type { World } from './world';
 
 /**
  * What cores do with heat (Phase 12: the upgrades of the cores): burst when
- * they overheat, fire on at the limit, take all the heat off at once, throw it
+ * they overheat, fire on at the limit, pay for cooling right down, throw heat
  * off in a dash, and harden your shots by it. Each is a field of the core's
  * `quirk` and does nothing without it.
  */
@@ -48,27 +47,40 @@ export function burstOnOverheat(world: World, { quirks }: MechStats): number {
 }
 
 /**
- * Letting go of the trigger over a share of the heat takes it all off, and the
- * next volley of each arm that fires a pattern is three. Run before the arms,
- * with whether the trigger is held now.
+ * A core that has run hot and then cools right down owes each arm that fires a
+ * pattern a volley of three. Whatever takes the heat off will do, but not an
+ * overheat: that is what easing off is there to beat. Run before the arms.
  */
-export function snapHeat(world: World, stats: MechStats, held: boolean): void {
+export function snapHeat(world: World, stats: MechStats): void {
   const { frame, weapon } = world.player;
-  const { snap } = stats.quirks;
-  if (frame.sinceSnap !== null) frame.sinceSnap += 1;
-  const released = frame.held && !held;
-  frame.held = held;
-  if (!snap || !released || weapon.heat.lockAge !== null) return;
-  if (weapon.heat.value < snap.above * stats.heat.capacity) return;
-  if (frame.sinceSnap !== null && frame.sinceSnap < stepsIn(snap.cooldownMs)) return;
-  frame.sinceSnap = 0;
+  const { heat, guns, quirks } = stats;
+  const { snap } = quirks;
+  if (!snap) {
+    // Another core pays nothing for what this one was owed.
+    frame.hot = false;
+    for (const slot of GEAR_SLOTS) frame.triple[slot] = false;
+    return;
+  }
+  const { value } = weapon.heat;
+  if (isOverheated(weapon.heat)) frame.hot = false;
+  else if (value > heat.floor && value >= snap.above * heat.capacity) frame.hot = true;
+  if (!frame.hot || value > heat.floor + 1e-9) return;
+  frame.hot = false;
   showRing(world, world.player, world.tuning.gear.markRadius);
-  shedHeat(weapon.heat, weapon.heat.value, stats.heat);
-  const { guns } = stats;
-  Object.assign(
-    frame.triple,
-    perSlot((slot) => guns[slot]?.patternId !== undefined),
-  );
+  for (const slot of GEAR_SLOTS) frame.triple[slot] = guns[slot]?.patternId !== undefined;
+}
+
+/**
+ * How far a core that has run hot has cooled toward its volleys of three, from
+ * 0 to 1, and 1 while any arm still owes one. Null when there is nothing to show.
+ */
+export function snapShare({ player }: World, { heat, quirks }: MechStats): number | null {
+  const { snap } = quirks;
+  if (!snap) return null;
+  if (GEAR_SLOTS.some((slot) => player.frame.triple[slot])) return 1;
+  if (!player.frame.hot) return null;
+  const from = Math.max(heat.floor + 1, snap.above * heat.capacity);
+  return Math.min(1, Math.max(0, (from - player.weapon.heat.value) / (from - heat.floor)));
 }
 
 /** A dash throws off heat as a spray behind you. Run in the step a dash begins. */

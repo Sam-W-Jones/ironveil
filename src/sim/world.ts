@@ -179,7 +179,6 @@ export function step(world: World, input: PlayerInput): void {
     stepKick(world, stats);
     if (player.dash.age === 0) world.tally.dashes += 1;
     stepStill(world);
-    paySkate(world, stats);
     lightFire(world, stats);
     leaveDecoy(world, stats);
     leaveSmoke(world, stats);
@@ -189,7 +188,7 @@ export function step(world: World, input: PlayerInput): void {
   stepBallistics(world, stats);
   // After the bullets move, so new ones are drawn first at the barrels' tips.
   stepEchoes(world);
-  snapHeat(world, stats, input.fire && !down);
+  snapHeat(world, stats);
   world.tally.shots += fireArms(
     world,
     input.fire && !down,
@@ -197,6 +196,7 @@ export function step(world: World, input: PlayerInput): void {
     stats,
     world.tally.armShots,
   );
+  paySkate(world, stats);
   world.tally.enemyHits += burstOnOverheat(world, stats);
   const context = enemyContext(world, stats);
   const { tally } = world;

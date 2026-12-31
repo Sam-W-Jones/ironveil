@@ -33,14 +33,10 @@ export const CoreQuirkSchema = z.strictObject({
       minShare: z.number().min(0).max(1),
     })
     .optional(),
-  /**
-   * Letting go of the trigger over this share of the heat takes it all off, and
-   * the next volley of each arm is three. Then it waits before it will again.
-   */
+  /** Cooling right down after running over this share of the heat makes the next volley of each arm three. */
   snap: z
     .strictObject({
       above: z.number().gt(0).lt(1),
-      cooldownMs: z.number().min(0),
       /** How far apart the three volleys are at least, so that they can be told apart. */
       gapMs: z.number().positive(),
     })

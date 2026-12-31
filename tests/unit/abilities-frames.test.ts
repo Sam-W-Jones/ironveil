@@ -28,7 +28,7 @@ const quirkCore = {
     overheatBurst: { radius: 100, damage: 3, shove: 60 },
     heatDamage: 0.5,
     dashSpray: { patternId: 'dump-spray', shed: 0.5, minShare: 0.1 },
-    snap: { above: 0.4, cooldownMs: 800, gapMs: 70 },
+    snap: { above: 0.4, gapMs: 70 },
     stillAir: { below: 0.6, radius: 120, pace: 0.6 },
     shedPlate: { patternId: 'plate-throw' },
     rebuild: { kills: 4 },

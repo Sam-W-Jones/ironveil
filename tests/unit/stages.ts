@@ -5,6 +5,7 @@ import { DashMarks } from '../../src/stage/dashMarks';
 import { EnemyActors } from '../../src/stage/enemyActor';
 import { FightMarks } from '../../src/stage/fightMarks';
 import { spaceOf } from '../../src/stage/fightStage';
+import { FrameMarks } from '../../src/stage/frameMarks';
 import { GearMarks } from '../../src/stage/gearMarks';
 import type { MarkLook } from '../../src/stage/marks';
 import { MechActor } from '../../src/stage/mechActor';
@@ -21,6 +22,7 @@ export function show(world: World) {
   const mech = new MechActor();
   const enemies = new EnemyActors();
   const dash = new DashMarks();
+  const frame = new FrameMarks();
   const gear = new GearMarks();
   const shells = new ShellActors(enemies.telegraphs);
   const salvage = new SalvageActors();
@@ -40,6 +42,7 @@ export function show(world: World) {
     marks.begin(moment.dt, shown.tuning.sparks);
     mech.draw(moment);
     dash.draw(moment);
+    frame.draw(moment);
     gear.draw(mech.x, mech.y, moment);
     enemies.draw(moment);
     shells.draw(moment);

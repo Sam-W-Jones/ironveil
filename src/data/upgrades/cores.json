@@ -56,12 +56,11 @@
     "id": "coldsnap",
     "part": "cold-core",
     "name": "Cold snap",
-    "line": "Let go when hot and the heat goes at once. The next volley of each arm is three.",
+    "line": "Cool right down from over half heat, and the next volley of each arm is three.",
     "set": {
       "quirk": {
         "snap": {
           "above": 0.5,
-          "cooldownMs": 1500,
           "gapMs": 70
         }
       }
