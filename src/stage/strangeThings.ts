@@ -6,6 +6,7 @@ import { GEAR_SLOTS, perSlot } from '../sim/slots';
 import { stepsIn } from '../sim/time';
 import { ringOf } from './looks';
 import type { Moment } from './moment';
+import { drawCover, drawReady } from './reliefMarks';
 import { Bursts, tailOf, TAILS, Watch, type StrangeLooks } from './strangeLooks';
 import { place } from './space';
 
@@ -139,6 +140,15 @@ export class StrangeThings {
       const far = heart * 0.8 * Math.sqrt((i + 0.5) / Math.max(12, shown));
       marks.onPlane(x + Math.cos(angle) * far, y + Math.sin(angle) * far, 2.6, bright, 0.9);
     }
+    // The bursts it holds go round outside its heart, too large for it, and faster as it draws together.
+    const { bursts } = sink;
+    bursts.forEach((_, i) => {
+      const angle = (i / bursts.length) * TAU + time * (3 + 5 * (1 - last));
+      const far = heart * 1.7;
+      const [atX, atY] = [x + Math.cos(angle) * far, y + Math.sin(angle) * far];
+      marks.onPlane(atX, atY, 5.5, bright, 1);
+      marks.arc(x, y, angle - 0.3, 0.3, far, ringOf(edge, 3, far), 0.8);
+    });
   }
 
   /** Round the one you would change places with, corners; and once you have, a ring at each end and the way between. */
@@ -167,6 +177,13 @@ export class StrangeThings {
       const settings = stats.backs[slot].exchange;
       const { age } = strange.exchanges[slot];
       const ready = settings && (age === null || age >= stepsIn(settings.cooldownMs));
+      const over = settings?.relief && strange.doubles.at(0);
+      if (over) {
+        drawCover(over, moment, looks);
+        if (!ready) continue;
+        drawReady(over, moment, looks);
+        return;
+      }
       const enemy = ready && aimAt && pointedAt(world, aimAt, settings.reachPx);
       if (!enemy) continue;
       const atX = enemy.prevX + (enemy.x - enemy.prevX) * alpha;

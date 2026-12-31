@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 /**
- * What only a coupling sets on an arm (Phase 12): a part and another that do
+ * What only a coupling sets on a part (Phase 12): it and another that do
  * something together that neither says it does. couplings.json sets them, and
  * no part in parts.json has any.
  */
@@ -24,6 +24,52 @@ export const pairedArm = {
   spinsOnVent: z.boolean().optional(),
   /** For an arm with an echo: the echo comes from every place you have dashed from in this long. */
   echoesFromMs: px.optional(),
+  /** It fires at whatever your hook has brought beside you, by itself, at once and for no heat. */
+  greets: z.boolean().optional(),
+  /** All that your head has taken in leaves with its next shot, over this wide an arc. */
+  gathers: z.strictObject({ spreadDeg: z.number().positive().max(360) }).optional(),
+};
+
+/** On a swung weight. */
+export const pairedBall = {
+  /**
+   * Your own speed goes into it, and stays there for a while: at `fullSpeed`, in
+   * pixels a second, it swings and strikes this many times as fast and as hard.
+   * Letting it go throws you after it, this far at most.
+   */
+  carries: z
+    .strictObject({
+      fullSpeed: px,
+      harder: z.number().min(1),
+      quicker: z.number().min(1),
+      fadeMs: px,
+      lunge: z.number().min(0),
+    })
+    .optional(),
+};
+
+/** On a pile driver. */
+export const pairedPile = {
+  /** Walls, cover and plates do not stop its blow. */
+  hollow: z.boolean().optional(),
+};
+
+/** On a maul. */
+export const pairedMaul = {
+  /** What it staggers is frozen for so long, and the next hit on it does this much more and ends that. */
+  frost: z.strictObject({ ms: px, shatters: z.int().min(1) }).optional(),
+};
+
+/** On an arm that throws a point that draws things in. */
+export const pairedSink = {
+  /** Your bursts in its reach are held too, this many of them, and go off so many times when it lets go. */
+  bursts: z.strictObject({ holds: z.int().min(1), times: z.int().min(1) }).optional(),
+};
+
+/** On a back part that changes places. */
+export const pairedExchange = {
+  /** It changes you over with your own mech across the room, which takes the next hit within this long. */
+  relief: z.strictObject({ coverMs: px }).optional(),
 };
 
 /** On a shield. */

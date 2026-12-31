@@ -25,6 +25,8 @@ export const togetherSpec = {
     discBack: num(1.25, 0.5, 3, 0.05, '×'),
     /** How high jets that lift you hold the mech, as it is drawn. */
     liftPx: num(64, 0, 200, 2, 'px'),
+    /** A gun that greets what the hook brought beside you keeps at it for this long at most. */
+    greetMs: num(250, 0, 2000, 10, 'ms'),
     /** An echo comes from at most this many of the places you dashed from. */
     mostEchoes: num(3, 1, 6, 1, ''),
   },

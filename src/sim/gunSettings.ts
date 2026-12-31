@@ -93,6 +93,8 @@ export interface GunSettings extends MeleeDefs {
   readonly crosses?: { readonly times: number; readonly radius: number };
   readonly spinsOnVent?: boolean;
   readonly echoesFromMs?: number;
+  readonly greets?: boolean;
+  readonly gathers?: { readonly spreadDeg: number };
   /** What your head and back make of it in this step: see armed.ts. */
   readonly now?: GunNow;
 }

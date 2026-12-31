@@ -3,6 +3,7 @@ import type { Point } from '../data/schemas';
 import { quarryOf } from './decoys';
 import { setMaker, stepBullets, type BulletStore } from './bullets';
 import { fireBurst, fireBursts } from './bursts';
+import { drawBurst, drawEnds } from './collapse';
 import { hurtCrate, settleCrates, smashNear } from './crates';
 import { isTarget, type Enemy } from './enemy';
 import { hurtNear } from './enemyHits';
@@ -53,6 +54,7 @@ export function stepBallistics(world: World, stats: MechStats): void {
   );
   // Before the bursts, so they fly through what has just broken.
   settleCrates(world);
+  drawEnds(world);
   fireBursts(playerBullets, foes, world.arena, rng, null, yourSky);
   fireBursts(enemyBullets, you, world.arena, rng, phantoms);
   stepShells(shells, pace);
@@ -72,6 +74,8 @@ export function stepBallistics(world: World, stats: MechStats): void {
     if (burst === null) continue;
     const heading = Math.atan2(y1 - shell.y0, x1 - shell.x0);
     if (yours) {
+      const drawn = { id: burst, heading, hard: hard ?? 1, maker: -1 };
+      if (drawBurst(world, { x: x1, y: y1 }, drawn)) continue;
       fireBurst(playerBullets, burst, x1, y1, heading, foes, arena, rng, null, yourSky, hard);
     } else {
       setMaker(enemyBullets, maker);

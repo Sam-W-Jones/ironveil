@@ -5,6 +5,8 @@ import type { MechStats } from './build';
 import { doublesOf } from './doubles';
 import { isTarget } from './enemy';
 import { shoveEnemy } from './enemyShove';
+import { freezeOver } from './frost';
+import { hitScale } from './hitScale';
 import { guardOnce, meleeHit } from './meleeHit';
 import { turnedTo, type Bearing } from './mounts';
 import { hurtId } from './pair';
@@ -130,6 +132,7 @@ function ring(
     const guard = yours ? guardOnce(struck.size === 1) : { guard: null };
     const extras = { staggers, frail, ...guard };
     meleeHit(world, arm, enemy, damage, null, stats, extras);
+    if (def.frost && arm.guards) freezeOver(world, enemy, def.frost, hitScale(world.player, stats));
     shoveEnemy(enemy, Math.atan2(enemy.y - at.y, enemy.x - at.x), def.shove);
   }
 }

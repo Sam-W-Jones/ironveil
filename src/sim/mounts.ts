@@ -50,6 +50,18 @@ export function armMuzzle(
   return { x: mount.x, y: mount.y, facing, reach: gun.barrelLength, target: aimAt };
 }
 
+/** Where the end of an arm's barrel is as it fires at `angle`, for what leaves it beside its own shots. */
+export function barrelEnd(
+  mech: Bearing,
+  slot: ArmSlot,
+  { barrelLength }: Pick<GunSettings, 'barrelLength'>,
+  angle: number,
+  places: ArmPlaces,
+): Point {
+  const { x, y } = armMount(mech, slot, places);
+  return { x: x + Math.cos(angle) * barrelLength, y: y + Math.sin(angle) * barrelLength };
+}
+
 /** Where an arm that aims itself shoots from, straight at what it has found. With nothing, as any other arm. */
 export function autoMuzzle(
   player: Bearing,

@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { pairedExchange, pairedSink } from './pairSchemas';
 
 /**
  * What only the strange parts of Phase 12 do: fields of a core, a pair of legs
@@ -73,6 +74,7 @@ export const sinkOf = z.strictObject({
     damage: z.int().min(0),
     shove: z.number().min(0),
   }),
+  ...pairedSink,
 });
 
 /** An arm that is a hand of its own, and strikes at the aim point. See hands.ts. */
@@ -114,4 +116,5 @@ export const exchangeFields = {
   stunMs: z.number().min(0),
   /** From one use to the earliest next one. */
   cooldownMs: z.number().min(0),
+  ...pairedExchange,
 };

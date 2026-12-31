@@ -3,10 +3,13 @@ import type { Point } from '../data/schemas';
 import { noCrates } from './arena';
 import { noteBlow } from './blows';
 import type { MechStats } from './build';
+import { gatherSpeed, lunge, withSpeed } from './carry';
+import { drawBurst } from './collapse';
 import { settleCrates, smashNear, smashUnder } from './crates';
 import { isTarget, type Enemy } from './enemy';
 import { addShotHeat } from './heat';
 import { moversMeet, type Mover } from './hits';
+import { hitScale } from './hitScale';
 import { guardOnce, meleeHit } from './meleeHit';
 import { hurtId } from './pair';
 import { clearRun, isClear } from './sight';
@@ -46,13 +49,20 @@ export interface Ball {
   turned: number;
   /** Where the weights are, while they are off the arm. */
   weights: Weight[];
-  /** Where it has been thrown, and with what share of its full force. Null while it swings. */
-  thrown: { readonly x: number; readonly y: number; readonly share: number } | null;
+  /** Where it has been thrown, with what share of its full force and how many times as hard. Null while it swings. */
+  thrown: Thrown | null;
+  /** How much of your speed is in it, from 0 to 1: see carry.ts. */
+  carried: number;
+}
+
+interface Thrown extends Point {
+  readonly share: number;
+  readonly harder: number;
 }
 
 export const createBall = (): Ball => ({
   ...{ wind: 0, angle: 0, turned: 0 },
-  ...{ weights: [], thrown: null },
+  ...{ weights: [], thrown: null, carried: 0 },
 });
 
 /** It hangs from the arm again. */
@@ -61,6 +71,7 @@ export function dropBall(ball: Ball): void {
   ball.turned = 0;
   ball.weights.length = 0;
   ball.thrown = null;
+  ball.carried = 0;
 }
 
 const FULL_TURN = 2 * Math.PI;
@@ -85,6 +96,7 @@ export function stepBall(
     weight.prevX = weight.x;
     weight.prevY = weight.y;
   }
+  gatherSpeed(world, ball, def.carries);
   if (!ball.thrown && up) swing(world, slot, arm, def, stats);
   else if (!ball.thrown && ball.wind > 0) letGo(world, ball, def, aimAt);
   if (ball.thrown) fly(world, slot, arm, def, stats);
@@ -105,11 +117,13 @@ function swing(
   ball.wind = Math.min(ball.wind + 1, Math.ceil(stepsIn(def.upMs)));
   const share = ballShare(ball, def);
   const { ballStartShare } = tuning.melee;
-  const turns = (arm.fireRate * (ballStartShare + (1 - ballStartShare) * share)) / STEPS_PER_SECOND;
+  const plain = (arm.fireRate * (ballStartShare + (1 - ballStartShare) * share)) / STEPS_PER_SECOND;
+  // What your speed adds to it costs no heat.
+  const turns = plain * withSpeed(def.carries?.quicker, ball.carried);
   const before = ball.turned;
   ball.turned += turns * FULL_TURN;
   ball.angle += turns * FULL_TURN * (slot === 'leftArm' ? -1 : 1);
-  addShotHeat(player.weapon.heat, arm.heatPerShot * turns, stats.heat);
+  addShotHeat(player.weapon.heat, arm.heatPerShot * plain, stats.heat);
   // One whoosh for each weight that comes round.
   const apart = FULL_TURN / def.weights;
   if (Math.floor(before / apart) !== Math.floor(ball.turned / apart) || before === 0) {
@@ -118,7 +132,8 @@ function swing(
     tally.armShots[slot] += 1;
   }
   const reach = def.near + (def.far - def.near) * share;
-  const damage = Math.round(def.damage + (def.fullDamage - def.damage) * share);
+  const own = def.damage + (def.fullDamage - def.damage) * share;
+  const damage = Math.round(own * withSpeed(def.carries?.harder, ball.carried));
   const arena = def.breaks ? noCrates(world.arena) : world.arena;
   for (let k = 0; k < def.weights; k++) {
     const angle = ball.angle + k * apart;
@@ -182,7 +197,8 @@ const meets = (
 };
 
 /** The trigger is let go: it flies to where you point, no nearer than it swings and no farther than its chain. */
-function letGo({ player, tuning }: World, ball: Ball, def: BallDef, aimAt: Point | null): void {
+function letGo(world: World, ball: Ball, def: BallDef, aimAt: Point | null): void {
+  const { player, tuning } = world;
   const share = ballShare(ball, def);
   if (share < tuning.melee.ballLeastShare) {
     dropBall(ball);
@@ -191,7 +207,9 @@ function letGo({ player, tuning }: World, ball: Ball, def: BallDef, aimAt: Point
   const { x, y, aim } = player;
   const wanted = aimAt ? Math.hypot(aimAt.x - x, aimAt.y - y) : def.throwRange;
   const far = Math.min(def.throwRange, Math.max(def.far, wanted));
-  ball.thrown = { x: x + Math.cos(aim) * far, y: y + Math.sin(aim) * far, share };
+  const harder = withSpeed(def.carries?.harder, ball.carried);
+  ball.thrown = { x: x + Math.cos(aim) * far, y: y + Math.sin(aim) * far, share, harder };
+  lunge(world, ball, def.carries, aim, share);
   for (const weight of ball.weights) weight.struck = [];
 }
 
@@ -201,7 +219,7 @@ function fly(world: World, slot: GearSlot, arm: GunSettings, def: BallDef, stats
   const { thrown } = ball;
   if (!thrown) return;
   const stride = def.throwSpeed / STEPS_PER_SECOND;
-  const damage = Math.max(1, Math.round(def.thrownDamage * thrown.share));
+  const damage = Math.max(1, Math.round(def.thrownDamage * thrown.share * thrown.harder));
   for (const weight of ball.weights) {
     const to = weight.back ? player : thrown;
     const distance = Math.hypot(to.x - weight.x, to.y - weight.y);
@@ -250,6 +268,7 @@ function burst(
   stats: MechStats,
 ): void {
   const at = { x, y };
+  if (drawBurst(world, at, { radius, damage: damage * hitScale(world.player, stats) })) return;
   noteBlow(world, 'burst', at, radius);
   world.tally.ballBursts += 1;
   smashNear(world.crates, x, y, radius);

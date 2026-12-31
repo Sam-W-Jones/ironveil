@@ -8,6 +8,7 @@ import { giveCharge } from './dash';
 import { noteDash } from './dashPlaces';
 import { stepDisc } from './discus';
 import { isTarget } from './enemy';
+import { settleFrost } from './frost';
 import { ageFlares, flare } from './gear';
 import { leaveHeaps, takeHeaps } from './heaps';
 import { steerHunters } from './hunters';
@@ -35,6 +36,7 @@ export function stepGear(world: World, input: PlayerInput, up: boolean, stats: M
   gear.held = input.fire && up;
   gear.cold = Math.max(0, gear.cold - 1);
   if (gear.follow && --gear.follow.left <= 0) gear.follow = null;
+  if (gear.greet && --gear.greet.left <= 0) gear.greet = null;
   ageFlares(world.field);
   noteCouplings(tally, stats.couplings);
   noteDash(world, stats);
@@ -55,6 +57,7 @@ export function strikeGear(world: World, up: boolean, stats: MechStats): number 
 
 /** After the bullets have moved and before one can hit you: what keeps them off. */
 export function guardGear(world: World, up: boolean, stats: MechStats): void {
+  settleFrost(world);
   stepWards(world);
   if (up) stepScreen(world, stats);
 }

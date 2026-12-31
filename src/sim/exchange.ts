@@ -5,6 +5,7 @@ import type { MechStats } from './build';
 import { isTarget, type Enemy } from './enemy';
 import { isAnchored } from './enemyShove';
 import { stepPulse, type Pulse } from './pulse';
+import { relieve, stepCover } from './relief';
 import { GEAR_SLOTS, type GearSlot, type PerSlot } from './slots';
 import { stepsIn } from './time';
 import type { World } from './world';
@@ -15,13 +16,15 @@ import type { World } from './world';
  * there for a moment, and nothing can hit you for one. A boss, a pair and one
  * that never leaves its place stay where they are: then you come out on the
  * far side of it, as far off as you were. With no enemy near the aim point, or
- * no room, nothing happens and nothing is used up.
+ * no room, nothing happens and nothing is used up. One that relieves you
+ * changes you over with your own mech across the room: see relief.ts.
  */
 export interface ExchangeSettings {
   readonly reachPx: number;
   readonly graceMs: number;
   readonly stunMs: number;
   readonly cooldownMs: number;
+  readonly relief?: { readonly coverMs: number };
 }
 
 /** The enemy you point at: the one whose edge is nearest the aim point, within reach of it. */
@@ -48,12 +51,26 @@ export function stepExchanges(
   const { player, tally } = world;
   const { left } = player.strange;
   if (left) left.age += 1;
+  stepCover(player);
   let done = false;
   for (const slot of GEAR_SLOTS) {
     const settings = stats.backs[slot].exchange;
     const pulse = player.strange.exchanges[slot];
-    const enemy = pressed && settings && aimAt ? pointedAt(world, aimAt, settings.reachPx) : null;
     const from = { x: player.x, y: player.y };
+    const over = settings?.relief && player.strange.doubles.at(0);
+    if (over) {
+      const free = pressed && !done && isReady(pulse, settings);
+      const you = { x: over.x, y: over.y };
+      const goes = free && bodyFits(you, stats.player.bodyRadius, world.arena);
+      if (!stepPulse(pulse, goes, settings)) continue;
+      done = true;
+      stand(player, you);
+      relieve(world, stats, settings.relief!);
+      player.strange.left = { ...from, age: 0 };
+      tally.strange.exchanges += 1;
+      continue;
+    }
+    const enemy = pressed && settings && aimAt ? pointedAt(world, aimAt, settings.reachPx) : null;
     // Asked for before the pulse is used, so that one with nowhere to go costs nothing. One in a step is enough.
     const way = enemy && !done && isReady(pulse, settings) ? wayFor(world, stats, enemy) : null;
     if (!stepPulse(pulse, way !== null, settings) || !way || !enemy || !settings) continue;

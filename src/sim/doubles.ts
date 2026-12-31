@@ -89,6 +89,15 @@ export function stepDoubles(world: World, stats: MechStats, aimAt: Point | null)
   }
 }
 
+/** Puts each at its place at once, with no way between, as once you have changed over with one. */
+export function placeDoubles({ player, arena }: World, stats: MechStats): void {
+  for (const [k, double] of player.strange.doubles.entries()) {
+    const place = placeOf(player, arena.floor, WAYS[k]);
+    settleBody(place, stats.player.bodyRadius, arena);
+    Object.assign(double, { ...place, prevX: place.x, prevY: place.y });
+  }
+}
+
 /** Leaves them where they are for a step, as while you are down. */
 export function holdDoubles({ strange }: Player): void {
   for (const double of strange.doubles) {

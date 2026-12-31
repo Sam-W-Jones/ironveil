@@ -7,17 +7,22 @@ import { FamilySchema } from './families';
  * sets laid over its own, as an upgrade's are.
  */
 
-/** One of the two: a plain part, by id and whatever has been made of it, or any arm of a kind. */
+/**
+ * One of the two: a plain part, by id and whatever has been made of it, any arm
+ * of a kind, or any part whose shots or blows burst.
+ */
 const SideSchema = z
   .strictObject({
     part: z.string().min(1).optional(),
     family: FamilySchema.optional(),
+    bursts: z.literal(true).optional(),
     set: z.record(z.string(), z.json()).default({}),
   })
-  .refine(({ part, family }) => (part === undefined) !== (family === undefined), {
-    path: ['part'],
-    message: 'a side is a part or a family, and not both',
-  });
+  .refine(
+    ({ part, family, bursts }) =>
+      [part, family, bursts].filter((each) => each !== undefined).length === 1,
+    { path: ['part'], message: 'a side is a part, a family or what bursts, and only one of them' },
+  );
 export type CouplingSide = z.infer<typeof SideSchema>;
 
 export const CouplingDefSchema = z

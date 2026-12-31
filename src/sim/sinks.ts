@@ -1,4 +1,5 @@
 import { isPhantom, removeBullet } from './bullets';
+import { letBurst, type Burst, type CollapseSettings } from './collapse';
 import { isTarget } from './enemy';
 import { hurtNear } from './enemyHits';
 import { pullEnemy, shoveEnemy } from './enemyShove';
@@ -23,6 +24,8 @@ export interface SinkSettings {
   readonly pull: number;
   readonly holds: number;
   readonly letGo: { readonly radius: number; readonly damage: number; readonly shove: number };
+  /** For one that draws in your bursts too: see collapse.ts. */
+  readonly bursts?: CollapseSettings;
 }
 
 export interface Sink {
@@ -40,6 +43,8 @@ export interface Sink {
   readonly steps: number;
   /** The bullets it holds. */
   readonly held: Taken[];
+  /** The bursts it holds. */
+  readonly bursts: Burst[];
   readonly settings: SinkSettings;
   /** What its blow is multiplied by: see hitScale.ts. */
   readonly scale: number;
@@ -65,7 +70,7 @@ export function throwSink(
     ...{ toX: x + Math.cos(facing) * far, toY: y + Math.sin(facing) * far },
     flight: Math.ceil((far / settings.speed) * STEPS_PER_SECOND),
     ...{ age: 0, steps: Math.max(1, Math.round(stepsIn(settings.holdMs))) },
-    ...{ held: [], settings, scale },
+    ...{ held: [], bursts: [], settings, scale },
   });
   tally.strange.throws += 1;
 }
@@ -142,7 +147,8 @@ function drawIn(world: World, { x, y, held, settings }: Sink): void {
 }
 
 /** Lets go of all it holds. */
-function openUp(world: World, { x, y, held, settings, toX, toY, scale }: Sink): number {
+function openUp(world: World, sink: Sink): number {
+  const { x, y, held, settings, toX, toY, scale } = sink;
   const { enemies, tuning, tally } = world;
   const { radius, damage, shove } = settings.letGo;
   held.forEach((taken, k) => {
@@ -156,5 +162,5 @@ function openUp(world: World, { x, y, held, settings, toX, toY, scale }: Sink): 
     shoveEnemy(enemy, Math.atan2(enemy.y - y, enemy.x - x), shove);
   }
   tally.strange.letsGo += 1;
-  return hurtNear(near, x, y, radius, damage * scale);
+  return hurtNear(near, x, y, radius, damage * scale) + letBurst(world, sink, near);
 }

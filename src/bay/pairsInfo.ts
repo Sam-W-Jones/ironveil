@@ -79,12 +79,14 @@ function wordsFor(
   const lines: string[] = [];
   if (partners.length > 0) lines.push(`Works with your ${namesOf(partners, world)}.`);
   else if ('alone' in shown && shown.alone) lines.push(shown.alone);
-  for (const { id, name, parts } of world.content.couplings.values()) {
+  const { couplings, patterns } = world.content;
+  for (const { id, name, parts } of couplings.values()) {
     if (!known.has(id)) continue;
     const [one, two] = parts;
     const other = others.find(
       (part) =>
-        (isSide(one, shown) && isSide(two, part)) || (isSide(two, shown) && isSide(one, part)),
+        (isSide(one, shown, patterns) && isSide(two, part, patterns)) ||
+        (isSide(two, shown, patterns) && isSide(one, part, patterns)),
     );
     if (other) lines.push(`${name}, with your ${bayName(other, world)}.`);
   }

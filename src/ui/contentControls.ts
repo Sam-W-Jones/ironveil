@@ -65,7 +65,7 @@ export function contentControls(
       'couplings.json',
       [...content.couplings.values()],
       [...original.couplings.values()],
-      CouplingDefSchema.refine((def) => isSound(def, content.parts), 'no part can take that'),
+      CouplingDefSchema.refine((def) => isSound(def, content), 'no part can take that'),
     ],
     ['loot.json', [...content.loot.values()], [...original.loot.values()], LootDefSchema],
     ['threats.json', content.threats, original.threats, ThreatDefSchema],

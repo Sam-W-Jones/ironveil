@@ -6,7 +6,7 @@ import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { visit } from '../../src/sim/run';
 import { resumeRun, takeSnapshot, type RunSnapshot } from '../../src/sim/snapshot';
 import { createWorld, step, type World } from '../../src/sim/world';
-import { checkSound, inputOf } from './oddPlay';
+import { checkSound, inputOf, isEmpty, stateOf } from './oddPlay';
 import { RunBot } from './runBot';
 import { setLoot } from './runWorlds';
 
@@ -101,6 +101,22 @@ const BUILDS: Record<string, Partial<Build>> = {
     ...{ legs: 'fold-legs', leftArm: 'echo-carbine', rightArm: 'homecoming' },
     ...{ head: 'tracker^returnpath', back: 'vector-jets^updraft' },
   },
+  // What two parts do only together.
+  'reeled in, and a mouthful given back': {
+    ...{ leftArm: 'grapple', rightArm: 'scattergun', head: 'intake' },
+  },
+  'bursts that go into the middle': {
+    ...{ core: 'open-frame', legs: 'siege-legs', leftArm: 'sinkhole', rightArm: 'siege-mortar' },
+    ...{ head: 'autocannon^flakbelt', back: 'wrecking-ball^demolition' },
+  },
+  'ice, and a weight that has your speed': {
+    ...{ core: 'cold-core', legs: 'hover-legs', leftArm: 'shock-maul^aftershock' },
+    ...{ rightArm: 'wrecking-ball' },
+  },
+  'three doubles to change places with': {
+    ...{ core: 'unison-frame', legs: 'slip-legs', leftArm: 'pile-driver' },
+    ...{ rightArm: 'opposite-number', head: 'exchange', back: 'opposite-number' },
+  },
 };
 
 const SECONDS = 25;
@@ -117,21 +133,6 @@ function runWith(parts: Partial<Build>, invulnerable: boolean): World {
   visit(world, 1, 'fight', 2);
   return world;
 }
-
-/** All of a world that the next step goes by, in one line. */
-function stateOf(world: World): string {
-  const { tick, rng, phantomRng, player, enemies, playerBullets, enemyBullets, sinks } = world;
-  const bullets = [playerBullets, enemyBullets].map(({ count, x, y, vx, vy, damage, orbit }) =>
-    [x, y, vx, vy, damage, orbit].map((column) => [...column.subarray(0, count)]),
-  );
-  const foes = enemies.map(({ id, x, y, harm, facing, age }) => [id, x, y, harm, facing, age]);
-  return JSON.stringify([tick, rng.state, phantomRng.state, player, foes, bullets, sinks]);
-}
-
-/** Whether nothing is in the air that a save would leave out. */
-const isEmpty = ({ playerBullets, shells, echoes, sinks, fires, decoys }: World): boolean =>
-  playerBullets.count + shells.length + echoes.length + sinks.length === 0 &&
-  fires.length + decoys.length === 0;
 
 describe.each(Object.entries(BUILDS))('%s', (_, parts) => {
   it('is the same run again from its seed and its keys', () => {

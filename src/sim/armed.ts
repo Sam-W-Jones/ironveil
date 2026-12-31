@@ -3,6 +3,7 @@ import type { MechStats } from './build';
 import { dashShare } from './dash';
 import { chargedArm } from './edge';
 import { markedOne } from './gear';
+import { isGreeting } from './greet';
 import { isOverheated } from './heat';
 import { strikesWithin } from './meleeStats';
 import { hotArm, hotStep } from './pyrometer';
@@ -64,6 +65,10 @@ export function armed(world: World, stats: MechStats): MechStats {
     // The blade waits for the charge: see edge.ts.
     if (gun.edge && chargedArm(hands.guns)) hands.set(slot, {}, { rests: true });
     if (gear.cold > 0) hands.set(slot, { heatPerShot: 0 });
+    if (isGreeting(world, gun)) {
+      const now = { onto: gear.greet?.id, fires: true, runsOn: true };
+      hands.set(slot, { heatPerShot: 0 }, now);
+    }
     if (gear.disc === slot || isLifted(world.player)) hands.set(slot, {}, { rests: true });
   }
   return hands.changed ? { ...stats, guns: hands.guns } : stats;

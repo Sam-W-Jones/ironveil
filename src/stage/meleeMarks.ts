@@ -60,7 +60,8 @@ export class MeleeMarks {
     const gun = world.player.weapon.guns[slot];
     const { edge, light, glow, flame } = this.looks(tuning);
     if (arm.ball && !gun.ball.thrown) {
-      const share = ballShare(gun.ball, arm.ball);
+      // The more of your own speed is in it, the longer and brighter.
+      const share = ballShare(gun.ball, arm.ball) * (1 + 0.9 * gun.ball.carried);
       const trail = tuning.meleeLook.trailDeg * RADIANS * share;
       const back = slot === 'leftArm' ? 1 : -1;
       for (const weight of gun.ball.weights) {

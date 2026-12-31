@@ -14,11 +14,32 @@ import { countOne, type Tally } from './tally';
 export interface Coupled {
   readonly def: CouplingDef;
   readonly slots: readonly [SlotName, SlotName];
+  /** Every slot whose part is its first, and its second. */
+  readonly sides: readonly [readonly SlotName[], readonly SlotName[]];
 }
 
 /** Whether a part is one of a coupling's two. An upgraded or modified one is the plain one still. */
-export const isSide = ({ part: id, family }: CouplingSide, part: PartDef): boolean =>
-  id === undefined ? part.slot === 'arm' && part.family === family : (part.base ?? part.id) === id;
+export function isSide(
+  { part: id, family, bursts }: CouplingSide,
+  part: PartDef,
+  patterns: Content['patterns'],
+): boolean {
+  if (bursts) return doesBurst(part, patterns);
+  if (id === undefined) return part.slot === 'arm' && part.family === family;
+  return (part.base ?? part.id) === id;
+}
+
+/** Whether what a part fires, throws or sends off bursts, always or now and then. */
+export function doesBurst(part: PartDef, patterns: Content['patterns']): boolean {
+  const does = (id: string | undefined): boolean =>
+    id !== undefined && patterns.get(id)?.burst !== undefined;
+  if (part.slot === 'back') return part.behaviour === 'cradle' && does(part.expend?.patternId);
+  if (part.slot !== 'arm') return false;
+  const { patternId, every, charge, ball } = part;
+  return (
+    ball?.burst !== undefined || does(patternId) || does(every?.patternId) || does(charge?.full)
+  );
+}
 
 /** A part with what its side of a coupling sets on it. */
 export function withSide<T extends PartDef>(part: T, { set }: CouplingSide): T {
@@ -38,19 +59,22 @@ export function noteCouplings(tally: Tally, held: readonly Coupled[]): void {
 }
 
 /** The parts of a build, slot by slot, with those that work and those that do not told apart by the caller. */
-export function couplingsAmong(parts: Parts, { couplings }: Pick<Content, 'couplings'>): Coupled[] {
+export function couplingsAmong(
+  parts: Parts,
+  { couplings, patterns }: Pick<Content, 'couplings' | 'patterns'>,
+): Coupled[] {
   const found: Coupled[] = [];
+  const slotsOf = (side: CouplingSide): SlotName[] =>
+    SLOT_NAMES.filter((slot) => {
+      const part = parts[slot];
+      return part !== null && isSide(side, part, patterns);
+    });
   for (const def of couplings.values()) {
-    const [ones, others] = def.parts.map((side) =>
-      SLOT_NAMES.filter((slot) => {
-        const part = parts[slot];
-        return part !== null && isSide(side, part);
-      }),
-    );
+    const [ones, others] = [slotsOf(def.parts[0]), slotsOf(def.parts[1])];
     for (const one of ones) {
       const other = others.find((slot) => slot !== one);
       if (other === undefined) continue;
-      found.push({ def, slots: [one, other] });
+      found.push({ def, slots: [one, other], sides: [ones, others] });
       break;
     }
   }
@@ -61,13 +85,12 @@ export function couplingsAmong(parts: Parts, { couplings }: Pick<Content, 'coupl
 export function coupled(parts: Parts, held: readonly Coupled[]): Parts {
   if (held.length === 0) return parts;
   const made: Record<SlotName, PartDef | null> = { ...parts };
-  for (const { def } of held) {
+  for (const { def, sides } of held) {
     const [first, second] = def.parts;
-    const slotsOf = (side: typeof first): SlotName[] =>
-      SLOT_NAMES.filter((slot) => parts[slot] !== null && isSide(side, parts[slot]));
-    const [ones, others] = [slotsOf(first), slotsOf(second)];
+    const [ones, others] = sides;
     // Each needs a partner that is not itself, as with two of one part.
-    const pairsUp = (slot: SlotName, with_: SlotName[]): boolean => with_.some((o) => o !== slot);
+    const pairsUp = (slot: SlotName, with_: readonly SlotName[]): boolean =>
+      with_.some((o) => o !== slot);
     for (const slot of ones) {
       if (pairsUp(slot, others)) made[slot] = withSide(made[slot]!, first);
     }

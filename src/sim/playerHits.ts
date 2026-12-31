@@ -12,6 +12,7 @@ import { wasRunInto } from './drift';
 import { findHit, moversMeet, type Mover } from './hits';
 import { takeOnGuard } from './guard';
 import { weighDown } from './pile';
+import { takeOnDouble } from './relief';
 import { answerHit } from './riposte';
 import type { HitCause } from './runState';
 import { isStaggered } from './stagger';
@@ -92,8 +93,8 @@ export function takeHeat(world: World, stats: MechStats): void {
 }
 
 /**
- * One hit on the player: a raised aegis takes it whole, or a segment of guard
- * does, or else it takes pips or a part (see armour.ts). The tally counts it
+ * One hit on the player: a raised aegis takes it whole, or your mech across the
+ * room while it stands in for you, or a segment of guard does, or else it takes pips or a part (see armour.ts). The tally counts it
  * either way.
  */
 function hurt(world: World, damage: number, stats: MechStats, cause: HitCause): void {
@@ -104,6 +105,7 @@ function hurt(world: World, damage: number, stats: MechStats, cause: HitCause): 
     answerHit(world, shielded, stats, cause.enemyId);
     return;
   }
+  if (takeOnDouble(world, stats)) return;
   weighDown(world, stats);
   if (takeOnGuard(player.guard)) {
     tally.guardBroken += 1;

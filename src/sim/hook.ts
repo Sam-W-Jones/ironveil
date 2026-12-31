@@ -3,6 +3,7 @@ import type { MechStats } from './build';
 import { isTarget, type Enemy } from './enemy';
 import { push } from './enemyMoves';
 import { isAnchored, throwEnemy } from './enemyShove';
+import { greet } from './greet';
 import { besideIt, enemyBy, isHauled, startHaul } from './haul';
 import { moversMeet } from './hits';
 import { meleeHit } from './meleeHit';
@@ -168,6 +169,7 @@ function reel(
   // The line has turned it about, so its plate stops nothing.
   meleeHit(world, arm, enemy, def.damage, null, stats);
   world.tally.hookStrikes += 1;
+  greet(world, enemy, stats, true);
   if (def.tether && up) {
     enter(hook, 'hold');
     return;
@@ -200,6 +202,7 @@ function follow(
     world.tally.slings += 1;
   } else if (enemy && haul.ended === 'there') {
     if (meleeHit(world, arm, enemy, def.damage, player, stats)) world.tally.hookStrikes += 1;
+    greet(world, enemy, stats, false);
   }
   player.haul = null;
   dropHook(hook);

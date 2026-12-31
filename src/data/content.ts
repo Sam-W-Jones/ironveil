@@ -126,7 +126,10 @@ export function parseContent(files: ContentFiles): Content {
     ]),
     patterns: new Map([...plainPatterns, ...made.patterns.map((p) => [p.id, p] as const)]),
   });
-  const couplings = readCouplings(files.couplings ?? [], plainParts);
+  const couplings = readCouplings(files.couplings ?? [], {
+    parts: plainParts,
+    patterns: plainPatterns,
+  });
   const builds = indexById('builds.json', z.array(BuildDefSchema), files.builds);
 
   checkBursts(patterns);

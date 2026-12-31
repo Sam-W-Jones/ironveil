@@ -5,6 +5,7 @@ import type { Point } from '../data/schemas';
 import { doublesOf } from './doubles';
 import { isTarget, type Enemy } from './enemy';
 import { throwEnemy } from './enemyShove';
+import { flare } from './gear';
 import { hitScale } from './hitScale';
 import { guardOnce, meleeHit } from './meleeHit';
 import { hurtId } from './pair';
@@ -87,16 +88,25 @@ function drive(
   // What it strikes when it lands is part of the same blow.
   const slam = Math.round(def.slamDamage * force) * does * hitScale(world.player, stats);
   const line = inLine(world, def, from, angle);
-  for (const [i, enemy] of (def.through ? line : line.slice(0, 1)).entries()) {
+  const struck = def.through ? line : line.slice(0, 1);
+  if (def.hollow) breach(world, from, angle, struck);
+  for (const [i, enemy] of struck.entries()) {
     const extras = from === world.player ? guardOnce(i === 0) : { guard: null };
-    if (!meleeHit(world, arm, enemy, damage, from, stats, extras)) break;
+    if (!meleeHit(world, arm, enemy, damage, def.hollow ? null : from, stats, extras)) break;
     world.tally.pileHits += 1;
     throwEnemy(enemy, angle, def.throws * share, slam);
     noteBlow(world, 'pile', enemy, enemy.def.radius, angle);
   }
 }
 
-/** What stands in its line and in the clear, the nearest first. */
+/** Shows a blow that has gone through a wall or cover, as far as the last it struck. */
+function breach(world: World, from: Point, angle: number, struck: readonly Enemy[]): void {
+  if (struck.every((enemy) => isClear(from, enemy, 0, world.arena))) return;
+  const far = Math.max(...struck.map(({ x, y }) => Math.hypot(x - from.x, y - from.y)));
+  flare(world, 'breach', from, far, angle);
+}
+
+/** What stands in its line and in the clear, or for a blow nothing stops only in its line, the nearest first. */
 function inLine(
   { enemies, arena, tuning }: World,
   def: PileDef,
@@ -113,7 +123,8 @@ function inLine(
     const along = dx * cos + dy * sin;
     const { radius } = enemy.def;
     if (along < 0 || Math.abs(dy * cos - dx * sin) >= def.width / 2 + radius) continue;
-    if (along - radius >= def.reach || !isClear(from, enemy, 0, arena)) continue;
+    if (along - radius >= def.reach) continue;
+    if (!def.hollow && !isClear(from, enemy, 0, arena)) continue;
     found.push({ enemy, at: along - radius });
   }
   found.sort((a, b) => a.at - b.at || a.enemy.id - b.enemy.id);

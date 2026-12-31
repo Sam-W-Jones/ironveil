@@ -108,9 +108,9 @@ describe('coupling changes', () => {
   it('are refused when they would make no part', () => {
     const content = loadBuiltInContent();
     const edge = content.couplings.get('longedge')!;
-    expect(isSound(edge, content.parts)).toBe(true);
+    expect(isSound(edge, content)).toBe(true);
     reachOf(content).reach = -1;
-    expect(isSound(edge, content.parts)).toBe(false);
+    expect(isSound(edge, content)).toBe(false);
   });
 });
 

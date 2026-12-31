@@ -58,5 +58,81 @@
         "set": { "reprisal": { "patternId": "reprisal-missile", "count": 3 } }
       }
     ]
+  },
+  {
+    "id": "reelin",
+    "name": "Reel in",
+    "line": "What the hook pulls in, or pulls you to, is met by a blast, with no press and no heat.",
+    "parts": [{ "part": "grapple" }, { "part": "scattergun", "set": { "greets": true } }]
+  },
+  {
+    "id": "hardfrost",
+    "name": "Hard frost",
+    "line": "What the maul staggers is frozen where it stands. The next hit shatters the ice, very hard.",
+    "parts": [
+      { "part": "cold-core" },
+      { "part": "shock-maul", "set": { "maul": { "frost": { "ms": 1800, "shatters": 12 } } } }
+    ]
+  },
+  {
+    "id": "pendulum",
+    "name": "Pendulum",
+    "line": "Your speed goes into the weight, and the weight’s into you when you let it go.",
+    "parts": [
+      { "part": "hover-legs" },
+      {
+        "part": "wrecking-ball",
+        "set": {
+          "ball": {
+            "carries": {
+              "fullSpeed": 560,
+              "harder": 1.8,
+              "quicker": 1.4,
+              "fadeMs": 1100,
+              "lunge": 120
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "throughwall",
+    "name": "Through-wall",
+    "line": "The blow goes through walls, cover and plates, and through all that stands behind them.",
+    "parts": [
+      { "part": "slip-legs" },
+      {
+        "part": "pile-driver",
+        "set": { "pile": { "hollow": true, "through": true, "reach": 165 } }
+      }
+    ]
+  },
+  {
+    "id": "collapse",
+    "name": "Collapse",
+    "line": "What bursts in reach of the point is drawn into it, and bursts twice over when it lets go.",
+    "parts": [
+      { "part": "sinkhole", "set": { "sink": { "bursts": { "holds": 16, "times": 2 } } } },
+      { "bursts": true }
+    ]
+  },
+  {
+    "id": "blunderbuss",
+    "name": "Blunderbuss",
+    "line": "All that you have taken in goes out with the next shot, in one blast.",
+    "parts": [
+      { "part": "intake" },
+      { "part": "scattergun", "set": { "gathers": { "spreadDeg": 34 } } }
+    ]
+  },
+  {
+    "id": "relief",
+    "name": "Relief",
+    "line": "Q changes you over with your other mech, and it takes the next hit for you.",
+    "parts": [
+      { "part": "opposite-number" },
+      { "part": "exchange", "set": { "relief": { "coverMs": 3000 } } }
+    ]
   }
 ]

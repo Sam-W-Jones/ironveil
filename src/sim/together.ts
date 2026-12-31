@@ -31,7 +31,7 @@ export function worksWith(part: PartDef, arm: PartDef, arms: readonly PartDef[])
 export const goesWithAny = (
   part: PartDef,
   worn: readonly PartDef[],
-  { couplings }: Pick<Content, 'couplings'>,
+  { couplings, patterns }: Pick<Content, 'couplings' | 'patterns'>,
 ): boolean =>
   worn.some(
     (other) =>
@@ -39,6 +39,7 @@ export const goesWithAny = (
       suits(other, part) ||
       [...couplings.values()].some(
         ({ parts: [one, two] }) =>
-          (isSide(one, part) && isSide(two, other)) || (isSide(two, part) && isSide(one, other)),
+          (isSide(one, part, patterns) && isSide(two, other, patterns)) ||
+          (isSide(two, part, patterns) && isSide(one, other, patterns)),
       ),
   );

@@ -45,4 +45,16 @@ export const gearSoundSpec = {
   /** Jets taking you off the floor, and setting you down. */
   riseSound: sound(0.36, 130, 460, 1.5, 0.9),
   settleSound: sound(0.36, 90, 220, 0.5, 0.8),
+  /** The couplings: ice breaking, a weight taking you with it, and a blow that goes through a wall. */
+  shatterSound: sound(0.32, 2100, 260, 0.45, 0.7),
+  heaveSound: sound(0.34, 150, 320, 0.45, 0.6),
+  breachSound: sound(0.46, 100, 380, 0.4, 0.75),
+  /** A burst drawn into a point, and all of them let go at once. */
+  gatherSound: sound(0.2, 260, 200, 1.9, 0.35),
+  collapseSound: sound(0.5, 80, 720, 0.35, 0.85),
+  /** All that a head took in, out of one barrel. */
+  blunderbussSound: sound(0.5, 120, 420, 0.4, 0.9),
+  /** Your own mech across the room taking over, and taking a hit for you. */
+  relieveSound: sound(0.24, 330, 260, 1.5, 0.15),
+  coveredSound: sound(0.36, 540, 340, 0.45, 0.45),
 } satisfies SpecGroups;

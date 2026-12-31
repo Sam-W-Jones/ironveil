@@ -39,13 +39,15 @@ export interface Gear {
   readonly dashes: { readonly x: number; readonly y: number; age: number }[];
   /** The enemy a strike has turned your other arms on, and for how many more steps. */
   follow: { readonly id: number; left: number } | null;
+  /** The enemy your hook has just brought beside you, for a gun that greets it, and for how many more steps: see greet.ts. */
+  greet: { readonly id: number; left: number } | null;
   /** The slot whose shield is off on its way, or null. */
   disc: GearSlot | null;
 }
 
 export const createGear = (): Gear => ({
   ...{ aimAt: null, held: false, hits: perSlot(() => null) },
-  ...{ cold: 0, graves: 0, peak: 0, dashes: [], follow: null, disc: null },
+  ...{ cold: 0, graves: 0, peak: 0, dashes: [], follow: null, greet: null, disc: null },
 });
 
 /** What one back part remembers, whichever of them it is. */
@@ -137,7 +139,16 @@ export type FlareKind =
   | 'hotStart'
   | 'handOver'
   | 'lift'
-  | 'settle';
+  | 'settle'
+  | 'greet'
+  | 'shatter'
+  | 'heave'
+  | 'breach'
+  | 'gather'
+  | 'collapse'
+  | 'blunderbuss'
+  | 'relieve'
+  | 'covered';
 
 export interface Flare extends Point {
   readonly kind: FlareKind;

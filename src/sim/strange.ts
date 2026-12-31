@@ -2,6 +2,7 @@ import { createHand, type Hand } from './hands';
 import type { Double } from './doubles';
 import { createIntake, type Intake } from './intake';
 import { createPulse, type Pulse } from './pulse';
+import { createCover, type Cover } from './relief';
 import { perSlot, type PerSlot } from './slots';
 import type { Point } from '../data/schemas';
 
@@ -25,6 +26,8 @@ export interface Strange {
   readonly exchanges: PerSlot<Pulse>;
   /** Where you stood before you last changed places, and how many steps ago: for the drawing. */
   left: { readonly x: number; readonly y: number; age: number } | null;
+  /** Whether the first of the mechs across the room stands in for you: see relief.ts. */
+  readonly cover: Cover;
   /** Where you point, for the drawing, while a part goes by it. Null with none that does. */
   aimAt: Point | null;
 }
@@ -37,6 +40,7 @@ export const createStrange = (): Strange => ({
   hands: perSlot(createHand),
   exchanges: perSlot(createPulse),
   left: null,
+  cover: createCover(),
   aimAt: null,
 });
 
@@ -46,4 +50,5 @@ export function leaveRoom(strange: Strange): void {
   strange.rammed.length = 0;
   strange.doubles.length = 0;
   strange.left = null;
+  strange.cover.left = 0;
 }

@@ -24,12 +24,15 @@ import { qualityFromQuery } from '../src/stage/quality';
  * src/data/upgrades does, and ?pattern.autocannon={"bounces":2} those of a pattern:
  * the way to look at an ability no part has yet. ?dash=1 dashes at step 25, the
  * way of ?go= in degrees, and ?foes=3 puts that many of ?foe=husk ahead of you,
- * the nearest ?near= pixels off. ?let=60 lets go of the trigger at that step,
- * ?fire=0 never holds it, and ?hold=1 keeps dash held, for a skate.
- * `onward(10)` in the console takes it ten steps further. ?reach=200 is how far
- * off you point, ?walk=30 walks that way from the start, ?again=60 dashes a
- * second time then, and ?theirs=20 sends that many enemy bullets at you.
- * ?follow=1 keeps you in the middle of the view.
+ * the nearest ?near= pixels off and ?side= below you. ?let=60 lets go of the
+ * trigger at that step, ?from=60 begins to hold it only then, ?fire=0 never holds
+ * it, and ?hold=1 keeps dash held, for a skate. `onward(10)` in the console takes
+ * it ten steps further. ?reach=200 is how far off you point, ?walk=30 walks that
+ * way from the start, ?again=60 dashes a second time then, and ?theirs=20 sends
+ * that many enemy bullets at you. ?still=1 makes the enemies stand there and take
+ * it, ?follow=1 keeps you in the middle of the view, and ?off=-150 stands you off
+ * the middle of the room. ?wall=40 stands a block of cover this far ahead of you,
+ * and ?thick= is how deep it is.
  * Upgraded parts are named as in the bay: ?core=fission-core^flashpoint.
  */
 const query = new URLSearchParams(location.search);
@@ -79,16 +82,31 @@ if (takes) {
   const core = content.parts.get(player.build.core)!;
   Object.assign(core, { takes: Object.fromEntries(takes.split(',').map((t) => t.split(':'))) });
 }
-player.x = player.prevX = world.arena.width / 2;
+player.x = player.prevX = world.arena.width / 2 + number('off', 0);
 player.y = player.prevY = world.arena.height / 2;
+if (query.has('wall')) {
+  const block = {
+    x: player.x + number('wall', 40),
+    y: player.y - 80,
+    w: number('thick', 48),
+    h: 160,
+  };
+  world.arena = { ...world.arena, cover: [block] };
+}
 const heat = number('heat', 0);
 const angle = (number('aim', 60) * Math.PI) / 180;
 stage.build(world);
 const kind = content.enemies.get(query.get('foe') ?? 'husk')!;
+const still = query.get('still') === '1';
+if (still) Object.assign(kind, { health: 200 });
 for (let i = 0; i < number('foes', 0); i++) {
-  const at = { x: player.x + number('near', 110) + 40 * i, y: player.y - 40 + 50 * (i % 3) };
+  const at = {
+    x: player.x + number('near', 110) + 40 * i,
+    y: player.y + number('side', -40) + 50 * (i % 3),
+  };
   const foe = createEnemy(900 + i, kind, at, Math.PI, world.rng);
   foe.age = 10_000;
+  if (still) foe.stun = 1e9;
   world.enemies.push(foe);
 }
 const go = (number('go', 0) * Math.PI) / 180;
@@ -116,7 +134,7 @@ const turn = (i: number, show: boolean): void => {
     ...(dash && { dash, moveX: Math.cos(go), moveY: Math.sin(go) }),
     aimAt: { x: player.x + Math.cos(angle) * reach, y: player.y + Math.sin(angle) * reach },
     dashHeld: query.get('hold') === '1' && i >= 25,
-    fire: i >= 20 && i < number('let', Infinity) && query.get('fire') !== '0',
+    fire: i >= number('from', 20) && i < number('let', Infinity) && query.get('fire') !== '0',
     ability: query.get('q') === '1' && i === 25,
   });
   if (query.get('follow') === '1') Object.assign(view, { x: player.x, y: player.y });

@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { pairedBall, pairedMaul, pairedPile } from './pairSchemas';
 
 /**
  * What the melee arms of Phase 12 do, each a use an arm may have in place of a
@@ -35,6 +36,7 @@ export const meleeUses = {
       breaks: z.boolean().default(false),
       /** Thrown, it bursts on the first thing it meets. */
       burst: z.strictObject({ radius: z.number().positive(), damage: z.int().min(1) }).optional(),
+      ...pairedBall,
     })
     .refine(({ near, far }) => near <= far, { path: ['far'], message: 'is no less than near' })
     .optional(),
@@ -81,6 +83,7 @@ export const meleeUses = {
       perHit: z.number().positive().optional(),
       /** ...up to this much more. */
       mostExtra: z.number().positive().default(1),
+      ...pairedPile,
     })
     .optional(),
   /**
@@ -133,6 +136,7 @@ export const meleeUses = {
       frail: z.number().min(1).optional(),
       /** It staggers for this many times as long as the other arms. */
       staggers: z.number().positive().default(1),
+      ...pairedMaul,
     })
     .optional(),
 };

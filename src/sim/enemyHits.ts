@@ -3,6 +3,7 @@ import type { Point } from '../data/schemas';
 import { endBullet, hasHit, passThrough, type BulletStore } from './bullets';
 import { healthOf, isDead, isTarget, phaseShareOf, plateOf, type Enemy } from './enemy';
 import { burnDamage } from './burn';
+import { breakIce } from './frost';
 import { bulletMeets, meetingAngle } from './hits';
 import { hurtId, isSecond, partnerOf } from './pair';
 import { countOne } from './tally';
@@ -111,7 +112,8 @@ export function harm(
 }
 
 function hurt(enemy: Enemy, damage: number, pierces: boolean): void {
-  enemy.harm += damage * enemy.weakness * enemy.frail * (pierces ? 1 : enemy.damageShare);
+  const dealt = damage + breakIce(enemy);
+  enemy.harm += dealt * enemy.weakness * enemy.frail * (pierces ? 1 : enemy.damageShare);
   enemy.sinceHit = 0;
   const later = enemy.def.phases[enemy.phase];
   if (!later) return;

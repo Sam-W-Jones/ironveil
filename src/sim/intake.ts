@@ -2,15 +2,20 @@ import type { Point } from '../data/schemas';
 import { circleMeetsArc, halfArc } from './arc';
 import type { MechStats } from './build';
 import { isPhantom, removeBullet } from './bullets';
+import { flare } from './gear';
+import { barrelEnd } from './mounts';
+import { GEAR_SLOTS, type GearSlot } from './slots';
 import { STEPS_PER_SECOND, stepsIn } from './time';
 import { giveBack, takeIn, type Taken } from './turned';
+import type { GunSettings } from './weapon';
 import type { World } from './world';
 
 /**
  * A head that takes in what is fired at you (Phase 12: a head's `intake`).
  * While the trigger is free, every enemy bullet that comes near enough in front
  * of you is taken in, up to as many as it holds. While the trigger is held they
- * come back out where you point, as yours, the last in first.
+ * come back out where you point, as yours, the last in first. A gun that
+ * gathers them has them wait for its next shot instead.
  */
 export interface IntakeSettings {
   readonly radius: number;
@@ -72,8 +77,31 @@ export function stepIntake(
   }
   intake.open = !firing && held.length < settings.holds;
   if (!firing) intake.due = 0;
-  if (firing) letOut(world, settings, aimAt);
-  else if (intake.open) swallow(world, settings);
+  const mouth = GEAR_SLOTS.filter((slot) => stats.guns[slot]?.gathers);
+  if (mouth.length > 0) {
+    const fired = mouth.find((slot) => player.weapon.guns[slot].sinceShot === 0);
+    if (fired) blast(world, fired, stats.guns[fired]!);
+  } else if (firing) letOut(world, settings, aimAt);
+  if (intake.open) swallow(world, settings);
+}
+
+/**
+ * Lets out all of it with a shot (what a coupling sets on a gun as `gathers`):
+ * spread evenly over its arc from that gun's barrel, each as fast as it is.
+ */
+function blast(world: World, slot: GearSlot, gun: GunSettings): void {
+  const { player, tuning } = world;
+  const { held } = player.strange.intake;
+  if (held.length === 0 || !gun.gathers) return;
+  const { shotAngle } = player.weapon.guns[slot];
+  const { x, y } = barrelEnd(player, slot, gun, shotAngle, tuning.arms);
+  const half = halfArc(gun.gathers.spreadDeg);
+  flare(world, 'blunderbuss', { x, y }, held.length, shotAngle);
+  held.forEach((taken, k) => {
+    const share = (k + 0.5) / held.length - 0.5;
+    giveBack(world, taken, x, y, shotAngle + 2 * half * share);
+  });
+  held.length = 0;
 }
 
 function swallow(world: World, { radius, half, holds }: IntakeSettings): void {

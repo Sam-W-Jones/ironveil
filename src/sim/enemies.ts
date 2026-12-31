@@ -57,6 +57,7 @@ export function stepEnemies(
 function stepEnemy(enemy: Enemy, bullets: BulletStore, context: EnemyContext): number {
   if (enemy.frozen > 0) {
     enemy.frozen -= 1;
+    if (enemy.frozen === 0) enemy.brittle = 0;
     return 0;
   }
   if (enemy.pause > 0) {

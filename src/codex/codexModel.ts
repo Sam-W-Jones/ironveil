@@ -150,15 +150,19 @@ function modsMet(id: string, content: Content, counts: Counts): TraitNote[] {
 /** The couplings you have found that this part is one of, each with the other part it needs. */
 function couplingsFound(
   part: PartDef,
-  { couplings, parts }: Content,
+  { couplings, parts, patterns }: Content,
   found: Readonly<Record<string, number>>,
 ): TraitNote[] {
-  const nameOf = ({ part: id, family }: CouplingSide): string =>
-    id === undefined ? `any ${FAMILY_LABEL[family!]}` : `the ${parts.get(id)?.name ?? id}`;
+  const nameOf = ({ part: id, family }: CouplingSide): string => {
+    if (id !== undefined) return `the ${parts.get(id)?.name ?? id}`;
+    return family ? `any ${FAMILY_LABEL[family]}` : 'anything that bursts';
+  };
   return [...couplings.values()]
-    .filter(({ id, parts: sides }) => found[id] && sides.some((side) => isSide(side, part)))
+    .filter(
+      ({ id, parts: sides }) => found[id] && sides.some((side) => isSide(side, part, patterns)),
+    )
     .map(({ name, line, parts: [one, two] }) => {
-      const other = isSide(one, part) ? two : one;
+      const other = isSide(one, part, patterns) ? two : one;
       return { label: name, text: `With ${nameOf(other)}. ${line}` };
     });
 }

@@ -48,4 +48,12 @@ export const gearCues = {
   hotStart: cue('hotStart', 'hotStartSound', 'sawtooth'),
   rise: cue('lift', 'riseSound', 'sine'),
   settle: cue('settle', 'settleSound', 'sine'),
+  shatter: cue('shatter', 'shatterSound', 'triangle'),
+  heave: cue('heave', 'heaveSound', 'sawtooth'),
+  breach: cue('breach', 'breachSound', 'square'),
+  gather: cue('gather', 'gatherSound', 'sine'),
+  collapse: cue('collapse', 'collapseSound', 'sawtooth'),
+  blunderbuss: cue('blunderbuss', 'blunderbussSound', 'sawtooth'),
+  relieve: cue('relieve', 'relieveSound', 'triangle'),
+  covered: cue('covered', 'coveredSound', 'triangle'),
 };

@@ -47,7 +47,7 @@ export function gunOf(
 ): GunSettings {
   const { patternId, barrelLength, charge, spinUpMs, auto, echoMs, sweep, shield } = arm;
   const { kick, every, ramp, onDash, untouchedMs, grind, paint, orbit, sink, hand } = arm;
-  const { edge, calledIn, crosses, spinsOnVent, echoesFromMs } = arm;
+  const { edge, calledIn, crosses, spinsOnVent, echoesFromMs, greets, gathers } = arm;
   return {
     ...(patternId !== undefined && { patternId }),
     fireRate: offline ? Math.min(arm.fireRate, weak.armFireRate) : arm.fireRate,
@@ -112,6 +112,8 @@ export function gunOf(
       ...(crosses && { crosses }),
       ...(spinsOnVent && { spinsOnVent }),
       ...(echoesFromMs !== undefined && { echoesFromMs }),
+      ...(greets && { greets }),
+      ...(gathers && { gathers }),
     }),
     ...(sink && {
       sink: offline ? { ...sink, holds: 0, letGo: { ...sink.letGo, damage: 0 } } : sink,
@@ -250,8 +252,9 @@ function oldBack(back: BackPart): BackStats {
     case 'opposite':
       return { ...NO_BACK, opposite: { damageShare: back.damageShare } };
     case 'exchange': {
-      const { reachPx, graceMs, stunMs, cooldownMs } = back;
-      return { ...NO_BACK, exchange: { reachPx, graceMs, stunMs, cooldownMs } };
+      const { reachPx, graceMs, stunMs, cooldownMs, relief } = back;
+      const exchange = { reachPx, graceMs, stunMs, cooldownMs, ...(relief && { relief }) };
+      return { ...NO_BACK, exchange };
     }
   }
 }

@@ -7,6 +7,7 @@ import { chargeEdge, loosenEdge } from './edge';
 import { fireRateScale } from './frameRates';
 import { fireGun, leaves, type Order } from './gunfire';
 import { startBlow } from './hands';
+import { greeted } from './greet';
 import { hitScale } from './hitScale';
 import { kickBack } from './kick';
 import { startMelee } from './melee';
@@ -73,6 +74,7 @@ export function fireArms(
     }
     if (count === 0) continue;
     gun.sinceShot = 0;
+    greeted(world, slot, settings);
     fired += count;
     if (perArm) perArm[slot] += count;
   }

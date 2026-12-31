@@ -23,6 +23,7 @@ import { steerVelocity, stopAgainstBlocks, type GlideSettings } from './glide';
 import { createGuard, isGuardGrace, type Guard, type GuardSettings } from './guard';
 import { isHauledSafe, type Haul } from './haul';
 import type { BackStats } from './partStats';
+import { isSpared } from './relief';
 import { isUntouched } from './untouched';
 import { createShove, type Shove } from './shove';
 import { isSkating, skateSpeed } from './skate';
@@ -271,7 +272,7 @@ function jumpOf(player: Player, input: PlayerInput, { distance }: DashSettings, 
 
 /**
  * Whether bullets pass through the mech in the current step: early in a
- * dash, for a while after a hit or after an aegis or its guard took one, on a
+ * dash, for a while after a hit or after something else took one for you, on a
  * rush and just after it, and while it is down.
  */
 export function isInvulnerable(player: Player, settings: PlayerSettings): boolean {
@@ -280,6 +281,7 @@ export function isInvulnerable(player: Player, settings: PlayerSettings): boolea
     isArmourInvulnerable(player.armour, settings.armour) ||
     isHauledSafe(player.haul) ||
     isGuardGrace(player.guard, settings.guard) ||
+    isSpared(player) ||
     (settings.backs !== undefined &&
       (isBackGrace(player.backs, settings.backs) ||
         isExchangeGrace(player.strange.exchanges, settings.backs))) ||

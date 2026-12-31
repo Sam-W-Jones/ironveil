@@ -137,6 +137,9 @@ export interface Enemy {
   shownAt: number | null;
   /** Steps it is still frozen for: it neither moves nor fires. */
   frozen: number;
+  /** What the next hit adds as it breaks the ice, or 0 for ice that lasts, and whether one has in this step: see frost.ts. */
+  brittle: number;
+  shattered: boolean;
 }
 
 /** What enemies read from the world in a step, and what they may change in it. */
@@ -233,7 +236,7 @@ export function createEnemy(
     legLeft: 0,
     legAngle: 0,
     legToYou: false,
-    ...{ weakness: 1, shownAt: null, frozen: 0 },
+    ...{ weakness: 1, shownAt: null, frozen: 0, brittle: 0, shattered: false },
   };
 }
 

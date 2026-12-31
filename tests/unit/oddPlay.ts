@@ -55,3 +55,18 @@ export function checkSound({
     throw new Error('what a strange part made is nowhere');
   }
 }
+
+/** All of a world that the next step goes by, in one line. */
+export function stateOf(world: World): string {
+  const { tick, rng, phantomRng, player, enemies, playerBullets, enemyBullets, sinks } = world;
+  const bullets = [playerBullets, enemyBullets].map(({ count, x, y, vx, vy, damage, orbit }) =>
+    [x, y, vx, vy, damage, orbit].map((column) => [...column.subarray(0, count)]),
+  );
+  const foes = enemies.map(({ id, x, y, harm, facing, age }) => [id, x, y, harm, facing, age]);
+  return JSON.stringify([tick, rng.state, phantomRng.state, player, foes, bullets, sinks]);
+}
+
+/** Whether nothing is in the air that a save would leave out. */
+export const isEmpty = ({ playerBullets, shells, echoes, sinks, fires, decoys }: World): boolean =>
+  playerBullets.count + shells.length + echoes.length + sinks.length === 0 &&
+  fires.length + decoys.length === 0;

@@ -1,58 +1,16 @@
 import { Vector3 } from 'three';
-import { FLARE_STEPS, type Flare, type FlareKind } from '../sim/gear';
+import { FLARE_STEPS, type FlareKind } from '../sim/gear';
+import { both, flash, onYou, ring, streak, type Draw } from './flarePen';
 import { ringOf } from './looks';
 import type { Moment } from './moment';
+import { pairFlares } from './pairFlares';
 import { place } from './space';
-import { hotLooks, type HotLooks } from './tone';
-import { yourLooks, type YourLooks } from './yourLooks';
+import { hotLooks } from './tone';
+import { yourLooks } from './yourLooks';
 
 const at = new Vector3();
 const way = new Vector3();
 const { cos, sin, PI, hypot } = Math;
-
-/** What draws one moment: `share` is how far through it is, from 0 to 1. */
-interface Pen {
-  readonly moment: Moment;
-  readonly your: YourLooks;
-  readonly hot: HotLooks;
-  readonly share: number;
-  /** Where the mech is drawn. */
-  readonly x: number;
-  readonly y: number;
-}
-type Draw = (flare: Flare, pen: Pen) => void;
-
-/** A ring that runs out to `size`, or in from it. */
-const ring =
-  (hot = false, inward = false): Draw =>
-  ({ x, y, size }, { moment: { marks }, your, hot: heat, share }) => {
-    const reach = size * (inward ? 1 - share : 1 - (1 - share) ** 3);
-    const look = hot ? heat.flame : your.edge;
-    marks.onPlane(x, y, reach, ringOf(look, 3 + 7 * (1 - share), reach), 1 - share);
-    marks.onPlane(x, y, reach, your.fill, (hot ? 0 : 0.25) * (1 - share));
-    marks.light(x, y, size * 1.3, hot ? heat.pool : your.pool, 1 - share);
-  };
-
-/** A flash in the air, `size` pixels across. */
-const flash =
-  (size: number, hot = false): Draw =>
-  ({ x, y }, { moment: { marks, space }, your, hot: heat, share }) => {
-    place(at, space, x, y, space.plane);
-    marks.inAir(at, size * (0.6 + share), hot ? heat.flame : your.glow, 1 - share);
-    marks.inAir(at, size * 0.45, hot ? heat.core : your.core, (1 - share) ** 2);
-    marks.light(x, y, size * 3, hot ? heat.pool : your.pool, 1 - share);
-  };
-
-/** The same, round the mech wherever it has got to. */
-const onYou =
-  (draw: Draw): Draw =>
-  (flare, pen) =>
-    draw({ ...flare, x: pen.x, y: pen.y }, pen);
-
-const both =
-  (...draws: Draw[]): Draw =>
-  (flare, pen) =>
-    draws.forEach((draw) => draw(flare, pen));
 
 /** Two strokes across what an enemy was about to do. */
 const cross: Draw = ({ x, y, size }, { moment: { marks }, your, share }) => {
@@ -64,12 +22,6 @@ const cross: Draw = ({ x, y, size }, { moment: { marks }, your, share }) => {
     marks.band(fromX, fromY, angle, reach * 2, 7, your.line, strength);
     marks.band(fromX, fromY, angle, reach * 2, 3, your.heart, strength);
   }
-};
-
-/** A line of light from where it was the way it went, `size` long. */
-const streak: Draw = ({ x, y, size, angle }, { moment: { marks }, your, share }) => {
-  marks.band(x, y, angle, size, 7 * (1 - share), your.line, 1 - share);
-  marks.band(x, y, angle, size * Math.min(1, share * 3), 3, your.heart, 1 - share);
 };
 
 /** A line from the mech to a place. */
@@ -127,6 +79,7 @@ const FLARES: Readonly<Record<FlareKind, readonly [steps: number, draw: Draw]>> 
   handOver: [9, streak],
   lift: [26, dust],
   settle: [26, dust],
+  ...pairFlares,
 };
 
 /** The moments of your parts, each drawn for as long as it lasts: what src/sim/gear.ts calls flares. */
