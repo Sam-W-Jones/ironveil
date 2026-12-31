@@ -4,11 +4,10 @@ import type { Rect } from '../../data/schemas';
 import type { CueDef, SceneDef, SceneSound } from '../../data/sceneSchemas';
 import type { Mech } from '../../models/mech';
 import type { Enemy } from '../../sim/enemies';
-import type { Smear } from '../../models/glow';
 import type { Dust } from '../dust';
 import type { Moment } from '../moment';
 import type { StageView } from '../space';
-import type { Jolt, StagedEnemy, StagedMech, Staging } from '../staging';
+import type { Jolt, Lens, StagedEnemy, StagedMech, Staging } from '../staging';
 import { airLight, putOut } from './airLight';
 import type { Cast } from './cast';
 import { CuePlayer, type CueStage } from './cuePlayer';
@@ -58,7 +57,7 @@ export class SceneRun implements Staging {
   readonly root: Group;
   readonly seconds: number;
   dt = 0;
-  smear: Smear = [0, 0, 0, 0];
+  lens: Lens = { smear: [0, 0, 0, 0], linger: 0 };
   private time: number;
   private readonly eye: SceneCamera;
   private readonly left: LeftOut;
@@ -203,9 +202,10 @@ export class SceneRun implements Staging {
     const place = { space: this.show.space, unit, along: cast.along.bind(cast), play };
     left.follow(this.share, play);
     this.eye.aim(this.share, place, this.shaking(), left.cut);
-    const { shutterMs, mostSmear } = this.show.tuning.scenes;
-    const open = this.dt > 0 ? shutterMs / 1000 / this.dt : 0;
-    this.smear = this.eye.smear(open, mostSmear);
+    const { scene, tuning } = this.show;
+    // A mech that falls would trail itself. By the time the fight goes on, nothing trails.
+    const lingers = scene.kind === 'landing' ? 0 : tuning.scenes.lingerMs * (1 - this.home);
+    this.lens = this.eye.open(this.dt, lingers, tuning.scenes);
   }
 
   leavesOut(rect: Rect): boolean {

@@ -45,6 +45,8 @@ export const sceneSpec = {
     /** For how long a scene's lens is open, and the most a moving camera may drag the picture, as a share of it. Without, bright edges leap. */
     shutterMs: num(36, 0, 60, 1, 'ms'),
     mostSmear: num(0.12, 0, 0.5, 0.01, ''),
+    /** How long a picture stays in the ones after it in a boss's scene: what turns, shakes or burns from near flickers less. */
+    lingerMs: num(42, 0, 120, 1, 'ms'),
     /** How far the camera is on its way back when the bullets and the HUD begin to show. */
     hudBack: num(0.9, 0, 0.95, 0.05, ''),
     /** The longest step a scene takes in one frame, so that a slow frame does not leap over a landing. */

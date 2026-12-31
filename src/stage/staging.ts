@@ -67,6 +67,13 @@ export interface StagedEnemy extends StagedBody {
   readonly sunk: number;
 }
 
+/** What an open lens does to the picture. */
+export interface Lens {
+  /** How far the camera's own movement drags it, and how much of the last picture stays in this one. */
+  readonly smear: Smear;
+  readonly linger: number;
+}
+
 export interface Staging {
   /** Holds what it brings with it, such as a pod. */
   readonly root: Group;
@@ -75,8 +82,7 @@ export interface Staging {
   readonly camera: PerspectiveCamera;
   /** Aims the camera. `play` is what the fight's own would show. */
   aim(play: StageView): void;
-  /** How far the camera's own movement drags the picture. */
-  readonly smear: Smear;
+  readonly lens: Lens;
   /** The way the camera looks, and what is up in its picture. */
   readonly ahead: Vector3;
   readonly up: Vector3;

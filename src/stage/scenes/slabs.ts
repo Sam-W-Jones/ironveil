@@ -24,8 +24,23 @@ export interface SlabShape {
   readonly thick: number;
 }
 
-/** How dark a broken edge is at its foot, as a share of its top. */
-const FOOT = 0.12;
+/**
+ * The rings of corners a slab has: its top, a chipped line that catches the
+ * light, and the broken side under that, which is in its own shade. How far
+ * down each is, as a share of its thickness, and how bright: as its top is, or by so much of its edge.
+ */
+const RINGS: readonly { readonly down: number; readonly edge?: number }[] = [
+  { down: 0 },
+  { down: 0, edge: 1 },
+  { down: 0.13, edge: 1 },
+  { down: 0.13, edge: 0.32 },
+  { down: 1, edge: 0.14 },
+];
+/** Which rings have a side between them. */
+const SIDES = [
+  [1, 2],
+  [3, 4],
+] as const;
 /** The way to the light, well up. */
 const LIT = KEY_SIDE.clone().setY(1.1).normalize();
 
@@ -67,14 +82,18 @@ export class Slabs {
       for (let i = 2; i < n; i++) index.push(count, count + i, count + i - 1);
       for (let i = 0; i < n; i++) {
         // The sides have corners of their own, as they are lit otherwise.
-        const [a, b] = [n + i, n + ((i + 1) % n)];
-        index.push(count + a, count + b, count + a + n, count + b, count + b + n, count + a + n);
+        const next = (i + 1) % n;
+        for (const [over, under] of SIDES) {
+          const [a, b, c, d] = [over * n + i, over * n + next, under * n + i, under * n + next];
+          index.push(count + a, count + b, count + c, count + b, count + d, count + c);
+        }
       }
-      for (let ring = 0; ring < 3; ring++) {
-        for (const [cx, cz] of corners)
-          uv.push((x + cx * unit) / width, 1 - (z + cz * unit) / depth);
-      }
-      count += n * 3;
+      const once = corners.flatMap(([cx, cz]) => [
+        (x + cx * unit) / width,
+        1 - (z + cz * unit) / depth,
+      ]);
+      RINGS.forEach(() => uv.push(...once));
+      count += n * RINGS.length;
     }
     this.from = from;
     const geometry = new BufferGeometry();
@@ -102,17 +121,17 @@ export class Slabs {
     if (!shape || from === undefined) return;
     const { corners, thick } = shape;
     const n = corners.length;
-    for (let ring = 0; ring < 3; ring++) {
-      const shade = ring === 0 ? light : ring === 1 ? edge : edge * FOOT;
+    RINGS.forEach(({ down, edge: share }, ring) => {
+      const shade = share === undefined ? light : edge * share;
       corners.forEach(([x, z], i) => {
-        at.set(x, ring === 2 ? -thick : 0, z);
+        at.set(x, -thick * down, z);
         if (pose) at.applyMatrix4(pose);
         else at.set(0, -10, 0);
         const to = from + ring * n + i;
         position.setXYZ(to, at.x, at.y, at.z);
         colour.setXYZ(to, shade, shade, shade);
       });
-    }
+    });
     position.needsUpdate = colour.needsUpdate = true;
   }
 

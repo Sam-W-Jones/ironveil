@@ -1,5 +1,7 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { runThatMeets } from '../../dev/bossRoom';
+import { leftOf } from '../../src/models/linger';
 import { CameraSmear } from '../../src/stage/scenes/smear';
 import { arrived, book, stageScene } from './sceneStage';
 
@@ -43,6 +45,18 @@ describe('the smear of a camera', () => {
   });
 });
 
+describe('a picture that lingers', () => {
+  it('is as much gone after so long, however many pictures there were in between', () => {
+    expect(leftOf(35, 16) ** 2).toBeCloseTo(leftOf(35, 32), 9);
+    expect(leftOf(35, 35)).toBeCloseTo(1 / Math.E, 9);
+  });
+
+  it('is gone at once where nothing is to linger, or no time passes', () => {
+    expect(leftOf(0, 16)).toBe(0);
+    expect(leftOf(35, 0)).toBe(0);
+  });
+});
+
 describe('a landing', () => {
   const scene = book.scenes.get('hard-drop')!;
 
@@ -55,7 +69,7 @@ describe('a landing', () => {
     playTo(
       1,
       () => {
-        const size = sizeOf(run.smear);
+        const size = sizeOf(run.lens.smear);
         // The way home is no cut.
         if (shot !== shotNow() && shotNow() < scene.shots.length) {
           found.cuts = Math.max(found.cuts, size);
@@ -75,4 +89,28 @@ describe('a landing', () => {
   });
 
   it('is not smeared with less movement', () => expect(smears(true).most).toBe(0));
+
+  it('does not trail behind the mech that falls', () => {
+    const { run, playTo } = stageScene(arrived(2, 0), { scene, seed: 3 });
+    playTo(1, () => expect(run.lens.linger).toBe(0), 1 / 60);
+  });
+});
+
+describe('the entrance of a boss', () => {
+  it('lingers from picture to picture, but not over a cut nor into the fight', () => {
+    const scene = book.scenes.get('drover-in')!;
+    const world = runThatMeets(scene.boss!, 3, (seed) => arrived(seed));
+    const { run, playTo } = stageScene(world, { scene, seed: 3 });
+    const { shots } = scene;
+    const lingers: { shot: number; linger: number }[] = [];
+    const shotNow = (): number => shots.filter(({ at }) => at <= run.share).length;
+    playTo(1, () => lingers.push({ shot: shotNow(), linger: run.lens.linger }), 1 / 60);
+    lingers.forEach(({ shot, linger }, i) => {
+      if (i === 0) return;
+      const cut = shot !== lingers[i - 1]!.shot && shot < shots.length;
+      if (cut) expect(linger, `picture ${i}`).toBe(0);
+      else if (shot < shots.length) expect(linger, `picture ${i}`).toBeGreaterThan(0.5);
+    });
+    expect(lingers.at(-1)!.linger).toBeLessThan(0.05);
+  });
 });

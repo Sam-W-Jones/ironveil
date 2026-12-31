@@ -18,7 +18,8 @@ import { destroy, runThatMeets } from './bossRoom';
  * ?to=, ?cols= in a row. Past 1, play goes on from there. ?sector= from 0 and ?seed= say where, ?way= which
  * of its many ways it goes, and ?build=, ?core=, ?legs=, ?left=, ?right=,
  * ?head= and ?back= with what mech. ?still=1 is as with less movement, and
- * ?brief=1 as when it has been seen before. A boss's entrance and end are
+ * ?brief=1 as when it has been seen before, ?joins=1 as right after the
+ * launch. A boss's entrance and end are
  * in the first run from ?seed= on that meets that boss, ?wait= seconds
  * after the doors lock, and with ?door=1 you have just walked in. ?pose= holds one pose instead, with ?round=, ?over=
  * and ?frame= for the camera, and ?strip= goes round it. ?poses= gives a
@@ -104,7 +105,7 @@ if (wanted?.kind === 'end') stage.draw(world, 1, view);
 const fell = wanted?.kind === 'end' ? destroy(world) : [];
 const wish = {
   ...{ book, scene, seed: number('way', 1), fell },
-  ...{ still: query.has('still'), brief: query.has('brief') },
+  ...{ still: query.has('still'), brief: query.has('brief'), joins: query.has('joins') },
 };
 let running = beginScene(world, 1, stage.space, stage.dust, wish);
 stage.hold(running);

@@ -11,6 +11,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { LingerPass } from './linger';
 
 /**
  * Picks out what glows: light much redder than it is blue. The usual pass
@@ -67,6 +68,8 @@ export class StudioComposer {
   private readonly view: RenderPass;
   private readonly rim = new Vector2();
   private readonly drag = new Vector4();
+  /** Made when it is first asked for: it holds two pictures of its own. */
+  private lingers: LingerPass | null = null;
 
   constructor(renderer: WebGLRenderer, scene: Scene, camera: Camera, samples = 4) {
     const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples });
@@ -107,10 +110,18 @@ export class StudioComposer {
     this.drag.set(x, y, outward, held);
   }
 
+  /** Leaves so much of the last picture in the next, from 0 to 1, or null for none, and nothing to hold on to. */
+  linger(share: number | null): void {
+    if (!this.lingers && share !== null) this.composer.addPass((this.lingers = new LingerPass()));
+    this.lingers?.keep(share);
+  }
+
   /** Follows the canvas: its size in CSS pixels, and the renderer's pixel ratio. */
   setSize(width: number, height: number, pixelRatio: number): void {
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(width, height);
+    // What it held had the old size, and is gone.
+    this.lingers?.keep(null);
   }
 
   render(deltaSeconds: number): void {

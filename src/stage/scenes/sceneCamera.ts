@@ -2,7 +2,10 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import type { Actor, LookDef, ShotDef } from '../../data/sceneSchemas';
 import { isHome } from '../../data/sceneContent';
 import { depthOf, viewDirection, type Space, type StageView } from '../space';
+import type { Tuning } from '../../config/tuning';
 import type { Smear } from '../../models/glow';
+import { leftOf } from '../../models/linger';
+import type { Lens } from '../staging';
 import type { Blocking } from './blocking';
 import { CameraSmear } from './smear';
 import { eased } from './track';
@@ -65,6 +68,8 @@ export class SceneCamera {
   /** What the shot goes by: on the way home, the place it left. */
   private readonly goesBy = new Vector3();
   private shown = -1;
+  /** Whether this picture has nothing to do with the last. */
+  private cut = true;
 
   constructor(
     private readonly shots: readonly ShotDef[],
@@ -95,10 +100,12 @@ export class SceneCamera {
     return eased(last.ease, (time - last.at) / Math.max(1e-6, 1 - last.at));
   }
 
-  /** How far the camera's own movement drags the picture: see smear.ts. `open` is for how many frames the lens is. */
-  smear(open: number, most: number): Smear {
-    if (this.still) return NO_SMEAR;
-    return this.drag.take(this.camera, this.goesBy, this.now.tall, open, most);
+  /** What its lens does to the picture, the last of which was drawn `dt` seconds ago and lingers for so many ms. */
+  open(dt: number, lingers: number, { shutterMs, mostSmear }: Tuning['scenes']): Lens {
+    const frames = dt > 0 ? shutterMs / 1000 / dt : 0;
+    const { still, drag, camera, goesBy, now, cut } = this;
+    const smear = still ? NO_SMEAR : drag.take(camera, goesBy, now.tall, frames, mostSmear);
+    return { smear, linger: cut ? 0 : leftOf(lingers, dt * 1000) };
   }
 
   /** Aims it for `time`, a share of the scene. `shake` throws it off by so many stage pixels. With `cut` over 0, the way home begins with a cut to that share of it. */
@@ -110,7 +117,8 @@ export class SceneCamera {
     const before = shots[i - 1];
     this.goBy(shot, before, time, place);
     // Into the way home there is no cut, but where it is asked for.
-    if (i !== this.shown && !(isHome(shot) && cut === 0)) this.drag.forget();
+    this.cut = i !== this.shown && !(isHome(shot) && cut === 0 && !this.still);
+    if (this.cut) this.drag.forget();
     this.shown = i;
     if (isHome(shot)) {
       if (before && !isHome(before))

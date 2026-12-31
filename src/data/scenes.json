@@ -856,8 +856,8 @@
         "raise": 150,
         "out": 18,
         "bend": 96,
-        "spotOut": 0.45,
-        "spotAhead": 1.75,
+        "spotOut": 0.85,
+        "spotAhead": 1.85,
         "spotUp": 0.48
       },
       "rightArm": {
@@ -926,9 +926,147 @@
         }
       }
     },
+    "touch": {
+      "hips": {
+        "down": 0.47,
+        "ahead": -1.5,
+        "side": -0.4,
+        "nod": 20,
+        "tip": 3,
+        "turn": -10
+      },
+      "chest": {
+        "nod": 26,
+        "tip": 9,
+        "turn": -22
+      },
+      "head": {
+        "nod": 6,
+        "turn": 10
+      },
+      "leftArm": {
+        "aim": 0,
+        "plant": 1,
+        "spotOut": 0.85,
+        "spotUp": 0.48,
+        "spotAhead": 1.85,
+        "raise": 34,
+        "out": 16,
+        "bend": 46
+      },
+      "rightArm": {
+        "aim": 0,
+        "raise": -6,
+        "out": 78,
+        "bend": 30
+      },
+      "leftLeg": {
+        "ahead": 0,
+        "out": 0.12,
+        "turn": 30
+      },
+      "rightLeg": {
+        "ahead": -0.97,
+        "out": 0.05,
+        "toe": 116,
+        "turn": 6
+      },
+      "reversed": {
+        "hips": {
+          "down": 0.44,
+          "ahead": -0.6,
+          "side": -0.9,
+          "nod": 18,
+          "tip": 4,
+          "turn": -12
+        },
+        "leftArm": {
+          "spotOut": 0.7,
+          "spotAhead": 2.2
+        },
+        "leftLeg": {
+          "ahead": 0.02,
+          "out": 0.74,
+          "turn": 62
+        },
+        "rightLeg": {
+          "ahead": -0.03,
+          "out": 0.12,
+          "toe": 12,
+          "turn": 4
+        }
+      },
+      "four": {
+        "hips": {
+          "down": 0.62,
+          "nod": 11.0,
+          "tip": 3,
+          "turn": -8
+        },
+        "chest": {
+          "nod": 28,
+          "tip": 8,
+          "turn": -18
+        },
+        "leftArm": {
+          "spotOut": 1.7,
+          "spotAhead": 3.3
+        },
+        "base": {
+          "spread": 0.3
+        }
+      },
+      "six": {
+        "hips": {
+          "down": 0.66,
+          "nod": 11.0,
+          "tip": 3,
+          "turn": -8
+        },
+        "chest": {
+          "nod": 28,
+          "tip": 8,
+          "turn": -18
+        },
+        "leftArm": {
+          "spotOut": 1.8,
+          "spotAhead": 3.4
+        },
+        "rightArm": {
+          "raise": -4.199999999999999,
+          "out": 112,
+          "bend": 2
+        },
+        "base": {
+          "spread": 0.32
+        }
+      },
+      "tracks": {
+        "hips": {
+          "down": 0.2,
+          "nod": 9.0,
+          "tip": 3,
+          "turn": -8
+        },
+        "chest": {
+          "nod": 28,
+          "tip": 7,
+          "turn": -20
+        },
+        "leftArm": {
+          "spotOut": 0.75,
+          "spotUp": 3.3,
+          "spotAhead": 3.1
+        },
+        "rightArm": {
+          "raise": -6,
+          "out": 90
+        }
+      }
+    },
     "strike": {
       "hips": {
-        "down": 0.63,
+        "down": 0.57,
         "ahead": -1.5,
         "side": -0.4,
         "nod": 28,
@@ -936,7 +1074,7 @@
         "turn": -10
       },
       "chest": {
-        "nod": 50,
+        "nod": 38,
         "tip": 9,
         "turn": -30
       },
@@ -947,9 +1085,9 @@
       "leftArm": {
         "aim": 0,
         "plant": 1,
-        "spotOut": 0.45,
+        "spotOut": 0.85,
         "spotUp": 0.48,
-        "spotAhead": 1.75,
+        "spotAhead": 1.85,
         "raise": 34,
         "out": 16,
         "bend": 46
@@ -967,13 +1105,13 @@
       },
       "rightLeg": {
         "ahead": -0.97,
-        "out": 0.16,
+        "out": 0.05,
         "toe": 116,
         "turn": 6
       },
       "reversed": {
         "hips": {
-          "down": 0.51,
+          "down": 0.49,
           "ahead": -0.6,
           "side": -0.9,
           "nod": 26,
@@ -981,7 +1119,7 @@
           "turn": -12
         },
         "leftArm": {
-          "spotOut": 0.2,
+          "spotOut": 0.7,
           "spotAhead": 2.2
         },
         "leftLeg": {
@@ -1066,7 +1204,7 @@
     },
     "fistDown": {
       "hips": {
-        "down": 0.56,
+        "down": 0.48,
         "ahead": -1.5,
         "side": -0.4,
         "nod": 22,
@@ -1074,7 +1212,7 @@
         "turn": -10
       },
       "chest": {
-        "nod": 44,
+        "nod": 32,
         "tip": 9,
         "turn": -26
       },
@@ -1085,9 +1223,9 @@
       "leftArm": {
         "aim": 0,
         "plant": 1,
-        "spotOut": 0.45,
+        "spotOut": 0.85,
         "spotUp": 0.48,
-        "spotAhead": 1.75,
+        "spotAhead": 1.85,
         "raise": 34,
         "out": 16,
         "bend": 46
@@ -1105,13 +1243,13 @@
       },
       "rightLeg": {
         "ahead": -0.97,
-        "out": 0.16,
+        "out": 0.05,
         "toe": 116,
         "turn": 6
       },
       "reversed": {
         "hips": {
-          "down": 0.465,
+          "down": 0.44,
           "ahead": -0.6,
           "side": -0.9,
           "nod": 20,
@@ -1119,7 +1257,7 @@
           "turn": -12
         },
         "leftArm": {
-          "spotOut": 0.2,
+          "spotOut": 0.7,
           "spotAhead": 2.2
         },
         "leftLeg": {
@@ -1204,7 +1342,7 @@
     },
     "lookUp": {
       "hips": {
-        "down": 0.55,
+        "down": 0.465,
         "ahead": -1.5,
         "side": -0.4,
         "nod": 20,
@@ -1212,7 +1350,7 @@
         "turn": -10
       },
       "chest": {
-        "nod": 38,
+        "nod": 26,
         "tip": 9,
         "turn": -23
       },
@@ -1223,9 +1361,9 @@
       "leftArm": {
         "aim": 0,
         "plant": 1,
-        "spotOut": 0.45,
+        "spotOut": 0.85,
         "spotUp": 0.48,
-        "spotAhead": 1.75,
+        "spotAhead": 1.85,
         "raise": 34,
         "out": 16,
         "bend": 46
@@ -1243,13 +1381,13 @@
       },
       "rightLeg": {
         "ahead": -0.97,
-        "out": 0.16,
+        "out": 0.05,
         "toe": 116,
         "turn": 6
       },
       "reversed": {
         "hips": {
-          "down": 0.46,
+          "down": 0.435,
           "ahead": -0.6,
           "side": -0.9,
           "nod": 18,
@@ -1257,7 +1395,7 @@
           "turn": -12
         },
         "leftArm": {
-          "spotOut": 0.2,
+          "spotOut": 0.7,
           "spotAhead": 2.2
         },
         "leftLeg": {
@@ -1691,16 +1829,21 @@
               "pose": "plunge"
             },
             {
-              "at": 0.2143,
+              "at": 0.2079,
               "pose": "plunge"
             },
             {
-              "at": 0.2357,
-              "pose": "strike",
+              "at": 0.2302,
+              "pose": "touch",
               "ease": "smooth"
             },
             {
-              "at": 0.2508,
+              "at": 0.2429,
+              "pose": "strike",
+              "ease": "hit"
+            },
+            {
+              "at": 0.2571,
               "pose": "strike"
             },
             {

@@ -216,7 +216,7 @@ export class FightStage {
     const { rimLight, rimBelow } = tuning.veil;
     veilRim(veilRimOf(rimLight, rimBelow, sectorLight(world).key));
     const { scene } = this;
-    const finish = { exposure, bloom, ...this.edge(moment), smear: staging?.smear };
+    const finish = { exposure, bloom, ...this.edge(moment), ...staging?.lens };
     this.picture.draw({ scene, camera }, finish, dt);
     veilRim(0);
   }
