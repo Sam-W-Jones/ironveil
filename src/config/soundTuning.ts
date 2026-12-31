@@ -81,6 +81,28 @@ export const soundSpec = {
   burnSound: sound(0.35, 240, 260, 0.5, 0.85),
   /** You dashing. */
   dashSound: sound(0.16, 200, 160, 0.5, 0.95),
+  /**
+   * The thrusters in your legs, for as long as they burn: hiss, muffled above
+   * restHz at rest and fullHz at full push. It never stops, so at full push it
+   * stays under an enemy's shot, and in a dash under a hit you take.
+   */
+  rushSound: {
+    volume: num(0.14, 0, 1, 0.01, ''),
+    /** How loud a dash makes it, as a multiple of full push. */
+    dash: num(2.4, 1, 6, 0.1, '×'),
+    restHz: num(120, 20, 2000, 10, 'Hz'),
+    fullHz: num(520, 20, 4000, 10, 'Hz'),
+  },
+  /** The tracks of legs that crawl, for as long as they run: how many links a second come down at full speed, the pitch each rings at, and the engine under it. */
+  trackSound: {
+    volume: num(0.2, 0, 1, 0.01, ''),
+    linksHz: num(15, 1, 60, 1, 'Hz'),
+    hz: num(900, 100, 4000, 10, 'Hz'),
+    rumbleHz: num(46, 20, 200, 1, 'Hz'),
+  },
+  /** The feet of four legs coming down, heard once a stride, and of six, which are heavier. */
+  stepSound: sound(0.1, 80, 130, 0.5, 0.5),
+  heavyStepSound: sound(0.24, 50, 230, 0.45, 0.6),
   /** An enemy's plate stopping your bullet: a clank, so you hear that it did nothing. */
   plateSound: sound(0.25, 980, 90, 0.8, 0.2),
   /** An enemy beginning to warn you of what it is about to do. */

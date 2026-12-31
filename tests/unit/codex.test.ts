@@ -30,7 +30,7 @@ describe('the lists', () => {
     const parts = codexList('parts', content, nothing);
     expect(parts.groups.map(({ label, entries }) => [label, entries.length])).toEqual([
       ['Cores', 6],
-      ['Legs', 6],
+      ['Legs', 7],
       ['Arms', 12],
       ['Heads', 5],
       ['Back parts', 5],
@@ -105,7 +105,7 @@ describe('a page', () => {
       count: 'Fitted 3 times',
     });
     expect(page.tier.toLowerCase()).toBe(part.tier);
-    expect(page.position).toMatch(/^\d\d \/ 34$/);
+    expect(page.position).toMatch(/^\d\d \/ 35$/);
     // More than the refit bay has room for.
     expect(page.rows.map(({ label }) => label)).toEqual([
       'Damage / s',

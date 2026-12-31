@@ -168,6 +168,8 @@ describe.each(BOSSES)('the fall of the %s', (id, sector) => {
     expect(meshes(stage.enemies.root)).toEqual([]);
     boss.harm = 0;
     world.enemies.push(boss);
+    // One on thrusters rises and sinks where it hangs, so it is looked at in the same moment.
+    world.tick = 100;
     stage.draw();
     expect(heights(stage.enemies.root).high).toBeCloseTo(before.high, 0);
   });

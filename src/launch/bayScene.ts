@@ -83,7 +83,8 @@ export class LaunchBay {
     this.mech = new Mech(choice, options);
     const { motion } = this.mech.rig;
     // It hangs by its head, its legs loose under it.
-    motion.lift = 0.9;
+    motion.flight.air = 0.9;
+    motion.flight.legs.left.dead = motion.flight.legs.right.dead = 1;
     this.mech.pose(0);
     const box = new Box3().setFromObject(this.mech.rig.root);
     const top = box.max.y + HANG;

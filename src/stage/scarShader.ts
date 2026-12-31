@@ -7,7 +7,7 @@
  */
 
 /** The kinds of mark, as the shader numbers them. */
-export const KIND = { scorch: 0, pock: 1, grit: 2, plate: 3, shard: 4 } as const;
+export const KIND = { scorch: 0, pock: 1, grit: 2, plate: 3, shard: 4, tread: 7 } as const;
 
 export const VERTEX = `
 attribute vec3 middle, across, along;
@@ -125,6 +125,17 @@ void main() {
     float seam = (1. - body) * (1. - smoothstep(0., 0.1 + w, sd));
     factor = mix(vec3(1.), plate, body * fade);
     factor = mix(factor, vec3(1. - 0.3 * strength), seam * fade);
+  } else if (kind > 6.5) {
+    // The mark of a track: bars across the way it went, worn away in places. With no bars, a scrape.
+    float wear = 0.45 + 0.8 * noise(vAt * vec2(2., 3.) + seed);
+    float edge = 1. - smoothstep(0.8, 1., abs(vAt.x));
+    float ends = 1. - smoothstep(0.94, 1., abs(vAt.y));
+    float bars = abs(fract((vAt.y * 0.5 + 0.5) * vShape.w) - 0.5) * 2.;
+    float bar = vShape.w > 0.5
+      ? smoothstep(0.3, 0.6, bars) * 0.8 + 0.2
+      : 0.3 + 0.7 * smoothstep(0.5, 0.8, noise(vec2(vAt.x * 5. + seed, vAt.y * 0.4)));
+    float gone = 1. - smoothstep(0., uFadeOut * 3., uNow - vTiming.y);
+    factor = vec3(1. - vShape.z * settle * gone * bar * wear * edge * ends);
   } else {
     // A shard: a sliver with three corners that are never twice the same.
     vec2 a = vec2(-0.85, -0.55) + 0.25 * vec2(hash(vec2(seed, 2.)), hash(vec2(seed, 3.)));

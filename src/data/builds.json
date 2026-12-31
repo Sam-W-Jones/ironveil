@@ -35,9 +35,20 @@
     "id": "heavy",
     "start": {
       "name": "Breaker",
-      "description": "A charged lance and a scattergun on a core that runs hot. The scanner shows shots before they come.",
+      "description": "A charged lance and a scattergun on six legs, with a core that runs hot. The scanner shows shots before they come.",
       "opensAfter": "middle-halls"
     },
+    "slots": {
+      "core": "overclocked-core",
+      "legs": "siege-legs",
+      "leftArm": "charge-lance",
+      "rightArm": "scattergun",
+      "head": "scanner",
+      "back": "pulse"
+    }
+  },
+  {
+    "id": "paragon",
     "slots": {
       "core": "overclocked-core",
       "legs": "biped-legs",

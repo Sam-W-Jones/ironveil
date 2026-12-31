@@ -1,6 +1,8 @@
 import { addMeshes, type MeshOptions } from './bake';
 import { bodyShapes } from './body';
-import type { BodyChoice } from './frame';
+import type { LegJets } from './forms/legJets';
+import { FRAMES, type BodyChoice } from './frame';
+import type { Outlet } from './part';
 import { Skeleton, BODY_PIECES, type BodyPiece } from './skeleton';
 import { Skin } from './skin';
 
@@ -30,6 +32,11 @@ export const SLOT_OF_PIECE: Readonly<Record<BodyPiece, BodySlot>> = {
   rightFoot: 'legs',
 };
 
+/** One of the legs' thrusters, and the piece it is in. */
+export interface LegJet extends Outlet {
+  readonly piece: BodyPiece;
+}
+
 /**
  * A mech's body: any core on any legs under any head, posed each frame. Add
  * `root` to a scene, scaled as it should be (a mech is about ten units tall)
@@ -45,16 +52,28 @@ export class MechRig extends Skeleton {
     head: new Skin(),
   };
 
+  /** The thrusters its two legs fly on, in its hips, calves and soles. */
+  readonly jets: readonly LegJet[];
+  readonly jetKind: LegJets;
+
   constructor(
     readonly choice: BodyChoice,
     options: MeshOptions = {},
   ) {
     super(choice);
+    const jets: LegJet[] = [];
     for (const piece of BODY_PIECES) {
       const slot = SLOT_OF_PIECE[piece];
-      if (choice.four && slot === 'legs') continue;
-      addMeshes(bodyShapes(choice[slot])[piece], this.skins[slot], this.nodes[piece], options);
+      if (choice.under && slot === 'legs') continue;
+      const own = slot === 'legs' ? choice.jets : undefined;
+      const shape = bodyShapes(choice[slot], own)[piece];
+      const node = this.nodes[piece];
+      addMeshes(shape, this.skins[slot], node, options);
+      if (slot !== 'legs') continue;
+      for (const nozzle of shape.nozzles) jets.push({ ...nozzle, node, piece });
     }
+    this.jets = jets;
+    this.jetKind = choice.jets ?? FRAMES[choice.legs].legs.jets;
     this.pose(0, true);
   }
 

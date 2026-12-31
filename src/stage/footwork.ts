@@ -11,8 +11,8 @@ export interface FootworkSettings {
   readonly lean: number;
   /** How long that takes, about two thirds of the way. */
   readonly leanTime: number;
-  /** Legs that float: how high, and no steps. 0 for legs that walk. */
-  readonly hover: number;
+  /** Legs that hang from a mech in the air: they take no steps, and what tips it is in flightwork.ts. */
+  readonly flies: boolean;
 }
 
 /** Slower than this, in units a second, counts as standing still. */
@@ -77,7 +77,6 @@ export class Footwork {
       // A mech built while time stands still, such as in a refit, starts out facing its aim.
       const twist = turnBetween(this.yaw, aimYaw);
       motion.twist = Math.max(-FARTHEST, Math.min(FARTHEST, twist));
-      if (motion.lift === 0) motion.lift = settings.hover;
       return;
     }
     const distance = Math.hypot(dx, dz);
@@ -87,8 +86,7 @@ export class Footwork {
     this.turnLegs(moving ? way : null, aimYaw, dt, settings);
     motion.twist = turnBetween(this.yaw, aimYaw);
     this.walk(motion.walk, moving ? distance : 0, way, dt, longest, settings);
-    motion.lift += (settings.hover - motion.lift) * closed(dt, 0.12);
-    this.tip(motion, dx / dt, dz / dt, dt, settings);
+    if (!settings.flies) this.tip(motion, dx / dt, dz / dt, dt, settings);
   }
 
   private turnLegs(way: number | null, aimYaw: number, dt: number, settings: FootworkSettings) {
@@ -100,8 +98,6 @@ export class Footwork {
     } else if (Math.abs(turnBetween(this.yaw, aimYaw)) > COMFORT) {
       target = aimYaw;
     }
-    // Hovering legs have no steps to take, so they simply face the aim.
-    if (settings.hover > 0) target = aimYaw;
     this.yaw += turnBetween(this.yaw, target) * closed(dt, settings.turnTime);
     const past = turnBetween(this.yaw, aimYaw);
     if (Math.abs(past) > FARTHEST) this.yaw = aimYaw - Math.sign(past) * FARTHEST;
@@ -116,7 +112,7 @@ export class Footwork {
     longest: (direction: number) => number,
     settings: FootworkSettings,
   ): void {
-    if (distance <= 0 || settings.hover > 0) {
+    if (distance <= 0 || settings.flies) {
       // The last step shortens away rather than snapping shut.
       walk.stride *= 1 - closed(dt, 0.06);
       if (walk.stride < 0.05) walk.stride = 0;

@@ -85,15 +85,19 @@ export class MechLights {
       const width = nozzle.size * tuning.stage.modelScale * 2.2;
       marks.jet(from, way, flamePx * flame * flicker, width, looks.flame, 0.9);
     }
-    if (!back) {
-      // A mech with no back part vents from its calves, and in a dash trails flames.
+    if (!back && mech.choice.body.under === 'quad') {
+      // Four legs with no back part over them vent from their knees, and in a dash trail flames.
+      // The glow itself grows no more for it: a round one that large could be taken for a bullet.
+      const vent = Math.min(radius, look.thrusterWalkPx) * 0.8 * (0.9 + 0.1 * flicker);
       for (const shin of ['leftShin', 'rightShin'] as const) {
         mech.rig.nodes[shin].getWorldPosition(from);
-        marks.inAir(from, radius * 0.8 * (0.9 + 0.1 * flicker), glow, 0.8);
+        marks.inAir(from, vent, glow, 0.8);
         if (going.dashing) this.heel(moment, going, flamePx * flicker * 0.8);
       }
     }
-    if (going.dashing) marks.light(going.x, going.y, look.thrusterPoolPx, looks.pool, 0.8);
+    // Those in a pair of legs light the floor themselves: see thrusters.ts.
+    if (going.dashing && mech.under)
+      marks.light(going.x, going.y, look.thrusterPoolPx, looks.pool, 0.8);
   }
 
   /** The flame of a calf's vent in a dash, trailing the way the mech goes. */

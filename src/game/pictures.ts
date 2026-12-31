@@ -12,6 +12,7 @@ import { darkness } from '../sim/runState';
 import type { World } from '../sim/world';
 import type { Burst } from '../stage/effects';
 import { FightStage, type FightReport } from '../stage/fightStage';
+import { SILENCE, type MechNoise } from '../stage/mechNoise';
 import { Picture, type Frame } from '../stage/picture';
 import { guessQuality, QualityGuard, type QualityLevel } from '../stage/quality';
 import type { StageView } from '../stage/space';
@@ -271,6 +272,11 @@ export class Pictures {
       this.tuning,
       Math.min(0.1, dt),
     );
+  }
+
+  /** What can be heard of your mech's legs: nothing while something else has the canvas. */
+  noise(): MechNoise {
+    return this.showing === 'fight' ? this.fight.noise() : SILENCE;
   }
 
   /** The deaths now showing. */

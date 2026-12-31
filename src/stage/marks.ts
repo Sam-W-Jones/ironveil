@@ -29,9 +29,9 @@ export class Marks {
   private readonly along: InstancedBufferAttribute;
   private readonly colour: InstancedBufferAttribute;
   /**
-   * The hole's radius as a share of the mark's, or -1 for a band, its
-   * softness, how much it adds light rather than covering, and the cosine of
-   * half the angle it fills.
+   * The hole's radius as a share of the mark's, or -1 for a band and -2 for a
+   * flame, its softness, how much it adds light rather than covering, and the
+   * cosine of half the angle it fills.
    */
   private readonly shape: InstancedBufferAttribute;
   private readonly most: number;
@@ -109,7 +109,7 @@ export class Marks {
     this.along.setXYZ(i, along.x, along.y, along.z);
     const { r, g, b } = look.colour;
     this.colour.setXYZW(i, r, g, b, look.alpha * share);
-    const hole = look.band ? -1 : (look.hole ?? 0);
+    const hole = look.flame ? -2 : look.band ? -1 : (look.hole ?? 0);
     // Past any cosine, so that a whole one has no seam behind.
     const angle = half < Math.PI ? Math.cos(half) : -2;
     this.shape.setXYZW(i, hole, look.soft ?? 0.1, look.light ?? 0, angle);
@@ -143,6 +143,8 @@ export interface MarkLook {
   readonly hole?: number;
   /** Fills the whole square instead of a round shape: `soft` then fades its two long sides. */
   readonly band?: boolean;
+  /** Fills it with a flame instead, from its root at the start of `along` to its tip: brightest at the root, and narrowing. */
+  readonly flame?: boolean;
   /** How much of the shape is its fading edge, from 0 to 1: 0.1 unless given. */
   readonly soft?: number;
   /** 0 covers what is under it, 1 only adds light to it: 0 unless given. */
@@ -176,7 +178,16 @@ void main() {
   float edge = fwidth(d);
   float soft = max(vShape.y, edge * 1.5);
   float cover = 1. - smoothstep(1. - soft, 1., d);
-  if (vShape.x < 0.) {
+  float heat = 1.;
+  if (vShape.x < -1.5) {
+    float down = vAt.y * .5 + .5;
+    float wide = mix(.42, 1., smoothstep(0., .3, down)) * (1. - .55 * down);
+    float over = abs(vAt.x) / max(wide, 1e-3);
+    float body = exp(-3.2 * over * over) * step(over, 1.6);
+    float left = 1. - down;
+    cover = body * left * left * smoothstep(0., .05, down);
+    heat = 1. + 2.2 * exp(-down * 7.) * body;
+  } else if (vShape.x < 0.) {
     vec2 q = abs(vAt);
     vec2 thin = fwidth(vAt) * 1.5;
     cover = (1. - smoothstep(1. - max(vShape.y, thin.x), 1., q.x)) * (1. - smoothstep(1. - thin.y, 1., q.y));
@@ -194,7 +205,7 @@ void main() {
   }
   float a = cover * vColour.a;
   if (a < .002) discard;
-  gl_FragColor = vec4(vColour.rgb * a, a * (1. - vShape.z));
+  gl_FragColor = vec4(vColour.rgb * heat * a, a * (1. - vShape.z));
   // Light multiplies a colour that has been through these already.
   #ifndef ONTO
   #include <tonemapping_fragment>

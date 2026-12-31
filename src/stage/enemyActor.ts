@@ -223,6 +223,7 @@ export class EnemyActors {
     const own = time + enemy.id * 1.7;
     body.pose(standingOf(enemy, x, y, unit, stance, moment), own, dt, tuning.walk);
     sizeBody(body, unit);
+    if (isActive(enemy, tuning.enemies)) body.burn?.(moment, unit);
     if (body.shed && dt > 0) {
       at.copy(body.shed).multiplyScalar(unit);
       marks.throw(at, { ...hitSparks(tuning.sparks, UP), count: tuning.sparks.death, spread: 1 });

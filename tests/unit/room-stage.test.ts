@@ -351,7 +351,8 @@ describe('your mech’s lights', () => {
     heat.lockAge = 3;
     drawn.length = 0;
     stage.draw(1);
-    const red = drawn.map((it) => it.look.colour).find((c) => c.r > 0.5 && c.g < c.r * 0.45);
+    // Redder than the light of any thruster.
+    const red = drawn.map((it) => it.look.colour).find((c) => c.r > 0.3 && c.g < c.r * 0.2);
     expect(red).toBeDefined();
   });
 
@@ -380,8 +381,26 @@ describe('your mech’s lights', () => {
     }
   });
 
-  it('grows at the thrusters as you walk and flares in a dash', () => {
+  it('grows no rounder in a dash at the knees of four legs with no back part over them', () => {
     const world = makeWorld(1, 0);
+    world.player.build.legs = 'quad-legs';
+    world.player.build.back = null;
+    const stage = show(world);
+    const drawn = glows(stage);
+    // A round glow larger than at a walk could be taken for a bullet.
+    const { thrusterWalkPx, thrusterDashPx } = tuning.mechLights;
+    expect(thrusterDashPx).toBeGreaterThan(thrusterWalkPx);
+    for (let i = 0; i < 8; i++) {
+      stage.play(1, { moveX: 1, dash: i === 0 });
+      drawn.length = 0;
+      stage.draw(1);
+      expect(Math.max(...drawn.map((it) => it.radius))).toBeLessThanOrEqual(thrusterWalkPx);
+    }
+  });
+
+  it('grows at the thrusters on your back as you move and flares in a dash', () => {
+    const world = makeWorld(1, 0);
+    world.player.build.back = 'vector-jets';
     const stage = show(world);
     const drawn = glows(stage);
     const biggest = (steps: number, input: Parameters<typeof stage.play>[1]): number => {
