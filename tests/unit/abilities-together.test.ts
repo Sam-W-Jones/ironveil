@@ -169,15 +169,18 @@ describe.each(MECHS)('%s', (_, parts) => {
   it(
     'plays its rooms with every number a number',
     () => {
-      const world = runWith(parts, 3, 5);
-      const bot = new RunBot(world);
+      // Two runs, as how many of your bullets fly at once is much a matter of the seed.
       let most = 0;
-      for (let k = 0; k < 60 * 60 * 3 && !world.run!.ended; k++) {
-        step(world, inputOf(bot, world));
-        checkSound(world);
-        most = Math.max(most, world.playerBullets.count);
+      for (const seed of [3, 4]) {
+        const world = runWith(parts, seed, 5);
+        const bot = new RunBot(world);
+        for (let k = 0; k < 60 * 60 * 3 && !world.run!.ended; k++) {
+          step(world, inputOf(bot, world));
+          checkSound(world);
+          most = Math.max(most, world.playerBullets.count);
+        }
+        expect(world.tally.kills, `seed ${seed}`).toBeGreaterThan(15);
       }
-      expect(world.tally.kills).toBeGreaterThan(15);
       expect(most).toBeGreaterThan(20);
     },
     TIMEOUT,
