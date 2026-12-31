@@ -70,13 +70,14 @@ export class FamilyMarks {
       const angle = to ? Math.atan2(to.y - fromY, to.x - fromX) : player.aim;
       const reach = Math.min(LINE, reachOf(gun, world.content));
       const run = clearRun(mount, angle, 1, reach, arena);
-      const length = target ? Math.hypot(target.x - fromX, target.y - fromY) : run;
-      const found = target !== null;
+      // A target with no id is a mere way to point: cover stops the line on that as on any other.
+      const found = target?.id !== undefined;
+      const length = found ? Math.hypot(target.x - fromX, target.y - fromY) : run;
       marks.band(fromX, fromY, angle, length, found ? 2.6 : 1.8, line, found ? 0.95 : 0.5);
       const [endX, endY] = [fromX + Math.cos(angle) * length, fromY + Math.sin(angle) * length];
       place(at, moment.space, endX, endY, moment.space.plane);
       marks.inAir(at, found ? 4 : 2.6, core, 0.9);
-      if (target) seen.add(target);
+      if (found) seen.add(target);
     }
     // Four corners that close on what it has picked.
     for (const target of seen) this.corners(target, 24, 0.95, time * 0.6, moment);
