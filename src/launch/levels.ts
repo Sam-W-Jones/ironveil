@@ -28,9 +28,9 @@ export function between(
     case 'lower':
       return at('launchLower');
     case 'stand':
-      return at('launchBreech');
+      return at('launchLower', 'launchBreech', over(shots.stand.from, shots.stand.from + beat));
     case 'clamps':
-      return at('launchLooks', 'launchBreech', found);
+      return at('launchLooks', 'launchClamps', found);
     // Slower for the arm: the light is all there only for the face.
     case 'eyes':
       return at('launchLooks', 'launchEyes', over(shots.eyes.from, eyes));

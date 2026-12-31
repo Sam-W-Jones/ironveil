@@ -25,7 +25,7 @@ export const launchSpec = {
     /** One beat, which the music keeps and every cut falls on. The whole launch goes faster or slower with it. */
     beatMs: num(476, 336, 900, 2, 'ms'),
     /** How many beats each shot takes. The mech comes down over the camera, and lands on the sled... */
-    lowerBeats: num(3, 1, 10, 0.5, ''),
+    lowerBeats: num(4, 1, 10, 0.5, ''),
     standBeats: num(3, 1, 10, 0.5, ''),
     /** ...the clamps close on its feet, one and then the other, and an arm is tried and its eyes light... */
     clampsBeats: num(3, 2, 10, 0.5, ''),

@@ -9,10 +9,6 @@ const round = (side: number, turn: number, far: number, y: number): Point => [
   Math.cos((turn * Math.PI) / 180) * far,
 ];
 
-/** Goes from the first of three to the last, and bends toward the one between. */
-const bent = (a: View, b: View, c: View, t: number): View =>
-  blend(blend(a, b, t), blend(b, c, t), t);
-
 /** From one thing to look at to the next, over a stretch of a long look: it creeps before and after, and never stands still. */
 const onward = (t: number, from: number, to: number): number =>
   mix(t, smooth(span(t, from, to)), 0.84);
@@ -28,7 +24,7 @@ export const BREECH_SHOTS: Readonly<Record<Breech, Framing>> = {
     const { side, act, size } = scene;
     const k = bulk(scene);
     return {
-      at: round(side, mix(78, 38, smooth(t)), mix(17.5, 16, t) * k, mix(0.5, 0.9, t)),
+      at: round(side, mix(72, 42, smooth(t)), mix(17.5, 16, t) * k, mix(0.5, 0.9, t)),
       to: [0, act.y * 0.56 + size.top * mix(0.34, 0.5, t), 0],
       fov: 46,
       roll: side * mix(-5, -2, t),
@@ -40,7 +36,7 @@ export const BREECH_SHOTS: Readonly<Record<Breech, Framing>> = {
     return {
       at: round(
         side,
-        mix(38, -24, smooth(t * 0.94 + 0.03)),
+        mix(42, -18, smooth(t * 0.94 + 0.03)),
         mix(16, 13.2, t) * k,
         mix(0.9, 0.35, t),
       ),
@@ -49,28 +45,24 @@ export const BREECH_SHOTS: Readonly<Record<Breech, Framing>> = {
       roll: side * mix(-2, 3.5, t),
     };
   },
-  // Low over the deck, round the front of it, from the first clamp to the second.
+  // Low over the deck, from close beside the first clamp to where both are seen. A long way round here would have many legs go by the lens.
   clamps: ({ size: { feet } }, t) => {
-    const foot = (
-      { min, max }: (typeof feet)['left'],
-      way: 1 | -1,
-      off: Point,
-      up: number,
-    ): View => {
-      const z = (min.z + max.z) / 2;
-      const outside = way > 0 ? max.x : min.x;
-      return {
-        at: [outside + way * off[0], off[1], z + off[2]],
-        to: [(min.x + max.x) / 2 + way * 0.3, up, z],
-        fov: 40,
-        roll: way * -2.5,
-      };
+    const { min, max } = feet.left;
+    const z = (min.z + max.z) / 2;
+    const first: View = {
+      at: [max.x + 5.6, 2.6, z + 7.4],
+      to: [(min.x + max.x) / 2 + 0.3, 0.9, z],
+      fov: 38,
+      roll: -2.5,
     };
-    const left = foot(feet.left, 1, [5.6, 2.6, 7.4], 1.2);
-    const right = foot(feet.right, -1, [3.4, 0.8, 7], 1.5);
-    const ahead = Math.max(feet.left.max.z, feet.right.max.z);
-    const between: View = { at: [0.6, 1.3, ahead + 9.5], to: [0, 1.6, 0], fov: 44, roll: 0 };
-    return bent(left, between, right, onward(t, 0.04, 0.96));
+    const ahead = Math.max(max.z, feet.right.max.z);
+    const both: View = {
+      at: [max.x * 1.35, 1.7, ahead + 9.2],
+      to: [-0.4, 1.1, 0],
+      fov: 38,
+      roll: 0.5,
+    };
+    return blend(first, both, onward(t, 0, 1));
   },
   // It comes in slowly, from an arm and the number on its chest, to the face.
   eyes: ({ spots: { arm, armSide: way, chest, head } }, t) => {

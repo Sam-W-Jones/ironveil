@@ -33,6 +33,9 @@ function stood(of: Point, { down, turn, far, across, up, fov, roll }: Stand): Vi
   return { at, to: at.map((v, i) => v + look[i] * 100) as Point, fov, roll, follows: 1 };
 }
 
+/** Its size beside the usual one's, for how far off the camera stands: lying in the air, a broad one takes up more of the picture than a tall one. */
+const room = (scene: Scene): number => Math.max(bulk(scene), scene.size.half * 0.25);
+
 /** The middle of the mech, but for what throws it about: the camera does not go along with that. */
 const middle = ({ size }: Scene): Point => [0, size.top * 0.5, FALL_AT];
 
@@ -46,7 +49,7 @@ function over(scene: Scene, t: number): Stand {
   return {
     down: marks([0, 3], [0.14, 7], [0.46, 46], [0.74, 62], [1.02, 64], [1.4, 66], [2, 68]),
     turn: side * marks([0, 6], [0.5, 18], [0.95, 33], [1.5, 29], [2, 20]),
-    far: marks([0, 30], [0.4, 21], [0.95, 13.6], [1.42, 8.6], [2, 7.9]) * bulk(scene),
+    far: marks([0, 30], [0.4, 21], [0.95, 13.6], [1.42, 8.6], [2, 7.9]) * room(scene),
     across: side * marks([0, 0], [0.9, 0.02], [1.5, -0.1], [2, -0.13]),
     up: marks([0, 0.04], [0.5, 0.02], [0.95, 0], [1.5, -0.32], [2, -0.36]),
     fov: marks([0, 52], [0.8, 56], [1.5, 68], [2, 70]),
@@ -68,7 +71,7 @@ export const FALL_SHOTS: Readonly<Record<FallShot, Framing>> = {
     return stood(middle(scene), {
       down: marks([0, 13], [0.22, 17], [0.5, 36], [0.74, 53], [1, 60]),
       turn: side * marks([0, 12], [0.5, 4], [1, -7]),
-      far: mix(marks([0, 20.5], [0.5, 19.5], [1, 19]), 18, held) * bulk(scene),
+      far: mix(marks([0, 20.5], [0.5, 19.5], [1, 19]), 18, held) * room(scene),
       across: side * marks([0, -0.13], [0.5, -0.05], [1, 0.02]),
       up: marks([0, -0.12], [0.45, -0.02], [0.68, -0.08], [1, 0.02]),
       fov: marks([0, 58], [0.6, 62], [1, 66]),

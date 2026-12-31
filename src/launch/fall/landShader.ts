@@ -170,7 +170,7 @@ void main() {
   // One that is finer than it may be drawn keeps most of its light: the eye finds lamps a long way off.
   vLight = warm * look.x * pow(share, .75) * exp(-pow(far * uHaze, 1.25) * 1.15);
   // The nearer they are the faster they go by: at full strength, rows of them would flicker.
-  vLight *= mix(.16, 1., smoothstep(180., 1200., far)) * smoothstep(7., 30., far);
+  vLight *= mix(.12, 1., smoothstep(260., 1500., far)) * smoothstep(7., 30., far);
   gl_PointSize = drawn * 2.;
 }`;
 

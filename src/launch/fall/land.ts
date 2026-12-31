@@ -242,13 +242,13 @@ function works(land: Laying, rng: Rng): void {
         land.stacks.push({ x: ax, y: high, z: az });
         lamp(land, cx, high + 1.5, cz, 1, 0, 0);
       }
-      for (let k = 0; k < 7; k++)
+      for (let k = 0; k < 5; k++)
         lamp(
           land,
           cx + between(rng, -34, 34),
           between(rng, 8, 34),
           cz + between(rng, -34, 34),
-          between(rng, 0.5, 1),
+          between(rng, 0.4, 0.8),
           k % 3 ? 0 : 20,
           0.9,
         );
