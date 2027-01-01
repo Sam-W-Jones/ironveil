@@ -41,6 +41,21 @@ describe.each(each)('the landing %s', (_, scene) => {
     }
   });
 
+  it('comes to its end however slow or short its last frames are, and no slow frame leaps over the fall', () => {
+    const start = { scene, seed: 4 };
+    const [slow, smooth] = [0, 1].map(() => stageScene(arrived(11, 1), start).run);
+    slow!.advance(0.2);
+    for (let i = 0; i < 24; i++) smooth!.advance(0.2 / 24);
+    expect(slow!.share).toBeCloseTo(smooth!.share, 9);
+    for (const key of ['x', 'y', 'up'] as const) {
+      expect(slow!.mech![key], key).toBeCloseTo(smooth!.mech![key], 1);
+    }
+    // Far less than a step is left of it, and still it ends.
+    slow!.advance((1 - slow!.share) * slow!.seconds - 1e-11);
+    for (let i = 0; i < 3; i++) slow!.advance(1);
+    expect(slow!.done).toBe(true);
+  });
+
   it('puts no part of any mech far into the floor, nor leaves it hanging', () => {
     for (const legs of LEGS.filter(suits)) {
       for (const build of ['start', 'heavy', 'light']) {

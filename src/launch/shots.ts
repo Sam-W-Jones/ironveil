@@ -42,7 +42,7 @@ const SHOTS: Readonly<Record<ShotName, Framing>> = {
   out: (scene, t) => {
     const { side, act, size, ms, cues } = scene;
     const since = (ms - cues.muzzle) / cues.beat;
-    // It waits beside the way of what is coming, and rises a little as that goes by.
+    // The camera stands beside its way, and rises a little as the mech goes by.
     const stands: Point = [
       side * 14,
       mix(2.6, 11, smooth(span(since, NEARS * 0.5, NEARS))),

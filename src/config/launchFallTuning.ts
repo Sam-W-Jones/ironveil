@@ -10,11 +10,11 @@ export const launchFallSpec = {
     relief: num(0.75, 0, 4, 0.05, ''),
     cover: num(0.5, 0, 1, 0.01, ''),
     cities: num(1, 0, 4, 0.05, ''),
-    /** The burning air: its colour, how bright it is on the mech's foremost plates, in the sheath round it, and in what streams off it. */
-    airColour: color('#ff6a1e'),
+    /** The burning air: its colour, which is no pure red, for that flickers worst; how bright it is on the mech's foremost plates, in the sheath round it, and in what streams off it. */
+    airColour: color('#ff8634'),
     edges: num(0.6, 0, 4, 0.05, ''),
     sheath: num(1, 0, 4, 0.05, ''),
-    stream: num(1, 0, 4, 0.05, ''),
+    stream: num(0.8, 0, 4, 0.05, ''),
     /** The cloud: its colour where it is thickest, which must stay dark, for it fills the whole picture in a moment; and how thick its layers are. */
     cloudColour: color('#454b54'),
     cloud: num(1, 0, 2, 0.05, ''),

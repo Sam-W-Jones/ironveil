@@ -199,10 +199,11 @@ export class SceneRun implements Staging {
   /** Moves its clock on, and everyone with it. */
   advance(seconds: number): void {
     this.dt = Math.min(seconds, this.seconds - this.time);
-    const step = this.show.tuning.scenes.stepMs / 1000;
-    // In short steps, so that a slow frame does not leap over a landing.
-    for (let left = this.dt; left > 1e-9; left -= step) {
-      this.time += Math.min(left, step);
+    const { time, dt } = this;
+    // In short steps, so that a slow frame does not leap over a landing; and always at least one, or a scene might never reach its end.
+    const steps = Math.max(1, Math.ceil((dt * 1000) / this.show.tuning.scenes.stepMs));
+    for (let i = 1; i <= steps; i++) {
+      this.time = time + (i < steps ? (dt * i) / steps : dt);
       this.follow();
     }
   }

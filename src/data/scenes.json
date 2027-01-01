@@ -2084,7 +2084,7 @@
           "kind": "dark",
           "at": 0,
           "until": 0.7359,
-          "depth": 0.62
+          "depth": 0.66
         },
         {
           "kind": "dark",
@@ -2241,7 +2241,7 @@
           "on": "mark",
           "by": [-9, 13, 5],
           "reach": 28,
-          "strength": 0.35,
+          "strength": 0.22,
           "color": "#ffd2a0"
         },
         {
