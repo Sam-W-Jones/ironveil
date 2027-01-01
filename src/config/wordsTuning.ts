@@ -13,7 +13,7 @@ export const wordsSpec = {
     largeScale: num(1.33, 1, 2, 0.01, '×'),
     /** How long a text stays up: a base and a time for each letter, and never less than the floor. */
     baseMs: num(1200, 0, 5000, 50, 'ms'),
-    letterMs: num(60, 0, 200, 1, 'ms'),
+    letterMs: num(80, 0, 200, 1, 'ms'),
     floorMs: num(2400, 0, 8000, 100, 'ms'),
     /** The smallest a word is drawn, in pixels on a screen 540 tall, and in the launch's own lines. It grows with the screen. */
     minPx: num(16, 8, 40, 1, 'px'),
@@ -24,6 +24,8 @@ export const wordsSpec = {
     /** The plate under a text, so that it reads over any picture: its colour and how solid it is. */
     plateColor: color('#050507'),
     plate: num(0.86, 0.5, 1, 0.01, ''),
+    /** The thinner one under a name by a thing in the room, which the fight still shows through. */
+    roomPlate: num(0.6, 0, 1, 0.01, ''),
     /** A speaker's name, a sector, a note: the menus' orange, lightened until it reads 7 to 1 on the plate. Plainly unlike the bullets' colours. */
     nameColor: color('#ffa070'),
     /** Where the launch's lines stand across the screen: 0 is the left margin, 0.5 the middle. */

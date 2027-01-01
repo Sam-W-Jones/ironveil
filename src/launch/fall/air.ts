@@ -3,7 +3,7 @@ import { LOOKS, type Air } from '../air';
 import { lateGo, settle, smooth, span, spread } from '../curve';
 import type { Weather } from '../weather';
 import { aboveAt } from './path';
-import type { Smoke } from './land';
+import type { Smoke } from './laying';
 
 /** What flies past in the fall: thin lines of air, fire that streams off the mech, smoke over the works, and the dust it blows off the yard. */
 

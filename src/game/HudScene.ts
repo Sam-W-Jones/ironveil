@@ -17,6 +17,7 @@ import {
   type Box,
   HUD_ROWS,
   hudRows,
+  labelPx,
   markX,
   pipSpan,
   rowY,
@@ -93,8 +94,10 @@ export class HudScene extends Phaser.Scene {
     const foot = this.run?.foot ?? EMPTY;
     const map = this.run?.map;
     const inUse = [blockBox(tuning, rows, notes), foot, ...(map ? [map] : [])];
-    const signs = this.signs?.draw(g, world, this.view(), inUse, frameMs) ?? [];
-    this.notes?.draw(world, this.view(), rows, [foot, ...signs]);
+    const { banner = null } = this.run ?? {};
+    const busy = banner ? [...inUse, banner] : inUse;
+    const signs = this.signs?.draw(g, world, this.view(), busy, frameMs) ?? [];
+    this.notes?.draw(world, this.view(), rows, [foot, ...(map ? [map] : []), ...signs], banner);
     this.point(g, world, inUse);
     const x = barX(tuning);
     const at = (row: HudRow): number => rowY(tuning, rows, row);
@@ -195,11 +198,12 @@ export class HudScene extends Phaser.Scene {
   /** Puts the labels beside the rows shown. */
   private write(rows: readonly HudRow[], pixels: number, redraw: boolean): void {
     const look = tuning.hud;
+    const size = labelPx(tuning);
     for (const [row, label] of this.labels) {
       label.setVisible(rows.includes(row));
       if (redraw) label.setResolution(pixels);
       if (!label.visible) continue;
-      if (label.style.fontSize !== `${look.labelSize}px`) label.setFontSize(look.labelSize);
+      if (label.style.fontSize !== `${size}px`) label.setFontSize(size);
       if (label.style.color !== look.textColor) label.setColor(look.textColor);
       label.setPosition(look.margin, rowY(tuning, rows, row));
     }

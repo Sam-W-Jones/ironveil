@@ -47,12 +47,12 @@ function over(scene: Scene, t: number): Stand {
   const { side } = scene;
   const marks = (...of: [number, number][]): number => through(t, of);
   return {
-    down: marks([0, 3], [0.14, 7], [0.46, 46], [0.74, 62], [1.02, 64], [1.4, 66], [2, 68]),
-    turn: side * marks([0, 6], [0.5, 18], [0.95, 33], [1.5, 29], [2, 20]),
-    far: marks([0, 30], [0.4, 21], [0.95, 13.6], [1.42, 8.6], [2, 7.9]) * room(scene),
-    across: side * marks([0, 0], [0.9, 0.02], [1.5, -0.1], [2, -0.13]),
-    up: marks([0, 0.04], [0.5, 0.02], [0.95, 0], [1.5, -0.32], [2, -0.36]),
-    fov: marks([0, 52], [0.8, 56], [1.5, 68], [2, 70]),
+    down: marks([0, 3], [0.14, 7], [0.46, 44], [0.74, 56], [1.02, 56], [1.4, 52], [2, 52]),
+    turn: side * marks([0, 6], [0.5, 26], [0.95, 54], [1.5, 66], [2, 62]),
+    far: marks([0, 30], [0.4, 21], [0.95, 15], [1.42, 11.4], [2, 10.6]) * room(scene),
+    across: side * marks([0, 0], [0.9, 0.02], [1.5, -0.04], [2, -0.05]),
+    up: marks([0, 0.04], [0.5, 0.02], [0.95, 0], [1.5, -0.08], [2, -0.1]),
+    fov: marks([0, 52], [0.8, 55], [1.5, 60], [2, 60]),
     roll: side * marks([0, -9], [0.5, 0], [1, 8], [1.5, 9], [2, 4]),
   };
 }
@@ -63,19 +63,20 @@ export const behind = (scene: Scene, of: Point): View => stood(of, over(scene, 0
 export const FALL_SHOTS: Readonly<Record<FallShot, Framing>> = {
   over: (scene, t) => stood(middle(scene), over(scene, t)),
   air: (scene, t) => stood(middle(scene), over(scene, 1 + t)),
-  // Out ahead first, over the whole of it, and then down, as the ground takes all of the picture.
+  // It comes out close above it, as it went in; then it is left behind a little, and the ground lies before it; and then down, as that takes all of the picture.
   under: (scene, t) => {
     const { side, cues, ms } = scene;
     const held = smooth(span(ms, cues.brake, cues.brake + cues.beat));
     const marks = (...of: [number, number][]): number => through(t, of);
     return stood(middle(scene), {
-      down: marks([0, 13], [0.22, 17], [0.5, 36], [0.74, 53], [1, 60]),
-      turn: side * marks([0, 12], [0.5, 4], [1, -7]),
-      far: mix(marks([0, 20.5], [0.5, 19.5], [1, 19]), 18, held) * room(scene),
-      across: side * marks([0, -0.13], [0.5, -0.05], [1, 0.02]),
-      up: marks([0, -0.12], [0.45, -0.02], [0.68, -0.08], [1, 0.02]),
-      fov: marks([0, 58], [0.6, 62], [1, 66]),
-      roll: side * marks([0, 9], [0.5, 1], [1, -6]),
+      down: marks([0, 50], [0.12, 46], [0.42, 33], [0.72, 50], [1, 62]),
+      turn: side * marks([0, 60], [0.14, 50], [0.48, 12], [1, -7]),
+      far:
+        mix(marks([0, 11.2], [0.12, 12], [0.45, 16.5], [0.7, 17], [1, 19]), 18, held) * room(scene),
+      across: side * marks([0, -0.05], [0.45, -0.05], [1, 0.02]),
+      up: marks([0, -0.1], [0.45, -0.1], [0.68, -0.08], [1, 0.02]),
+      fov: marks([0, 60], [0.45, 62], [1, 66]),
+      roll: side * marks([0, 4], [0.5, 1], [1, -6]),
     });
   },
 };

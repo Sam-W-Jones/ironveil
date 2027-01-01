@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning, tuningSpec } from '../../src/config/tuning';
-import { actAt, createAct, PASS_AT } from '../../src/launch/acting';
+import { actAt, createAct, PASS_AT, RAIL_AT } from '../../src/launch/acting';
 import { hazeLit, ringsAt } from '../../src/launch/barrel';
+import { mix } from '../../src/launch/curve';
 import { effectsOf } from '../../src/launch/effects';
 import { shakeAt } from '../../src/launch/shake';
 import type { Stance } from '../../src/launch/stance';
@@ -9,6 +10,7 @@ import { flowAt } from '../../src/launch/tempo';
 import {
   cuesOf,
   FALL,
+  NEARS,
   RINGS,
   ringsLit,
   SHOTS,
@@ -65,16 +67,18 @@ describe('the times of a launch', () => {
       expect(whole(beats(cues[name]) * 2), name).toBe(true);
   });
 
-  it('wait with the rails until the last of the words, however long they are, and by whole beats', () => {
+  it('wait with the rails for the words, however long they are, and by whole beats: the last may run on a little, and no further than the brace', () => {
     const short = cuesOf(0, time);
+    const on = time.wordsOn * time.beatMs;
+    expect(on).toBeLessThan(short.fire - short.shots.rails.from);
     for (const end of [0, 4000, 9000, 15000, 24000]) {
       const now = cuesOf(end, time);
-      expect(now.shots.rails.from).toBeGreaterThanOrEqual(end);
+      expect(now.shots.rails.from).toBeGreaterThanOrEqual(end - on);
       expect(whole((now.shots.rails.from - short.shots.rails.from) / now.beat)).toBe(true);
       // Only what is under the words grows: the rest is as long as ever.
       expect(now.end - now.shots.rails.from).toBeCloseTo(short.end - short.shots.rails.from);
       // And no longer than it must.
-      const most = Math.max(short.shots.rails.from, end + now.beat);
+      const most = Math.max(short.shots.rails.from, end - on + now.beat);
       expect(now.shots.rails.from).toBeLessThanOrEqual(most);
     }
   });
@@ -123,8 +127,15 @@ describe('the rings', () => {
     expect([...lit(0)].every((ring) => ring === 0)).toBe(true);
     const some = lit(cues.rings[6] + 1);
     expect(some[5]).toBeGreaterThan(0.9);
-    expect(some[8]).toBe(0);
+    expect(some[8]).toBeCloseTo(tuning.launchLight.ringIdle);
     expect([...lit(cues.fire - 1)].every((ring) => ring >= 0.99)).toBe(true);
+  });
+
+  it('show that there is a barrel from when the doors part: they are a little awake', () => {
+    for (const ring of lit(cues.shots.rails.from - 1)) {
+      expect(ring).toBeGreaterThan(0.03);
+      expect(ring).toBeLessThan(0.2);
+    }
   });
 
   it('leave one dark when they are told to, and light those beside it', () => {
@@ -134,8 +145,8 @@ describe('the rings', () => {
     expect(now[6]).toBeGreaterThan(0.9);
   });
 
-  it('light the haze in the barrel as they catch: it is dark before them, and never dims again', () => {
-    expect(hazeLit(lit(cues.rings[0] - 1))).toBe(0);
+  it('light the haze in the barrel as they catch: it is faint before them, and never dims again', () => {
+    expect(hazeLit(lit(cues.rings[0] - 1))).toBeLessThan(0.3);
     let haze = 0;
     for (let ms = cues.rings[0]; ms < cues.fire; ms += 1000 / 60) {
       const now = hazeLit(lit(ms));
@@ -179,13 +190,19 @@ describe('what the mech does', () => {
   it('sinks into the brace while the rings light, and stays there until it is fired', () => {
     expect(at(cues.shots.rails.from).stance.down).toBeLessThan(0.3);
     expect(at(cues.shots.hold.from).stance.down).toBeGreaterThan(2);
-    expect(at(cues.fire - 1).z).toBe(0);
+    // The charge draws it back a little against its stop, and never lets go: it is not held still.
+    const drawn = Array.from({ length: 20 }, (_, i) => at(mix(cues.shots.brace.from, cues.fire - 1, i / 19)).z); // prettier-ignore
+    drawn.slice(1).forEach((z, i) => expect(z).toBeLessThanOrEqual(drawn[i]!));
+    expect(drawn.at(-1)).toBeGreaterThan(-1);
+    expect(drawn.at(-1)).toBeLessThan(-0.4);
   });
 
-  it('is gone past the camera in a fifth of a second, and faster each moment', () => {
+  it('is in sight for half a second before it goes by the camera in the barrel, and faster each moment', () => {
     const far = (ms: number) => at(cues.fire + ms).z;
-    expect(far(200)).toBeGreaterThan(60);
-    expect(far(100) - far(50)).toBeGreaterThan(far(50));
+    expect(far(500)).toBeLessThan(RAIL_AT);
+    expect(far(700)).toBeGreaterThan(RAIL_AT);
+    expect(cues.shots.pass.to - cues.fire).toBeGreaterThan(700);
+    expect(far(300) - far(150)).toBeGreaterThan(far(150));
   });
 
   it('falls with its fire out, over on to its face, and turns its feet under it before it brakes', () => {
@@ -231,26 +248,29 @@ describe('what the mech does', () => {
     }
   });
 
-  it('comes head first at the camera outside, is by it in a beat, and climbs from there', () => {
-    const { muzzle, beat } = cues;
+  it('comes head first at the camera outside, is by it on a beat, and climbs from there', () => {
+    const { muzzle, by, beat } = cues;
+    expect((by - muzzle) / beat).toBe(NEARS);
     expect(at(muzzle + beat * 0.5).pitch).toBeGreaterThan(1);
     expect(at(muzzle + beat * 0.5)).toMatchObject({ y: 0 });
-    expect(at(muzzle + beat * 0.5).z).toBeLessThan(PASS_AT);
-    expect(at(muzzle + beat * 1.2).z).toBeGreaterThan(PASS_AT);
-    expect(at(muzzle + beat * 1.9).y).toBeGreaterThan(at(muzzle + beat * 1.3).y);
+    expect(at(by - beat * 0.5).z).toBeLessThan(PASS_AT);
+    expect(at(by + beat * 0.2).z).toBeGreaterThan(PASS_AT);
+    expect(at(by + beat * 0.9).y).toBeGreaterThan(at(by + beat * 0.3).y);
   });
 
-  it('rolls off its line and is pushed back to it, the other way round for a camera on the other side', () => {
+  it('rolls off its line and back to it with its fire out, the other way round for a camera on the other side', () => {
     const { over, air } = cues.shots;
-    const pushed = (side: 1 | -1) =>
-      Array.from({ length: 200 }, (_, i) => over.from + ((air.to - over.from) * i) / 200)
-        .map((ms) => actAt(createAct(), ms, ms, cues, side))
-        .filter(({ push }) => Math.abs(push) > 0.5)
-        .map(({ push, roll }) => [Math.sign(push), Math.sign(roll)]);
-    const left = pushed(1);
-    expect(new Set(left.map(([push]) => push)).size).toBe(2);
-    for (const [push, roll] of left) expect(push).toBe(roll);
-    expect(pushed(-1)).toEqual(left.map(([push, roll]) => [-push!, -roll!]));
+    const all = (side: 1 | -1) =>
+      Array.from({ length: 200 }, (_, i) => over.from + ((air.to - over.from) * i) / 200).map(
+        (ms) => actAt(createAct(), ms, ms, cues, side),
+      );
+    const rolls = (side: 1 | -1) => all(side).map(({ roll }) => roll);
+    const left = rolls(1);
+    expect(Math.max(...left)).toBeGreaterThan(0.08);
+    expect(Math.min(...left)).toBeLessThan(-0.08);
+    rolls(-1).forEach((roll, i) => expect(roll).toBeCloseTo(-left[i]!, 9));
+    // A burn that came and went at its feet would read as a fault.
+    for (const { thrust } of all(1)) expect(thrust).toBe(0);
   });
 
   it('does not tremble in a still picture', () => {

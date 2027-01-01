@@ -150,18 +150,18 @@ describe('a part going offline', () => {
     armour.offline.core = true;
     const notes = new OfflineNotes();
     expect(notes.update(world, 16, words)).toEqual([]);
-    armour.offline.leftArm = true;
-    expect(notes.update(world, 16, words).map(({ text }) => text)).toEqual(['LEFT ARM OFFLINE']);
     armour.offline.legs = true;
+    expect(notes.update(world, 16, words).map(({ text }) => text)).toEqual(['LEGS OFFLINE']);
+    armour.offline.leftArm = true;
     expect(notes.update(world, 16, words).map(({ text }) => text)).toEqual([
-      'LEGS OFFLINE',
       'LEFT ARM OFFLINE',
+      'LEGS OFFLINE',
     ]);
     // The first goes after its time, the later one stays.
     expect(
       notes.update(world, wordMs('LEGS OFFLINE', words) - 20, words).map(({ slot }) => slot),
-    ).toEqual(['legs']);
-    expect(notes.update(world, wordMs('LEGS OFFLINE', words), words)).toEqual([]);
+    ).toEqual(['leftArm']);
+    expect(notes.update(world, wordMs('LEFT ARM OFFLINE', words), words)).toEqual([]);
   });
 
   it('names no empty slot, and goes with a repair', () => {

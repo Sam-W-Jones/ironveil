@@ -1,7 +1,7 @@
 import { lateGo, mix, overshoot, settle, shiver, shock, smooth, span } from './curve';
 import { falls, loosen } from './fall/body';
 import { BRACED, DRIVEN, HUNG, LANDED, mixStance, STANDING, THROWN, type Stance } from './stance';
-import type { Cues } from './timeline';
+import { NEARS, type Cues } from './timeline';
 
 /** Where the mech is at a moment, and what it and the machine round it are doing. */
 export interface Act {
@@ -24,8 +24,6 @@ export interface Act {
   /** How far its eyes are lit, and its thrusters burn. */
   eyes: number;
   thrust: number;
-  /** Which side's thrusters push it round, and how hard: from -1, its right, to 1, its left. */
-  push: number;
   /** How far the air burns on what is foremost of it. */
   heat: number;
   /** What hangs loose on it. */
@@ -49,7 +47,7 @@ export interface Loose {
 export const createAct = (): Act => ({
   stance: { ...STANDING },
   ...{ x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, spin: 0 },
-  ...{ cradle: 0, left: 0, right: 0, eyes: 0, thrust: 0, push: 0, heat: 0 },
+  ...{ cradle: 0, left: 0, right: 0, eyes: 0, thrust: 0, heat: 0 },
   loose: { ...TIGHT },
 });
 
@@ -65,18 +63,17 @@ export const PASS_AT = 185;
 export const FALL_AT = 1400;
 /** How far the camera beside the rail stands from the sled, and how long the mech takes to reach it. */
 export const RAIL_AT = 66;
-export const RAIL_MS = 190;
+export const RAIL_MS = 560;
 
-/** How many beats after the muzzle it goes by that camera, and how near it is before it seems to hang there. */
-const NEARS = 0.95;
-const CLOSE = 6.5;
+/** How near that camera it is before it seems to hang there. */
+const CLOSE = 15;
 /** How steeply it pulls up once it is by, in radians, and how fast it goes from there beside how it came. */
 const CLIMBS = 0.5;
 /** How far from upright it lies as it goes, and how far it is still turned about its length once it has slowed. */
 export const CLIMBING = 0.85;
 const LEAVES = 0.42;
 /** How fast it spins about its length as it comes, in radians a beat, how many beats after the muzzle it begins to slow, and how quickly it does. */
-const SPINS = { from: 2.3, after: 0.7, over: 0.1 } as const;
+const SPINS = { from: 1.5, after: 1.5, over: 0.2 } as const;
 export const SPUN = SPINS.from * SPINS.over;
 
 /** How it goes, `beats` after the muzzle: straight out, and up once it is past the camera. */
@@ -85,7 +82,7 @@ export function flightAt(beats: number, out: { y: number; z: number }): { y: num
   const pace = Math.asinh(PASS_AT / CLOSE) / NEARS;
   const by = beats - NEARS;
   const way = CLOSE * Math.sinh(pace * by * (by > 0 ? LEAVES : 1));
-  const up = CLIMBS * smooth((by + 0.05) / 0.6);
+  const up = CLIMBS * smooth((by + 0.1) / 1.1);
   out.y = way > 0 ? way * Math.sin(up) : 0;
   out.z = PASS_AT + (way > 0 ? way * Math.cos(up) : way);
   return out;
@@ -106,7 +103,7 @@ export function actAt(
   still = false,
 ): Act {
   Object.assign(out, { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, spin: 0 });
-  Object.assign(out, { thrust: 0, push: 0, heat: 0 });
+  Object.assign(out, { thrust: 0, heat: 0 });
   Object.assign(out.loose, TIGHT);
   if (ms < cues.fire) ready(out, ms, flow, cues, still);
   else if (ms < cues.shots.out.from) fired(out, ms, flow, cues, still);
@@ -148,18 +145,35 @@ function ready(out: Act, ms: number, flow: number, cues: Cues, still: boolean): 
   const leans = overshoot(span(ms, brace.from - beat * 0.1, brace.from + beat * 1.7), 0.1);
   const lean = mix(0.34 * sinks, 1, leans);
   if (lean > 0) mixStance(stance, { ...stance }, BRACED, lean);
+  // All the while the rails fill, they draw the sled back against its stop, and it has to lean harder to stay upright.
+  const load = lateGo(span(ms, brace.from + beat * 0.8, cues.fire), 1.3);
+  out.z = -DRAWN * load;
+  for (const [key, by] of STRAIN) stance[key] += by * load;
   if (still) return;
   const shaken = trembling(ms, cues);
-  stance.chestNod += shiver(flow / 1000, 1) * shaken * 0.8;
-  stance.tip += shiver(flow / 1000, 2) * shaken * 0.5;
-  stance.leftRaise += shiver(flow / 1000, 3) * shaken * 2;
-  stance.rightRaise += shiver(flow / 1000, 4) * shaken * 2;
-  out.thrust = 0.4 * flare(ms, cues) + 0.16 * smooth(span(ms, rails.from, cues.hush));
+  stance.chestNod += shiver(flow / 1000, 1) * shaken * 1.3;
+  stance.tip += shiver(flow / 1000, 2) * shaken * 0.9;
+  stance.leftRaise += shiver(flow / 1000, 3) * shaken * 3.2;
+  stance.rightRaise += shiver(flow / 1000, 4) * shaken * 3.2;
+  stance.headNod += shiver(flow / 1000, 5) * shaken * 1.1;
+  out.loose.leftPlate = 0.045 * shaken * (1 + shiver(flow / 1000, 6));
+  out.loose.rightPlate = 0.045 * shaken * (1 + shiver(flow / 1000, 7));
+  out.thrust = 0.4 * flare(ms, cues) + 0.16 * smooth(span(ms, rails.from, brace.from)) + 0.3 * load;
 }
 
-/** How far the whole breech trembles as the rings light, from 0 to 1. */
+/** How far the charge draws the sled back, and how much harder it leans by then, in degrees. */
+const DRAWN = 0.7;
+const STRAIN = [
+  ...([['nod', 5], ['chestNod', 6], ['headNod', -6]] as const),
+  ...([['leftRaise', -9], ['rightRaise', -9], ['leftBend', 12], ['rightBend', 12]] as const),
+] as const; // prettier-ignore
+
+/** How far the whole breech trembles as the rings light, from 0 to 1, and on to the shot. */
 export const trembling = (ms: number, { shots, fire }: Cues): number =>
-  ms < fire ? lateGo(span(ms, shots.rails.from, shots.hold.from), 1.6) : 0;
+  ms < fire
+    ? 0.6 * lateGo(span(ms, shots.rails.from, shots.hold.from), 1.6) +
+      0.4 * lateGo(span(ms, shots.brace.from, fire), 2)
+    : 0;
 
 /** The vents' burst as they open, and the low fire left in them. */
 const flare = (ms: number, { vent, beat }: Cues): number =>
@@ -201,16 +215,17 @@ function flown(out: Act, ms: number, cues: Cues, side: 1 | -1): void {
   const { muzzle, beat } = cues;
   Object.assign(out, { cradle: 1, left: 0, right: 0, eyes: 1 });
   const t = (ms - muzzle) / beat;
+  // Until then it is in the barrel still.
   if (t < 0) out.z = -40;
   else flightAt(t, out);
   mixStance(out.stance, DRIVEN, THROWN, settle(t / 0.4));
   loosen(out, ms, cues);
   // Head first, as a shell goes; then its head comes up and it climbs.
-  out.pitch = mix(1.25, CLIMBING, smooth((t - NEARS - 0.05) / 0.6));
+  out.pitch = mix(1.25, CLIMBING, smooth((t - NEARS - 0.05) / 1.1));
   // It spins as a shell does, but hardly while it fills the picture: its plates would flicker as they went by.
   const late = Math.max(0, t - SPINS.after);
   const slowed = SPINS.over * (1 - Math.exp(-late / SPINS.over));
   out.spin = -side * SPINS.from * (Math.min(t, SPINS.after) - SPINS.after + slowed);
   // Its jets are lower while it fills the picture: at full, they would flash as they turn past the lens.
-  out.thrust = t < 0 ? 0 : mix(0.55, 1, smooth(Math.abs(t - NEARS) / 0.5)) * burning(ms, cues);
+  out.thrust = t < 0 ? 0 : mix(0.55, 1, smooth(Math.abs(t - NEARS) / 0.9)) * burning(ms, cues);
 }

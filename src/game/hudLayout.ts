@@ -11,14 +11,26 @@ export type HudRow = (typeof HUD_ROWS)[number];
 export const hudRows = (ability: boolean): readonly HudRow[] =>
   HUD_ROWS.filter((row) => row !== 'ABILITY' || ability);
 
+/** How large the HUD's own labels are: the HUD size sets it, and the Text setting where that asks for more. */
+export const labelPx = ({ hud, words }: Pick<Tuning, 'hud' | 'words'>): number =>
+  Math.max(hud.labelSize, hud.labelLeast * words.scale);
+/** How much larger than the HUD size alone would have them: their rows and their column grow as much. */
+const grown = (tuning: Pick<Tuning, 'hud' | 'words'>): number =>
+  labelPx(tuning) / tuning.hud.labelSize;
+/** The distance from one row to the next. */
+export const rowStep = (tuning: Pick<Tuning, 'hud' | 'words'>): number =>
+  tuning.hud.rowGap * grown(tuning);
+
 /** The middle of a row. The last one stands on the bottom margin. */
-export function rowY({ hud, view }: Tuning, rows: readonly HudRow[], row: HudRow): number {
+export function rowY(tuning: Tuning, rows: readonly HudRow[], row: HudRow): number {
+  const { hud, view } = tuning;
   const below = rows.length - 1 - rows.indexOf(row);
-  return view.height - hud.margin - hud.rowGap * (below + 0.5);
+  return view.height - hud.margin - rowStep(tuning) * (below + 0.5);
 }
 
 /** The left end of every bar. */
-export const barX = ({ hud }: Tuning): number => hud.margin + hud.labelWidth;
+export const barX = (tuning: Tuning): number =>
+  tuning.hud.margin + tuning.hud.labelWidth * grown(tuning);
 
 /** The left edge of the mark for slot `i`. */
 export const markX = (tuning: Tuning, i: number): number =>
@@ -43,17 +55,14 @@ export interface Box {
  * The dark backing under the rows shown, which reaches `shadePad` past them,
  * and over them for `notes` lines of notes about the parts.
  */
-export function blockBox(
-  { hud, runHud, view, words }: Tuning,
-  rows: readonly HudRow[],
-  notes = 0,
-): Box {
+export function blockBox(tuning: Tuning, rows: readonly HudRow[], notes = 0): Box {
+  const { hud, runHud, view, words } = tuning;
   const pad = hud.shadePad;
   const lifted = notes * (wordPx(hud.labelSize, words) + runHud.lineGap);
   return {
     left: hud.margin - pad,
-    top: view.height - hud.margin - hud.rowGap * rows.length - lifted - pad,
-    right: hud.margin + hud.labelWidth + hud.barWidth + pad,
+    top: view.height - hud.margin - rowStep(tuning) * rows.length - lifted - pad,
+    right: barX(tuning) + hud.barWidth + pad,
     bottom: view.height - hud.margin + pad,
   };
 }
@@ -106,8 +115,14 @@ export function topSpan(
 }
 
 /** The top of the boss's bar: its name stands over it. */
-export const bossBarY = ({ hud, runHud, words }: Tuning): number =>
-  hud.margin + wordPx(runHud.promptSize, words) + runHud.lineGap;
+export function bossBarY({ hud, runHud, words }: Tuning): number {
+  const name = wordPx(runHud.promptSize, words);
+  return hud.margin + name * LINE + platePad(name) * 2 + runHud.lineGap / 2;
+}
+/** How tall a line of the HUD's lettering is, beside its size. */
+const LINE = 1.25;
+/** How far a plate reaches over and under its words, for words of this size. */
+export const platePad = (size: number): number => Math.round(Math.round(size * 0.35) / 2);
 
 /** A label that stands at a point, `width` across and with its top edge at `y`. */
 export interface Tag {
@@ -171,8 +186,9 @@ const meets = (a: Box, b: Box, gap = 0): boolean =>
 
 /**
  * Where a label `width` by `height` goes for a thing at (x, y): `drop` below
- * it, or else above it, or else over everything that is in the way, so that
- * it never lies on the `obstacles`. Returns its top edge.
+ * it, or else above it, or else beyond whatever is in the way, as near to it
+ * as it can stand in a view `high` without lying on the `obstacles` or on the
+ * thing. Returns its top edge, or null where there is no such spot.
  */
 export function placeLabel(
   at: { x: number; y: number },
@@ -180,8 +196,11 @@ export function placeLabel(
   height: number,
   drop: number,
   obstacles: readonly Box[],
-): number {
+  high = Infinity,
+): number | null {
   const clear = (top: number): boolean =>
+    top >= 0 &&
+    top + height <= high &&
     !obstacles.some((box) =>
       meets({ left: at.x - width / 2, right: at.x + width / 2, top, bottom: top + height }, box),
     );
@@ -189,7 +208,11 @@ export function placeLabel(
   const above = at.y - drop - height;
   if (clear(below)) return below;
   if (clear(above)) return above;
-  return Math.min(above, ...obstacles.map(({ top }) => top - drop - height));
+  const spots = obstacles
+    .flatMap(({ top, bottom }) => [top - drop - height, bottom + drop])
+    .filter((top) => (top >= below || top <= above) && clear(top))
+    .sort((a, b) => Math.abs(a - below) - Math.abs(b - below));
+  return spots[0] ?? null;
 }
 
 /**
@@ -234,13 +257,14 @@ export function clearSpot(box: Box, obstacles: readonly Box[], inside: Box, gap:
  * from the left of the room's rooms, or of the name if that is wider, to the
  * edge of the view.
  */
-export function mapBox({ hud, view }: Tuning, picture: MapPicture, nameWidth: number): Box {
+export function mapBox(tuning: Tuning, picture: MapPicture, nameWidth: number): Box {
+  const { hud, view } = tuning;
   const right = view.width - hud.margin;
   const left = Math.min(right - nameWidth, ...picture.cells.map(({ x }) => x));
   return {
     left: left - hud.shadePad,
     top: hud.margin - hud.shadePad,
     right: view.width,
-    bottom: picture.bottom + hud.labelSize + hud.shadePad * 2,
+    bottom: picture.bottom + labelPx(tuning) * LINE + hud.shadePad * 1.5,
   };
 }

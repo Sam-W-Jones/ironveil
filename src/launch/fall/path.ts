@@ -19,16 +19,19 @@ export const SINKS = 190;
 
 /** How high over the yard its feet are as it comes into the thick of the cloud, as it begins to brake, and as the picture ends: the first landing (scenes.json) takes it up there. */
 const OUT_AT = 1500;
-const BRAKES_AT = 300;
+const BRAKES_AT = 150;
+/** How fast it still goes at first under the cloud, beside what it would need to come so far evenly: it gathers speed from there on. */
+const SLOWEST = 0.6;
 export const LEFT = 42;
 /** How much of its fall it still has as the picture ends, beside what it would need to come down there evenly. */
 const STILL_FALLS = 0.36;
 
-/** How high over the yard its feet are: one speed down to where it brakes, and from that speed slower and slower. */
+/** How high over the yard its feet are: faster and faster down to where it brakes, late and hard, and from that speed slower and slower. */
 export function aboveAt(ms: number, { clear, brake, end, beat }: Cues): number {
   const from = clear - beat;
-  if (ms < brake) return mix(OUT_AT, BRAKES_AT, span(ms, from, brake));
-  const pace = (OUT_AT - BRAKES_AT) / (brake - from);
+  const t = span(ms, from, brake);
+  if (ms < brake) return mix(OUT_AT, BRAKES_AT, SLOWEST * t + (1 - SLOWEST) * t * t);
+  const pace = ((OUT_AT - BRAKES_AT) * (2 - SLOWEST)) / (brake - from);
   // The burn takes hold at the speed it finds.
   const slows = Math.max(
     1,

@@ -37,6 +37,7 @@ import { parseSeed } from './sim/rng';
 import { visit } from './sim/run';
 import { isSafe } from './sim/snapshot';
 import { parseStress } from './sim/stress';
+import { STEP_MS } from './sim/time';
 import { statsOf } from './sim/world';
 import { qualityFromQuery, type QualityLevel } from './stage/quality';
 import { createDebugPanel } from './ui/debugPanel';
@@ -186,7 +187,9 @@ const hud = new HudScene(
   () => scene.view(),
   (world, frameMs) => {
     const now = names();
-    const hint = hints.next(world, now, tuning.hints, frameMs);
+    // The name of the place comes first.
+    const isEarly = world.run !== null && world.tick * STEP_MS < tuning.hints.waitMs;
+    const hint = isEarly ? '' : hints.next(world, now, tuning.hints, frameMs);
     return { names: now, hint, named: cutscenes.hasNamed, held: scene.held || cutscenes.isDue };
   },
 );

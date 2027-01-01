@@ -269,12 +269,14 @@ export const tuningSpec = {
     /** Distance from the HUD to the edges of the screen. */
     margin: num(24, 0, 64, 1, 'px'),
     /** The distance from one row to the next. */
-    rowGap: num(18, 6, 40, 1, 'px'),
+    rowGap: num(21, 6, 40, 1, 'px'),
     /** The labels, and how far the bars stand from their left ends. */
-    labelSize: num(10.5, 5, 24, 0.5, 'px'),
-    labelWidth: num(84, 0, 180, 1, 'px'),
+    labelSize: num(13, 5, 24, 0.5, 'px'),
+    labelWidth: num(102, 0, 180, 1, 'px'),
+    /** The least they are, in the same pixels, whatever the HUD size: the Text setting makes this larger, and their rows with them. */
+    labelLeast: num(13, 5, 24, 0.5, ''),
     textColor: color('#b6b6b0'),
-    barWidth: num(156, 20, 300, 2, 'px'),
+    barWidth: num(170, 20, 300, 2, 'px'),
     barHeight: num(3, 1, 16, 0.5, 'px'),
     /** The empty part of a bar. */
     trackColor: color('#333337'),

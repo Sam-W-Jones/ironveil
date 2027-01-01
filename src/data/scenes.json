@@ -2039,9 +2039,9 @@
             },
             "to": {
               "round": 10,
-              "frame": 17.4,
+              "frame": 18.4,
               "over": 4,
-              "look": [0, 5.6, 0]
+              "look": [0, 5, 0]
             }
           },
           "four": {
@@ -2053,9 +2053,9 @@
             },
             "to": {
               "round": 10,
-              "frame": 17,
+              "frame": 17.6,
               "over": 4,
-              "look": [0, 5.4, 0]
+              "look": [0, 5, 0]
             }
           },
           "tracks": {
@@ -2316,7 +2316,7 @@
       "kind": "landing",
       "name": "Hard drop",
       "hand": "right",
-      "length": 1.143,
+      "length": 1.36,
       "vary": {
         "forward": 0,
         "round": 34,
@@ -3220,7 +3220,7 @@
       "id": "break-in",
       "kind": "landing",
       "name": "Break-in",
-      "length": 1.095,
+      "length": 1.147,
       "vary": {
         "forward": 20,
         "round": 34,
@@ -3451,7 +3451,7 @@
       "id": "kick-off",
       "kind": "landing",
       "name": "Kick-off",
-      "length": 1.179,
+      "length": 1.42,
       "forward": "wall",
       "unfit": ["four", "six", "tracks"],
       "vary": {
@@ -4021,7 +4021,7 @@
       "id": "roll",
       "kind": "landing",
       "name": "Roll",
-      "length": 1.071,
+      "length": 1.12,
       "forward": 0,
       "unfit": ["four", "six", "tracks"],
       "vary": {
@@ -4310,8 +4310,13 @@
             {
               "at": 0.569,
               "ahead": -0.12,
-              "along": 0.4,
+              "along": 0.25,
               "ease": "jump"
+            },
+            {
+              "at": 0.576,
+              "ahead": -0.12,
+              "along": 0.25
             },
             {
               "at": 0.697,
@@ -4519,7 +4524,7 @@
         {
           "kind": "caption",
           "at": 0.437,
-          "until": 0.937,
+          "until": 0.948,
           "text": "GATEKEEPER",
           "under": "Gate guard. 240 tonnes."
         },
@@ -4578,7 +4583,7 @@
           "lift": 0.6
         }
       ],
-      "length": 1.044
+      "length": 1.1
     },
     {
       "id": "gatekeeper-out",
@@ -5331,14 +5336,14 @@
           "sound": "engine"
         }
       ],
-      "length": 0.912
+      "length": 1.065
     },
     {
       "id": "drover-out",
       "kind": "end",
       "name": "One more charge",
       "boss": "drover",
-      "length": 1.0,
+      "length": 1.115,
       "falls": [0.56, 0.95],
       "forward": "mech",
       "vary": {
@@ -5826,7 +5831,7 @@
           "sound": "wires"
         }
       ],
-      "length": 0.941
+      "length": 1.085
     },
     {
       "id": "loom-out",
@@ -6395,14 +6400,14 @@
           "sound": "thud"
         }
       ],
-      "length": 0.956
+      "length": 1.075
     },
     {
       "id": "turnstile-out",
       "kind": "end",
       "name": "It winds down",
       "boss": "turnstile",
-      "length": 1.066,
+      "length": 1.095,
       "falls": [0.62, 0.95],
       "vary": {
         "forward": 0,
@@ -6859,14 +6864,14 @@
           "sound": "servo"
         }
       ],
-      "length": 1.0
+      "length": 1.07
     },
     {
       "id": "paragon-out",
       "kind": "end",
       "name": "It kneels again",
       "boss": "paragon",
-      "length": 1.009,
+      "length": 1.048,
       "falls": [0.6, 0.95],
       "vary": {
         "forward": 0,
@@ -7334,7 +7339,7 @@
           "sound": "thud"
         }
       ],
-      "length": 1.015
+      "length": 1.155
     },
     {
       "id": "twain-out",

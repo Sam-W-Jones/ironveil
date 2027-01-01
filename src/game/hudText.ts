@@ -16,8 +16,8 @@ export interface TextLook {
   /** Dark edge round the words, so that they read over the room. */
   readonly outline?: boolean;
   readonly spacing?: number;
-  /** Stands on a dark plate of its own, for words over any part of the room. */
-  readonly plate?: boolean;
+  /** Stands on a dark plate of its own, for words over any part of the room: a number for one as thin as that. */
+  readonly plate?: boolean | number;
   /** Words wrap to lines this wide. */
   readonly wrap?: number;
 }
@@ -68,8 +68,8 @@ export function show(
   text.setVisible(words !== '');
   if (words === '') return;
   const { size, colour, ox, oy, alpha = 1, spacing = 0, wrap = 0, plate = false } = look;
-  // A plate does the outline's work, and a dark edge on top of it would only blur the letters.
-  const outline = look.outline === true && !plate;
+  // A full plate does the outline's work, and a dark edge on top of it would only blur the letters.
+  const outline = look.outline === true && plate !== true;
   if (text.text !== words) text.setText(words);
   if (text.style.fontSize !== `${size}px`) text.setFontSize(size);
   if (text.style.color !== colour) text.setColor(colour);
@@ -81,7 +81,8 @@ export function show(
   const width = wrap > 0 ? wrap : 0;
   if ((text.style.wordWrapWidth ?? 0) !== width)
     text.setWordWrapWidth(width > 0 ? width : null, true);
-  const back = plate ? plateCss(tuning.words) : '';
+  const solid = typeof plate === 'number' ? { ...tuning.words, plate } : tuning.words;
+  const back = plate ? plateCss(solid) : '';
   if ((text.style.backgroundColor ?? '') !== back) text.setBackgroundColor(back);
   const pad = plate ? Math.round(size * 0.35) : 0;
   if (text.padding.left !== pad)

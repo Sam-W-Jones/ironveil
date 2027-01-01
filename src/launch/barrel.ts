@@ -34,11 +34,13 @@ export function ringsAt(
   dead: number,
   look: Tuning['launchLight'],
 ): Float32Array {
-  const { rings, fire } = cues;
+  const { rings, fire, doors, beat } = cues;
+  // All are a little awake from when the doors part, or the sky at the barrel's end would hang in the dark by itself.
+  const idle = look.ringIdle * span(ms, doors - beat, doors + beat);
   for (let i = 0; i < RINGS; i++) {
     const at = rings[i];
     const flare = look.ringCatch * look.flash * shock(ms, at, look.ringCatchMs, 14);
-    const caught = ms < at ? 0 : span(ms, at, at + 26) + flare;
+    const caught = ms < at ? idle : Math.max(idle, span(ms, at, at + 26)) + flare;
     const spent = 1 - 0.55 * span(ms, fire + 60 + i * 8, fire + 420 + i * 8);
     out[i] = i === dead ? 0 : caught * spent;
   }

@@ -65,7 +65,8 @@
 .scene-skip {
   position: absolute;
   right: 3cqw;
-  bottom: 0;
+  /* In the bar above, in the corner where the launch has it. */
+  top: 0;
   height: 8.5cqh;
   display: flex;
   align-items: center;

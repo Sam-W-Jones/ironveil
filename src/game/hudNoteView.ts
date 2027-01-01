@@ -3,7 +3,16 @@ import { tuning } from '../config/tuning';
 import type { StageView } from '../stage/space';
 import type { World } from '../sim/world';
 import { wordMs } from '../ui/wordsRule';
-import { blockBox, markX, placeLabel, rowY, standLabels, type Box, type HudRow } from './hudLayout';
+import {
+  blockBox,
+  markX,
+  placeLabel,
+  rowStep,
+  rowY,
+  standLabels,
+  type Box,
+  type HudRow,
+} from './hudLayout';
 import {
   nearPart,
   OfflineNotes,
@@ -53,11 +62,22 @@ export class NoteView {
     return this.offlineNow.length;
   }
 
-  /** `inUse` is the space the lines at the foot of the screen and the doors' signs take: a part's name keeps clear of it and of the rows. */
-  draw(world: World, view: StageView, rows: readonly HudRow[], inUse: readonly Box[]): void {
+  /**
+   * `inUse` is the space the lines at the foot of the screen, the map and the doors' signs take: a part's name keeps
+   * clear of it and of the rows. `banner` is that of a large name over the room, which is soon gone: one that only has
+   * room there waits for it.
+   */
+  draw(
+    world: World,
+    view: StageView,
+    rows: readonly HudRow[],
+    inUse: readonly Box[],
+    banner: Box | null,
+  ): void {
     this.drawTraits(view);
     this.drawOffline(rows);
-    this.drawPart(world, view, [blockBox(tuning, rows, this.offlineNow.length), ...inUse]);
+    const taken = [blockBox(tuning, rows, this.offlineNow.length), ...inUse];
+    this.drawPart(world, view, taken, banner);
   }
 
   /** Each elite's trait, over it, stepped apart where several stand together. */
@@ -69,6 +89,7 @@ export class NoteView {
       ox: 0.5,
       oy: 1,
       outline: true,
+      plate: tuning.words.roomPlate,
       spacing: 1,
     };
     const tags: Phaser.GameObjects.Text[] = [];
@@ -79,7 +100,8 @@ export class NoteView {
       const over = y - (enemy.def.radius * view.zoom + look.tagGap);
       tags.push(this.tags.put(tags.length, text, x, over, { ...shown, alpha }));
     }
-    const places = standLabels(tags, wordSize(hud.labelSize) + 2, view.width, hud.shadePad);
+    const high = Math.max(wordSize(hud.labelSize), ...tags.map(({ height }) => height)) + 2;
+    const places = standLabels(tags, high, view.width, hud.shadePad);
     places.forEach(({ x, y }, i) => tags[i]!.setPosition(x, y));
     this.tags.hideFrom(tags.length);
   }
@@ -91,7 +113,7 @@ export class NoteView {
   private drawOffline(rows: readonly HudRow[]): void {
     const { hud, runHud: look } = tuning;
     const x = markX(tuning, 0);
-    const above = rowY(tuning, rows, 'PARTS') - hud.rowGap / 2 - look.lineGap / 2;
+    const above = rowY(tuning, rows, 'PARTS') - rowStep(tuning) / 2 - look.lineGap / 2;
     const step = wordSize(hud.labelSize) + look.lineGap;
     this.offlineNow.forEach(({ text, alpha }, i) => {
       this.marks.put(i, text, x, above - i * step, {
@@ -108,7 +130,7 @@ export class NoteView {
   }
 
   /** The name of the nearest part on the floor, and its tier under it. */
-  private drawPart(world: World, view: StageView, obstacles: readonly Box[]): void {
+  private drawPart(world: World, view: StageView, taken: readonly Box[], banner: Box | null): void {
     const { hud, runHud: look } = tuning;
     const now = world.refit ? null : nearPart(world, look.partReach);
     // A name is up for as long as it takes to read, though you walk on, while the part is still on the floor.
@@ -132,13 +154,13 @@ export class NoteView {
       return;
     }
     const p = viewPoint(view, near.item);
-    const high = wordSize(look.promptSize) + look.lineGap / 2 + wordSize(hud.labelSize);
     const name = this.parts.put(0, near.name, p.x, 0, {
       size: wordSize(look.promptSize),
       colour: tuning.runHud.hereColor,
       ox: 0.5,
       oy: 0,
       outline: true,
+      plate: tuning.words.roomPlate,
     });
     const tier = this.parts.put(1, near.tier, p.x, 0, {
       size: wordSize(hud.labelSize),
@@ -146,12 +168,21 @@ export class NoteView {
       ox: 0.5,
       oy: 0,
       outline: true,
+      plate: tuning.words.roomPlate,
       spacing: 1,
     });
     const wide = Math.max(name.width, tier.width);
-    const y = placeLabel(p, wide, high, look.partDrop, obstacles);
+    const high = name.height + tier.height;
+    const obstacles = banner ? [...taken, banner] : taken;
+    const spot = placeLabel(p, wide, high, look.partDrop, obstacles, view.height);
+    if (spot === null && banner) {
+      this.parts.hideFrom(0);
+      this.sign.clear();
+      return;
+    }
+    const y = spot ?? Math.max(0, p.y - look.partDrop - high);
     name.setY(y);
-    tier.setY(y + wordSize(look.promptSize) + look.lineGap / 2);
+    tier.setY(y + name.height);
     this.drawSign(near.modified, name);
   }
 

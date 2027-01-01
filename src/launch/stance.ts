@@ -112,24 +112,24 @@ export const TIPPING: Stance = {
 /** Flat out on the air, face down: its arms drawn in, its legs trailing up behind it. */
 export const FALLING: Stance = {
   ...STANDING,
-  ...{ nod: -7, chestNod: -12, headNod: -22 },
-  ...{ leftRaise: -20, leftOut: 30, leftTwist: 0, leftBend: 72, leftWrist: 0 },
-  ...{ rightRaise: -12, rightOut: 35, rightTwist: 0, rightBend: 86, rightWrist: 0 },
+  ...{ nod: -7, chestNod: -14, headNod: -38 },
+  ...{ leftRaise: -30, leftOut: 34, leftTwist: 0, leftBend: 46, leftWrist: 0 },
+  ...{ rightRaise: -24, rightOut: 38, rightTwist: 0, rightBend: 56, rightWrist: 0 },
   plant: 0,
-  ...{ leftReach: 0.93, leftAhead: -10, leftSide: 4, leftToe: 56 },
-  ...{ rightReach: 0.82, rightAhead: -19, rightSide: 4, rightToe: 50 },
+  ...{ leftReach: 0.95, leftAhead: -8, leftSide: -1, leftToe: 58 },
+  ...{ rightReach: 0.88, rightAhead: -15, rightSide: -1, rightToe: 54 },
   own: 1,
 };
 
-/** Breast first into the burning air: its arms are pressed back, and its legs dragged out behind it. */
+/** A dive, breast first into the burning air: its face to where it is going, its arms laid back along it, its legs together. */
 export const PLUNGING: Stance = {
   ...STANDING,
-  ...{ nod: -4, chestNod: -6, headNod: -28 },
-  ...{ leftRaise: -40, leftOut: 28, leftTwist: 0, leftBend: 44, leftWrist: 0 },
-  ...{ rightRaise: -34, rightOut: 33, rightTwist: 0, rightBend: 56, rightWrist: 0 },
+  ...{ nod: -4, chestNod: -10, headNod: -46 },
+  ...{ leftRaise: -54, leftOut: 20, leftTwist: 0, leftBend: 14, leftWrist: 0 },
+  ...{ rightRaise: -48, rightOut: 25, rightTwist: 0, rightBend: 22, rightWrist: 0 },
   plant: 0,
-  ...{ leftReach: 0.95, leftAhead: -13, leftSide: 5, leftToe: 62 },
-  ...{ rightReach: 0.88, rightAhead: -21, rightSide: 5, rightToe: 56 },
+  ...{ leftReach: 0.97, leftAhead: -6, leftSide: -3, leftToe: 66 },
+  ...{ rightReach: 0.92, rightAhead: -13, rightSide: -3, rightToe: 62 },
   own: 1,
 };
 

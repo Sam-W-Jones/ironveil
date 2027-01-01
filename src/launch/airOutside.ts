@@ -3,6 +3,7 @@ import { flightAt, PASS_AT, type Act } from './acting';
 import { LOOKS, type Air } from './air';
 import { lateGo, settle, shock, span, spread } from './curve';
 import { BARREL } from './railKits';
+import { NEARS } from './timeline';
 import type { Weather } from './weather';
 
 /** What flies outside the ship: the blast at the muzzle, and the lines that slip past the mech. */
@@ -69,7 +70,7 @@ export function outsideAir(air: Air, { ms, cues, act, size, tuning }: Weather): 
   const beats = t / cues.beat;
   speedLines(air, beats, act, size.top * 0.5, streaks);
   // Its fire, seen from far off; not from behind it, where the camera is by then.
-  const far = Math.abs(act.z - PASS_AT) * (1 - span(beats, 1.6, 2));
+  const far = Math.abs(act.z - PASS_AT) * (1 - span(beats, NEARS + 0.6, NEARS + 1));
   air.puff(
     act.x,
     act.y + 5.5,
@@ -82,7 +83,11 @@ export function outsideAir(air: Air, { ms, cues, act, size, tuning }: Weather): 
 
 /** Long faint lines that lie along its way and slip back past it. They are slow, and too faint to be a flicker however many go by. */
 function speedLines(air: Air, beats: number, act: Act, middle: number, bright: number): void {
-  const share = bright * 0.4 * span(beats, 0.45, 0.8) * (1 - span(beats, 2, 2.5));
+  const share =
+    bright *
+    0.4 *
+    span(beats, NEARS * 0.5, NEARS * 0.85) *
+    (1 - span(beats, NEARS + 1, NEARS + 1.5));
   if (share <= 0) return;
   flightAt(beats - 0.05, came);
   flightAt(beats + 0.05, goes);

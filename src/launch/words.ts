@@ -87,8 +87,23 @@ export class Words {
     this.who.textContent = line.who === null ? '' : NAMES[line.who];
     this.who.hidden = line.who === null;
     this.text.textContent = line.text;
+    this.fit();
     // A line each time: the reader says what is new, and not what was said before.
     this.live.textContent = line.who === null ? line.text : `${NAMES[line.who]}: ${line.text}`;
+  }
+
+  /** Draws the plate in to the longest row of a line that wraps: a browser leaves it as wide as if the line had filled it. */
+  private fit(): void {
+    const { text } = this;
+    text.style.maxWidth = '';
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const rows = [...range.getClientRects()];
+    if (rows.length < 2) return;
+    const size = Number.parseFloat(getComputedStyle(text).fontSize);
+    // In letters' sizes, so that it holds when the window changes.
+    const wide = Math.max(...rows.map(({ width }) => width)) / size;
+    text.style.maxWidth = `${(wide + 0.05).toFixed(2)}em`;
   }
 
   /** The last of them has been read: the reminder goes, and the rest is the picture's. */

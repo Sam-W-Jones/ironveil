@@ -1,5 +1,5 @@
 import type { Tuning } from '../config/tuning';
-import { trembling } from './acting';
+import { RAIL_MS, trembling } from './acting';
 import { shiver, shock, smooth, span, wander } from './curve';
 import type { Point } from './view';
 import type { Cues } from './timeline';
@@ -11,7 +11,7 @@ export function shakeAt(
   cues: Cues,
   look: Tuning['launchCamera'],
 ): Point {
-  const { shots, touch, lockLeft, lockRight, fire, muzzle, vent, burn, clear, brake, beat } = cues;
+  const { shots, touch, lockLeft, lockRight, fire, vent, burn, clear, brake, beat } = cues;
   if (look.shake <= 0) return [0, 0, 0];
   const blow = (at: number, size: number, over: number): number => size * shock(ms, at, over, 24);
   const kick =
@@ -20,8 +20,8 @@ export function shakeAt(
     blow(lockRight, look.lockKick * 1.15, 420) +
     blow(vent, look.lockKick * 0.5, 380) +
     blow(fire, look.fireKick, 560) +
-    blow(fire + 190, look.fireKick * 0.8, 300) +
-    blow(muzzle + beat, look.fireKick * 0.8, 420) +
+    blow(fire + RAIL_MS, look.fireKick * 0.8, 300) +
+    blow(cues.by, look.fireKick * 0.8, 420) +
     blow(brake, look.fireKick * 0.28, 620);
   const riding =
     ms >= shots.ride.from && ms < shots.ride.to

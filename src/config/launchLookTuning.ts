@@ -57,6 +57,8 @@ export const launchLookSpec = {
     /** How far a ring shoots past its brightness as it catches, and how long that takes to settle. */
     ringCatch: num(0.9, 0, 3, 0.05, ''),
     ringCatchMs: num(150, 20, 600, 10, 'ms'),
+    /** How bright they are before they light, once the doors part, beside one that is lit: just enough to show that there is a barrel. */
+    ringIdle: num(0.08, 0, 1, 0.01, ''),
     /** What comes in at the far end as the outer doors part, as a share of the rings' light on the mech... */
     daylight: num(0.3, 0, 2, 0.05, ''),
     /** ...and how far its own fire lights its back as the vents blow clear, beside launchFlame.light. */

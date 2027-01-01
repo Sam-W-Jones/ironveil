@@ -8,21 +8,24 @@ import { isHome } from './sceneContent';
  */
 
 /** The least a shot lasts, in seconds, unless it says that it is a blow. */
-export const LEAST_SHOT = 1.1;
+export const LEAST_SHOT = 1.4;
+/** And the least the camera takes on its way back to play, which is one move over what you have seen. */
+export const LEAST_HOME = 1.2;
 
 /** How long words stay up, in seconds: some time to notice them, and more for each letter. */
-export const readFor = (text: string): number => Math.max(2.4, 1.2 + 0.06 * text.length);
+export const readFor = (text: string): number => Math.max(2.4, 1.2 + 0.08 * text.length);
 
 /** How long each shot of a scene is on the screen, in seconds, of a showing that begins `from` of the way in and lasts `seconds` in all. */
 export function shotTimes(
   { shots }: SceneDef,
   seconds: number,
   from = 0,
-): { readonly blow: boolean; readonly lasts: number }[] {
+): { readonly blow: boolean; readonly home: boolean; readonly lasts: number }[] {
   return shots.flatMap((shot, i) => {
     const until = shots[i + 1]?.at ?? 1;
     const lasts = (until - Math.max(from, shot.at)) * seconds;
-    return lasts > 0 ? [{ blow: !isHome(shot) && shot.blow, lasts }] : [];
+    const home = isHome(shot);
+    return lasts > 0 ? [{ blow: !home && shot.blow, home, lasts }] : [];
   });
 }
 

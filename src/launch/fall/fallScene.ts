@@ -53,6 +53,7 @@ export class FallScene {
     this.fire.set(act.x, above + act.y - 3, -above * SLANT);
     this.ground.pose(
       camera,
+      (ms - cues.clear) / 1000,
       { at: this.fire, strength: Math.max(0, act.thrust - 0.5) * 2400 },
       tuning,
     );

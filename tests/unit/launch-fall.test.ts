@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../../src/config/tuning';
 import { through } from '../../src/launch/curve';
 import { greyAt } from '../../src/launch/fall/clouds';
-import { layLand, STREETS, YARD } from '../../src/launch/fall/land';
+import { layLand } from '../../src/launch/fall/land';
+import { STREETS, YARD } from '../../src/launch/fall/streets';
 import { firstLanding, loadBuiltInScenes } from '../../src/data/sceneContent';
 import { aboveAt, highAt, LEFT, sizeFrom, SLANT } from '../../src/launch/fall/path';
 import { cuesOf } from '../../src/launch/timeline';
@@ -25,10 +26,13 @@ describe('how far it has fallen', () => {
     expect(sizeFrom(at(1))).toBeGreaterThan(82);
   });
 
-  it('is one speed from the cloud to the last burn, and ever slower from there, but still falling', () => {
+  it('is faster and faster from the cloud to the last burn, which is late and short, and ever slower from there, but still falling', () => {
     const fell = (ms: number) => aboveAt(ms, cues) - aboveAt(ms + FRAME, cues);
-    const free = fell(clear);
-    for (const ms of frames(clear, brake - FRAME)) expect(fell(ms) / free).toBeCloseTo(1, 3);
+    const free = fell(brake - FRAME);
+    const faster = frames(clear, brake - FRAME).map(fell);
+    faster.slice(1).forEach((now, i) => expect(now).toBeGreaterThan(faster[i]!));
+    expect(free / faster[0]!).toBeGreaterThan(1.5);
+    expect(end - brake).toBeLessThan((brake - clear) / 3);
     const slower = frames(brake, end - FRAME).map(fell);
     slower.slice(1).forEach((now, i) => expect(now).toBeLessThan(slower[i]! + 1e-9));
     // The burn takes hold, and does not strike: there is no step in how fast it falls.

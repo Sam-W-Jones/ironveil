@@ -52,7 +52,7 @@ export const launchShotSpec = {
   /** Low along the deck, between its legs: the lamp behind them must not flicker through. */
   launchClamps: levels({ lamp: 0.7, work: 0.4, ring: 0.73, sparks: 0.8, vapour: 0.6 }),
   /** Up from an arm to the face: many plates go by close to the lens, and none of them may glare. */
-  launchEyes: levels({ lamp: 0.7, work: 0.4, ring: 0.73, sparks: 0.8, vapour: 0.8 }),
+  launchEyes: levels({ lamp: 0.7, work: 0.35, ring: 0.73, sparks: 0.8, vapour: 0.8 }),
   /** Then the doors part and the barrel's rings light one by one, up to the shot: they are flicker enough beside the lamps' halo. */
   launchRails: levels({ lamp: 0.7, work: 1, ring: 0.73, flames: 1, sparks: 0.4, vapour: 0.5 }),
   /** The shot, from beside the rail. */
@@ -80,9 +80,9 @@ export const launchShotSpec = {
     ...{ sun: 0.12, fill: 0.3, rim: 0.1, earthshine: 0.3, windows: 0 },
     ...{ flames: 0.5, glow: 0.5, plume: 1, sparks: 1, streaks: 0.9 },
   }),
-  /** Out under the cloud, at night: a little from the sky, and a little from the lamps below. */
+  /** Out under the cloud, at night: most of it from the sky. It turns over there, and light from a side or from below would glare for an instant on each round of a jet. */
   launchUnder: levels({
-    ...{ sun: 0, fill: 1.7, rim: 0.4, earthshine: 2, windows: 0 },
+    ...{ sun: 0, fill: 1.8, rim: 0.12, earthshine: 0.9, windows: 0 },
     ...{ flames: 0.5, glow: 0.7, plume: 1, sparks: 1, vapour: 0.8, streaks: 0.8 },
   }),
   /** Its last burn, which has all of the light. */

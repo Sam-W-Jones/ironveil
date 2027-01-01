@@ -75,13 +75,14 @@ describe('the launch, for every build', () => {
     expect(size.feet.left.isEmpty() || size.feet.right.isEmpty(), id).toBe(false);
     expect(size.feet.left.max.x).toBeGreaterThan(0);
     expect(size.feet.right.min.x).toBeLessThan(0);
-    // Whatever it carries, it has something to fly on, and something on each side to push it round.
+    // Whatever it carries, it has something to fly on, as much on one side of it as on the other.
     const jets = jetsOf(scene.rider);
     expect(jets.length).toBeGreaterThanOrEqual(4);
-    for (const side of [1, -1])
-      expect(jets.filter((jet) => jet.side === side).length).toBeGreaterThanOrEqual(2);
     expect(jets.length).toBeLessThan(MOST);
     const at = new Vector3();
+    const sides = jets.map((jet) => Math.sign(jet.on.localToWorld(at.copy(jet.at)).x));
+    for (const side of [1, -1])
+      expect(sides.filter((way) => way === side).length).toBeGreaterThanOrEqual(2);
     for (const shot of SHOTS) {
       for (const share of [0.05, 0.5, 0.95]) {
         show(scene, shot, share);
@@ -169,7 +170,7 @@ describe('the fall', () => {
       };
       expect(downAt('over', 0)).toBeLessThan(0.2);
       expect(downAt('over', 0.95)).toBeGreaterThan(0.8);
-      expect(downAt('air', 0.5)).toBeGreaterThan(0.85);
+      expect(downAt('air', 0.5)).toBeGreaterThan(0.75);
     }
   });
 

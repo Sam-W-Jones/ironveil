@@ -52,7 +52,7 @@ export function plumeAt(
     // From its hips, wherever those are as it turns, back between its legs along its way.
     const legs = -size.top * 0.06;
     at.set(act.x, act.y + middle, act.z);
-    flightAt(Math.max(0, beats - 0.6), came);
+    flightAt(Math.max(0, beats - 0.9), came);
     way.set(0, came.y + BARREL.axis, came.z).sub(at);
     at.y += Math.cos(act.pitch) * legs;
     at.z += Math.sin(act.pitch) * legs;

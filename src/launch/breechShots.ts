@@ -79,7 +79,7 @@ export const BREECH_SHOTS: Readonly<Record<Breech, Framing>> = {
       fov: 25,
       roll: way * -3.5,
     };
-    return blend(low, near, onward(t, 0, 0.8));
+    return blend(low, near, onward(t, 0, 0.92));
   },
   // From under its jets as they blow clear, and then away down the hall: the light at the far end comes up over its head as the doors part.
   doors: ({ side, size, spots: { back } }, t) => {

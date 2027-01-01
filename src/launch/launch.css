@@ -80,6 +80,8 @@
     500 max(var(--least), calc(var(--u) * 39 * var(--ws))) / 1.35 Montserrat,
     system-ui,
     sans-serif;
+  /* No last line of one word. */
+  text-wrap: balance;
   -webkit-font-smoothing: antialiased;
 }
 

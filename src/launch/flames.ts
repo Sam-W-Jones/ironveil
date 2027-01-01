@@ -12,7 +12,7 @@ import {
   type Object3D,
 } from 'three';
 import type { Tuning } from '../config/tuning';
-import { SIDE_SIGN, SIDES } from '../models/motion';
+import { SIDES } from '../models/motion';
 import type { Plume } from './plume';
 import type { Rider } from './rider';
 
@@ -29,8 +29,6 @@ export interface Jet {
   readonly way: Vector3;
   /** How wide it is at the nozzle, in model units. */
   readonly size: number;
-  /** Which side of it this one is on, for those that push it round. */
-  readonly side?: 1 | -1;
 }
 
 /** The jets of a mech: its back part's own nozzles, two at its back, and its calves and its soles. */
@@ -49,7 +47,6 @@ export function jetsOf({ mech, biped }: Rider): Jet[] {
       at: new Vector3(side * 0.55, -0.55, -0.35),
       way: new Vector3(side * 0.08, -0.72, -0.7).normalize(),
       size: 0.42,
-      side,
     });
   }
   if (biped) {
@@ -61,7 +58,6 @@ export function jetsOf({ mech, biped }: Rider): Jet[] {
         at: new Vector3(0, -0.9, -0.6),
         way: new Vector3(0, -0.92, -0.38).normalize(),
         size: 0.3,
-        side: SIDE_SIGN[side],
       });
       jets.push({ on: foot, at: new Vector3(0, -0.5, 0), way: new Vector3(0, -1, 0), size: 0.4 });
     }
@@ -72,7 +68,6 @@ export function jetsOf({ mech, biped }: Rider): Jet[] {
         at: new Vector3(side * 0.7, -1.1, -0.5),
         way: new Vector3(0, -0.95, -0.3).normalize(),
         size: 0.46,
-        side,
       });
     }
   }
@@ -88,16 +83,11 @@ const PLUME = -1;
 export interface Burn {
   /** How hard all of them burn: 1 is full thrust. */
   readonly thrust: number;
-  /** Which side's jets push it round, and how hard: 1 is all of its left. */
-  readonly push: number;
   /** The picture's own time in seconds, for the flicker. */
   readonly time: number;
   /** The one long flame behind it, or null for none. */
   readonly plume?: Plume | null;
 }
-
-/** How hard a jet burns to push it round, beside full thrust. */
-const PUSHES = 0.55;
 
 const at = new Vector3();
 const way = new Vector3();
@@ -146,7 +136,7 @@ export class Flames {
   }
 
   /** Draws them as they burn. The mech's matrices must be up to date. */
-  burn({ thrust, push, time, plume }: Burn, look: Tuning['launchFlame']): void {
+  burn({ thrust, time, plume }: Burn, look: Tuning['launchFlame']): void {
     const { uniforms } = this.mesh.material;
     uniforms.uFlame.value.set(look.colour).multiplyScalar(look.bright);
     uniforms.uHeart.value.set(look.heart).multiplyScalar(look.bright * 1.7);
@@ -159,16 +149,15 @@ export class Flames {
       count += 1;
     }
     this.jets.forEach((jet, i) => {
-      const strength = Math.max(thrust, jet.side ? jet.side * push * PUSHES : 0);
-      if (strength <= 0.01 || count >= MOST) return;
+      if (thrust <= 0.01 || count >= MOST) return;
       const { on, size } = jet;
       at.copy(jet.at).applyMatrix4(on.matrixWorld);
       way.copy(jet.way).transformDirection(on.matrixWorld);
-      const wide = size * look.width * (0.75 + 0.25 * Math.min(1, strength));
+      const wide = size * look.width * (0.75 + 0.25 * Math.min(1, thrust));
       this.root.setXYZ(count, at.x, at.y, at.z);
-      way.multiplyScalar(size * look.length * strength * breath(time, i, look));
+      way.multiplyScalar(size * look.length * thrust * breath(time, i, look));
       this.reach.setXYZ(count, way.x, way.y, way.z);
-      this.look.setXYZ(count, wide, Math.min(1.2, 0.35 + strength * 0.75) * look.jets, i);
+      this.look.setXYZ(count, wide, Math.min(1.2, 0.35 + thrust * 0.75) * look.jets, i);
       count += 1;
     });
     this.mesh.geometry.instanceCount = count;

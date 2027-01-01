@@ -6,7 +6,7 @@ import { actionFor, type Action } from '../sim/interact';
 import { bossOf, currentSector, waveOf, type Run } from '../sim/runState';
 import type { World } from '../sim/world';
 import { toColor } from './color';
-import { bossBarY, footBox, footX, mapBox, stackUp, topSpan, type Box } from './hudLayout';
+import { bossBarY, footBox, footX, labelPx, mapBox, stackUp, topSpan, type Box } from './hudLayout';
 import { bossCard, fade, footLine, SectorNote, type BossCard } from './hudNotes';
 import { shade } from './hudShade';
 import { wordMs } from '../ui/wordsRule';
@@ -61,6 +61,8 @@ export class RunHud {
   private readonly paid = new PaidNote();
   /** The space the lines at the foot took as last drawn: none, at the view's foot, when there are none. */
   foot: Box = { left: 0, top: tuning.view.height, right: 0, bottom: tuning.view.height };
+  /** The space a sector's or a boss's name took as last drawn, or null while there is none. */
+  banner: Box | null = null;
   /** The space the map took as last drawn, or null in the sandbox. */
   map: Box | null = null;
 
@@ -94,10 +96,11 @@ export class RunHud {
     const note = line ? { text: line, alpha: 1 } : world.refit ? null : paid;
     this.drawFoot(words, note, world.refit ? '' : hint);
     this.map = null;
+    this.banner = null;
     if (!run) return;
 
     const sector = currentSector(world, run);
-    const label = hud.labelSize;
+    const label = labelPx(tuning);
     const right = view.width - hud.margin;
     const labelAt: TextLook = { size: label, colour: hud.textColor, ox: 1, oy: 0, spacing: 1 };
     this.write('sector', sector.name.toUpperCase(), right, hud.margin, labelAt);
@@ -272,7 +275,13 @@ export class RunHud {
       view.height * words.topBand,
     );
     this.texts.bannerLarge.setPosition(x, bottom);
-    this.texts.bannerSmall.setPosition(x, bottom - this.texts.bannerLarge.height - 2);
+    const top = bottom - this.texts.bannerLarge.height - 2;
+    this.texts.bannerSmall.setPosition(x, top);
+    if (shown > 0)
+      this.banner = {
+        ...{ left: x - widest / 2, right: x + widest / 2 },
+        ...{ top: top - this.texts.bannerSmall.height, bottom },
+      };
   }
 
   /** Puts words on the screen, touching the text object only where something changed. */

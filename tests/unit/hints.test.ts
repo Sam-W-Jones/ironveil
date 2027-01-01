@@ -38,9 +38,12 @@ describe('the hints', () => {
     const { world, kept, next } = start();
     expect(next()).toBe('WASD to walk');
     world.player.vx = 100;
-    expect(next()).toBe('');
+    // Done at once, it is still up for as long as it takes to read, and no longer.
+    expect(next()).toBe('WASD to walk');
     expect(kept).toEqual([['move']]);
     world.player.vx = 0;
+    expect(next(1000)).toBe('WASD to walk');
+    expect(next(GONE)).toBe('');
     expect(next()).toBe('');
   });
 
@@ -97,6 +100,7 @@ describe('the hints', () => {
       spawnBullet(world.enemyBullets, world.player.x + 60, world.player.y, 0, 10, 5);
       expect(next(), back).toBe('Q to use the part on your back');
       world.tally[used] += 1;
+      next(GONE);
       expect(next(), back).toBe('');
     }
   });
@@ -158,6 +162,7 @@ describe('the hints', () => {
     world.player.armour.offline.leftArm = true;
     next();
     world.tally.repairs += 1;
+    next(GONE);
     expect(next()).toBe('');
     expect(kept.at(-1)).toContain('offline');
   });
@@ -229,6 +234,8 @@ describe('the hints', () => {
     return { world, run, kept, hints, next };
   }
   const SIGNS = 'The sign at each door shows what its fight pays';
+  /** How long it has to be up before it has been told. */
+  const SIGNS_MS = Math.max(look.tellMs, wordMs(SIGNS, defaultTuning().words));
 
   it('say what the signs are at the first open doors, before the aim of a run, once', () => {
     const { world, run, kept, hints, next } = atFirstDoors([]);
@@ -236,9 +243,10 @@ describe('the hints', () => {
     expect(next()).toBe('WASD to walk');
     world.player.vx = 100;
     hints.next(world, names, look, MS);
+    next(GONE);
     expect(next()).toBe(SIGNS);
-    expect(next(look.tellMs / 2)).toBe(SIGNS);
-    expect(next(look.tellMs / 2)).toMatch(/^Clear a room/);
+    expect(next(SIGNS_MS / 2)).toBe(SIGNS);
+    expect(next(SIGNS_MS / 2)).toMatch(/^Clear a room/);
     expect(kept.at(-1)).toContain('signs');
     goTo(world, roomOf(run, 'fight')!);
     win(world);
@@ -248,7 +256,7 @@ describe('the hints', () => {
   it('keep the line of the signs for the next open doors, if you left too soon to read it', () => {
     const { world, run, kept, next } = atFirstDoors();
     next();
-    expect(next(look.tellMs / 2)).toBe(SIGNS);
+    expect(next(SIGNS_MS / 2)).toBe(SIGNS);
     // One with another fight beyond it, so that its doors have a prize to show.
     const { rooms } = run.map;
     const on = rooms.find(
@@ -264,7 +272,7 @@ describe('the hints', () => {
     next();
     expect(kept.flat()).not.toContain('signs');
     expect(next()).toBe(SIGNS);
-    next(look.tellMs / 2);
+    next(SIGNS_MS / 2);
     expect(kept.at(-1)).toContain('signs');
   });
 
@@ -288,10 +296,11 @@ describe('the hints', () => {
       expect(next()).toBe(line);
       // It outlasts the spark, for long enough to read.
       world.grazes.length = 0;
+      const told = Math.max(look.tellMs, wordMs(line, defaultTuning().words));
       world.tick += 1;
-      expect(next(look.tellMs * 0.9)).toBe(line);
+      expect(next(told * 0.9)).toBe(line);
       world.tick += 1;
-      next(look.tellMs * 0.1);
+      next(told * 0.1);
       expect(kept.at(-1)).toContain('graze');
       world.grazes.push({ x: 0, y: 0, age: 0 });
       expect(next()).toBe('');

@@ -32,12 +32,16 @@ export const launchSpec = {
     /** The rings light, from behind and then from in front... */
     railsBeats: num(4, 2, 10, 0.5, ''),
     braceBeats: num(3, 0.5, 6, 0.5, ''),
+    /** The last of the words may run on for so many beats after the rings begin to light. */
+    wordsOn: num(5, 0, 8, 0.5, ''),
     /** ...and everything holds its breath. */
     holdBeats: num(1, 0.5, 4, 0.5, ''),
     /** It is fired: past the camera, with it down the barrel, and out of the ship. */
-    passBeats: num(1, 0.5, 4, 0.5, ''),
+    passBeats: num(2, 0.5, 4, 0.5, ''),
     rideBeats: num(3, 1, 8, 0.5, ''),
-    outBeats: num(3, 1, 8, 0.5, ''),
+    outBeats: num(5.5, 1, 8, 0.5, ''),
+    /** How many beats the ship lies there, seen from outside, before anything comes out of it. */
+    muzzleAt: num(1.5, 0, 6, 0.5, ''),
     /** It falls: over the edge, down through the air, and out under the cloud. */
     overBeats: num(4.5, 3, 12, 0.5, ''),
     airBeats: num(4.5, 3, 12, 0.5, ''),
@@ -46,10 +50,10 @@ export const launchSpec = {
     tipAt: num(0.5, 0, 3, 0.5, ''),
     /** ...into the second the air begins to burn, and it goes into the cloud... */
     burnAt: num(0.5, 0, 4, 0.5, ''),
-    cloudAt: num(3, 1, 8, 0.5, ''),
+    cloudAt: num(3.5, 1, 8, 0.5, ''),
     /** ...and into the third it is out under it, and brakes. */
     clearAt: num(0.5, 0.5, 3, 0.5, ''),
-    brakeAt: num(3.5, 1, 10, 0.5, ''),
+    brakeAt: num(4.5, 1, 10, 0.5, ''),
     /** The picture comes up out of black over this time... */
     fadeInMs: num(420, 0, 3000, 20, 'ms'),
     /** ...and the last of the fall goes to black over this time, as the run takes over: 0 for a plain cut. */

@@ -1,4 +1,5 @@
 import type { Tuning } from '../config/tuning';
+import { mix } from './curve';
 
 /**
  * When everything in a launch happens. All of it falls on one beat, which the
@@ -71,6 +72,9 @@ const RINGS_LIT = [1, 1, 2, 3, 4, 6, 6] as const;
 /** How many rings the barrel has: those, and the last one, which lights as the hold begins. */
 export const RINGS = RINGS_LIT.reduce<number>((sum, n) => sum + n, 1);
 
+/** How many beats after the muzzle it goes by the camera that waits outside. */
+export const NEARS = 2;
+
 /** When a shot is on, in milliseconds from the start. */
 export interface Span {
   readonly from: number;
@@ -92,10 +96,11 @@ export interface Cues {
   readonly doors: number;
   /** When each ring lights. */
   readonly rings: readonly number[];
-  /** Everything goes quiet; it is fired; it leaves the muzzle. */
+  /** Everything goes quiet; it is fired; it leaves the muzzle; it goes by the camera outside. */
   readonly hush: number;
   readonly fire: number;
   readonly muzzle: number;
+  readonly by: number;
   /** Its thrusters go out and it begins to tip over; the air begins to burn round it; it goes into the cloud, and is out under it. */
   readonly tip: number;
   readonly burn: number;
@@ -115,8 +120,9 @@ export function cuesOf(wordsEnd: number, time: Tuning['launch']): Cues {
   >;
   const under = SHOTS.slice(0, SHOTS.indexOf('rails'));
   const spoken = (): number => under.reduce((sum, name) => sum + beats[name], 0) * beat;
-  // The rails wait for the last of the words, by whole beats.
-  for (let i = 0; spoken() < wordsEnd; i++) beats[PATIENT[i % PATIENT.length]] += 1;
+  // The rails wait for the words, by whole beats, but the last of them may run on a little into what comes then.
+  for (let i = 0; spoken() < wordsEnd - time.wordsOn * beat; i++)
+    beats[PATIENT[i % PATIENT.length]] += 1;
   let at = 0;
   const shots = {} as Record<ShotName, Span>;
   for (const name of SHOTS) {
@@ -140,7 +146,8 @@ export function cuesOf(wordsEnd: number, time: Tuning['launch']): Cues {
     rings: ringTimes(shots.rails.from, shots.hold.from),
     hush: shots.hold.from,
     fire: shots.pass.from,
-    muzzle: into('out', 0.5),
+    muzzle: into('out', time.muzzleAt),
+    by: into('out', time.muzzleAt + NEARS),
     tip: into('over', time.tipAt),
     burn: into('air', time.burnAt),
     cloud: into('air', time.cloudAt),
@@ -181,12 +188,12 @@ export interface Still {
 }
 
 /** Which still picture is up at `ms`. */
-export function stillAt(ms: number, { shots, muzzle, clear, brake, beat }: Cues): Still {
+export function stillAt(ms: number, { shots, muzzle, by, clear, brake }: Cues): Still {
   const { over } = shots;
   if (ms < shots.eyes.from) return { name: 'stand', ms: shots.clamps.to };
   if (ms < shots.doors.from) return { name: 'eyes', ms: shots.eyes.to };
   if (ms < shots.pass.from) return { name: 'rails', ms: shots.hold.from };
-  if (ms < over.from) return { name: 'out', ms: muzzle + beat * 0.74 };
+  if (ms < over.from) return { name: 'out', ms: mix(muzzle, by, 0.78) };
   if (ms < shots.under.from) return { name: 'over', ms: over.from + (over.to - over.from) * 0.8 };
   return { name: 'under', ms: clear + (brake - clear) * 0.55 };
 }

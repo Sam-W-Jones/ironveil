@@ -85,6 +85,8 @@ export class Launch {
     elapsed: number;
     /** When the last frame was, or null before the first: building the picture takes a while, which is not the launch's. */
     last: number | null;
+    /** Whether the window has been in the background since then: that while is not the launch's either. */
+    away: boolean;
     line: number;
   } | null = null;
   /** The sound of one that was watched to its end: it goes on into the landing, whose blow it waits for. */
@@ -103,6 +105,9 @@ export class Launch {
     // A key let go while the window is in the background never reports it. Captured, it would hear of buttons too.
     window.addEventListener('blur', () => this.swallow.clear());
     window.addEventListener('pointerdown', (event) => this.click(event), options);
+    document.addEventListener('visibilitychange', () => {
+      if (this.visit && document.hidden) this.visit.away = true;
+    });
   }
 
   /** Whether a launch is on the screen. */
@@ -174,6 +179,7 @@ export class Launch {
       held: this.pressed(),
       elapsed: 0,
       last: null,
+      away: false,
       line: -1,
     };
     game.hold(true);
@@ -216,8 +222,10 @@ export class Launch {
     const now = game.now();
     // The clock of the words goes on in real time, but a window sent to the background does not skip them.
     if (visit.last !== null)
-      visit.elapsed += game.step() ?? Math.min(now - visit.last, time.mostFrameMs);
+      visit.elapsed +=
+        game.step() ?? (visit.away ? 0 : Math.min(now - visit.last, time.mostFrameMs));
     const first = visit.last === null;
+    visit.away = false;
     visit.last = now;
     if (this.padPressed(visit)) {
       this.finish(true);

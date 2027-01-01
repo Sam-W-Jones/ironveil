@@ -13,11 +13,11 @@ import { signsShown } from './doorSigns';
 import { isPaid, signOf, type SignId } from './signs';
 
 /**
- * Short lines for someone new (plans, Phases 6 to 8), each shown when
- * it first matters and gone for good once you have done what it says, or for
- * one that only tells you something, once you have had time to read it. There
- * is no room to learn in: the first fight is one. A hint whose thing never
- * comes up is passed over, so it never holds back the rest.
+ * Short lines for someone new (plans, Phases 6 to 8), each shown when it first
+ * matters and gone for good once you have done what it says and had time to
+ * read it. One that only tells you something needs that time alone. There is
+ * no room to learn in: the first fight is one. A hint whose thing never comes
+ * up is passed over, so it never holds back the rest.
  */
 export interface Hint {
   readonly id: string;
@@ -180,7 +180,7 @@ export class Hints {
       this.before.clear();
       this.shown = null;
     }
-    if (HINTS.every(({ id }) => this.learnt.has(id))) return '';
+    if (!this.shown && HINTS.every(({ id }) => this.learnt.has(id))) return '';
     for (const hint of HINTS) {
       if (this.learnt.has(hint.id) || !hint.count) continue;
       const count = hint.count(world.tally, world);
@@ -230,7 +230,8 @@ export class Hints {
   private learn(hint: Hint): void {
     this.learnt.add(hint.id);
     for (const id of hint.covers ?? []) this.learnt.add(id);
-    if (this.shown?.hint === hint) this.shown = null;
+    // Done the moment it came up, it would be gone before it was read: it stays for the rest of its time, and no longer.
+    if (this.shown?.hint === hint) this.shown.left = 0;
     this.keep([...this.learnt]);
   }
 }

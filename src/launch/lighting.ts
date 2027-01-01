@@ -1,4 +1,4 @@
-import { DirectionalLight, Group, PointLight, type Vector3 } from 'three';
+import { DirectionalLight, Group, PointLight, Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
 import type { Act } from './acting';
 import { LAMP_AT } from './breech';
@@ -32,6 +32,7 @@ const RIM_FROM = 0.65;
 /** The lights on the mech: lamps and rings in the ship, the sun and its own flames outside. */
 export class Lighting {
   readonly root = new Group();
+  private readonly over = new Vector3();
   private readonly points = Array.from({ length: POINTS }, () => new PointLight(0xffffff, 0, 0, 2));
   private readonly sun = new DirectionalLight(0xffffff, 0);
 
@@ -67,7 +68,7 @@ export class Lighting {
     const { launchLight: look, launchFlame: flame } = tuning;
     const lamps = look.lamp * (1 - 0.75 * lateGo(span(ms, cues.shots.rails.from, cues.fire), 0.8));
     // An arm held out close to a lamp would glare, and so would many small plates that go by the lens: for that look they stand farther off, and light it less.
-    const [off, bright] = shot === 'eyes' ? [1.7, 1.9] : [1, 1];
+    const [off, bright] = shot === 'eyes' ? [1.7, 1.57] : [1, 1];
     LAMP_AT.slice(0, 2).forEach(([x, y, z], i) =>
       this.set(
         i,
@@ -123,13 +124,14 @@ export class Lighting {
     this.set(1, below, look.earthshine * 200, act.x - side * 6, act.y - 11, act.z + 4);
   }
 
-  /** The sun's edge on its far side. Farther off from a broad mech than from a slight one: a broad one fills more of the picture with its plates. */
+  /** The sun's edge on its far side: as the camera comes round it in the fall, `over` has the light go over to the other, up to 1. Farther off from a broad mech than from a slight one: a broad one fills more of the picture with its plates. */
   private edge(
     { act, side, middle, half, tuning: { launchLight: look } }: Lit,
     share: number,
+    over = 0,
   ): void {
     const off = half * 1.6 + 1.5;
-    const [x, y] = [act.x - side * off, act.y + middle + off];
+    const [x, y] = [act.x - side * off * (1 - 2 * over), act.y + middle + off];
     this.set(3, look.sunColour, look.rim * share, x, y, act.z);
   }
 
@@ -156,15 +158,17 @@ export class Lighting {
     const { shot, ms, act, cues, side, middle, tuning } = lit;
     const { launchLight: look, launchFlame: flame, launchFall: fall } = tuning;
     this.around(lit, shot === 'under' ? look.lampColour : look.earthshineColour);
-    this.edge(lit, 1);
+    const { from, to } = cues.shots.over;
+    const round = smooth(span(ms, mix(from, to, 0.35), to));
+    this.edge(lit, 1, round);
     const [sin, cos] = [Math.sin(act.pitch), Math.cos(act.pitch)];
     const [y, z] = [act.y + middle, act.z];
-    // From beside it: from near the lens, each ring on its back would glare in turn as it comes upright.
-    if (shot === 'under') this.set(0, look.fillColour, look.fill, side * 15, y + 6, z - 4);
+    // From over it: from near the lens, or across from it, each ring on its back and its knees would glare in turn.
+    this.points[0].position.lerp(this.over.set(-side * 5, y + 13, z - 11), round);
     if (ms < cues.burn) {
-      // Whatever burns is at its back or its feet; and a push comes from one side.
-      const burns = flame.light * Math.max(act.thrust * 0.45, Math.abs(act.push) * 0.3);
-      this.set(2, flame.colour, burns, act.push * side * 3, y - cos * 8 + 3, z - sin * 8);
+      // Whatever burns is at its back or its feet.
+      const burns = flame.light * act.thrust * 0.45;
+      this.set(2, flame.colour, burns, 0, y - cos * 8 + 3, z - sin * 8);
     } else if (shot === 'air') {
       this.set(2, fall.airColour, flame.light * act.heat * 1.5, 0, y - middle * 1.5, z + 3);
     } else {

@@ -157,7 +157,7 @@ export class Cutscenes {
     if (news) this.due = this.sceneOf(world, news);
     const { running } = this;
     if (running) {
-      // A slow frame leaves the scene slow, rather than jump over a landing.
+      // Only a very slow frame leaves the scene slow: any other passes the whole of its time.
       const passed = Math.min(ms, game.tuning.scenes.longestMs);
       this.since += passed;
       if (this.pressed || (padPressed && !this.isDeaf)) this.end(true);

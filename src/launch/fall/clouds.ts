@@ -27,14 +27,16 @@ interface Layer {
 
 /** Thin wisps well above it, then closer and closer and thicker, and a few rags hanging under it. */
 const LAYERS: readonly Layer[] = [
-  { at: -1.7, thick: 0.18 },
-  { at: -1.05, thick: 0.3 },
-  { at: -0.55, thick: 0.42 },
-  { at: -0.12, thick: 0.55 },
-  { at: 0.25, thick: 0.75 },
-  { at: 0.55, thick: 0.95 },
-  { at: 0.8, thick: 1.1 },
-  { at: 1.1, thick: 1.2 },
+  { at: -2.3, thick: 0.13 },
+  { at: -1.8, thick: 0.2 },
+  { at: -1.35, thick: 0.28 },
+  { at: -0.95, thick: 0.36 },
+  { at: -0.6, thick: 0.45 },
+  { at: -0.28, thick: 0.55 },
+  { at: 0.02, thick: 0.66 },
+  { at: 0.3, thick: 0.8 },
+  { at: 0.56, thick: 0.95 },
+  { at: 0.82, thick: 1.1 },
 ];
 /** ...the rags, from when it is out. */
 const RAGS: readonly Layer[] = [
@@ -79,7 +81,7 @@ export class Clouds {
     );
     this.layers.renderOrder = 3;
     this.grey = new Mesh(
-      new SphereGeometry(4, 20, 14),
+      new SphereGeometry(40, 20, 14),
       new ShaderMaterial({
         uniforms: { ...uniforms, uThick: { value: 0 }, uDown: { value: new Vector3(0, -1, 0) } },
         vertexShader: GREY_VERTEX,
@@ -136,10 +138,10 @@ export class Clouds {
   }
 }
 
-/** How much of the picture is grey: all of it for a moment, in the thick of the cloud. */
+/** How much of the picture is grey: all of it for no more than a moment, in the thick of the cloud. */
 export const greyAt = (ms: number, { cloud, clear, beat }: Cues): number =>
-  smooth(span(ms, cloud + beat * 0.15, cloud + beat * 1.05)) *
-  (1 - smooth(span(ms, clear - beat * 0.12, clear + beat * 0.55)));
+  smooth(span(ms, cloud + beat * 0.45, clear - beat * 0.5)) *
+  (1 - smooth(span(ms, clear - beat * 0.3, clear + beat * 0.3)));
 
 const LAYER_VERTEX = `
 attribute vec3 place;

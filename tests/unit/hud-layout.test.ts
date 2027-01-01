@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { defaultTuning, type Tuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
 import {
+  barX,
   blockBox,
   bossBarY,
   footBox,
   footX,
   HUD_ROWS,
+  labelPx,
   mapBox,
   markX,
   placeLabel,
@@ -159,12 +161,28 @@ describe.each(HUD_SIZES)('the HUD at size %s in the 960 by 540 view', (size) => 
 });
 
 describe('the sizes', () => {
-  it('start from a HUD half as large again as before Phase 7, and grow from there', () => {
+  it('start from labels that can be read at a glance, and grow from there', () => {
     const usual = defaultTuning();
-    expect(usual.hud.labelSize).toBe(10.5);
+    expect(usual.hud.labelSize).toBe(13);
     expect(usual.hud.barHeight).toBe(3);
-    expect(tuned(1.5).hud.labelSize).toBeCloseTo(15.75, 9);
+    expect(tuned(1.5).hud.labelSize).toBeCloseTo(19.5, 9);
     expect(tuned(1.25).runHud.promptSize).toBeCloseTo(usual.runHud.promptSize * 1.25, 9);
+  });
+
+  it('grow with the Text setting too, labels, rows and column, but not twice over with the HUD size', () => {
+    for (const size of HUD_SIZES) {
+      const [usual, large] = [tuned(size), tuned(size)];
+      applySettings({ text: 'large' }, large);
+      const px = labelPx(large);
+      expect(px).toBeCloseTo(Math.max(usual.hud.labelSize, 13 * large.words.scale), 9);
+      for (const label of [...HUD_ROWS, 'STILLNESS'])
+        expect(widthOf(label, px), label).toBeLessThanOrEqual(barX(large) - large.hud.margin);
+      const step = rowY(large, HUD_ROWS, 'HEAT') - rowY(large, HUD_ROWS, 'ARMOUR');
+      expect(step).toBeGreaterThan(px * 1.35);
+      // And there is still room beside the rows for the lines at the foot.
+      const { left, right } = footBox(large);
+      expect(right - left).toBeGreaterThan(large.view.width * 0.4);
+    }
   });
 });
 
@@ -263,6 +281,12 @@ describe('a label by a thing', () => {
     expect(placeLabel(at, 100, 30, 20, [box(0, 330, 960, 540), box(0, 200, 960, 290)])).toBe(
       200 - 20 - 30,
     );
+    // Nor does a map at the top of the view send it off the top of it.
+    const map = box(430, 0, 960, 120);
+    const taken = [map, box(0, 330, 960, 540), box(0, 140, 960, 240)];
+    expect(placeLabel(at, 100, 30, 20, taken, 540)).toBe(250);
+    // Where the only room left is on the thing itself, there is none.
+    expect(placeLabel({ x: 480, y: 285 }, 100, 30, 20, taken, 540)).toBeNull();
     // Off to one side, nothing is in the way.
     expect(placeLabel(at, 100, 30, 20, [box(500, 0, 960, 540)])).toBe(320);
   });

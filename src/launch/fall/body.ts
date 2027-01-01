@@ -17,10 +17,11 @@ import type { Cues } from '../timeline';
 
 /**
  * How the mech falls. Nothing holds it but the air: its head leads each turn and its legs come after,
- * the air drags at whatever sticks out of it, and short burns on one side and the other keep it straight.
+ * the air drags at whatever sticks out of it, and it steers with its arms and its legs. Its fire is out
+ * all the way down: a short burn that blinked on and off at its feet would read as a fault.
  */
 
-/** How far it rolls off its line before a burn turns it back, in radians, and how many beats that takes there and back. */
+/** How far it rolls off its line before it turns back, in radians, and how many beats that takes there and back. */
 const SWAY = 0.12;
 const SWAYS = 2.6;
 /** How far behind the body its legs and its arms swing, in beats. */
@@ -113,16 +114,16 @@ export function falls(
 }
 
 /** Once it is thrown clear it begins to give, long before it tips over: from out of the ship on, nothing on it is held still. */
-export function loosen({ stance }: Act, ms: number, { muzzle, tip, beat, shots }: Cues): void {
-  const share = span(ms, muzzle + beat * 0.8, tip + (shots.over.to - tip) * 0.42);
+export function loosen({ stance }: Act, ms: number, { by, tip, shots }: Cues): void {
+  const share = span(ms, by, tip + (shots.over.to - tip) * 0.42);
   if (share <= 0) return;
   Object.assign(was, stance);
   flowStance(stance, was, TIPPING, share);
 }
 
-/** It rolls off its line one way, and a burn on that side brings it back, and so on. */
+/** It rolls off its line one way, and is steered back with its limbs, and so on. */
 function sway(out: Act, ms: number, cues: Cues, side: 1 | -1): void {
-  const { beat, tip, clear, brake, shots } = cues;
+  const { beat, tip, brake } = cues;
   const from = tip + beat * 1.4;
   const much =
     smooth(span(ms, from, from + beat)) * (1 - 0.85 * smooth(span(ms, brake - beat, brake)));
@@ -136,21 +137,13 @@ function sway(out: Act, ms: number, cues: Cues, side: 1 | -1): void {
   out.x = 0.5 * at(0.35);
   const { stance } = out;
   const [arms, legs] = [at(LAGS.arms), at(LAGS.legs)];
-  stance.leftOut += 9 * arms;
-  stance.rightOut -= 9 * arms;
+  stance.leftOut += 5 * arms;
+  stance.rightOut -= 5 * arms;
   stance.leftSide += 4 * legs;
   stance.rightSide -= 4 * legs;
   stance.leftAhead += 5 * at(LAGS.legs + 0.3);
   stance.rightAhead -= 5 * at(LAGS.legs + 0.3);
   stance.chestTip -= 5 * at(-0.2);
-  // It burns where it has gone furthest off, on the side it has gone to; below the cloud one more turns it over.
-  const turns = clear + beat * 0.3;
-  out.push =
-    ms < shots.air.to
-      ? Math.sign(off) * smooth(span(Math.abs(off), 0.74, 0.96))
-      : side *
-        smooth(span(ms, turns, turns + 60)) *
-        (1 - smooth(span(ms, turns + beat * 0.5, turns + beat * 0.8)));
 }
 
 /** What the air drags after it: `lying` is how far its back is turned from where it falls to. */

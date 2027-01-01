@@ -177,7 +177,6 @@ export class LaunchScene {
     flames.burn(
       {
         thrust: act.thrust,
-        push: act.push,
         time: still ? 0 : time,
         plume: plumeAt(this.plume, { shot, ms, cues, act, size: rider.size }, tuning.launchFlame),
       },

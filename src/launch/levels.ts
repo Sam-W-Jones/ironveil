@@ -16,7 +16,7 @@ const at = (from: ShotLevels, to: ShotLevels = from, share = 0): Between => ({ f
 export function between(
   shot: ShotName,
   ms: number,
-  { shots, eyes, muzzle, burn, brake, beat }: Cues,
+  { shots, eyes, muzzle, by, burn, brake, beat }: Cues,
   { findAfter, findOver, darkOver }: Tuning['launchLight'],
 ): Between {
   const over = (from: number, to: number): number => smooth(span(ms, from, to));
@@ -33,7 +33,11 @@ export function between(
       return at('launchLooks', 'launchClamps', found);
     // Slower for the arm: the light is all there only for the face.
     case 'eyes':
-      return at('launchLooks', 'launchEyes', over(shots.eyes.from, eyes));
+      return at(
+        'launchLooks',
+        'launchEyes',
+        over(shots.eyes.from, mix(shots.eyes.from, eyes, 0.7)),
+      );
     case 'doors':
       return at('launchLooks', 'launchRails', found);
     case 'pass':
@@ -41,11 +45,11 @@ export function between(
     case 'ride':
       return at('launchRide');
     case 'out':
-      return ms < muzzle + beat * 1.4
+      return ms < by + beat * 0.4
         ? at('launchMuzzle', 'launchBy', over(muzzle, muzzle + beat * darkOver))
-        : at('launchBy', 'launchOver', over(muzzle + beat * 1.4, shots.over.from + beat * 0.5));
+        : at('launchBy', 'launchOver', over(by + beat * 0.4, shots.over.from + beat * 0.5));
     case 'over':
-      return at('launchBy', 'launchOver', over(muzzle + beat * 1.4, shots.over.from + beat * 0.5));
+      return at('launchBy', 'launchOver', over(by + beat * 0.4, shots.over.from + beat * 0.5));
     case 'air':
       return at('launchOver', 'launchAir', over(shots.air.from, burn + beat));
     case 'under':

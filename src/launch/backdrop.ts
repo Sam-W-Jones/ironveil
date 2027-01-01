@@ -13,7 +13,7 @@ export function skyOf(
   { ms, cues, side }: Pick<Scene, 'ms' | 'cues' | 'side'>,
 ): SkyView {
   if (name === 'out') {
-    const after = smooth(span((ms - cues.muzzle) / cues.beat, 0.95, 1.15));
+    const after = smooth(span((ms - cues.by) / cues.beat, 0, 0.3));
     // The sun rakes along the ship's flank from out of the picture; behind the camera the planet fills the foot of it.
     const edge = mix(-4, 4, after);
     return {

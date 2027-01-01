@@ -26,7 +26,8 @@ import {
 } from 'three';
 import type { Tuning } from '../../config/tuning';
 import { SKY_VERTEX } from '../skyShader';
-import { layLand, type Block, type Land } from './land';
+import { layLand, type Land } from './land';
+import type { Block, Lamp } from './laying';
 import {
   BLOCK_FRAGMENT,
   BLOCK_VERTEX,
@@ -44,8 +45,8 @@ import {
 const SEED = 731;
 /** How far the ground goes, each way. */
 const FAR = 13000;
-/** The upright line: how far off it stands, how far to a side of straight ahead, how wide and how high it is. */
-const MAST = { x: 1250, z: 9000, wide: 26, high: 3400 } as const;
+/** The upright line: how far off it stands, how far to a side of straight ahead, how wide and how high it is, and how far apart its red lamps are. */
+const MAST = { x: 1250, z: 9000, wide: 26, high: 3400, lamps: 380 } as const;
 
 const UP = new Vector3(0, 1, 0);
 
@@ -59,6 +60,7 @@ export interface Landing {
 export class Ground {
   readonly root = new Group();
   readonly land: Land = layLand(SEED);
+  private readonly all: readonly Lamp[];
   private readonly dome: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly uniforms = {
     uHazeColour: { value: new Color() },
@@ -72,10 +74,15 @@ export class Ground {
     uLamps: { value: 1 },
     uLeast: { value: 1 },
     uTall: { value: 540 },
+    uSeconds: { value: 0 },
   };
 
   constructor(side: 1 | -1) {
     const { land, root } = this;
+    const up: Lamp[] = [];
+    for (let y = MAST.lamps; y < MAST.high; y += MAST.lamps)
+      up.push({ x: side * MAST.x, y, z: MAST.z - 40, bright: 3, pool: 0, hue: -1 });
+    this.all = [...land.lamps, ...up];
     const flat = new PlaneGeometry(FAR * 2, FAR * 2).rotateX(-Math.PI / 2);
     root.add(new Mesh(flat, this.material(GROUND_VERTEX, GROUND_FRAGMENT)));
     const blocks = this.material(BLOCK_VERTEX, BLOCK_FRAGMENT);
@@ -118,15 +125,15 @@ export class Ground {
   }
 
   private pools(): Mesh {
-    const lamps = this.land.lamps.filter(({ pool }) => pool > 0);
+    const lamps = this.all.filter(({ pool }) => pool > 0);
     const geometry = new InstancedBufferGeometry();
     const plane = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
     geometry.setIndex(plane.getIndex());
     geometry.setAttribute('position', plane.getAttribute('position'));
     const pool = lamps.flatMap(({ x, z, pool: far, bright }) => [x, z, far, bright]);
-    const pale = lamps.map((lamp) => lamp.pale);
+    const goes = lamps.flatMap(({ hue, goX = 0, goZ = 0 }) => [hue, goX, goZ]);
     geometry.setAttribute('pool', new InstancedBufferAttribute(new Float32Array(pool), 4));
-    geometry.setAttribute('pale', new InstancedBufferAttribute(new Float32Array(pale), 1));
+    geometry.setAttribute('goes', new InstancedBufferAttribute(new Float32Array(goes), 3));
     geometry.instanceCount = lamps.length;
     const material = this.material(POOL_VERTEX, POOL_FRAGMENT);
     Object.assign(material, {
@@ -140,12 +147,14 @@ export class Ground {
   }
 
   private lamps(): Points {
-    const { lamps } = this.land;
+    const lamps = this.all;
     const geometry = new BufferGeometry();
     const at = new Float32Array(lamps.flatMap(({ x, y, z }) => [x, y, z]));
-    const look = new Float32Array(lamps.flatMap(({ bright, pale }) => [bright, pale, 0]));
+    const look = new Float32Array(
+      lamps.flatMap(({ bright, hue, goX = 0, goZ = 0 }) => [bright, hue, goX, goZ]),
+    );
     geometry.setAttribute('position', new BufferAttribute(at, 3));
-    geometry.setAttribute('look', new BufferAttribute(look, 3));
+    geometry.setAttribute('look', new BufferAttribute(look, 4));
     const material = this.material(LAMP_VERTEX, LAMP_FRAGMENT);
     Object.assign(material, { transparent: true, depthWrite: false, blending: AdditiveBlending });
     const points = new Points(geometry, material);
@@ -158,7 +167,13 @@ export class Ground {
     return points;
   }
 
-  pose(camera: Camera, landing: Landing, { launchFall: look, launchFlame: flame }: Tuning): void {
+  /** `seconds` is from when it is out of the cloud, for what drives down there. */
+  pose(
+    camera: Camera,
+    seconds: number,
+    landing: Landing,
+    { launchFall: look, launchFlame: flame }: Tuning,
+  ): void {
     const { uniforms: u, dome, root } = this;
     u.uHazeColour.value.set(look.hazeColour);
     u.uHazeLit.value.set(look.hazeLit);
@@ -170,6 +185,7 @@ export class Ground {
     u.uPools.value = look.pools;
     u.uLamps.value = look.lamps;
     u.uLeast.value = look.least;
+    u.uSeconds.value = seconds;
     dome.position.copy(camera.position).sub(root.position);
   }
 
@@ -194,7 +210,7 @@ function stand(
   const own = new Float32Array(blocks.length);
   const [at, turn, size, matrix] = [new Vector3(), new Quaternion(), new Vector3(), new Matrix4()];
   blocks.forEach((block, i) => {
-    at.set(block.x, 0, block.z);
+    at.set(block.x, block.y ?? 0, block.z);
     turn.setFromAxisAngle(UP, block.turn);
     size.set(block.long, block.high, block.wide);
     mesh.setMatrixAt(i, matrix.compose(at, turn, size));

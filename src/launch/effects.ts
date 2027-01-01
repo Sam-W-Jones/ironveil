@@ -55,7 +55,7 @@ export function effectsOf(cues: Cues, quirk: Quirk | null, dark = -1): readonly 
     { what: 'pass', at: fire, ms: RAIL_MS * 2.2 },
     { what: 'ride', at: shots.ride.from, ms: shots.ride.to - shots.ride.from },
     { what: 'muzzle', at: muzzle, ms: 900 },
-    { what: 'by', at: muzzle + beat, ms: 700 },
+    { what: 'by', at: cues.by, ms: 700 },
     { what: 'engines', at: muzzle, ms: tip - muzzle },
     // The air it falls into: a breath of it at first; then it burns; then nothing but the cloud
     // going by; and a roar once it is out under that.

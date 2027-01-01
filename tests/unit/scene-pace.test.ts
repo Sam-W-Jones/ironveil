@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../../src/config/tuning';
 import { isHome } from '../../src/data/sceneContent';
-import { captionTime, LEAST_SHOT, readFor, shotTimes } from '../../src/data/scenePace';
+import { captionTime, LEAST_HOME, LEAST_SHOT, readFor, shotTimes } from '../../src/data/scenePace';
 import type { SceneDef } from '../../src/data/sceneSchemas';
 import { secondsOf } from '../../src/stage/scenes/sceneRun';
 import { book } from './sceneStage';
@@ -23,8 +23,9 @@ function showings(scene: SceneDef): { name: string; seconds: number; from: numbe
 describe.each(each)('the scene %s', (_, scene) => {
   it('has no shot too short to be seen', () => {
     for (const { name, seconds, from } of showings(scene)) {
-      shotTimes(scene, seconds, from).forEach(({ blow, lasts }, i) => {
-        if (!blow) expect(lasts, `${name}, shot ${i}`).toBeGreaterThanOrEqual(LEAST_SHOT);
+      shotTimes(scene, seconds, from).forEach(({ blow, home, lasts }, i) => {
+        const least = home ? LEAST_HOME : LEAST_SHOT;
+        if (!blow) expect(lasts, `${name}, shot ${i}`).toBeGreaterThanOrEqual(least);
       });
     }
   });

@@ -22,7 +22,7 @@ export const sceneSpec = {
     entranceMs: num(6800, 500, 12000, 50, 'ms'),
     endMs: num(5300, 500, 10000, 50, 'ms'),
     /** How long is left of an entrance you have seen before. */
-    briefMs: num(3400, 300, 8000, 50, 'ms'),
+    briefMs: num(4050, 300, 8000, 50, 'ms'),
     /** How long an entrance or an end takes no press, as your hands are still in the fight. */
     deafMs: num(500, 0, 3000, 50, 'ms'),
     /** How many of the last landings are not drawn again. There are eight, and the one a run begins with. */
@@ -49,8 +49,9 @@ export const sceneSpec = {
     lingerMs: num(34, 0, 120, 1, 'ms'),
     /** How far the camera is on its way back when the bullets and the HUD begin to show. */
     hudBack: num(0.9, 0, 0.95, 0.05, ''),
-    /** The longest step a scene takes in one frame, so that a slow frame does not leap over a landing. */
-    longestMs: num(60, 16, 250, 1, 'ms'),
+    /** The most of a scene one frame may pass, in steps of no more than `stepMs`, so that a slow frame does not leap over a landing. */
+    longestMs: num(200, 16, 250, 1, 'ms'),
+    stepMs: num(40, 8, 60, 1, 'ms'),
     /** How much later than the body its arms and its head move. */
     lagMs: num(55, 0, 300, 5, 'ms'),
     /** The shake of a full blow: how far the picture moves, how long it takes to die away, how fast it swings, and how much later than the light it comes. */

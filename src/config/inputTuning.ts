@@ -36,5 +36,7 @@ export const inputSpec = {
     lingerMs: num(1800, 0, 10000, 100, 'ms'),
     /** A line that only tells you something, and asks nothing of you, stays up this long in all and is not said again. */
     tellMs: num(5500, 0, 20000, 100, 'ms'),
+    /** How long a run has been on before the first of them, so that it does not come before the name of the place. */
+    waitMs: num(900, 0, 5000, 100, 'ms'),
   },
 };
