@@ -47,7 +47,7 @@ Run it with `npm run dev`, or play the live build once `main` has moved.
       leaves streaks, and volatile beats like a heart. Can you tell them apart
       in a fight? `telegraph.eliteReach`, `telegraph.eliteWidth`.
 - [ ] **The HUD,** which is half as large again as it was. Settings has its
-      size. `hud.shade`, `runHud.offlineMs`.
+      size. `hud.shade`, `hud.rowGap` (19), `hud.labelSize` (13), `words.*`.
 - [ ] **Parts on the floor,** which are drawn larger and hop when they drop.
       `salvage.scale`, `salvage.throwMs`, `salvage.throwHeight`.
 - [ ] **Locked doors:** dark from afar, bright when you walk up to one.
@@ -128,22 +128,69 @@ Run it with `npm run dev`, or play the live build once `main` has moved.
 ## Arrivals
 
 Open `?debug=1` for the values. `?landing=ID` plays one landing at every
-arrival, and Settings has `Cutscenes`. Nobody has heard or seen any of this.
+arrival, and Settings has `Cutscenes` and `Text`. Nobody has heard or seen any of
+this. Start with the launch and its landing, in this order, and watch the
+whole of it once before you change a number.
 
-The sounds first, with headphones and then speakers:
+The launch, the fall and the first landing (`npm run dev`, New run):
 
-- [ ] **The launch's music: which of the three?** `?score=cold`,
-      `?score=drive` (in use) or `?score=machine`, or `launchMusic.take`. Is it
-      dark enough, does it drive, is anything harsh, and is it still welcome on
-      the tenth run? `launchMusic.volume`, `launchMusic.toneDrums`.
+- [ ] **The landing on one knee.** Is it the landing you wanted: the blow, the
+      hold, the look up, the rise? The kneel is held longer than it was: is
+      that long enough, or does it look like a stopped picture? Do knee, fist and face show? Start a run with tracks, six legs,
+      slip legs, two blades and a maul in each hand (the debug panel's Build
+      section, or `/dev/launch.html` and `/dev/scenes.html?scene=first-landing`).
+      `scenes.landingMs`, and `first-landing` in `scenes.json`.
+- [ ] **From the burn to the blow.** Does the cut from the last burn over the
+      yard to the lit floor read as one fall, or as a jump to another place? Is
+      one beat from the cut to the blow enough to see where you are?
+      `launch.brakeAt`, and the cues of `first-landing` in `scenes.json`.
+- [ ] **Over the edge.** Is it clear that you look down on a surface, and does
+      the mech look as if it is falling and working at it, not posed? Does the
+      ground seem to rush up under the cloud, and is the mech easy to see
+      against the town? `launch.overBeats`, `launch.airBeats`,
+      `launch.underBeats`, `launchFall.*`.
+- [ ] **The words: size and time.** Can you read each line before it goes, at
+      Normal and at Large? Does a plate ever cover the mech's face? `words.baseMs`,
+      `words.letterMs` (80), `words.floorMs`, `words.scale`, `words.launchAcross`.
+- [ ] **How long it all takes.** Launch and landing together are about 37 s
+      before play (about 30.5 s and 7 s, start build). Is that right the second or third time, or should a launch you have seen
+      be shorter? Does any look in a launch, landing or boss scene go by too
+      quickly, or now feel too long? `launch.*Beats`, `scenes.briefMs`.
+- [ ] **The plates are duller in the breech, the fall and the landing.** Are
+      they too dull now, and are the veins of veiled parts still plain in the
+      breech and the landing? `scenes.json` (`matte` of first-landing, 0.6),
+      `launchRails.shine` (0.4), `launchLower.shine` (0.35), `launchOver.shine` (0).
+      Raise one only with a film and a measure of the flashing.
+- [ ] **Other builds in the fall and landing.** The light and the heavy one, one
+      with a shield and no head, and a long weapon in each hand. Does the fist
+      look planted, and does a blade, maul or long gun lie along the floor and
+      not through it? With a heavy shield in each hand on six legs the planted
+      hand goes about 0.9 of a unit into the floor for a few frames.
+- [ ] **Words in a fight.** Pick up scrap: is the line under the map seen in
+      time, and does it get in the way? Lose two or three parts at once at
+      Normal and Large: do the notes read, and is the prompt still where you
+      look for it? With a shield fitted, are the six HUD rows too close
+      together at 100% and 150%? `scrap.showMs`, `hud.rowGap`, `words.stackMost`.
+- [ ] **Skipping.** Skip the launch, then the landing: does each press end one
+      thing, and does the sound fall away cleanly? With reduced motion on, the
+      still pictures stay up as long as the moving launch does.
+- [ ] **The music through the fall.** Is it still the `cold` you chose, now that
+      it goes on through the fall? Does the last stroke sound as if the landing
+      strikes it? Is the cloud too empty in sound, and the burning air too
+      rough? Does the run's music come in too soon after the landing?
+      `launchMusic.volume`, `launchMusic.room`, `launchMusic.waitMs`,
+      `launchMusic.comesMs`, `launchSound.wind`, `launchSound.burn`,
+      `launchSound.cloud`, `launchSound.brake`.
+
+The sounds, with headphones and then speakers:
+
 - [ ] **The launch's effects.** Is the shot too loud beside a fight? Are the
       rings metal and low, and not a tune? `launchSound.volume`,
       `launchSound.crack`, `launchSound.ride`.
 - [ ] **The doors as they lock.** Heavy enough, and is the knock of a locked one
       dull and not a scolding? `lockSound`, `knockSound`.
-- [ ] **The words under it.** Are the radio's click and hiss clear, and can
-      you read each line before the next? `launch.lineBaseMs`,
-      `launch.lineLetterMs`, `launchSound.hush`.
+- [ ] **The words under it.** Are the radio's click and hiss clear, and is the
+      pause between lines (`launch.gapMs`, 600) right? `launchSound.hush`.
 - [ ] **The rush of thrusters.** It never stops while you fly. Is it tiring
       after ten minutes, or too faint to notice? `rushSound.volume`,
       `rushSound.dash`.
@@ -164,17 +211,15 @@ The launch:
 - [ ] **Is the ride fast enough** now that its lines are dimmer? It was
       calmed to keep under the rule on flashing pictures. `launchWorld.rideSpeed`,
       `launchWorld.streaks`. A light raised brings the flicker back.
-- [ ] **The pose over the planet.** Is it held for the right time, and do the
-      wings read as thrusters? `launch.poseBeats`, `launchPose.*`.
 - [ ] **With a polished Veil build, and a wide one** (siege or crawler legs with long
-      arms). Is the armour still bright enough in the pose, and is the mech large
-      enough in the picture? Does the muzzle's glow, now spent sooner, still read?
-      `launchLight.shine` (1), `launchLower.shine` (0.35), `launchPose.shine` (0.4);
-      the muzzle, by, opening and dive are 0. Raise them for brighter armour, then film
-      and measure the flashing again, the slip build first. `launchFlame.jets` and each
+      arms). Is the armour still bright enough, and is the mech large enough in the
+      picture all the way down? Does the muzzle's glow, now spent sooner, still read?
+      `launchLight.shine` (1), `launchLower.shine` (0.35), `launchRails.shine` (0.4);
+      the muzzle, by, over, air, under and brake are 0. Raise them for brighter armour, then
+      film and measure the flashing again, the slip build first. `launchFlame.jets` and each
       shot's flames share set the glow of back parts.
-- [ ] **From the muzzle to the dive.** Can you follow the mech all the way? It
-      should fly one way, on one long flame, and fall as one burning trail.
+- [ ] **From the muzzle to the cut.** Can you follow the mech all the way? It
+      should fly one way, on one long flame, and never be held still.
 - [ ] **The words.** Do lines like "Hatch in five..." and "Releasing." read
       right, after a first run, a lost one, one you ended and a won one? Four
       odd sets of words (`odd-voice`, `odd-hand`, `odd-count`, `odd-back`)
@@ -407,7 +452,7 @@ Seeing and hearing:
 
 - [ ] **The first five minutes,** as someone who has never seen it. Do the
       hints come when they are needed, and go when they are not?
-      `hints.lingerMs`, `hints.nearBullet`.
+      `hints.lingerMs`, `hints.waitMs`, `hints.nearBullet`.
 - [ ] **Leaving and coming back.** A run is kept as it was at the end of the
       last fight, so leaving during one starts that fight again.
 - [ ] **The assist, the other bullet colours, and less shake and flash,** at

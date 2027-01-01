@@ -40,7 +40,8 @@ Read docs/handover.md and docs/design.md before large changes.
   this line when a phase starts.
 - Phases 7 to 10 (fights you can read, choices, places, reasons to return) were finished on
   30 Dec 2026, and Phase 11, arrivals, and Phase 12, strange machines, on 31 Dec 2026. All
-  wait for a playtest. Phases 11 and 12 are joined on wip/p12-join.
+  wait for a playtest. Phases 11 and 12 are joined on wip/p12-join, and so is
+  wip/p11-fall (the launch's fall, the first landing and larger words).
 - Phase 2b, the 3D look, and Phase 3, a run, were finished on 29 Dec 2026. Phase 4, loot
   and enemies, Phase 5, the veil, the codex and saves, and Phase 6, menus, settings, a
   controller and music, were finished on 30 Dec 2026. All wait for a playtest.

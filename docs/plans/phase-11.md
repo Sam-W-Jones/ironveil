@@ -38,14 +38,14 @@ Built first as a slow drop through a hatch. Changed by the human the same day: i
 
 - **A run begins aboard the ship, in the breech of a rail cannon.** Your mech is locked onto a sled, feet clamped, and lowered into place. The outer doors open far down the barrel, on the dark and the planet. The rails light in turn, away from you, faster and faster. It braces. It is fired.
 - **It is fast, and always moving:** seven or eight short shots, no still camera, cuts on the beat, and each shot carries the last one's motion on. Close on the eyes as they light, a hand closing, the clamps slamming home; down the barrel as the rings light; low and wide as it goes past; with it, inside the barrel; and outside, as it bursts from the ship's side.
-- **It ends on a pose:** clear of the ship, thrusters opening like wings, arms and guns out, the sun behind it for a breath, and then it turns over and dives, which the landing takes up.
+- **It ends on a fall:** clear of the ship it tips over the edge, falls through burning air and cloud, and comes out under it over a lit town, braking on one long burn, with a cut just before it touches. The landing takes that up. (The plan had a held pose with thrusters like wings, and a dive; see "As built".)
 - **Drawn the way such things are drawn:** a wide lens close by, speed lines, held frames before a blow, the picture smeared along the way it is going. Your own mech, with the parts you have fitted.
 - **It has music of its own,** a rising phrase that lands on the shot.
 - **Control speaks,** in two to four short lines, set as words on the screen, over the locking in. Their dryness stays: the picture is the hero, and the voice is at work. They differ after a first launch, a lost run, one you ended yourself, and a won one. After a lost run they can name where it ended, or what ended it. The rails wait for the last of them.
 - **The words never say who is flying.**
 - **Now and then a launch is a little wrong.** It is rare, small, and passes without comment. The chance is in tuning.
 - The lines are data, in `src/data/launches.json`. None is repeated until the others that fit have been heard.
-- About ten seconds, and any key skips it. With reduced motion it is a few still pictures, with no streaks and no flashes.
+- About ten seconds at the time of the plan (see "As built" for what it is now), and any key skips it. With reduced motion it is a few still pictures, with no streaks and no flashes.
 
 ## 4. Bosses
 
@@ -130,17 +130,16 @@ Built on 30 and 31 Dec 2026. How it was made is in [log.md](../log.md), and the 
   comes back on the way home, and where a block could only come back in full
   view, the way home begins with a cut to half of it.
 - **The launch is a shot from a rail cannon,** as section 3 was changed to say,
-  with seventeen shots rather than seven or eight, all on one beat
-  (`launch.beatMs`): lower, stand, two clamps, four close looks, the doors, the
-  rails, a brace and a hold, the pass, the ride, the way out, the pose and the
-  dive. The part after the words is about 9.8 s, and with its opening the film is
-  16.6 s, so it is longer than the ten seconds planned. The pose lasts five
-  beats. There are four odd launches (a ring that does not light, a second empty
-  sled, the doors already open, no hiss), and five still pictures with reduced
+  with fourteen shots rather than seven or eight, all on one beat
+  (`launch.beatMs`): lower, stand, clamps, eyes, doors, rails, brace, hold, pass,
+  ride, out, and the fall's over, air and under (the first version had two
+  clamps, four close looks, a pose and a dive; see "After the film"). It is much
+  longer than the ten seconds planned. There are four odd launches (a ring that does not light, a second empty
+  sled, the doors already open, no hiss), and six still pictures with reduced
   motion. The words are as planned, in `launches.json`.
 - **The launch was brought under the rule on flashing pictures** (WCAG 2.3.1)
-  after it was built, and is dimmer for it. The limit is 0.25 of the screen and
-  the worst measured is 0.171.
+  after it was built, and is dimmer for it. The limit is 0.25 of the screen. The
+  figures after the fall is in are in [dev-handover.md](../dev-handover.md).
 - **Sound.** All the new sounds are made with the synth. The sector's music
   waits while the launch plays, where the plan had it duck. What it does before
   a boss's entrance was not looked at again.
@@ -158,4 +157,17 @@ Built on 30 and 31 Dec 2026. How it was made is in [log.md](../log.md), and the 
   What is left is in [log.md](../log.md) and in `docs/dev-handover.md`, under
   known issues.
 - **Two things the human asked for on the way:** dark synth music for the launch, in
-  three takes to choose from, and a room with a fight that locks as you enter it.
+  three takes to choose from (the human chose `cold`, and the others are gone), and a
+  room with a fight that locks as you enter it.
+
+### After the film
+
+The launch was changed once more, by the human's asks after the film of it was seen: a fall to the ground in place of the held pose, a superhero landing as the first room of every run, words that are larger and stay up longer, and scenes that go more slowly. Only those are listed here, with what changed. The choices nobody had planned are in [decisions.md](../decisions.md), under "The fall, the first landing and the words".
+
+- **No held pose and no dive.** The pose (thrusters opening like wings, turning slowly for five beats) and the dive are gone, with their settings. From the shot `out` on there is one fall of 14.5 beats (6.9 s at the usual beat) with no held picture: `over` (the camera comes up behind and over the mech as it tips, and the planet goes from horizon to ground), `air` (the same move goes on, into burning air and cloud, with no cut), and `under` (out under the cloud at night over a town, a turn feet first, and one long burn, with a cut about 7 units above the ground; a mech stands about 11). The mech is never still from the muzzle on.
+- **The launch's length.** The breech has two longer looks with a moving camera in place of four quick ones and two clamps, and the pass and the way out are longer. Counting the landing, about 37.5 s come before play (about 30.5 s and 7 s, start build), not the ten seconds planned. Any key skips, and a second one skips the landing. No shorter form for a launch already seen was made.
+- **A superhero landing in the first room.** Each run's first room plays `first-landing` and no other: a drop on to one knee and the opposite fist, the other arm thrown back, the floor breaking from the fist, a ring of dust, and a struck camera, then a look up, a rise, and the camera going up to the view of play only when it stands. There are nine landings. Every kind of legs has its own pose in it, and the camera always shows knee, fist and face.
+- **Cut on the beat.** The fall's last picture is cut, on the beat, to the landing, which begins one beat before the blow with the floor lit orange by the burn. One piece of music, `cold`, goes on through the fall and is struck off by the blow.
+- **Larger words, up for longer.** One rule (`src/ui/wordsRule.ts`) gives every word that comes and goes its size and time, on a plate: 1200 ms and 80 ms a letter, at least 2400 ms, and never under 16 px (20 px for the launch's own lines). A Text setting, Normal or Large, makes them a third larger. HUD labels went from 10.5 to 13 px. The launch's lines are centred low.
+- **Slower scenes.** No look in any scene is under 1.4 s, and the camera's way home takes at least 1.2 s. Landings are now 4.3 to 5.2 s, entrances 6.2 to 7.1 s and ends 5.3 to 5.8 s, each by `scenes.*Ms`. Boss scenes, which had never been measured for flashing, were, and several were over the rule until they were mended.
+- **Not yet seen by the human:** how it feels, how it sounds and the frame rate. The questions for the human's playtest are in [playtest.md](../playtest.md).

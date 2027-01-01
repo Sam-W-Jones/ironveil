@@ -159,11 +159,11 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   browser tests use it. Without it, a run begun from the address plays a
   landing in its first room. The launch plays only from New run on the title.
 - `?landing=ID` plays one landing at every arrival, by its id in `scenes.json`:
-  `hard-drop`, `burn`, `skid`, `pod`, `break-in`, `kick-off`, `anchor` or `roll`.
+  `first-landing`, `hard-drop`, `burn`, `skid`, `pod`, `break-in`, `kick-off`, `anchor` or
+  `roll`. `first-landing` is the only one drawn in a run's first room, and in no other.
 - `?launch=N` fixes the draw of the launch's words and its odd moments by a
   seed. `?launchstep=N` makes each frame of the launch count for N
   milliseconds, so that a test or a film does not depend on the frame rate.
-  `?score=ID` picks its music: `cold`, `drive` or `machine`.
 
 ## Where things are
 
@@ -217,19 +217,32 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   and `?scenes=0`. `src/input/skipping.ts` says which presses may end a
   scene or the launch.
 - `src/launch`: the launch from the ship. `launch.ts` plays it,
-  `timeline.ts` lays its shots on one beat, `shots.ts` is the camera of each,
-  `acting.ts` poses the mech, and `breech.ts`, `barrel.ts`, `ship.ts`,
-  `tunnel.ts` and `sky.ts` are what it passes through. The flames are in
+  `timeline.ts` lays its shots on one beat, `shots.ts` and `breechShots.ts` are
+  the camera of each shot in the ship, `acting.ts` poses the mech, and
+  `breech.ts`, `barrel.ts`, `ship.ts`, `tunnel.ts` and `sky.ts` are what it
+  passes through. From the shot `out` on it is one fall, in `src/launch/fall`:
+  `path.ts` (how far it has fallen), `body.ts` (how the mech moves), `shots.ts`
+  (its cameras), `clouds.ts`, `burn.ts` and `air.ts` (the cloud and the burning
+  air), and `town.ts`, `streets.ts`, `lots.ts`, `laying.ts`, `land.ts`,
+  `landShader.ts` and `ground.ts` (the town it falls to, laid from one fixed
+  seed). The mech stays in one place (`FALL_AT`) and the world comes up past it.
+  The fall's distance from the mech comes from its reach and height (`USUAL`
+  and `standOff` in `fall/shots.ts`). The last picture is the cut to the first
+  landing, which is made ready under the launch's first frame
+  (`src/stage/scenes/rehearsal.ts`). The flames are in
   `flames.ts`, in `jetsOf`. `draw.ts` chooses the words and an odd launch,
   `memory.ts` remembers what was heard, and `words.ts` and `radio.ts` say
   them. The words are in `src/data/launches.json`. How bright each shot is, as
   a share of the whole, is in `src/config/launchShotTuning.ts`, and `levels.ts`
   reads it.
-- The launch's music: a take is a file in `src/launch/takes` that gives its
-  notes for the launch's cues, with `writing.ts` to help. `score.ts` holds it to
-  the breath and the dark ring, `voicesLow.ts`, `voicesHard.ts` and
-  `voicesHeld.ts` play it, and `desk.ts` is the mix. `launchAudio.ts` puts it
-  and the effects on the clock.
+- The launch's music is one piece, `src/launch/piece.ts`, which writes its notes
+  for the launch's cues with `writing.ts` to help and plays them with the voices
+  in `pieceVoices.ts`. `score.ts` holds it to the breath and the dark ring,
+  `voicesLow.ts`, `voicesHard.ts` and `voicesHeld.ts` are the voices, and
+  `desk.ts` is the mix. `launchAudio.ts` puts it and the effects on the clock.
+  It goes on through the fall and is cut off by the landing's blow, which
+  strikes the last stroke, and the run's music comes `launchMusic.comesMs`
+  after.
 - Doors: `src/sim/doors.ts`. `isLocked` is the one place that says whether a
   room is locked: from the step you enter it until its fight is won. The look
   is in `src/stage/doorBars.ts` and `doorBarForms.ts`, its times in
@@ -354,7 +367,29 @@ you have just walked in.
   one showing differs from the next. `scenes.keptOut` counts how many of the
   last landings are kept out of the draw, and the draw always leaves two.
   A cue can say `"legs": "cushioned"` (hover legs only) or `"touching"`.
-  A shot can have its own `six` values for six legs.
+  A shot can have its own `six` values for six legs, and `four`, `tracks` and
+  `reversed` likewise. `first: true` makes a landing the one of a run's first
+  room. `like` names the landing it may not follow. `blow: true` on a shot lets it
+  be under 1.4 s (none is). The file's top-level `long` lists the weapon forms so
+  long or tall that a close shot would cut them off, and a shot's `long` way is
+  used when either hand holds one (two of first-landing's shots stand farther
+  back for them); a way made for a stance still comes before it. A scene's
+  `matte` (0 to 1) dulls every plate while it is seen from near and fades out
+  on the way home, so that a turning plate does not flash (first-landing has
+  0.6). `dull()` in `src/models/skinShader.ts` does it, for the launch's `shine`
+  levels and for the fight's scenes, and it also makes the veins of veiled parts
+  fainter. `/dev/scenes.html?joins=1` shows a scene as it is right after the
+  launch's cut. `scene-pace.test.ts` holds every scene to the least look (1.4 s),
+  the least way home (1.2 s) and the time the words need.
+- **The words.** `src/ui/wordsRule.ts` (`wordMs` and `wordPx`) gives every
+  word that comes and goes its time and size, and its plate, from the `words`
+  tuning group; `/dev/words.html` shows the launch's. The Text setting writes
+  `words.scale`. The HUD's own rows, the bay and the menus keep their sizes
+  (`hud.labelSize`, `hud.labelLeast`). In a fight the lines at the foot keep
+  clear of the notes of lost parts (`RunHud.taken`, in `src/game/runHud.ts`),
+  and a sector's name keeps under the boss's bar (`bannerFoot` in
+  `src/game/hudLayout.ts`). Your scrap is `scrapNote.ts`, on a plate under the
+  map.
 - **A boss's entrance or end.** Add two scenes with `"kind": "entrance"` and
   `"end"` and `"boss"` set to the boss's id in `enemies.json`. They are found
   by that id, so no code is needed. A boss that is not a mech is posed with
@@ -375,15 +410,16 @@ you have just walked in.
   in `breech.ts` (and where the sound is, `launchAudio.ts`), and nothing
   else remarks on it.
 - **A launch shot.** Add it to `SHOTS` and give it its beats in
-  `timeline.ts`, its camera in `shots.ts` and its pose in `acting.ts`. Cuts
-  fall on the beat. After a change, film it and measure it against the rule on
-  flashing pictures: the limit is 0.25 of the field (WCAG 2.3.1), and the
-  launch stands at 0.13 to 0.19. Film it at 60 frames a second and from the
-  start: at 30 its opening passed when it should not have. The measuring script
-  needs Python and is not in the project.
-- **A take of the launch's music.** Add a file to `src/launch/takes` and its id
-  to `takes.ts`. `launch-takes.test.ts` holds it to the beat, the silence before
-  the shot, how much may play at once, and what the human did not want.
+  `timeline.ts`, its camera in `breechShots.ts`, `shots.ts` or `fall/shots.ts`
+  and its pose in `acting.ts` or `fall/body.ts`. Cuts fall on the beat. After a
+  change, film it and measure it against the rule on flashing pictures: the
+  limit is 0.25 of the field (WCAG 2.3.1), and the launch stands at up to 0.193.
+  Film it at 60 frames a second, from the very start, and at 960 wide or more:
+  a small picture hides the flicker, and at 30 frames its opening passed when it
+  should not have. The measuring script needs Python and is not in the project.
+- **The launch's music.** Change `piece.ts`. `launch-piece.test.ts` holds it to
+  the beat, the silence before the shot, how much may play at once, and what
+  the human did not want.
 - **A kind of legs.** Add the part to `parts.json` with a gait: `fly`,
   `hover`, `dart` or `slip` for one that flies, `quad`, `six` or `tracks` for
   one on the floor. Its flames are in `legJets.ts` and `thrusters.ts`. A scene
@@ -541,14 +577,22 @@ a person yet. [playtest.md](playtest.md) lists what to try.
   to 0.434 (slip legs the worst; 10 were over 0.25). There were four causes: the
   muzzle's glow crossing the picture as the camera turned, back parts glowing hot,
   polished plates glinting as they turned, and wide mechs filling the cut to the
-  pose. Now all of them, and the start, light, heavy and Paragon builds, are at
-  most 0.155. The slip build is the worst, so measure it first. The launch's
+  pose. Then all of them were at most 0.155, before the pose was replaced by the fall.
+  The slip build is the worst, so measure it first. The launch's
   camera stands off by how far the mech's limbs reach (`Rider.reachIn`). Each
   shot has a `shine` level (`launchShotTuning.ts`), and `dull()` in
   `src/models/skinShader.ts` dulls every skin's polish while it is drawn and puts it
   back after, so the bay and the codex keep theirs. The 14 builds were made by scripts
   that are not in the project: make each kind of legs and each strange part into
-  one. At 960 by 540 only the slip build was measured (0.180 at the muzzle and pose).
+  one. With the fall (960 wide, 60 a second) the slip build was 0.166 in its worst
+  stretch, six legs with long arms 0.172 over the whole launch and landing, tracks
+  0.098 going over the edge (0.270 before it was dulled there) and mauls 0.184; the
+  start build's whole launch was at most 0.185 at 640 by 360. Light in the fall
+  is also low on purpose: the close looks (`launchEyes`, `launchClamps`), the
+  lamps of the town, and the heavy build at the brake, which has the least room.
+  Small pictures and four-legged builds flicker more than the start build at
+  full size, so measure each from the very start and at both sizes. The rounds of a
+  jet glare as the mech turns, so under the cloud the light comes from the sky.
 - **A block of cover left out of a scene leaves its faint shade** on the
   floor, and in one Loom room a machine frame stands at the picture's edge.
   `scenes.coverNear` above 1 takes it out.
