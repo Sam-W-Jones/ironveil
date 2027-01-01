@@ -2,7 +2,7 @@ import { expect, test, type Page } from 'playwright/test';
 import { defaultTuning } from '../../src/config/tuning';
 import { bayOf, bayUp, dropAtFeet } from './bay';
 import { readLayout, wordProblems } from './bayLayout';
-import { open, state } from './game';
+import { open, openContent, state } from './game';
 import { PAD, plugIn, tap } from './menus';
 import { runState } from './run';
 
@@ -150,6 +150,9 @@ test('an upgrade you have no power for still says what it costs, and that fits',
   ] as const) {
     await page.getByLabel(label).selectOption(id);
   }
+  // A core that supplies less than all of that draws.
+  await openContent(page, 'parts.json');
+  await page.getByLabel('fission-core.powerSupply').fill('10');
   await page.locator('#game').click();
   await page.keyboard.press('KeyE');
   await bayUp(page);

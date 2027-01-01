@@ -360,11 +360,12 @@ test('a refusal, the cost of weight and a part shown from the floor lie over not
   await page.setViewportSize({ width: 1280, height: 720 });
   const errors = await start(page, '&debug=1&quality=low');
   await quietRoom(page);
-  // Three guns and a scanner are more than the core can power, and more than the legs carry.
+  // Two greedy guns, a scanner and an aegis are more than the core can power, and more than the legs carry.
   for (const [label, id] of [
     ['build.leftArm', 'charge-lance'],
-    ['build.rightArm', 'missile-pod'],
+    ['build.rightArm', 'rotary-cannon'],
     ['build.head', 'scanner'],
+    ['build.back', 'aegis-projector'],
   ] as const) {
     await page.getByLabel(label).selectOption(id);
   }

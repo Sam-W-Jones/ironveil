@@ -329,10 +329,11 @@ describe('the equip button', () => {
     const world = bay('scanner');
     const { build } = world.player;
     putPart(build, 'leftArm', 'charge-lance');
-    putPart(build, 'rightArm', 'scattergun');
+    putPart(build, 'rightArm', 'rotary-cannon');
+    putPart(build, 'back', 'aegis-projector');
     pick(world, 'head');
     const made = model(world);
-    // The core supplies 10. Legs 2 + lance 4 + scattergun 3 + scanner 2 = 11.
+    // The core supplies 14. Legs 2 + lance 4 + rotary cannon 4 + aegis 3 + scanner 2 = 15.
     expect(made.action).toEqual({
       label: 'EQUIP',
       enabled: false,
@@ -342,7 +343,7 @@ describe('the equip button', () => {
       refusal: 'Needs 1 more power',
     });
     // The part is still previewed, so the totals show the power over its limit.
-    expect(total(made, 'power')).toMatchObject({ text: '11', unit: '/ 10', over: true });
+    expect(total(made, 'power')).toMatchObject({ text: '15', unit: '/ 14', over: true });
     // And the sim agrees: confirming fits nothing.
     press(world, { confirm: true });
     expect(world.player.build.head).toBeNull();
@@ -434,7 +435,7 @@ describe('the totals', () => {
     expect(total(made, 'speed')).toMatchObject({ text: '220', unit: 'px/s' });
     expect(total(made, 'heat')).toMatchObject({ text: '0', unit: '/ 100' });
     expect(total(made, 'load')).toMatchObject({ text: '7', unit: '/ 12' });
-    expect(total(made, 'power')).toMatchObject({ text: '4', unit: '/ 10' });
+    expect(total(made, 'power')).toMatchObject({ text: '4', unit: '/ 14' });
     for (const t of made.totals) {
       expect(t).toMatchObject({ afterShare: null, change: 'same', delta: '', over: false });
       expect(t.share).toBeGreaterThanOrEqual(0);
@@ -451,7 +452,7 @@ describe('the totals', () => {
     expect(total(made, 'damage').afterShare).toBeGreaterThan(total(made, 'damage').share);
     expect(total(made, 'power')).toMatchObject({
       text: '7',
-      unit: '/ 10',
+      unit: '/ 14',
       change: 'worse',
       delta: '+3',
     });
@@ -487,7 +488,7 @@ describe('the totals', () => {
     press(world, { browse: 1 });
     const made = model(world);
     expect(total(made, 'armour')).toMatchObject({ text: '2', change: 'worse', delta: '−1' });
-    expect(total(made, 'power').unit).toBe('/ 16');
+    expect(total(made, 'power').unit).toBe('/ 20');
     expect(total(made, 'heat').unit).toBe('/ 150');
     expect(total(made, 'heat').delta).toBe('+30');
   });
