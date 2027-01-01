@@ -1,30 +1,52 @@
-import { mix, smooth, span } from './curve';
-import type { Scene } from './shots';
-import type { SkyView } from './sky';
-import type { ShotName } from './timeline';
+import { mix, smooth, span, through } from './curve';
+import { highAt, sizeFrom } from './fall/path';
+import { HIGH, type SkyView } from './sky';
+import { isFall, type ShotName } from './timeline';
+import type { Scene } from './view';
+
+/** How far below level the middle of the planet is, if its edge is this high ahead, in degrees. */
+const under = (edge: number): number => sizeFrom(HIGH) - edge;
 
 /** How the sky lies in a shot. */
-export function skyOf(name: ShotName, { ms, cues, side, spots }: Scene): SkyView {
+export function skyOf(
+  name: ShotName,
+  { ms, cues, side }: Pick<Scene, 'ms' | 'cues' | 'side'>,
+): SkyView {
   if (name === 'out') {
-    const after = smooth(span((ms - cues.muzzle) / cues.beat, 0.95, 1.15));
+    const after = smooth(span((ms - cues.by) / cues.beat, 0, 0.3));
     // The sun rakes along the ship's flank from out of the picture; behind the camera the planet fills the foot of it.
+    const edge = mix(-4, 4, after);
     return {
-      edge: mix(-4, 4, after),
+      down: under(edge),
       toward: side * mix(116, 24, after),
-      sun: mix(26, 5, after),
+      high: HIGH,
+      sun: edge + mix(26, 5, after),
       glare: mix(0.55, 0.5, after),
     };
   }
-  if (name === 'pose' || name === 'dive') {
-    // It stands over the shoulder that is not behind the weapon, and goes behind it as the camera moves round.
-    const { armSide: lead } = spots;
+  if (isFall(name)) {
+    const { tip, shots } = cues;
+    const { over, air } = shots;
+    // As it tips over, the middle of the planet comes round under it: what was the horizon is the ground.
+    const turned = smooth(span(ms, tip - cues.beat * 0.3, mix(over.from, over.to, 0.72)));
     return {
-      edge: 0,
-      toward: 180 - side * 16 + lead * (side === lead ? 8 : 14),
-      sun: 12.5,
-      glare: 0.55 + 0.45 * span(ms, cues.open - 160, cues.open + 200),
+      down: mix(under(4), 90, turned),
+      toward: side * 24,
+      high: highAt(ms, cues),
+      sun: mix(9, 3, turned),
+      glare: 0.5 * (1 - turned),
+      night: through(ms, [
+        [tip, 0],
+        [over.to, 0.03],
+        [mix(air.from, air.to, 0.6), 0.16],
+      ]),
+      cover: through(ms, [
+        [over.from, 0.5],
+        [air.from, 0.46],
+        [mix(air.from, air.to, 0.7), 0.98],
+      ]),
     };
   }
   // Down the barrel, a sliver of the planet's lit edge.
-  return { edge: 12.9, toward: side * 48, sun: 1, glare: 0.1, lit: 1.5 };
+  return { down: under(12.9), toward: side * 48, high: HIGH, sun: 13.9, glare: 0.1, lit: 1.5 };
 }

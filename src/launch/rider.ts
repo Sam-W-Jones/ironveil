@@ -4,6 +4,7 @@ import { FRAMES } from '../models/frame';
 import { layLeg } from '../models/limb';
 import { Mech, type MechChoice } from '../models/mech';
 import { animateParts, SIDE_SIGN, SIDES, type PartDrive, type Side } from '../models/motion';
+import type { Loose } from './acting';
 import type { Stance } from './stance';
 
 const RAD = Math.PI / 180;
@@ -22,7 +23,13 @@ export interface Size {
   readonly behind: number;
   /** What stands on the floor, on each side. */
   readonly feet: Readonly<Record<Side, Box3>>;
+  /** From the middle to the farthest corner of that. */
+  readonly stands: number;
 }
+
+/** How far a box goes from the middle, along the floor. */
+const farthest = ({ min, max }: Box3): number =>
+  Math.hypot(Math.max(-min.x, max.x), Math.max(-min.z, max.z));
 
 const from = new Quaternion();
 const hip = new Vector3();
@@ -67,6 +74,7 @@ export class Rider {
       half: Math.max(box.max.x, -box.min.x),
       behind: box.min.z,
       feet,
+      stands: Math.max(farthest(feet.left), farthest(feet.right)),
     };
   }
 
@@ -95,11 +103,12 @@ export class Rider {
     return false;
   }
 
-  /** Puts it in `stance`, `time` seconds into its idle. `drive` is how its parts move. */
-  pose(stance: Stance, time: number, dt: number, drive: PartDrive): void {
+  /** Puts it in `stance`, `time` seconds into its idle. `drive` is how its parts move, and `loose` what the air drags at. */
+  pose(stance: Stance, time: number, dt: number, drive: PartDrive, loose?: Loose): void {
     const { mech, biped } = this;
     const { rig } = mech;
     rig.motion.squat = biped ? 0 : stance.down / SQUAT;
+    if (loose) this.drag(loose);
     mech.pose(time);
     const { nodes } = rig;
     const { pelvis, torso, head } = nodes;
@@ -117,6 +126,15 @@ export class Rider {
     for (const part of Object.values(mech.parts)) {
       if (part) animateParts(part, time, dt, 1, drive);
     }
+  }
+
+  /** What hangs loose on it: the skeleton has a place for each of these. */
+  private drag({ pack, whip, whipSide, leftPlate, rightPlate, tuck, trail }: Loose): void {
+    const { body } = this.mech.rig.motion;
+    Object.assign(body, { trailBack: pack, whipBack: whip, whipSide });
+    body.arms.left.shrug = leftPlate;
+    body.arms.right.shrug = rightPlate;
+    Object.assign(body, { tuck, strideBack: trail, carried: tuck > 0 || trail > 0 ? 1 : 0 });
   }
 
   private arm(stance: Stance, side: Side): void {

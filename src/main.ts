@@ -25,7 +25,6 @@ import { launchFacts } from './launch/facts';
 import { Launch } from './launch/launch';
 import { loadBuiltInLaunches } from './launch/loadLaunches';
 import { LaunchMemory } from './launch/memory';
-import { takeNamed } from './launch/takes';
 import { Menus } from './menu/menus';
 import { applySettings } from './save/applySettings';
 import { LiveSettings } from './save/liveSettings';
@@ -38,6 +37,7 @@ import { parseSeed } from './sim/rng';
 import { visit } from './sim/run';
 import { isSafe } from './sim/snapshot';
 import { parseStress } from './sim/stress';
+import { STEP_MS } from './sim/time';
 import { gainScrap } from './sim/works';
 import { statsOf } from './sim/world';
 import { qualityFromQuery, type QualityLevel } from './stage/quality';
@@ -137,8 +137,6 @@ const codex: Codex = new Codex(byId('menus'), {
 const launchSeed = parseSeed(query.get('launch'));
 // ?launchstep=N makes every frame of it count for N milliseconds.
 const launchStep = Number(query.get('launchstep')) || null;
-// ?score=cold and so on picks the piece it has.
-tuning.launchMusic.take = takeNamed(query.get('score')) ?? tuning.launchMusic.take;
 const launch: Launch = new Launch({
   content,
   sets: loadBuiltInLaunches(),
@@ -154,7 +152,7 @@ const launch: Launch = new Launch({
   build: () =>
     scene.currentWorld()?.player.build ?? { ...content.builds.get(DEFAULT_BUILD_ID)!.slots },
   seed: () => launchSeed ?? newSeed(),
-  present: (screen) => void scene.currentPictures()?.show(screen),
+  present: (screen, cut) => void scene.currentPictures()?.show(screen, cut),
   hold: (on) => scene.hold(launch, on),
   still,
   bench: () => audio.bench(),
@@ -177,11 +175,14 @@ const menus: Menus = new Menus(byId('menus'), {
   newSeed,
   still,
   summaryMs: () => tuning.runHud.summaryMs,
+  textScale: () => tuning.words.scale,
   launch: (done) => launch.begin(done),
 });
 // Another tab may have learnt some of its own since.
-const hints = new Hints(settings.read().hints, (learnt) =>
-  settings.write({ hints: [...new Set([...settings.read().hints, ...learnt])] }),
+const hints = new Hints(
+  settings.read().hints,
+  (learnt) => settings.write({ hints: [...new Set([...settings.read().hints, ...learnt])] }),
+  tuning.words,
 );
 const hud = new HudScene(
   () => scene.currentWorld(),
@@ -189,14 +190,16 @@ const hud = new HudScene(
   () => scene.view(),
   (world, frameMs) => {
     const now = names();
-    const hint = hints.next(world, now, tuning.hints, frameMs);
-    return { names: now, hint, named: cutscenes.hasNamed, held: scene.held };
+    // The name of the place comes first.
+    const isEarly = world.run !== null && world.tick * STEP_MS < tuning.hints.waitMs;
+    const hint = isEarly ? '' : hints.next(world, now, tuning.hints, frameMs);
+    return { names: now, hint, named: cutscenes.hasNamed, held: scene.held || cutscenes.isDue };
   },
 );
 const audio = new GameAudio(tuning, loadBuiltInMusic(content.sectors));
 // Before the game listens on the window itself, and after the sound does.
 const skipPress = new SkipPress(layers.screen, () => cutscenes.skip());
-const sceneFrame = new SceneFrame(layers.screen, () => game.canvas, tuning.scenes);
+const sceneFrame = new SceneFrame(layers.screen, () => game.canvas, tuning.scenes, tuning.words);
 const cutscenes: Cutscenes = new Cutscenes({
   book: loadBuiltInScenes(),
   tuning,
@@ -208,6 +211,10 @@ const cutscenes: Cutscenes = new Cutscenes({
   hold: (on) => scene.hold(cutscenes, on),
   stage: () => scene.currentPictures() ?? null,
   heard: (sound) => audio.scene(sound),
+  struck: (strength) => launch.struck(strength),
+  ended: (skipped) => launch.landed(skipped),
+  launching: () => launch.playing,
+  launched: () => launch.takeWatched(),
   landings: () => settings.read().landings,
   keepLandings: (landings) => settings.write({ landings }),
   entrances: () => settings.read().entrances,
@@ -263,7 +270,7 @@ game.events.on(Phaser.Core.Events.VISIBLE, () => frames.forgetLastFrame());
 game.events.on(Phaser.Core.Events.POST_STEP, () => {
   const world = scene.currentWorld();
   const legs = scene.currentPictures()?.noise();
-  audio.update(world, menus.atTitle, legs, launch.playing, cutscenes.isHushed(world));
+  audio.update(world, menus.atTitle, legs, launch.hasSound, cutscenes.isHushed(world));
   if (world) menus.update(world);
   saves.flush();
 });

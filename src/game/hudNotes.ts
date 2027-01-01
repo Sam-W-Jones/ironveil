@@ -3,12 +3,13 @@ import type { Tier } from '../data/partBase';
 import type { Point } from '../data/schemas';
 import { offlineSlots } from '../sim/armour';
 import { SLOT_NAMES, type SlotName } from '../sim/build';
-import { isActive, isElite, warmupMsOf, type Enemy } from '../sim/enemy';
+import { isElite, warmupMsOf, type Enemy } from '../sim/enemy';
 import { bossOf, type Run } from '../sim/runState';
 import { salvageInReach, type Salvage } from '../sim/salvage';
 import { STEP_MS } from '../sim/time';
 import type { World } from '../sim/world';
 import type { StageView } from '../stage/space';
+import { wordMs } from '../ui/wordsRule';
 
 /**
  * The short words the HUD puts by things, worked out free of Phaser so that
@@ -27,7 +28,7 @@ export const viewPoint = (view: StageView, at: Point): Point => ({
 export const fade = (age: number, left: number, inMs: number, outMs: number): number =>
   Math.max(0, Math.min(inMs > 0 ? age / inMs : 1, outMs > 0 ? left / outMs : 1, 1));
 
-/** A boss while it warms up: its name, how far through it is from 0 to 1, and how long it has been and has left, in ms. */
+/** A boss as it wakes: its name, how far through it is from 0 to 1, and how long it has been and has left, in ms. */
 export interface BossCard {
   readonly name: string;
   readonly share: number;
@@ -35,19 +36,18 @@ export interface BossCard {
   readonly left: number;
 }
 
-/** The card for the boss that is warming up, or null once it is awake or while there is none. */
-export function bossCard(world: World): BossCard | null {
+/** The card for the boss that is waking, or null once it has been up long enough to read or while there is none. */
+export function bossCard(world: World, words: Tuning['words']): BossCard | null {
   const boss = bossOf(world);
   const { run } = world;
-  if (!boss || !run || run.ended || isActive(boss, world.tuning.enemies)) return null;
-  const total = warmupMsOf(boss, world.tuning.enemies);
+  if (!boss || !run || run.ended) return null;
+  const name = boss.def.name.toUpperCase();
+  const warmup = warmupMsOf(boss, world.tuning.enemies);
+  // It stays as long as the name takes to read, and the boss may be awake by then.
+  const total = Math.max(warmup, wordMs(name, words));
   const age = boss.age * STEP_MS;
-  return {
-    name: boss.def.name.toUpperCase(),
-    share: total > 0 ? age / total : 1,
-    age,
-    left: total - age,
-  };
+  if (age >= total) return null;
+  return { name, share: warmup > 0 ? Math.min(1, age / warmup) : 1, age, left: total - age };
 }
 
 /**
@@ -82,12 +82,14 @@ export class TraitTags {
   private readonly told = new WeakSet<Enemy>();
   private readonly left = new Map<Enemy, number>();
 
-  update(enemies: readonly Enemy[], ms: number, look: Tuning['runHud']): TraitTag[] {
+  update(enemies: readonly Enemy[], ms: number, words: Tuning['words']): TraitTag[] {
     const here = new Set(enemies);
+    const textOf = (enemy: Enemy): string =>
+      enemy.traits.map(({ name }) => name.toUpperCase()).join(', ');
     for (const enemy of enemies) {
       if (isElite(enemy) && !this.told.has(enemy)) {
         this.told.add(enemy);
-        this.left.set(enemy, look.traitMs);
+        this.left.set(enemy, wordMs(textOf(enemy), words));
       }
     }
     const tags: TraitTag[] = [];
@@ -98,8 +100,8 @@ export class TraitTags {
         continue;
       }
       this.left.set(enemy, now);
-      const alpha = fade(look.traitMs - now, now, look.fadeInMs, look.fadeOutMs);
-      const text = enemy.traits.map(({ name }) => name.toUpperCase()).join(', ');
+      const text = textOf(enemy);
+      const alpha = fade(wordMs(text, words) - now, now, words.fadeInMs, words.fadeOutMs);
       tags.push({ enemy, text, alpha });
     }
     return tags;
@@ -115,6 +117,8 @@ const SLOT_WORDS: Readonly<Record<SlotName, string>> = {
   back: 'BACK PART',
 };
 
+const offlineText = (slot: SlotName): string => `${SLOT_WORDS[slot]} OFFLINE`;
+
 /** A part that has gone offline, to say so by its mark. */
 export interface OfflineNote {
   readonly slot: SlotName;
@@ -128,7 +132,7 @@ export class OfflineNotes {
   private last: Record<SlotName, boolean> | null = null;
   private notes: { slot: SlotName; left: number }[] = [];
 
-  update(world: World, ms: number, look: Tuning['runHud']): OfflineNote[] {
+  update(world: World, ms: number, words: Tuning['words']): OfflineNote[] {
     const { armour, build } = world.player;
     // A new mech, as when the sandbox resets, starts with nothing to say.
     if (armour !== this.armour) {
@@ -139,7 +143,9 @@ export class OfflineNotes {
     const now = new Set(offlineSlots(armour));
     for (const slot of SLOT_NAMES) {
       if (this.last && now.has(slot) && !this.last[slot] && build[slot] !== null) {
-        this.notes.unshift({ slot, left: look.offlineMs });
+        this.notes.unshift({ slot, left: wordMs(offlineText(slot), words) });
+        // Too many at once would crowd the rows: the oldest gives way to the newest.
+        this.notes.length = Math.min(this.notes.length, words.stackMost);
       }
       // A part that is repaired takes its note with it.
       if (!now.has(slot)) this.notes = this.notes.filter((note) => note.slot !== slot);
@@ -148,8 +154,8 @@ export class OfflineNotes {
     this.notes = this.notes.filter((note) => (note.left -= ms) > 0);
     return this.notes.map(({ slot, left }) => ({
       slot,
-      text: `${SLOT_WORDS[slot]} OFFLINE`,
-      alpha: fade(look.offlineMs - left, left, look.fadeInMs, look.fadeOutMs),
+      text: offlineText(slot),
+      alpha: fade(wordMs(offlineText(slot), words) - left, left, words.fadeInMs, words.fadeOutMs),
     }));
   }
 }

@@ -1,5 +1,5 @@
 import { Color, OrthographicCamera, Scene, Vector3 } from 'three';
-import { veilRim, veilRimOf } from '../models/skinShader';
+import { dull, veilRim, veilRimOf } from '../models/skinShader';
 import type { Tuning } from '../config/tuning';
 import { statsOf, type World } from '../sim/world';
 import { airPace } from '../sim/sidePace';
@@ -179,7 +179,10 @@ export class FightStage {
     const { space, marks } = this;
     const mesh = { shadow: this.picture.level.shadowMap > 0, decals: false };
     const stats = statsOf(world);
-    const moment: Moment = { world, stats, tuning, space, marks, alpha, time, dt, mesh, staging };
+    const moment: Moment = {
+      ...{ world, stats, tuning, space, marks, alpha, time, dt, mesh, staging },
+      floor: staging && this.room?.floorPicture,
+    };
     staging?.aim(view);
     if (staging) marks.face(staging.ahead, staging.up);
     else marks.aim(space);
@@ -213,9 +216,12 @@ export class FightStage {
     // Only a dark sector's mechs need an edge of light to stand off the floor; the refit bay draws with none.
     const { rimLight, rimBelow } = tuning.veil;
     veilRim(veilRimOf(rimLight, rimBelow, sectorLight(world).key));
+    dull(staging?.matte ?? 0);
     const { scene } = this;
-    this.picture.draw({ scene, camera }, { exposure, bloom, ...this.edge(moment) }, dt);
+    const finish = { exposure, bloom, ...this.edge(moment), ...staging?.lens };
+    this.picture.draw({ scene, camera }, finish, dt);
     veilRim(0);
+    dull(0);
   }
 
   /** Spends a little time on the shapes that are not built yet. */
@@ -256,6 +262,11 @@ export class FightStage {
     if (cutShort) this.dust.clear();
     else this.dust.hurry(hurry);
     this.mech.release(cutShort);
+  }
+
+  /** Takes away every mark and spark there is, as though nothing had happened here yet. */
+  wipe(): void {
+    this.marks.clear();
   }
 
   /** Something else has your mech for now, and stands it still: it is at rest when it is seen here again. */

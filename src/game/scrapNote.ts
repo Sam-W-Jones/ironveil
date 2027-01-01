@@ -1,6 +1,7 @@
 import type { Tuning } from '../config/tuning';
 import type { Run } from '../sim/runState';
 import type { World } from '../sim/world';
+import { wordMs } from '../ui/wordsRule';
 import { fade } from './hudNotes';
 
 /** Your scrap, to show under the map. */
@@ -14,20 +15,26 @@ export class ScrapNote {
   private run: Run | null = null;
   private last = 0;
   private left = 0;
+  private age = 0;
 
-  update({ run, refit }: World, ms: number, { scrap, runHud }: Tuning): ScrapLine | null {
+  update({ run, refit }: World, ms: number, { scrap, words }: Tuning): ScrapLine | null {
     if (!run) return null;
     if (run !== this.run) {
       this.run = run;
       this.last = run.scrap;
       this.left = 0;
     }
-    if (run.scrap !== this.last) this.left = scrap.showMs;
-    else if (!refit) this.left -= ms;
+    const text = `SCRAP ${run.scrap}`;
+    if (run.scrap !== this.last) {
+      // One that is up already only counts on: it does not fade in again.
+      if (this.left <= 0) this.age = 0;
+      this.left = Math.max(scrap.showMs, wordMs(text, words));
+    } else if (!refit) {
+      this.left -= ms;
+      this.age += ms;
+    }
     this.last = run.scrap;
     if (refit || this.left <= 0) return null;
-    const { fadeInMs, fadeOutMs } = runHud;
-    const alpha = fade(scrap.showMs - this.left, this.left, fadeInMs, fadeOutMs);
-    return { text: `SCRAP ${run.scrap}`, alpha };
+    return { text, alpha: fade(this.age, this.left, words.fadeInMs, words.fadeOutMs) };
   }
 }

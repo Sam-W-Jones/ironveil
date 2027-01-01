@@ -34,8 +34,8 @@ export interface LaunchGame {
   build(): Build;
   /** A seed for the draw: fixed in tests. */
   seed(): number;
-  /** Gives the 3D canvas to a screen, or back to the game. */
-  present(screen: StudioScreen | null): void;
+  /** Gives the 3D canvas to a screen, or back to the game, which comes up out of the dark or, with `cut`, is there at once. */
+  present(screen: StudioScreen | null, cut?: boolean): void;
   /** Holds the world still while the launch is up. */
   hold(on: boolean): void;
   /** Whether nothing should move by itself: the system's reduced-motion setting. */
@@ -85,8 +85,14 @@ export class Launch {
     elapsed: number;
     /** When the last frame was, or null before the first: building the picture takes a while, which is not the launch's. */
     last: number | null;
+    /** Whether the window has been in the background since then: that while is not the launch's either. */
+    away: boolean;
     line: number;
   } | null = null;
+  /** The sound of one that was watched to its end: it goes on into the landing, whose blow it waits for. */
+  private after: LaunchAudio | null = null;
+  /** Whether the last one was watched to its end, until that is asked. */
+  private watched = false;
   /** Keys that skipped it and are still down: the run must not see them either. */
   private readonly swallow = new Set<string>();
   private studio: Parameters<StudioScreen['draw']>[0] | null = null;
@@ -99,11 +105,37 @@ export class Launch {
     // A key let go while the window is in the background never reports it. Captured, it would hear of buttons too.
     window.addEventListener('blur', () => this.swallow.clear());
     window.addEventListener('pointerdown', (event) => this.click(event), options);
+    document.addEventListener('visibilitychange', () => {
+      if (this.visit && document.hidden) this.visit.away = true;
+    });
   }
 
-  /** Whether a launch is on the screen: the game's own music waits while it is. */
+  /** Whether a launch is on the screen. */
   get playing(): boolean {
     return this.visit !== null;
+  }
+
+  /** Whether the game's own music is to wait: while a launch is on the screen, and until its last stroke has had its time. */
+  get hasSound(): boolean {
+    return this.visit !== null || (this.after?.holds ?? false);
+  }
+
+  /** The landing has struck the floor, `strength` hard from 0 to 1: so does what is left of the launch's sound. */
+  struck(strength: number): void {
+    this.after?.strike(strength);
+  }
+
+  /** The landing is over. Cut short, it takes what is left of the launch's sound with it. */
+  landed(skipped: boolean): void {
+    if (skipped) this.after?.stop();
+    this.after = null;
+  }
+
+  /** Whether one has just been watched to its end, for whatever goes straight on from it: true once for each. */
+  takeWatched(): boolean {
+    const { watched } = this;
+    this.watched = false;
+    return watched;
   }
 
   /**
@@ -112,7 +144,9 @@ export class Launch {
    */
   begin(done: () => void): boolean {
     const { game } = this;
+    this.watched = false;
     if (this.visit || !game.wanted()) return false;
+    this.landed(true);
     const time = game.tuning().launch;
     const { plan, memory } = drawLaunch(
       game.sets,
@@ -122,7 +156,7 @@ export class Launch {
       game.seed(),
     );
     game.memory.keep(memory);
-    const { slots, end } = schedule(plan.lines, time);
+    const { slots, end } = schedule(plan.lines, time, game.tuning().words);
     const cues = cuesOf(end, time);
     const stage = new LaunchStage(wearOf(game.build(), game.content), plan, cues);
     const screen: StudioScreen = {
@@ -136,7 +170,7 @@ export class Launch {
       plan,
       stage,
       screen,
-      words: new Words(game.host, !memory.knowsSkip),
+      words: new Words(game.host, !memory.knowsSkip, game.tuning().words),
       radio: new Radio(game.bench, () => game.tuning().launch),
       audio: new LaunchAudio(game.bench, game.tuning, plan, cues),
       slots,
@@ -145,6 +179,7 @@ export class Launch {
       held: this.pressed(),
       elapsed: 0,
       last: null,
+      away: false,
       line: -1,
     };
     game.hold(true);
@@ -187,8 +222,10 @@ export class Launch {
     const now = game.now();
     // The clock of the words goes on in real time, but a window sent to the background does not skip them.
     if (visit.last !== null)
-      visit.elapsed += game.step() ?? Math.min(now - visit.last, time.mostFrameMs);
+      visit.elapsed +=
+        game.step() ?? (visit.away ? 0 : Math.min(now - visit.last, time.mostFrameMs));
     const first = visit.last === null;
+    visit.away = false;
     visit.last = now;
     if (this.padPressed(visit)) {
       this.finish(true);
@@ -206,6 +243,8 @@ export class Launch {
         words.over();
       }
     }
+    const slot = slots[visit.line];
+    if (slot) words.level(elapsed - slot.from, slot.to - slot.from);
     words.fade(
       Math.max(
         1 - span(elapsed, 0, time.fadeInMs),
@@ -269,13 +308,16 @@ export class Launch {
     const { visit, game } = this;
     if (!visit) return;
     this.visit = null;
+    this.watched = !skipped;
     visit.radio.hushed();
-    visit.audio.stop(skipped);
+    if (skipped) visit.audio.stop();
+    else (this.after = visit.audio).over(visit.elapsed);
     visit.words.dispose();
     // Either way it is known by now that a press ends it, or that it ends.
     if (!game.memory.now.knowsSkip) game.memory.keep({ ...game.memory.now, knowsSkip: true });
-    if (this.studio) visit.stage.clear(this.studio, game.tuning());
-    game.present(null);
+    // Seen to its end, it is cut straight to the landing. Skipped, the run comes up out of the dark.
+    if (this.studio) visit.stage.clear(this.studio, game.tuning(), skipped);
+    game.present(null, !skipped);
     game.hold(false);
     visit.done();
   }

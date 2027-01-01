@@ -1,4 +1,21 @@
 {
+  "long": [
+    "missile-pod",
+    "siege-mortar",
+    "spotter-drone",
+    "sinkhole",
+    "arc-blade",
+    "bulwark-shield",
+    "rail-rifle",
+    "rotary-cannon",
+    "wrecking-ball",
+    "rip-saw",
+    "pile-driver",
+    "shock-maul",
+    "orrery",
+    "homecoming",
+    "borrowed-hand"
+  ],
   "poses": {
     "stand": {},
     "dip": {
@@ -835,15 +852,1524 @@
         "out": -0.04,
         "toe": 66
       }
+    },
+    "plunge": {
+      "hips": {
+        "down": 0.02,
+        "nod": 8,
+        "turn": -10
+      },
+      "chest": {
+        "nod": 14,
+        "tip": 4,
+        "turn": -14
+      },
+      "head": {
+        "nod": 22,
+        "turn": 10
+      },
+      "leftArm": {
+        "aim": 0,
+        "raise": 150,
+        "out": 18,
+        "bend": 96,
+        "spotOut": 1.9,
+        "spotAhead": 2.5,
+        "spotUp": 0.48
+      },
+      "rightArm": {
+        "aim": 0,
+        "raise": -20,
+        "out": 110,
+        "bend": 14
+      },
+      "leftLeg": {
+        "ahead": -0.3,
+        "out": 0.02,
+        "up": 0.12,
+        "toe": 62,
+        "turn": 0
+      },
+      "rightLeg": {
+        "ahead": 0.24,
+        "out": 0.14,
+        "up": 0.32,
+        "toe": 8,
+        "turn": 26
+      },
+      "reversed": {
+        "leftLeg": {
+          "ahead": -0.3,
+          "out": 0.02,
+          "up": 0.12,
+          "toe": 44
+        },
+        "rightLeg": {
+          "ahead": 0.16,
+          "out": 0.24,
+          "up": 0.26,
+          "toe": 14,
+          "turn": 30
+        }
+      },
+      "four": {
+        "hips": {
+          "down": -0.12,
+          "nod": 6,
+          "turn": -8
+        },
+        "base": {
+          "spread": 0.26
+        }
+      },
+      "six": {
+        "hips": {
+          "down": -0.1,
+          "nod": 6,
+          "turn": -8
+        },
+        "base": {
+          "spread": 0.26
+        }
+      },
+      "tracks": {
+        "hips": {
+          "down": -0.05,
+          "nod": -4,
+          "turn": -6
+        },
+        "base": {
+          "nose": 17
+        }
+      }
+    },
+    "touch": {
+      "hips": {
+        "down": 0.46,
+        "ahead": -0.8,
+        "side": 0,
+        "nod": 14,
+        "tip": 2,
+        "turn": -10
+      },
+      "chest": {
+        "nod": 18,
+        "tip": 12,
+        "turn": -22
+      },
+      "head": {
+        "nod": 4,
+        "turn": 18
+      },
+      "leftArm": {
+        "aim": 0,
+        "plant": 1,
+        "spotOut": 1.9,
+        "spotUp": 0.48,
+        "spotAhead": 2.5,
+        "raise": 34,
+        "out": 16,
+        "bend": 46
+      },
+      "rightArm": {
+        "aim": 0,
+        "raise": -10,
+        "out": 96,
+        "bend": 22
+      },
+      "leftLeg": {
+        "ahead": -0.95,
+        "out": -0.18,
+        "toe": 116,
+        "turn": -6
+      },
+      "rightLeg": {
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
+      },
+      "reversed": {
+        "hips": {
+          "down": 0.295,
+          "ahead": -0.6,
+          "side": 0,
+          "nod": 16,
+          "tip": 2,
+          "turn": -10
+        },
+        "leftLeg": {
+          "ahead": -0.93,
+          "out": -0.05,
+          "up": 0.015,
+          "toe": 9,
+          "turn": 0
+        },
+        "rightLeg": {
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
+        },
+        "rightArm": {
+          "raise": -20,
+          "out": 70
+        }
+      },
+      "four": {
+        "hips": {
+          "down": 0.64,
+          "nod": 6.0,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 16,
+          "tip": 8,
+          "turn": -16
+        },
+        "leftArm": {
+          "spotOut": 1.4,
+          "spotUp": 0.36,
+          "spotAhead": 3.8
+        },
+        "rightArm": {
+          "raise": 2,
+          "out": 108
+        },
+        "base": {
+          "spread": 0.3
+        }
+      },
+      "six": {
+        "hips": {
+          "down": 0.68,
+          "nod": 6.0,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 16,
+          "tip": 8,
+          "turn": -16
+        },
+        "leftArm": {
+          "spotOut": 1.3,
+          "spotUp": 0.36,
+          "spotAhead": 3.7
+        },
+        "rightArm": {
+          "raise": 2,
+          "out": 108
+        },
+        "base": {
+          "spread": 0.32
+        }
+      },
+      "tracks": {
+        "hips": {
+          "down": 0.18,
+          "nod": 4.0,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 16,
+          "tip": 7,
+          "turn": -16
+        },
+        "leftArm": {
+          "spotOut": 0.75,
+          "spotUp": 3.3,
+          "spotAhead": 3.1
+        }
+      }
+    },
+    "strike": {
+      "hips": {
+        "down": 0.56,
+        "ahead": -0.8,
+        "side": 0,
+        "nod": 24,
+        "tip": 2,
+        "turn": -10
+      },
+      "chest": {
+        "nod": 34,
+        "tip": 12,
+        "turn": -34
+      },
+      "head": {
+        "nod": 26,
+        "turn": 26
+      },
+      "leftArm": {
+        "aim": 0,
+        "plant": 1,
+        "spotOut": 1.9,
+        "spotUp": 0.48,
+        "spotAhead": 2.5,
+        "raise": 34,
+        "out": 16,
+        "bend": 46
+      },
+      "rightArm": {
+        "aim": 0,
+        "raise": -58,
+        "out": 96,
+        "bend": 2
+      },
+      "leftLeg": {
+        "ahead": -0.95,
+        "out": -0.18,
+        "toe": 116,
+        "turn": -6
+      },
+      "rightLeg": {
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
+      },
+      "reversed": {
+        "hips": {
+          "down": 0.395,
+          "ahead": -0.6,
+          "side": 0,
+          "nod": 26,
+          "tip": 2,
+          "turn": -10
+        },
+        "leftLeg": {
+          "ahead": -0.93,
+          "out": -0.05,
+          "up": 0.015,
+          "toe": 9,
+          "turn": 0
+        },
+        "rightLeg": {
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
+        },
+        "rightArm": {
+          "raise": -62,
+          "out": 58
+        }
+      },
+      "four": {
+        "hips": {
+          "down": 0.74,
+          "nod": 12.0,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 32,
+          "tip": 8,
+          "turn": -28
+        },
+        "leftArm": {
+          "spotOut": 1.4,
+          "spotUp": 0.36,
+          "spotAhead": 3.8
+        },
+        "rightArm": {
+          "raise": -46,
+          "out": 108
+        },
+        "base": {
+          "spread": 0.3
+        }
+      },
+      "six": {
+        "hips": {
+          "down": 0.78,
+          "nod": 12.0,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 32,
+          "tip": 8,
+          "turn": -28
+        },
+        "leftArm": {
+          "spotOut": 1.3,
+          "spotUp": 0.36,
+          "spotAhead": 3.7
+        },
+        "rightArm": {
+          "raise": -46,
+          "out": 108
+        },
+        "base": {
+          "spread": 0.32
+        }
+      },
+      "tracks": {
+        "hips": {
+          "down": 0.24,
+          "nod": 10.0,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 32,
+          "tip": 7,
+          "turn": -28
+        },
+        "leftArm": {
+          "spotOut": 0.75,
+          "spotUp": 3.3,
+          "spotAhead": 3.1
+        }
+      }
+    },
+    "fistDown": {
+      "hips": {
+        "down": 0.5,
+        "ahead": -0.8,
+        "side": 0,
+        "nod": 17,
+        "tip": 2,
+        "turn": -10
+      },
+      "chest": {
+        "nod": 26,
+        "tip": 12,
+        "turn": -30
+      },
+      "head": {
+        "nod": 12,
+        "turn": 24
+      },
+      "leftArm": {
+        "aim": 0,
+        "plant": 1,
+        "spotOut": 1.9,
+        "spotUp": 0.48,
+        "spotAhead": 2.5,
+        "raise": 34,
+        "out": 16,
+        "bend": 46
+      },
+      "rightArm": {
+        "aim": 0,
+        "raise": -36,
+        "out": 112,
+        "bend": 4
+      },
+      "leftLeg": {
+        "ahead": -0.95,
+        "out": -0.18,
+        "toe": 116,
+        "turn": -6
+      },
+      "rightLeg": {
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
+      },
+      "reversed": {
+        "hips": {
+          "down": 0.335,
+          "ahead": -0.6,
+          "side": 0,
+          "nod": 19,
+          "tip": 2,
+          "turn": -10
+        },
+        "leftLeg": {
+          "ahead": -0.93,
+          "out": -0.05,
+          "up": 0.015,
+          "toe": 9,
+          "turn": 0
+        },
+        "rightLeg": {
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
+        },
+        "rightArm": {
+          "raise": -48,
+          "out": 68
+        }
+      },
+      "four": {
+        "hips": {
+          "down": 0.68,
+          "nod": 7.8,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 24,
+          "tip": 8,
+          "turn": -24
+        },
+        "leftArm": {
+          "spotOut": 1.4,
+          "spotUp": 0.36,
+          "spotAhead": 3.8
+        },
+        "rightArm": {
+          "raise": -24,
+          "out": 124
+        },
+        "base": {
+          "spread": 0.3
+        }
+      },
+      "six": {
+        "hips": {
+          "down": 0.72,
+          "nod": 7.8,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 24,
+          "tip": 8,
+          "turn": -24
+        },
+        "leftArm": {
+          "spotOut": 1.3,
+          "spotUp": 0.36,
+          "spotAhead": 3.7
+        },
+        "rightArm": {
+          "raise": -24,
+          "out": 124
+        },
+        "base": {
+          "spread": 0.32
+        }
+      },
+      "tracks": {
+        "hips": {
+          "down": 0.18,
+          "nod": 5.8,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 24,
+          "tip": 7,
+          "turn": -24
+        },
+        "leftArm": {
+          "spotOut": 0.75,
+          "spotUp": 3.3,
+          "spotAhead": 3.1
+        }
+      }
+    },
+    "lookUp": {
+      "hips": {
+        "down": 0.485,
+        "ahead": -0.8,
+        "side": 0,
+        "nod": 15,
+        "tip": 2,
+        "turn": -10
+      },
+      "chest": {
+        "nod": 20,
+        "tip": 12,
+        "turn": -26
+      },
+      "head": {
+        "nod": -26,
+        "turn": 20
+      },
+      "leftArm": {
+        "aim": 0,
+        "plant": 1,
+        "spotOut": 1.9,
+        "spotUp": 0.48,
+        "spotAhead": 2.5,
+        "raise": 34,
+        "out": 16,
+        "bend": 46
+      },
+      "rightArm": {
+        "aim": 0,
+        "raise": -28,
+        "out": 108,
+        "bend": 8
+      },
+      "leftLeg": {
+        "ahead": -0.95,
+        "out": -0.18,
+        "toe": 116,
+        "turn": -6
+      },
+      "rightLeg": {
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
+      },
+      "reversed": {
+        "hips": {
+          "down": 0.32,
+          "ahead": -0.6,
+          "side": 0,
+          "nod": 17,
+          "tip": 2,
+          "turn": -10
+        },
+        "leftLeg": {
+          "ahead": -0.93,
+          "out": -0.05,
+          "up": 0.015,
+          "toe": 9,
+          "turn": 0
+        },
+        "rightLeg": {
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
+        },
+        "rightArm": {
+          "raise": -40,
+          "out": 68
+        }
+      },
+      "four": {
+        "hips": {
+          "down": 0.665,
+          "nod": 6.6,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 18,
+          "tip": 8,
+          "turn": -20
+        },
+        "leftArm": {
+          "spotOut": 1.4,
+          "spotUp": 0.36,
+          "spotAhead": 3.8
+        },
+        "rightArm": {
+          "raise": -16,
+          "out": 120
+        },
+        "base": {
+          "spread": 0.3
+        }
+      },
+      "six": {
+        "hips": {
+          "down": 0.705,
+          "nod": 6.6,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 18,
+          "tip": 8,
+          "turn": -20
+        },
+        "leftArm": {
+          "spotOut": 1.3,
+          "spotUp": 0.36,
+          "spotAhead": 3.7
+        },
+        "rightArm": {
+          "raise": -16,
+          "out": 120
+        },
+        "base": {
+          "spread": 0.32
+        }
+      },
+      "tracks": {
+        "hips": {
+          "down": 0.18,
+          "nod": 4.6,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 18,
+          "tip": 7,
+          "turn": -20
+        },
+        "leftArm": {
+          "spotOut": 0.75,
+          "spotUp": 3.3,
+          "spotAhead": 3.1
+        }
+      }
+    },
+    "pushUp": {
+      "hips": {
+        "down": 0.42,
+        "ahead": -0.1,
+        "side": -0.5,
+        "nod": 24,
+        "tip": -2,
+        "turn": -4
+      },
+      "chest": {
+        "nod": 26,
+        "tip": 2,
+        "turn": -12
+      },
+      "head": {
+        "nod": -30,
+        "turn": 10
+      },
+      "leftArm": {
+        "aim": 0,
+        "raise": 22,
+        "out": 12,
+        "bend": 26,
+        "spotOut": 1.9,
+        "spotAhead": 2.5,
+        "spotUp": 1.3
+      },
+      "rightArm": {
+        "aim": 0,
+        "raise": -22,
+        "out": 74,
+        "bend": 18
+      },
+      "leftLeg": {
+        "ahead": -0.6,
+        "out": -0.12,
+        "toe": 70,
+        "turn": 0
+      },
+      "rightLeg": {
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
+      },
+      "reversed": {
+        "hips": {
+          "down": 0.34,
+          "ahead": -0.1,
+          "side": -0.5,
+          "nod": 22,
+          "turn": -4
+        },
+        "leftLeg": {
+          "ahead": -0.6,
+          "out": 0,
+          "toe": 50
+        },
+        "rightLeg": {
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
+        },
+        "rightArm": {
+          "raise": -26,
+          "out": 52
+        }
+      },
+      "four": {
+        "hips": {
+          "down": 0.4,
+          "nod": 8,
+          "turn": -4
+        },
+        "base": {
+          "spread": 0.3,
+          "gather": 0
+        }
+      },
+      "six": {
+        "hips": {
+          "down": 0.42,
+          "nod": 8,
+          "turn": -4
+        },
+        "base": {
+          "spread": 0.32,
+          "gather": 0
+        }
+      },
+      "tracks": {
+        "hips": {
+          "down": 0.1,
+          "nod": 8,
+          "turn": -4
+        }
+      }
+    },
+    "stepUp": {
+      "hips": {
+        "down": 0.16,
+        "ahead": 0.25,
+        "side": -0.75,
+        "nod": 12,
+        "tip": -3,
+        "turn": 4
+      },
+      "chest": {
+        "nod": 12,
+        "tip": -3,
+        "turn": 2
+      },
+      "head": {
+        "nod": -14,
+        "turn": 2
+      },
+      "leftArm": {
+        "aim": 0,
+        "raise": -8,
+        "out": 18,
+        "bend": 28
+      },
+      "rightArm": {
+        "aim": 0,
+        "raise": -4,
+        "out": 46,
+        "bend": 34
+      },
+      "leftLeg": {
+        "ahead": -0.1,
+        "out": 0.04,
+        "up": 0.14,
+        "toe": 30,
+        "turn": 8
+      },
+      "rightLeg": {
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
+      },
+      "reversed": {
+        "hips": {
+          "down": 0.16,
+          "ahead": 0.2,
+          "side": -0.7,
+          "nod": 12,
+          "turn": 4
+        },
+        "leftLeg": {
+          "ahead": -0.12,
+          "out": 0.04,
+          "up": 0.12,
+          "toe": 22,
+          "turn": 8
+        },
+        "rightLeg": {
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
+        }
+      },
+      "four": {
+        "hips": {
+          "down": 0.16,
+          "nod": 4
+        },
+        "base": {
+          "spread": 0.3,
+          "gather": 0.55
+        }
+      },
+      "six": {
+        "hips": {
+          "down": 0.18,
+          "nod": 4
+        },
+        "base": {
+          "spread": 0.32,
+          "gather": 0.55
+        }
+      },
+      "tracks": {
+        "hips": {
+          "down": 0,
+          "nod": 2
+        }
+      }
+    },
+    "shakeOff": {
+      "hips": {
+        "down": 0.12,
+        "ahead": 0.3,
+        "side": -0.5,
+        "nod": 5,
+        "tip": 2,
+        "turn": -3
+      },
+      "chest": {
+        "nod": 2,
+        "tip": 7,
+        "turn": -8
+      },
+      "head": {
+        "nod": 2,
+        "tip": -6,
+        "turn": 8
+      },
+      "leftArm": {
+        "aim": 0,
+        "raise": -10,
+        "out": 26,
+        "bend": 24
+      },
+      "rightArm": {
+        "aim": 0,
+        "raise": -10,
+        "out": 30,
+        "bend": 22
+      },
+      "leftLeg": {
+        "ahead": 0,
+        "out": 0.16,
+        "turn": 20
+      },
+      "rightLeg": {
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
+      },
+      "reversed": {
+        "hips": {
+          "down": 0.1,
+          "ahead": 0.25,
+          "side": -0.5,
+          "nod": 4,
+          "tip": 2
+        },
+        "leftLeg": {
+          "ahead": 0,
+          "out": 0.16,
+          "turn": 14
+        },
+        "rightLeg": {
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
+        }
+      },
+      "four": {
+        "hips": {
+          "down": 0.03
+        },
+        "base": {
+          "spread": 0.3,
+          "gather": 1
+        }
+      },
+      "six": {
+        "hips": {
+          "down": 0.03
+        },
+        "base": {
+          "spread": 0.32,
+          "gather": 1
+        }
+      },
+      "tracks": {
+        "hips": {
+          "down": 0.02
+        }
+      }
+    },
+    "squared": {
+      "hips": {
+        "down": 0.055,
+        "ahead": 0.3,
+        "side": -0.42,
+        "nod": 1
+      },
+      "chest": {
+        "nod": -6,
+        "tip": -1,
+        "turn": 3
+      },
+      "head": {
+        "nod": 2
+      },
+      "leftArm": {
+        "aim": 0,
+        "raise": 0,
+        "out": 18,
+        "bend": 16
+      },
+      "rightArm": {
+        "aim": 0,
+        "raise": 0,
+        "out": 20,
+        "bend": 16
+      },
+      "leftLeg": {
+        "ahead": 0,
+        "out": 0.16,
+        "turn": 20
+      },
+      "rightLeg": {
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
+      },
+      "reversed": {
+        "hips": {
+          "down": 0.05,
+          "ahead": 0.25,
+          "side": -0.42,
+          "nod": 1
+        },
+        "leftLeg": {
+          "ahead": 0,
+          "out": 0.16,
+          "turn": 14
+        },
+        "rightLeg": {
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
+        }
+      },
+      "four": {
+        "hips": {
+          "down": 0
+        },
+        "base": {
+          "spread": 0.02,
+          "gather": 1
+        }
+      },
+      "six": {
+        "hips": {
+          "down": 0
+        },
+        "base": {
+          "spread": 0.02,
+          "gather": 1
+        }
+      },
+      "tracks": {
+        "hips": {
+          "down": 0
+        }
+      }
     }
   },
   "scenes": [
+    {
+      "id": "first-landing",
+      "kind": "landing",
+      "name": "The first landing",
+      "first": true,
+      "matte": 0.6,
+      "hand": "left",
+      "length": 1.65,
+      "forward": -110,
+      "vary": {
+        "forward": 0,
+        "round": 18,
+        "pace": 0.04,
+        "mirror": true
+      },
+      "cast": {
+        "mech": {
+          "path": [
+            {
+              "at": 0,
+              "ahead": -17.6,
+              "up": 42,
+              "along": 1,
+              "ease": "line"
+            },
+            {
+              "at": 0.0687,
+              "along": 1,
+              "ease": "line"
+            },
+            {
+              "at": 0.7359,
+              "along": 1
+            },
+            {
+              "at": 0.9235,
+              "along": 0,
+              "walk": true
+            }
+          ],
+          "pose": [
+            {
+              "at": 0,
+              "pose": "plunge"
+            },
+            {
+              "at": 0.0519,
+              "pose": "plunge"
+            },
+            {
+              "at": 0.0687,
+              "pose": "touch"
+            },
+            {
+              "at": 0.0802,
+              "pose": "strike",
+              "ease": "hit"
+            },
+            {
+              "at": 0.0952,
+              "pose": "strike"
+            },
+            {
+              "at": 0.1732,
+              "pose": "fistDown",
+              "ease": "spring"
+            },
+            {
+              "at": 0.3391,
+              "pose": "fistDown"
+            },
+            {
+              "at": 0.3968,
+              "pose": "lookUp"
+            },
+            {
+              "at": 0.4214,
+              "pose": "lookUp"
+            },
+            {
+              "at": 0.4935,
+              "pose": "pushUp"
+            },
+            {
+              "at": 0.5556,
+              "pose": "stepUp"
+            },
+            {
+              "at": 0.5988,
+              "pose": "shakeOff"
+            },
+            {
+              "at": 0.6494,
+              "pose": "squared"
+            },
+            {
+              "at": 0.7287,
+              "pose": "squared"
+            },
+            {
+              "at": 0.8442,
+              "pose": "stand"
+            }
+          ],
+          "machine": [
+            {
+              "at": 0,
+              "lights": 1,
+              "glow": 1
+            },
+            {
+              "at": 0.0687,
+              "lights": 1,
+              "glow": 1,
+              "ease": "line"
+            },
+            {
+              "at": 0.0866,
+              "lights": 0,
+              "glow": 1,
+              "ease": "line"
+            },
+            {
+              "at": 0.3535,
+              "lights": 0,
+              "glow": 0.1
+            },
+            {
+              "at": 0.3781,
+              "lights": 1,
+              "glow": 0,
+              "ease": "line"
+            }
+          ],
+          "lifts": 0.7215
+        }
+      },
+      "shots": [
+        {
+          "at": 0,
+          "from": {
+            "round": -28,
+            "over": 5,
+            "frame": 15.5,
+            "lens": 50,
+            "look": [0, 4.2, 0]
+          },
+          "to": {
+            "frame": 12.7,
+            "over": 3,
+            "round": -22,
+            "look": [0, 3.45, 0.4]
+          },
+          "turns": 0.62,
+          "ease": "brake",
+          "six": {
+            "from": {
+              "round": -2,
+              "frame": 17,
+              "over": 9,
+              "look": [0, 3.8, 1]
+            },
+            "to": {
+              "round": 3,
+              "frame": 14.6,
+              "over": 7,
+              "look": [0, 3.6, 1.4]
+            }
+          },
+          "four": {
+            "from": {
+              "round": -2,
+              "frame": 17,
+              "over": 9,
+              "look": [0, 3.8, 1]
+            },
+            "to": {
+              "round": 3,
+              "frame": 14.6,
+              "over": 7,
+              "look": [0, 3.6, 1.4]
+            }
+          },
+          "tracks": {
+            "from": {
+              "round": -24,
+              "frame": 17,
+              "over": 6
+            },
+            "to": {
+              "round": -18,
+              "frame": 14.6,
+              "over": 5,
+              "look": [0, 4.2, 0.4]
+            }
+          },
+          "long": {
+            "to": {
+              "frame": 15,
+              "look": [0, 4.0, 0.4]
+            }
+          }
+        },
+        {
+          "at": 0.3608,
+          "from": {
+            "round": -22,
+            "over": 3,
+            "frame": 12.7,
+            "lens": 50,
+            "look": [0, 3.45, 0.4]
+          },
+          "to": {
+            "frame": 16.2,
+            "over": 3,
+            "round": -14,
+            "look": [0, 4.9, 0]
+          },
+          "ease": "smooth",
+          "six": {
+            "from": {
+              "round": 3,
+              "frame": 14.6,
+              "over": 7,
+              "look": [0, 3.6, 1.4]
+            },
+            "to": {
+              "round": 10,
+              "frame": 18.4,
+              "over": 4,
+              "look": [0, 5, 0]
+            }
+          },
+          "four": {
+            "from": {
+              "round": 3,
+              "frame": 14.6,
+              "over": 7,
+              "look": [0, 3.6, 1.4]
+            },
+            "to": {
+              "round": 10,
+              "frame": 18.6,
+              "over": 4,
+              "look": [0, 5.4, 0]
+            }
+          },
+          "tracks": {
+            "from": {
+              "round": -18,
+              "frame": 14.6,
+              "over": 5,
+              "look": [0, 4.2, 0.4]
+            },
+            "to": {
+              "round": -10,
+              "frame": 16.4,
+              "over": 4,
+              "look": [0, 5.2, 0]
+            }
+          },
+          "long": {
+            "from": {
+              "frame": 15,
+              "look": [0, 4.0, 0.4]
+            },
+            "to": {
+              "frame": 18.4
+            }
+          }
+        },
+        {
+          "at": 0.7143,
+          "home": true,
+          "ease": "smooth"
+        }
+      ],
+      "cues": [
+        {
+          "kind": "dark",
+          "at": 0,
+          "until": 0.7359,
+          "depth": 0.66
+        },
+        {
+          "kind": "dark",
+          "at": 0,
+          "until": 0.0687,
+          "depth": 0.8
+        },
+        {
+          "kind": "night",
+          "at": 0,
+          "until": 0.7504
+        },
+        {
+          "kind": "scraps",
+          "at": 0,
+          "until": 1,
+          "count": 44,
+          "reach": 12
+        },
+        {
+          "kind": "dust",
+          "at": 0,
+          "until": 0.0649,
+          "shape": "wake",
+          "count": 44,
+          "reach": 13,
+          "size": 2.2,
+          "thick": 0.22,
+          "lift": 0.25,
+          "on": "mark"
+        },
+        {
+          "kind": "sound",
+          "at": 0,
+          "sound": "fall"
+        },
+        {
+          "kind": "jets",
+          "at": 0,
+          "until": 0.0577,
+          "power": 1
+        },
+        {
+          "kind": "lamp",
+          "at": 0,
+          "until": 0.0903,
+          "on": "mark",
+          "by": [0, 16, 0],
+          "reach": 32,
+          "strength": 0.7,
+          "color": "#ff9428"
+        },
+        {
+          "kind": "blow",
+          "at": 0.0687,
+          "on": "leftHand",
+          "strength": 1
+        },
+        {
+          "kind": "floor",
+          "at": 0.0687,
+          "until": 0.1587,
+          "on": "leftHand",
+          "reach": 8.4,
+          "high": 0.9
+        },
+        {
+          "kind": "sound",
+          "at": 0.0687,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.0687,
+          "strength": 1
+        },
+        {
+          "kind": "flash",
+          "at": 0.0687,
+          "until": 0.1264,
+          "reach": 24,
+          "strength": 0.45,
+          "on": "mark"
+        },
+        {
+          "kind": "mark",
+          "at": 0.0687,
+          "mark": "crack",
+          "reach": 9,
+          "dark": 0.45,
+          "on": "leftHand"
+        },
+        {
+          "kind": "mark",
+          "at": 0.0687,
+          "mark": "crack",
+          "reach": 5,
+          "dark": 0.3,
+          "on": "leftHand",
+          "by": [0.4, 0, 0.6]
+        },
+        {
+          "kind": "sparks",
+          "at": 0.0687,
+          "count": 40,
+          "speed": 58,
+          "spread": 0.75,
+          "stone": true,
+          "on": "leftHand",
+          "toward": [0, 1, 0.3]
+        },
+        {
+          "kind": "sparks",
+          "at": 0.0687,
+          "count": 22,
+          "speed": 60,
+          "spread": 0.6,
+          "on": "rightFoot",
+          "legs": "touching",
+          "toward": [0, 0.6, 0.6]
+        },
+        {
+          "kind": "dust",
+          "at": 0.0701,
+          "shape": "ring",
+          "count": 64,
+          "reach": 24,
+          "size": 4.2,
+          "thick": 0.62,
+          "lift": 0.5,
+          "on": "mark"
+        },
+        {
+          "kind": "sound",
+          "at": 0.073,
+          "sound": "crunch"
+        },
+        {
+          "kind": "dust",
+          "at": 0.0759,
+          "shape": "ring",
+          "count": 16,
+          "reach": 10,
+          "size": 3.4,
+          "thick": 0.4,
+          "lift": 1.3,
+          "on": "leftHand"
+        },
+        {
+          "kind": "lamp",
+          "at": 0.0903,
+          "until": 0.7937,
+          "comes": 0.1154,
+          "on": "mark",
+          "by": [-9, 13, 5],
+          "reach": 28,
+          "strength": 0.22,
+          "color": "#ffd2a0"
+        },
+        {
+          "kind": "sound",
+          "at": 0.0947,
+          "sound": "rubble"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.1414,
+          "until": 0.4185,
+          "count": 16,
+          "speed": 4,
+          "spread": 0.9,
+          "stone": true,
+          "on": "mark",
+          "by": [0, 13, -1],
+          "toward": [0, -1, 0]
+        },
+        {
+          "kind": "dust",
+          "at": 0.1558,
+          "until": 0.3896,
+          "shape": "wake",
+          "count": 7,
+          "reach": 1.2,
+          "size": 1.7,
+          "thick": 0.2,
+          "lift": 2.6,
+          "on": "leftFoot",
+          "by": [-0.4, 1.4, 1.2]
+        },
+        {
+          "kind": "sound",
+          "at": 0.1558,
+          "sound": "settle"
+        },
+        {
+          "kind": "sound",
+          "at": 0.2453,
+          "sound": "settle"
+        },
+        {
+          "kind": "sound",
+          "at": 0.3492,
+          "sound": "servo"
+        },
+        {
+          "kind": "sound",
+          "at": 0.4329,
+          "sound": "servo"
+        },
+        {
+          "kind": "dust",
+          "at": 0.4401,
+          "shape": "puff",
+          "on": "leftHand",
+          "count": 6,
+          "reach": 3,
+          "size": 1.6,
+          "thick": 0.35
+        },
+        {
+          "kind": "sound",
+          "at": 0.5916,
+          "sound": "settle"
+        }
+      ]
+    },
     {
       "id": "hard-drop",
       "kind": "landing",
       "name": "Hard drop",
       "hand": "right",
-      "length": 1.05,
+      "length": 1.36,
       "vary": {
         "forward": 0,
         "round": 34,
@@ -855,11 +2381,11 @@
           "path": [
             {
               "at": 0,
-              "up": 44,
+              "up": 76,
               "ease": "line"
             },
             {
-              "at": 0.2,
+              "at": 0.196,
               "up": 0,
               "ease": "line"
             }
@@ -870,30 +2396,30 @@
               "pose": "drop"
             },
             {
-              "at": 0.195,
+              "at": 0.192,
               "pose": "drop"
             },
             {
-              "at": 0.235,
+              "at": 0.22,
               "pose": "kneelDeep",
               "ease": "hit"
             },
             {
-              "at": 0.36,
+              "at": 0.303,
               "pose": "kneel",
               "ease": "smooth"
             },
             {
-              "at": 0.54,
+              "at": 0.522,
               "pose": "kneel"
             },
             {
-              "at": 0.68,
+              "at": 0.645,
               "pose": "rise",
               "ease": "smooth"
             },
             {
-              "at": 0.86,
+              "at": 0.822,
               "pose": "stand",
               "ease": "smooth"
             }
@@ -906,36 +2432,20 @@
           "from": {
             "round": 32,
             "over": -2,
-            "frame": 27,
+            "frame": 25,
             "lens": 50,
             "look": [0, 20, 0]
           },
           "to": {
-            "frame": 20,
-            "look": [0, 5.5, 0],
-            "over": 4
-          },
-          "ease": "smooth",
-          "follow": 0.55
-        },
-        {
-          "at": 0.2,
-          "from": {
-            "round": 30,
-            "over": 4,
-            "frame": 20,
-            "lens": 46,
-            "look": [0, 4.9, 0]
-          },
-          "to": {
-            "frame": 16,
             "look": [0, 4.2, 0],
+            "frame": 16.5,
             "over": 5
           },
-          "ease": "brake"
+          "ease": "brake",
+          "follow": 0.8
         },
         {
-          "at": 0.52,
+          "at": 0.479,
           "from": {
             "round": -24,
             "over": 3,
@@ -951,7 +2461,7 @@
           "still": false
         },
         {
-          "at": 0.76,
+          "at": 0.741,
           "home": true,
           "ease": "smooth"
         }
@@ -963,31 +2473,33 @@
           "sound": "fall"
         },
         {
+          "kind": "jets",
+          "at": 0.147,
+          "until": 0.243,
+          "power": 1,
+          "legs": "cushioned"
+        },
+        {
           "kind": "sound",
-          "at": 0.2,
+          "at": 0.196,
           "sound": "thud"
         },
         {
-          "kind": "sound",
-          "at": 0.205,
-          "sound": "crunch"
-        },
-        {
           "kind": "shake",
-          "at": 0.2,
+          "at": 0.196,
           "strength": 1
         },
         {
           "kind": "flash",
-          "at": 0.2,
-          "until": 0.27,
+          "at": 0.196,
+          "until": 0.243,
           "reach": 26,
           "strength": 0.5,
           "on": "mark"
         },
         {
           "kind": "dust",
-          "at": 0.2,
+          "at": 0.196,
           "shape": "ring",
           "count": 60,
           "reach": 20,
@@ -997,19 +2509,8 @@
           "on": "mark"
         },
         {
-          "kind": "dust",
-          "at": 0.215,
-          "shape": "ring",
-          "count": 26,
-          "reach": 11,
-          "size": 5.2,
-          "thick": 0.6,
-          "lift": 1.5,
-          "on": "mark"
-        },
-        {
           "kind": "sparks",
-          "at": 0.2,
+          "at": 0.196,
           "count": 34,
           "speed": 52,
           "spread": 0.75,
@@ -1019,7 +2520,7 @@
         },
         {
           "kind": "sparks",
-          "at": 0.2,
+          "at": 0.196,
           "count": 26,
           "speed": 60,
           "spread": 0.6,
@@ -1029,7 +2530,7 @@
         },
         {
           "kind": "mark",
-          "at": 0.2,
+          "at": 0.196,
           "mark": "crack",
           "reach": 13,
           "dark": 0.8,
@@ -1039,7 +2540,7 @@
         },
         {
           "kind": "mark",
-          "at": 0.2,
+          "at": 0.196,
           "mark": "scorch",
           "reach": 11,
           "dark": 0.5,
@@ -1047,20 +2548,29 @@
           "legs": "cushioned"
         },
         {
-          "kind": "jets",
-          "at": 0.15,
-          "until": 0.27,
-          "power": 1,
-          "legs": "cushioned"
+          "kind": "sound",
+          "at": 0.2,
+          "sound": "crunch"
+        },
+        {
+          "kind": "dust",
+          "at": 0.207,
+          "shape": "ring",
+          "count": 26,
+          "reach": 11,
+          "size": 5.2,
+          "thick": 0.6,
+          "lift": 1.5,
+          "on": "mark"
         },
         {
           "kind": "sound",
-          "at": 0.56,
+          "at": 0.54,
           "sound": "servo"
         },
         {
           "kind": "dust",
-          "at": 0.58,
+          "at": 0.557,
           "shape": "puff",
           "on": "rightHand",
           "count": 8,
@@ -1068,13 +2578,14 @@
           "size": 2,
           "thick": 0.4
         }
-      ]
+      ],
+      "like": "first-landing"
     },
     {
       "id": "burn",
       "kind": "landing",
       "name": "Burn",
-      "length": 1.3,
+      "length": 1.179,
       "vary": {
         "forward": 0,
         "round": 40,
@@ -1092,19 +2603,19 @@
               "ease": "line"
             },
             {
-              "at": 0.5,
+              "at": 0.424,
               "up": 5.2,
               "ahead": -0.4,
               "pitch": -4,
               "ease": "brake"
             },
             {
-              "at": 0.56,
+              "at": 0.468,
               "up": 4.6,
               "ease": "line"
             },
             {
-              "at": 0.625,
+              "at": 0.516,
               "up": 0,
               "ease": "fall"
             }
@@ -1115,25 +2626,25 @@
               "pose": "hang"
             },
             {
-              "at": 0.56,
+              "at": 0.468,
               "pose": "hang"
             },
             {
-              "at": 0.62,
+              "at": 0.512,
               "pose": "reach"
             },
             {
-              "at": 0.67,
+              "at": 0.551,
               "pose": "squat",
               "ease": "hit"
             },
             {
-              "at": 0.76,
+              "at": 0.636,
               "pose": "crouch",
               "ease": "smooth"
             },
             {
-              "at": 0.92,
+              "at": 0.848,
               "pose": "stand",
               "ease": "smooth"
             }
@@ -1160,7 +2671,7 @@
           "follow": 0.5
         },
         {
-          "at": 0.36,
+          "at": 0.322,
           "from": {
             "round": -52,
             "over": 5,
@@ -1177,7 +2688,7 @@
           "follow": 0.8
         },
         {
-          "at": 0.8,
+          "at": 0.728,
           "home": true,
           "ease": "smooth"
         }
@@ -1186,13 +2697,13 @@
         {
           "kind": "jets",
           "at": 0,
-          "until": 0.565,
+          "until": 0.472,
           "power": 1
         },
         {
           "kind": "dust",
-          "at": 0.22,
-          "until": 0.57,
+          "at": 0.197,
+          "until": 0.475,
           "shape": "wake",
           "on": "mark",
           "count": 34,
@@ -1203,8 +2714,8 @@
         },
         {
           "kind": "sparks",
-          "at": 0.3,
-          "until": 0.56,
+          "at": 0.269,
+          "until": 0.468,
           "on": "mark",
           "count": 40,
           "speed": 46,
@@ -1214,7 +2725,7 @@
         },
         {
           "kind": "mark",
-          "at": 0.5,
+          "at": 0.424,
           "mark": "scorch",
           "reach": 12,
           "dark": 0.75,
@@ -1222,18 +2733,18 @@
         },
         {
           "kind": "sound",
-          "at": 0.62,
+          "at": 0.512,
           "sound": "thud",
           "legs": "touching"
         },
         {
           "kind": "shake",
-          "at": 0.62,
+          "at": 0.512,
           "strength": 0.75
         },
         {
           "kind": "dust",
-          "at": 0.625,
+          "at": 0.516,
           "shape": "ring",
           "count": 44,
           "reach": 15,
@@ -1244,7 +2755,7 @@
         },
         {
           "kind": "mark",
-          "at": 0.625,
+          "at": 0.516,
           "mark": "crack",
           "reach": 8,
           "dark": 0.6,
@@ -1253,7 +2764,7 @@
         },
         {
           "kind": "sound",
-          "at": 0.74,
+          "at": 0.617,
           "sound": "servo"
         }
       ]
@@ -1262,7 +2773,7 @@
       "id": "skid",
       "kind": "landing",
       "name": "Skid",
-      "length": 1.1,
+      "length": 1.024,
       "hand": "right",
       "forward": 80,
       "vary": {
@@ -1276,14 +2787,14 @@
           "path": [
             {
               "at": 0,
-              "ahead": -74,
-              "up": 22,
+              "ahead": -84.5,
+              "up": 30.3,
               "along": 1,
               "turn": 40,
               "ease": "line"
             },
             {
-              "at": 0.14,
+              "at": 0.128,
               "ahead": -46,
               "up": 0,
               "along": 1,
@@ -1291,14 +2802,14 @@
               "ease": "line"
             },
             {
-              "at": 0.46,
+              "at": 0.394,
               "ahead": -5,
               "along": 1,
               "turn": 70,
               "ease": "brake"
             },
             {
-              "at": 0.64,
+              "at": 0.547,
               "ahead": 0,
               "along": 0,
               "turn": 0,
@@ -1311,25 +2822,25 @@
               "pose": "drop"
             },
             {
-              "at": 0.13,
+              "at": 0.119,
               "pose": "reach"
             },
             {
-              "at": 0.18,
+              "at": 0.155,
               "pose": "skid",
               "ease": "hit"
             },
             {
-              "at": 0.46,
+              "at": 0.394,
               "pose": "skid"
             },
             {
-              "at": 0.64,
+              "at": 0.547,
               "pose": "crouch",
               "ease": "smooth"
             },
             {
-              "at": 0.86,
+              "at": 0.802,
               "pose": "stand"
             }
           ]
@@ -1355,7 +2866,7 @@
           "follow": 1
         },
         {
-          "at": 0.76,
+          "at": 0.699,
           "home": true,
           "ease": "smooth"
         }
@@ -1367,30 +2878,25 @@
           "sound": "fall"
         },
         {
+          "kind": "jets",
+          "at": 0.091,
+          "until": 0.36,
+          "power": 0.6,
+          "legs": "cushioned"
+        },
+        {
           "kind": "sound",
-          "at": 0.14,
+          "at": 0.128,
           "sound": "thud"
         },
         {
           "kind": "shake",
-          "at": 0.14,
+          "at": 0.128,
           "strength": 0.8
         },
         {
-          "kind": "sound",
-          "at": 0.15,
-          "sound": "scrape",
-          "legs": "touching"
-        },
-        {
-          "kind": "sound",
-          "at": 0.3,
-          "sound": "scrape",
-          "legs": "touching"
-        },
-        {
           "kind": "dust",
-          "at": 0.14,
+          "at": 0.128,
           "shape": "ring",
           "count": 30,
           "reach": 12,
@@ -1401,8 +2907,8 @@
         },
         {
           "kind": "sparks",
-          "at": 0.14,
-          "until": 0.5,
+          "at": 0.128,
+          "until": 0.428,
           "on": "leftFoot",
           "count": 260,
           "speed": 44,
@@ -1412,8 +2918,8 @@
         },
         {
           "kind": "sparks",
-          "at": 0.14,
-          "until": 0.44,
+          "at": 0.128,
+          "until": 0.377,
           "on": "rightFoot",
           "count": 200,
           "speed": 40,
@@ -1423,8 +2929,8 @@
         },
         {
           "kind": "dust",
-          "at": 0.14,
-          "until": 0.56,
+          "at": 0.128,
+          "until": 0.479,
           "shape": "wake",
           "on": "feet",
           "count": 80,
@@ -1435,8 +2941,8 @@
         },
         {
           "kind": "mark",
-          "at": 0.14,
-          "until": 0.5,
+          "at": 0.128,
+          "until": 0.428,
           "mark": "gouge",
           "on": "leftFoot",
           "reach": 1.5,
@@ -1445,8 +2951,8 @@
         },
         {
           "kind": "mark",
-          "at": 0.14,
-          "until": 0.46,
+          "at": 0.128,
+          "until": 0.394,
           "mark": "gouge",
           "on": "rightFoot",
           "reach": 1.3,
@@ -1454,20 +2960,25 @@
           "legs": "touching"
         },
         {
-          "kind": "jets",
-          "at": 0.1,
-          "until": 0.42,
-          "power": 0.6,
-          "legs": "cushioned"
+          "kind": "sound",
+          "at": 0.135,
+          "sound": "scrape",
+          "legs": "touching"
+        },
+        {
+          "kind": "sound",
+          "at": 0.257,
+          "sound": "scrape",
+          "legs": "touching"
         },
         {
           "kind": "shake",
-          "at": 0.5,
+          "at": 0.428,
           "strength": 0.25
         },
         {
           "kind": "sound",
-          "at": 0.66,
+          "at": 0.572,
           "sound": "servo"
         }
       ]
@@ -1476,7 +2987,7 @@
       "id": "pod",
       "kind": "landing",
       "name": "Pod",
-      "length": 1.45,
+      "length": 1.25,
       "vary": {
         "forward": 0,
         "round": 24,
@@ -1494,33 +3005,33 @@
               "ease": "jump"
             },
             {
-              "at": 0.33,
+              "at": 0.306,
               "ahead": -10,
               "up": 1.7,
               "ease": "jump"
             },
             {
-              "at": 0.47,
+              "at": 0.429,
               "ahead": -10,
               "up": 1.7,
               "ease": "line"
             },
             {
-              "at": 0.6,
+              "at": 0.534,
               "ahead": -5.4,
               "up": 1.7,
               "walk": true,
               "ease": "line"
             },
             {
-              "at": 0.65,
+              "at": 0.572,
               "ahead": -3.8,
               "up": 0,
               "walk": true,
               "ease": "fall"
             },
             {
-              "at": 0.8,
+              "at": 0.742,
               "ahead": 0,
               "walk": true,
               "ease": "brake"
@@ -1532,24 +3043,24 @@
               "pose": "crouch"
             },
             {
-              "at": 0.42,
+              "at": 0.388,
               "pose": "crouch"
             },
             {
-              "at": 0.52,
+              "at": 0.469,
               "pose": "stand"
             },
             {
-              "at": 0.64,
+              "at": 0.564,
               "pose": "stand"
             },
             {
-              "at": 0.67,
+              "at": 0.59,
               "pose": "dip",
               "ease": "hit"
             },
             {
-              "at": 0.78,
+              "at": 0.718,
               "pose": "stand"
             }
           ]
@@ -1568,7 +3079,7 @@
               "ease": "line"
             },
             {
-              "at": 0.15,
+              "at": 0.123,
               "ahead": -10,
               "up": 0,
               "pitch": 0,
@@ -1576,8 +3087,8 @@
               "ease": "line"
             }
           ],
-          "opens": 0.33,
-          "gone": [0.74, 0.96]
+          "opens": 0.306,
+          "gone": [0.671, 0.948]
         }
       ],
       "shots": [
@@ -1598,7 +3109,7 @@
           "ease": "brake"
         },
         {
-          "at": 0.4,
+          "at": 0.371,
           "from": {
             "round": -26,
             "over": 4,
@@ -1613,7 +3124,7 @@
           "ease": "smooth"
         },
         {
-          "at": 0.8,
+          "at": 0.742,
           "home": true,
           "ease": "smooth"
         }
@@ -1626,35 +3137,30 @@
         },
         {
           "kind": "sound",
-          "at": 0.15,
+          "at": 0.123,
           "sound": "thud"
         },
         {
           "kind": "sound",
-          "at": 0.15,
+          "at": 0.123,
           "sound": "clang"
         },
         {
-          "kind": "sound",
-          "at": 0.155,
-          "sound": "crunch"
-        },
-        {
           "kind": "shake",
-          "at": 0.15,
+          "at": 0.123,
           "strength": 1
         },
         {
           "kind": "flash",
-          "at": 0.15,
-          "until": 0.22,
+          "at": 0.123,
+          "until": 0.194,
           "reach": 34,
           "strength": 0.6,
           "on": "prop"
         },
         {
           "kind": "dust",
-          "at": 0.15,
+          "at": 0.123,
           "shape": "ring",
           "count": 70,
           "reach": 24,
@@ -1665,7 +3171,7 @@
         },
         {
           "kind": "mark",
-          "at": 0.15,
+          "at": 0.123,
           "mark": "crack",
           "reach": 15,
           "dark": 0.85,
@@ -1673,7 +3179,7 @@
         },
         {
           "kind": "sparks",
-          "at": 0.15,
+          "at": 0.123,
           "count": 50,
           "speed": 60,
           "spread": 0.9,
@@ -1682,17 +3188,22 @@
         },
         {
           "kind": "sound",
-          "at": 0.33,
+          "at": 0.128,
+          "sound": "crunch"
+        },
+        {
+          "kind": "sound",
+          "at": 0.306,
           "sound": "bolts"
         },
         {
           "kind": "shake",
-          "at": 0.33,
+          "at": 0.306,
           "strength": 0.4
         },
         {
           "kind": "sparks",
-          "at": 0.33,
+          "at": 0.306,
           "count": 60,
           "speed": 60,
           "spread": 1,
@@ -1701,8 +3212,8 @@
         },
         {
           "kind": "flash",
-          "at": 0.33,
-          "until": 0.38,
+          "at": 0.306,
+          "until": 0.352,
           "reach": 30,
           "strength": 0.5,
           "on": "prop",
@@ -1710,7 +3221,7 @@
         },
         {
           "kind": "dust",
-          "at": 0.335,
+          "at": 0.31,
           "shape": "puff",
           "on": "prop",
           "by": [0, 4, 0],
@@ -1721,17 +3232,17 @@
         },
         {
           "kind": "sound",
-          "at": 0.5,
+          "at": 0.453,
           "sound": "clang"
         },
         {
           "kind": "shake",
-          "at": 0.5,
+          "at": 0.453,
           "strength": 0.5
         },
         {
           "kind": "dust",
-          "at": 0.5,
+          "at": 0.453,
           "shape": "ring",
           "count": 40,
           "reach": 20,
@@ -1742,12 +3253,12 @@
         },
         {
           "kind": "sound",
-          "at": 0.655,
+          "at": 0.576,
           "sound": "thud"
         },
         {
           "kind": "dust",
-          "at": 0.655,
+          "at": 0.576,
           "shape": "ring",
           "count": 18,
           "reach": 8,
@@ -1762,7 +3273,7 @@
       "id": "break-in",
       "kind": "landing",
       "name": "Break-in",
-      "length": 1.15,
+      "length": 1.147,
       "vary": {
         "forward": 20,
         "round": 34,
@@ -1779,13 +3290,13 @@
               "ease": "jump"
             },
             {
-              "at": 0.12,
+              "at": 0.1,
               "up": 66,
               "roll": 9,
               "ease": "jump"
             },
             {
-              "at": 0.33,
+              "at": 0.243,
               "up": 0,
               "roll": 0,
               "ease": "line"
@@ -1797,29 +3308,29 @@
               "pose": "tumble"
             },
             {
-              "at": 0.31,
+              "at": 0.229,
               "pose": "drop"
             },
             {
-              "at": 0.37,
+              "at": 0.271,
               "pose": "squatDeep",
               "ease": "hit"
             },
             {
-              "at": 0.5,
+              "at": 0.43,
               "pose": "squat",
               "ease": "smooth"
             },
             {
-              "at": 0.6,
+              "at": 0.523,
               "pose": "squat"
             },
             {
-              "at": 0.72,
+              "at": 0.621,
               "pose": "shrug"
             },
             {
-              "at": 0.88,
+              "at": 0.816,
               "pose": "stand"
             }
           ]
@@ -1843,7 +3354,7 @@
           "ease": "smooth"
         },
         {
-          "at": 0.48,
+          "at": 0.411,
           "from": {
             "round": -30,
             "over": 4,
@@ -1858,33 +3369,21 @@
           "ease": "smooth"
         },
         {
-          "at": 0.78,
+          "at": 0.718,
           "home": true,
           "ease": "smooth"
         }
       ],
       "cues": [
         {
-          "kind": "roof",
-          "at": 0.13,
-          "until": 0.42,
-          "count": 15,
-          "reach": 15
-        },
-        {
           "kind": "sound",
           "at": 0,
           "sound": "crunch"
         },
         {
-          "kind": "sound",
-          "at": 0.05,
-          "sound": "rubble"
-        },
-        {
           "kind": "dust",
-          "at": 0.02,
-          "until": 0.3,
+          "at": 0.017,
+          "until": 0.223,
           "shape": "wake",
           "on": "mark",
           "by": [0, 28, 0],
@@ -1896,22 +3395,36 @@
         },
         {
           "kind": "sound",
-          "at": 0.33,
-          "sound": "thud"
+          "at": 0.042,
+          "sound": "rubble"
+        },
+        {
+          "kind": "roof",
+          "at": 0.108,
+          "until": 0.334,
+          "count": 15,
+          "reach": 15
+        },
+        {
+          "kind": "jets",
+          "at": 0.209,
+          "until": 0.334,
+          "power": 1,
+          "legs": "cushioned"
         },
         {
           "kind": "sound",
-          "at": 0.335,
-          "sound": "crunch"
+          "at": 0.243,
+          "sound": "thud"
         },
         {
           "kind": "shake",
-          "at": 0.33,
+          "at": 0.243,
           "strength": 1
         },
         {
           "kind": "dust",
-          "at": 0.33,
+          "at": 0.243,
           "shape": "ring",
           "count": 64,
           "reach": 20,
@@ -1921,8 +3434,48 @@
           "on": "mark"
         },
         {
+          "kind": "flash",
+          "at": 0.243,
+          "until": 0.283,
+          "reach": 22,
+          "strength": 0.3,
+          "on": "mark"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.243,
+          "count": 40,
+          "speed": 50,
+          "spread": 0.9,
+          "stone": true,
+          "on": "mark"
+        },
+        {
+          "kind": "mark",
+          "at": 0.243,
+          "mark": "crack",
+          "reach": 14,
+          "dark": 0.9,
+          "legs": "touching",
+          "on": "mark"
+        },
+        {
+          "kind": "mark",
+          "at": 0.243,
+          "mark": "scorch",
+          "reach": 11,
+          "dark": 0.5,
+          "legs": "cushioned",
+          "on": "mark"
+        },
+        {
+          "kind": "sound",
+          "at": 0.246,
+          "sound": "crunch"
+        },
+        {
           "kind": "dust",
-          "at": 0.345,
+          "at": 0.253,
           "shape": "ring",
           "count": 26,
           "reach": 10,
@@ -1932,55 +3485,13 @@
           "on": "mark"
         },
         {
-          "kind": "flash",
-          "at": 0.33,
-          "until": 0.38,
-          "reach": 22,
-          "strength": 0.3,
-          "on": "mark"
-        },
-        {
-          "kind": "sparks",
-          "at": 0.33,
-          "count": 40,
-          "speed": 50,
-          "spread": 0.9,
-          "stone": true,
-          "on": "mark"
-        },
-        {
-          "kind": "mark",
-          "at": 0.33,
-          "mark": "crack",
-          "reach": 14,
-          "dark": 0.9,
-          "legs": "touching",
-          "on": "mark"
-        },
-        {
-          "kind": "mark",
-          "at": 0.33,
-          "mark": "scorch",
-          "reach": 11,
-          "dark": 0.5,
-          "legs": "cushioned",
-          "on": "mark"
-        },
-        {
-          "kind": "jets",
-          "at": 0.28,
-          "until": 0.42,
-          "power": 1,
-          "legs": "cushioned"
-        },
-        {
           "kind": "sound",
-          "at": 0.62,
+          "at": 0.539,
           "sound": "servo"
         },
         {
           "kind": "sparks",
-          "at": 0.66,
+          "at": 0.572,
           "count": 16,
           "speed": 20,
           "spread": 0.9,
@@ -1993,7 +3504,7 @@
       "id": "kick-off",
       "kind": "landing",
       "name": "Kick-off",
-      "length": 1.2,
+      "length": 1.42,
       "forward": "wall",
       "unfit": ["four", "six", "tracks"],
       "vary": {
@@ -2014,7 +3525,7 @@
               "ease": "line"
             },
             {
-              "at": 0.16,
+              "at": 0.151,
               "ahead": -1,
               "up": 2.4,
               "along": 1,
@@ -2022,7 +3533,7 @@
               "ease": "line"
             },
             {
-              "at": 0.25,
+              "at": 0.228,
               "ahead": -1,
               "up": 1.6,
               "along": 1,
@@ -2030,7 +3541,7 @@
               "ease": "smooth"
             },
             {
-              "at": 0.4,
+              "at": 0.333,
               "ahead": -0.42,
               "up": 9,
               "along": 1,
@@ -2038,7 +3549,7 @@
               "ease": "line"
             },
             {
-              "at": 0.53,
+              "at": 0.419,
               "ahead": -0.1,
               "up": 0,
               "along": 1,
@@ -2046,7 +3557,7 @@
               "ease": "line"
             },
             {
-              "at": 0.7,
+              "at": 0.558,
               "ahead": 0,
               "along": 0,
               "ease": "brake"
@@ -2058,42 +3569,42 @@
               "pose": "legsBack"
             },
             {
-              "at": 0.15,
+              "at": 0.142,
               "pose": "legsBack"
             },
             {
-              "at": 0.2,
+              "at": 0.177,
               "pose": "folded",
               "ease": "hit"
             },
             {
-              "at": 0.25,
+              "at": 0.228,
               "pose": "folded"
             },
             {
-              "at": 0.29,
+              "at": 0.258,
               "pose": "leap",
               "ease": "hit"
             },
             {
-              "at": 0.44,
+              "at": 0.359,
               "pose": "leap"
             },
             {
-              "at": 0.525,
+              "at": 0.416,
               "pose": "reach"
             },
             {
-              "at": 0.57,
+              "at": 0.448,
               "pose": "squatDeep",
               "ease": "hit"
             },
             {
-              "at": 0.7,
+              "at": 0.558,
               "pose": "crouch"
             },
             {
-              "at": 0.88,
+              "at": 0.827,
               "pose": "stand"
             }
           ]
@@ -2118,7 +3629,7 @@
           "follow": 1
         },
         {
-          "at": 0.29,
+          "at": 0.258,
           "from": {
             "round": 16,
             "over": 4,
@@ -2134,12 +3645,18 @@
           "ease": "smooth"
         },
         {
-          "at": 0.78,
+          "at": 0.728,
           "home": true,
           "ease": "smooth"
         }
       ],
       "cues": [
+        {
+          "kind": "dark",
+          "at": 0,
+          "until": 0.3635,
+          "depth": 0.58
+        },
         {
           "kind": "sound",
           "at": 0,
@@ -2147,22 +3664,17 @@
         },
         {
           "kind": "sound",
-          "at": 0.16,
+          "at": 0.151,
           "sound": "clang"
         },
         {
-          "kind": "sound",
-          "at": 0.165,
-          "sound": "crunch"
-        },
-        {
           "kind": "shake",
-          "at": 0.16,
+          "at": 0.151,
           "strength": 0.9
         },
         {
           "kind": "dust",
-          "at": 0.16,
+          "at": 0.151,
           "shape": "puff",
           "on": "feet",
           "count": 30,
@@ -2173,7 +3685,7 @@
         },
         {
           "kind": "sparks",
-          "at": 0.16,
+          "at": 0.151,
           "count": 44,
           "speed": 50,
           "spread": 0.8,
@@ -2182,19 +3694,24 @@
           "stone": true
         },
         {
+          "kind": "sound",
+          "at": 0.155,
+          "sound": "crunch"
+        },
+        {
           "kind": "jets",
-          "at": 0.24,
-          "until": 0.4,
+          "at": 0.218,
+          "until": 0.333,
           "power": 0.9
         },
         {
           "kind": "sound",
-          "at": 0.25,
+          "at": 0.228,
           "sound": "thud"
         },
         {
           "kind": "dust",
-          "at": 0.25,
+          "at": 0.228,
           "shape": "puff",
           "on": "feet",
           "count": 20,
@@ -2205,17 +3722,17 @@
         },
         {
           "kind": "sound",
-          "at": 0.53,
+          "at": 0.419,
           "sound": "thud"
         },
         {
           "kind": "shake",
-          "at": 0.53,
+          "at": 0.419,
           "strength": 0.9
         },
         {
           "kind": "dust",
-          "at": 0.53,
+          "at": 0.419,
           "shape": "ring",
           "count": 50,
           "reach": 16,
@@ -2226,7 +3743,7 @@
         },
         {
           "kind": "mark",
-          "at": 0.53,
+          "at": 0.419,
           "mark": "crack",
           "reach": 9,
           "dark": 0.75,
@@ -2235,8 +3752,8 @@
         },
         {
           "kind": "sparks",
-          "at": 0.53,
-          "until": 0.66,
+          "at": 0.419,
+          "until": 0.523,
           "on": "feet",
           "count": 130,
           "speed": 46,
@@ -2245,15 +3762,9 @@
           "legs": "touching"
         },
         {
-          "kind": "sound",
-          "at": 0.54,
-          "sound": "scrape",
-          "legs": "touching"
-        },
-        {
           "kind": "dust",
-          "at": 0.53,
-          "until": 0.7,
+          "at": 0.419,
+          "until": 0.558,
           "shape": "wake",
           "on": "feet",
           "count": 60,
@@ -2263,8 +3774,8 @@
         },
         {
           "kind": "mark",
-          "at": 0.53,
-          "until": 0.68,
+          "at": 0.419,
+          "until": 0.54,
           "mark": "gouge",
           "on": "leftFoot",
           "reach": 1.5,
@@ -2273,8 +3784,8 @@
         },
         {
           "kind": "mark",
-          "at": 0.53,
-          "until": 0.68,
+          "at": 0.419,
+          "until": 0.54,
           "mark": "gouge",
           "on": "rightFoot",
           "reach": 1.5,
@@ -2283,7 +3794,13 @@
         },
         {
           "kind": "sound",
-          "at": 0.72,
+          "at": 0.426,
+          "sound": "scrape",
+          "legs": "touching"
+        },
+        {
+          "kind": "sound",
+          "at": 0.601,
           "sound": "servo"
         }
       ]
@@ -2292,7 +3809,7 @@
       "id": "anchor",
       "kind": "landing",
       "name": "Anchor",
-      "length": 1.2,
+      "length": 1.119,
       "hand": "right",
       "forward": 180,
       "vary": {
@@ -2306,23 +3823,23 @@
           "path": [
             {
               "at": 0,
-              "ahead": -88,
-              "up": 24,
+              "ahead": -98.9,
+              "up": 32.2,
               "ease": "line"
             },
             {
-              "at": 0.13,
+              "at": 0.116,
               "ahead": -56,
               "up": 0,
               "ease": "line"
             },
             {
-              "at": 0.19,
+              "at": 0.16,
               "ahead": -43,
               "ease": "line"
             },
             {
-              "at": 0.52,
+              "at": 0.416,
               "ahead": 0,
               "ease": "brake"
             }
@@ -2333,34 +3850,34 @@
               "pose": "drop"
             },
             {
-              "at": 0.13,
+              "at": 0.116,
               "pose": "armBack"
             },
             {
-              "at": 0.19,
+              "at": 0.16,
               "pose": "claw",
               "ease": "hit"
             },
             {
-              "at": 0.52,
+              "at": 0.416,
               "pose": "claw"
             },
             {
-              "at": 0.62,
+              "at": 0.512,
               "pose": "claw"
             },
             {
-              "at": 0.68,
+              "at": 0.564,
               "pose": "wrench",
               "ease": "smooth"
             },
             {
-              "at": 0.73,
+              "at": 0.602,
               "pose": "armOut",
               "ease": "hit"
             },
             {
-              "at": 0.9,
+              "at": 0.829,
               "pose": "stand"
             }
           ]
@@ -2394,7 +3911,7 @@
           }
         },
         {
-          "at": 0.8,
+          "at": 0.721,
           "home": true,
           "ease": "smooth"
         }
@@ -2407,17 +3924,17 @@
         },
         {
           "kind": "sound",
-          "at": 0.13,
+          "at": 0.116,
           "sound": "thud"
         },
         {
           "kind": "shake",
-          "at": 0.13,
+          "at": 0.116,
           "strength": 0.6
         },
         {
           "kind": "dust",
-          "at": 0.13,
+          "at": 0.116,
           "shape": "ring",
           "count": 28,
           "reach": 12,
@@ -2428,8 +3945,8 @@
         },
         {
           "kind": "sparks",
-          "at": 0.13,
-          "until": 0.3,
+          "at": 0.116,
+          "until": 0.245,
           "on": "feet",
           "count": 150,
           "speed": 50,
@@ -2439,33 +3956,18 @@
         },
         {
           "kind": "sound",
-          "at": 0.19,
+          "at": 0.16,
           "sound": "crunch"
         },
         {
-          "kind": "sound",
-          "at": 0.2,
-          "sound": "grind"
-        },
-        {
-          "kind": "sound",
-          "at": 0.31,
-          "sound": "grind"
-        },
-        {
-          "kind": "sound",
-          "at": 0.41,
-          "sound": "grind"
-        },
-        {
           "kind": "shake",
-          "at": 0.19,
+          "at": 0.16,
           "strength": 1
         },
         {
           "kind": "sparks",
-          "at": 0.19,
-          "until": 0.5,
+          "at": 0.16,
+          "until": 0.4,
           "on": "rightHand",
           "count": 190,
           "speed": 46,
@@ -2475,8 +3977,8 @@
         },
         {
           "kind": "sparks",
-          "at": 0.19,
-          "until": 0.42,
+          "at": 0.16,
+          "until": 0.338,
           "on": "rightHand",
           "count": 90,
           "speed": 60,
@@ -2485,8 +3987,8 @@
         },
         {
           "kind": "dust",
-          "at": 0.19,
-          "until": 0.54,
+          "at": 0.16,
+          "until": 0.435,
           "shape": "wake",
           "on": "rightHand",
           "count": 80,
@@ -2497,16 +3999,31 @@
         },
         {
           "kind": "mark",
-          "at": 0.19,
-          "until": 0.52,
+          "at": 0.16,
+          "until": 0.416,
           "mark": "gouge",
           "on": "rightHand",
           "reach": 3,
           "dark": 0.95
         },
         {
+          "kind": "sound",
+          "at": 0.168,
+          "sound": "grind"
+        },
+        {
+          "kind": "sound",
+          "at": 0.253,
+          "sound": "grind"
+        },
+        {
+          "kind": "sound",
+          "at": 0.33,
+          "sound": "grind"
+        },
+        {
           "kind": "mark",
-          "at": 0.52,
+          "at": 0.416,
           "mark": "crack",
           "reach": 8,
           "dark": 0.85,
@@ -2514,27 +4031,27 @@
         },
         {
           "kind": "shake",
-          "at": 0.52,
+          "at": 0.416,
           "strength": 0.35
         },
         {
           "kind": "sound",
-          "at": 0.66,
+          "at": 0.547,
           "sound": "servo"
         },
         {
           "kind": "sound",
-          "at": 0.7,
+          "at": 0.579,
           "sound": "crunch"
         },
         {
           "kind": "shake",
-          "at": 0.7,
+          "at": 0.579,
           "strength": 0.4
         },
         {
           "kind": "sparks",
-          "at": 0.7,
+          "at": 0.579,
           "count": 40,
           "speed": 42,
           "spread": 0.6,
@@ -2543,7 +4060,7 @@
         },
         {
           "kind": "dust",
-          "at": 0.7,
+          "at": 0.579,
           "shape": "puff",
           "on": "rightHand",
           "count": 16,
@@ -2557,7 +4074,7 @@
       "id": "roll",
       "kind": "landing",
       "name": "Roll",
-      "length": 1.15,
+      "length": 1.12,
       "forward": 0,
       "unfit": ["four", "six", "tracks"],
       "vary": {
@@ -2571,14 +4088,14 @@
           "path": [
             {
               "at": 0,
-              "ahead": -70,
-              "up": 26,
+              "ahead": -78,
+              "up": 33,
               "along": 1,
               "pitch": 24,
               "ease": "line"
             },
             {
-              "at": 0.17,
+              "at": 0.144,
               "ahead": -40,
               "up": 0,
               "along": 1,
@@ -2587,7 +4104,7 @@
               "ease": "line"
             },
             {
-              "at": 0.3,
+              "at": 0.25,
               "ahead": -19,
               "up": 0,
               "along": 1,
@@ -2596,7 +4113,7 @@
               "ease": "line"
             },
             {
-              "at": 0.42,
+              "at": 0.348,
               "ahead": -6,
               "up": 0,
               "along": 1,
@@ -2604,7 +4121,7 @@
               "ease": "line"
             },
             {
-              "at": 0.45,
+              "at": 0.372,
               "ahead": -4.4,
               "up": 0,
               "along": 0.9,
@@ -2612,7 +4129,7 @@
               "ease": "line"
             },
             {
-              "at": 0.58,
+              "at": 0.481,
               "ahead": 0,
               "pitch": 360,
               "along": 0,
@@ -2625,38 +4142,38 @@
               "pose": "dive"
             },
             {
-              "at": 0.15,
+              "at": 0.127,
               "pose": "dive"
             },
             {
-              "at": 0.2,
+              "at": 0.168,
               "pose": "ball",
               "ease": "smooth"
             },
             {
-              "at": 0.36,
+              "at": 0.299,
               "pose": "ball"
             },
             {
-              "at": 0.45,
+              "at": 0.372,
               "pose": "squatDeep",
               "ease": "smooth"
             },
             {
-              "at": 0.53,
+              "at": 0.437,
               "pose": "crouch"
             },
             {
-              "at": 0.59,
+              "at": 0.5,
               "pose": "ready",
               "ease": "spring"
             },
             {
-              "at": 0.7,
+              "at": 0.578,
               "pose": "ready"
             },
             {
-              "at": 0.9,
+              "at": 0.8,
               "pose": "stand"
             }
           ]
@@ -2682,7 +4199,7 @@
           "still": false
         },
         {
-          "at": 0.45,
+          "at": 0.372,
           "from": {
             "round": 20,
             "over": 2,
@@ -2698,12 +4215,18 @@
           "ease": "smooth"
         },
         {
-          "at": 0.7,
+          "at": 0.69,
           "home": true,
           "ease": "smooth"
         }
       ],
       "cues": [
+        {
+          "kind": "dark",
+          "at": 0,
+          "until": 0.5113,
+          "depth": 0.64
+        },
         {
           "kind": "sound",
           "at": 0,
@@ -2711,27 +4234,17 @@
         },
         {
           "kind": "sound",
-          "at": 0.17,
+          "at": 0.144,
           "sound": "clang"
         },
         {
-          "kind": "sound",
-          "at": 0.175,
-          "sound": "grind"
-        },
-        {
           "kind": "shake",
-          "at": 0.17,
+          "at": 0.144,
           "strength": 1
         },
         {
-          "kind": "sound",
-          "at": 0.28,
-          "sound": "grind"
-        },
-        {
           "kind": "dust",
-          "at": 0.17,
+          "at": 0.144,
           "shape": "ring",
           "count": 40,
           "reach": 14,
@@ -2742,8 +4255,8 @@
         },
         {
           "kind": "sparks",
-          "at": 0.17,
-          "until": 0.34,
+          "at": 0.144,
+          "until": 0.282,
           "on": "chest",
           "by": [0, -3, 0],
           "count": 300,
@@ -2753,8 +4266,8 @@
         },
         {
           "kind": "dust",
-          "at": 0.17,
-          "until": 0.5,
+          "at": 0.144,
+          "until": 0.413,
           "shape": "wake",
           "on": "feet",
           "count": 80,
@@ -2765,17 +4278,27 @@
         },
         {
           "kind": "sound",
-          "at": 0.43,
+          "at": 0.148,
+          "sound": "grind"
+        },
+        {
+          "kind": "sound",
+          "at": 0.234,
+          "sound": "grind"
+        },
+        {
+          "kind": "sound",
+          "at": 0.356,
           "sound": "thud"
         },
         {
           "kind": "shake",
-          "at": 0.43,
+          "at": 0.356,
           "strength": 0.7
         },
         {
           "kind": "dust",
-          "at": 0.43,
+          "at": 0.356,
           "shape": "ring",
           "count": 30,
           "reach": 12,
@@ -2786,7 +4309,7 @@
         },
         {
           "kind": "mark",
-          "at": 0.43,
+          "at": 0.356,
           "mark": "crack",
           "reach": 8,
           "dark": 0.7,
@@ -2795,8 +4318,8 @@
         },
         {
           "kind": "sparks",
-          "at": 0.44,
-          "until": 0.54,
+          "at": 0.364,
+          "until": 0.446,
           "on": "feet",
           "count": 100,
           "speed": 40,
@@ -2806,7 +4329,7 @@
         },
         {
           "kind": "sound",
-          "at": 0.58,
+          "at": 0.481,
           "sound": "servo"
         }
       ]
@@ -2817,7 +4340,7 @@
       "name": "The gate gets up",
       "boss": "gatekeeper",
       "forward": "door",
-      "brief": 0.52,
+      "brief": 0.569,
       "vary": {
         "forward": 0,
         "round": 10,
@@ -2833,18 +4356,23 @@
               "along": 1
             },
             {
-              "at": 0.665,
+              "at": 0.531,
               "ahead": -1,
               "along": 1
             },
             {
-              "at": 0.67,
+              "at": 0.569,
               "ahead": -0.12,
-              "along": 0.4,
+              "along": 0.25,
               "ease": "jump"
             },
             {
-              "at": 0.8,
+              "at": 0.576,
+              "ahead": -0.12,
+              "along": 0.25
+            },
+            {
+              "at": 0.697,
               "walk": true,
               "ease": "line"
             }
@@ -2856,67 +4384,67 @@
               "litTo": 0
             },
             {
-              "at": 0.08,
+              "at": 0.062,
               "crouch": 5.3,
               "litTo": 0
             },
             {
-              "at": 0.09,
+              "at": 0.07,
               "crouch": 5.3,
               "litTo": 0.33,
               "ease": "hit"
             },
             {
-              "at": 0.19,
+              "at": 0.147,
               "crouch": 5.3,
               "litTo": 0.33
             },
             {
-              "at": 0.2,
+              "at": 0.155,
               "crouch": 5.3,
               "litTo": 0.55,
               "ease": "hit"
             },
             {
-              "at": 0.3,
+              "at": 0.232,
               "crouch": 5.3,
               "litTo": 0.55
             },
             {
-              "at": 0.31,
+              "at": 0.24,
               "crouch": 5.3,
               "ease": "hit"
             },
             {
-              "at": 0.4,
+              "at": 0.31,
               "crouch": 5.3
             },
             {
-              "at": 0.44,
+              "at": 0.338,
               "crouch": 5.6,
               "ease": "smooth"
             },
             {
-              "at": 0.62,
+              "at": 0.465,
               "crouch": -0.3,
               "glow": 0.6,
               "ease": "smooth"
             },
             {
-              "at": 0.66,
+              "at": 0.493,
               "crouch": 0.2
             },
             {
-              "at": 0.8,
+              "at": 0.697,
               "crouch": 0.2
             },
             {
-              "at": 0.815,
+              "at": 0.708,
               "crouch": 0.9,
               "ease": "hit"
             },
             {
-              "at": 0.9
+              "at": 0.845
             }
           ]
         }
@@ -2940,7 +4468,7 @@
           "who": "boss"
         },
         {
-          "at": 0.4,
+          "at": 0.31,
           "from": {
             "round": -26,
             "over": -1,
@@ -2957,7 +4485,7 @@
           "who": "boss"
         },
         {
-          "at": 0.67,
+          "at": 0.569,
           "from": {
             "round": 9,
             "over": 3,
@@ -2972,7 +4500,7 @@
           "who": "boss"
         },
         {
-          "at": 0.86,
+          "at": 0.803,
           "home": true
         }
       ],
@@ -2980,32 +4508,32 @@
         {
           "kind": "dark",
           "at": 0,
-          "until": 0.42,
+          "until": 0.324,
           "depth": 0.72
         },
         {
           "kind": "sound",
-          "at": 0.08,
+          "at": 0.062,
           "sound": "clang"
         },
         {
           "kind": "sound",
-          "at": 0.19,
+          "at": 0.147,
           "sound": "clang"
         },
         {
           "kind": "sound",
-          "at": 0.3,
+          "at": 0.232,
           "sound": "clang"
         },
         {
           "kind": "sound",
-          "at": 0.4,
+          "at": 0.31,
           "sound": "gate"
         },
         {
           "kind": "dust",
-          "at": 0.42,
+          "at": 0.324,
           "who": "boss",
           "on": "feet",
           "by": [7, 0.5, 6],
@@ -3017,7 +4545,7 @@
         },
         {
           "kind": "dust",
-          "at": 0.42,
+          "at": 0.324,
           "who": "boss",
           "on": "feet",
           "by": [-7, 0.5, 6],
@@ -3028,9 +4556,14 @@
           "thick": 0.45
         },
         {
+          "kind": "shake",
+          "at": 0.331,
+          "strength": 0.3
+        },
+        {
           "kind": "dust",
-          "at": 0.44,
-          "until": 0.6,
+          "at": 0.338,
+          "until": 0.451,
           "who": "boss",
           "on": "feet",
           "shape": "wake",
@@ -3042,23 +4575,25 @@
           "by": [0, 6, 2]
         },
         {
-          "kind": "shake",
-          "at": 0.43,
-          "strength": 0.3
+          "kind": "caption",
+          "at": 0.437,
+          "until": 0.948,
+          "text": "GATEKEEPER",
+          "under": "Gate guard. 240 tonnes."
         },
         {
           "kind": "shake",
-          "at": 0.62,
+          "at": 0.465,
           "strength": 0.55
         },
         {
           "kind": "sound",
-          "at": 0.62,
+          "at": 0.465,
           "sound": "thud"
         },
         {
           "kind": "dust",
-          "at": 0.62,
+          "at": 0.465,
           "who": "boss",
           "on": "feet",
           "shape": "ring",
@@ -3070,27 +4605,27 @@
         },
         {
           "kind": "sound",
-          "at": 0.72,
+          "at": 0.62,
           "sound": "thud"
         },
         {
           "kind": "shake",
-          "at": 0.72,
+          "at": 0.62,
           "strength": 0.35
         },
         {
           "kind": "sound",
-          "at": 0.8,
+          "at": 0.697,
           "sound": "thud"
         },
         {
           "kind": "shake",
-          "at": 0.8,
+          "at": 0.697,
           "strength": 0.7
         },
         {
           "kind": "dust",
-          "at": 0.8,
+          "at": 0.697,
           "who": "boss",
           "on": "feet",
           "shape": "ring",
@@ -3099,22 +4634,16 @@
           "size": 4.4,
           "thick": 0.6,
           "lift": 0.6
-        },
-        {
-          "kind": "caption",
-          "at": 0.5,
-          "until": 0.9,
-          "text": "GATEKEEPER",
-          "under": "Gate guard. 240 tonnes."
         }
-      ]
+      ],
+      "length": 1.1
     },
     {
       "id": "gatekeeper-out",
       "kind": "end",
       "name": "It settles as a gate again",
       "boss": "gatekeeper",
-      "length": 1.15,
+      "length": 1.009,
       "falls": [0.56, 0.95],
       "vary": {
         "forward": 0,
@@ -3136,71 +4665,71 @@
               "glow": 1
             },
             {
-              "at": 0.07,
+              "at": 0.059,
               "crouch": 0.4,
               "glow": 0.6
             },
             {
-              "at": 0.12,
+              "at": 0.101,
               "crouch": 1.5,
               "nod": 10,
               "tip": 13,
               "ease": "hit"
             },
             {
-              "at": 0.2,
+              "at": 0.169,
               "crouch": 1.5,
               "nod": 10,
               "tip": 13
             },
             {
-              "at": 0.24,
+              "at": 0.202,
               "crouch": 2.6,
               "nod": -7,
               "tip": 6,
               "ease": "hit"
             },
             {
-              "at": 0.31,
+              "at": 0.262,
               "crouch": 2.6,
               "nod": -7,
               "tip": 6
             },
             {
-              "at": 0.35,
+              "at": 0.289,
               "crouch": 3.7,
               "nod": 8,
               "tip": -11,
               "ease": "hit"
             },
             {
-              "at": 0.41,
+              "at": 0.339,
               "crouch": 3.7,
               "nod": 8,
               "tip": -11
             },
             {
-              "at": 0.45,
+              "at": 0.371,
               "crouch": 5.3,
               "ease": "hit"
             },
             {
-              "at": 0.48,
+              "at": 0.4,
               "crouch": 5.3
             },
             {
-              "at": 0.49,
+              "at": 0.409,
               "crouch": 5.3,
               "litTo": 0.55,
               "ease": "hit"
             },
             {
-              "at": 0.52,
+              "at": 0.439,
               "crouch": 5.3,
               "litTo": 0.55
             },
             {
-              "at": 0.53,
+              "at": 0.448,
               "crouch": 5.3,
               "litTo": 0,
               "ease": "hit"
@@ -3227,7 +4756,7 @@
           "who": "boss"
         },
         {
-          "at": 0.43,
+          "at": 0.356,
           "from": {
             "round": -8,
             "over": 2,
@@ -3236,51 +4765,37 @@
             "look": [0, 4.2, 0]
           },
           "to": {
-            "frame": 15
-          },
-          "ease": "line",
-          "who": "boss"
-        },
-        {
-          "at": 0.58,
-          "from": {
-            "round": -24,
-            "over": 5,
-            "frame": 21,
-            "lens": 40,
-            "look": [0, 4.4, 0]
-          },
-          "to": {
             "frame": 27,
-            "over": 10
+            "over": 10,
+            "round": -20
           },
           "ease": "smooth",
           "who": "boss"
         },
         {
-          "at": 0.88,
+          "at": 0.765,
           "home": true
         }
       ],
       "cues": [
         {
           "kind": "sound",
-          "at": 0.02,
+          "at": 0.017,
           "sound": "gate"
         },
         {
           "kind": "sound",
-          "at": 0.1,
+          "at": 0.084,
           "sound": "clang"
         },
         {
           "kind": "shake",
-          "at": 0.1,
+          "at": 0.084,
           "strength": 0.4
         },
         {
           "kind": "dust",
-          "at": 0.1,
+          "at": 0.084,
           "who": "boss",
           "on": "feet",
           "by": [6.5, 0, 5.5],
@@ -3292,7 +4807,7 @@
         },
         {
           "kind": "sparks",
-          "at": 0.1,
+          "at": 0.084,
           "who": "boss",
           "on": "feet",
           "by": [6.5, 3, 5.5],
@@ -3302,17 +4817,17 @@
         },
         {
           "kind": "sound",
-          "at": 0.22,
+          "at": 0.186,
           "sound": "crunch"
         },
         {
           "kind": "shake",
-          "at": 0.22,
+          "at": 0.186,
           "strength": 0.5
         },
         {
           "kind": "dust",
-          "at": 0.22,
+          "at": 0.186,
           "who": "boss",
           "on": "feet",
           "by": [-6.5, 0, -5.5],
@@ -3324,7 +4839,7 @@
         },
         {
           "kind": "sparks",
-          "at": 0.22,
+          "at": 0.186,
           "who": "boss",
           "on": "feet",
           "by": [-6.5, 3, -5.5],
@@ -3334,17 +4849,17 @@
         },
         {
           "kind": "sound",
-          "at": 0.33,
+          "at": 0.275,
           "sound": "clang"
         },
         {
           "kind": "shake",
-          "at": 0.33,
+          "at": 0.275,
           "strength": 0.6000000000000001
         },
         {
           "kind": "dust",
-          "at": 0.33,
+          "at": 0.275,
           "who": "boss",
           "on": "feet",
           "by": [-6.5, 0, 5.5],
@@ -3356,7 +4871,7 @@
         },
         {
           "kind": "sparks",
-          "at": 0.33,
+          "at": 0.275,
           "who": "boss",
           "on": "feet",
           "by": [-6.5, 3, 5.5],
@@ -3366,17 +4881,17 @@
         },
         {
           "kind": "sound",
-          "at": 0.43,
+          "at": 0.356,
           "sound": "crunch"
         },
         {
           "kind": "shake",
-          "at": 0.43,
+          "at": 0.356,
           "strength": 0.7000000000000001
         },
         {
           "kind": "dust",
-          "at": 0.43,
+          "at": 0.356,
           "who": "boss",
           "on": "feet",
           "by": [6.5, 0, -5.5],
@@ -3388,7 +4903,7 @@
         },
         {
           "kind": "sparks",
-          "at": 0.43,
+          "at": 0.356,
           "who": "boss",
           "on": "feet",
           "by": [6.5, 3, -5.5],
@@ -3398,12 +4913,12 @@
         },
         {
           "kind": "sound",
-          "at": 0.44,
+          "at": 0.363,
           "sound": "thud"
         },
         {
           "kind": "dust",
-          "at": 0.44,
+          "at": 0.363,
           "who": "boss",
           "on": "feet",
           "shape": "ring",
@@ -3415,27 +4930,27 @@
         },
         {
           "kind": "shake",
-          "at": 0.45,
+          "at": 0.371,
           "strength": 0.9
         },
         {
           "kind": "sound",
-          "at": 0.49,
+          "at": 0.409,
           "sound": "servo"
         },
         {
           "kind": "sound",
-          "at": 0.53,
+          "at": 0.448,
           "sound": "servo"
         },
         {
           "kind": "sound",
-          "at": 0.84,
+          "at": 0.728,
           "sound": "crunch"
         },
         {
           "kind": "shake",
-          "at": 0.85,
+          "at": 0.738,
           "strength": 0.8
         }
       ]
@@ -3461,52 +4976,52 @@
               "along": 1
             },
             {
-              "at": 0.2,
+              "at": 0.194,
               "ahead": -34,
               "along": 1
             },
             {
-              "at": 0.46,
+              "at": 0.403,
               "ahead": -3,
               "along": 1,
               "ease": "line"
             },
             {
-              "at": 0.54,
+              "at": 0.476,
               "ahead": 1.5,
               "along": 1,
               "ease": "brake"
             },
             {
-              "at": 0.6,
+              "at": 0.548,
               "ahead": 1.5,
               "along": 1
             },
             {
-              "at": 0.645,
+              "at": 0.589,
               "ahead": -1.6,
               "along": 1,
               "ease": "smooth"
             },
             {
-              "at": 0.675,
+              "at": 0.616,
               "ahead": 1.2,
               "along": 1,
               "ease": "fall"
             },
             {
-              "at": 0.725,
+              "at": 0.662,
               "ahead": -1.8,
               "along": 1
             },
             {
-              "at": 0.755,
+              "at": 0.688,
               "ahead": 1.2,
               "along": 1,
               "ease": "fall"
             },
             {
-              "at": 0.94
+              "at": 0.921
             }
           ],
           "machine": [
@@ -3515,50 +5030,50 @@
               "shown": 0
             },
             {
-              "at": 0.21,
+              "at": 0.202,
               "ease": "jump"
             },
             {
-              "at": 0.44,
+              "at": 0.387,
               "nod": -2
             },
             {
-              "at": 0.52,
+              "at": 0.458,
               "nod": 7,
               "crouch": 0.7,
               "ease": "smooth"
             },
             {
-              "at": 0.6,
+              "at": 0.548,
               "nod": 0,
               "ease": "spring"
             },
             {
-              "at": 0.645,
+              "at": 0.589,
               "nod": -3,
               "glow": 1
             },
             {
-              "at": 0.675,
+              "at": 0.616,
               "nod": 5,
               "crouch": 0.5,
               "glow": 1,
               "ease": "hit"
             },
             {
-              "at": 0.725,
+              "at": 0.662,
               "nod": -3,
               "glow": 1
             },
             {
-              "at": 0.755,
+              "at": 0.688,
               "nod": 5,
               "crouch": 0.5,
               "glow": 1,
               "ease": "hit"
             },
             {
-              "at": 0.86
+              "at": 0.817
             }
           ]
         },
@@ -3568,19 +5083,19 @@
               "at": 0
             },
             {
-              "at": 0.05
+              "at": 0.048
             },
             {
-              "at": 0.15,
+              "at": 0.145,
               "faces": 1,
               "walk": true
             },
             {
-              "at": 0.88,
+              "at": 0.843,
               "faces": 1
             },
             {
-              "at": 0.98
+              "at": 0.974
             }
           ]
         }
@@ -3603,7 +5118,7 @@
           "who": "boss"
         },
         {
-          "at": 0.24,
+          "at": 0.226,
           "from": {
             "round": 14,
             "over": 2,
@@ -3619,7 +5134,7 @@
           "who": "boss"
         },
         {
-          "at": 0.56,
+          "at": 0.5,
           "from": {
             "round": 52,
             "over": 4,
@@ -3635,7 +5150,7 @@
           "who": "boss"
         },
         {
-          "at": 0.84,
+          "at": 0.79,
           "home": true
         }
       ],
@@ -3643,7 +5158,7 @@
         {
           "kind": "dark",
           "at": 0,
-          "until": 0.3,
+          "until": 0.274,
           "depth": 0.45
         },
         {
@@ -3652,19 +5167,9 @@
           "sound": "engine"
         },
         {
-          "kind": "sound",
-          "at": 0.12,
-          "sound": "engine"
-        },
-        {
-          "kind": "sound",
-          "at": 0.26,
-          "sound": "engine"
-        },
-        {
           "kind": "dust",
           "at": 0,
-          "until": 0.5,
+          "until": 0.44,
           "who": "boss",
           "on": "feet",
           "shape": "wake",
@@ -3677,7 +5182,7 @@
         {
           "kind": "dust",
           "at": 0,
-          "until": 0.3,
+          "until": 0.274,
           "who": "boss",
           "on": "feet",
           "shape": "wake",
@@ -3691,7 +5196,7 @@
         {
           "kind": "lamp",
           "at": 0,
-          "until": 0.3,
+          "until": 0.274,
           "who": "boss",
           "on": "feet",
           "by": [0, 6, -8],
@@ -3700,58 +5205,73 @@
         },
         {
           "kind": "sound",
-          "at": 0.46,
-          "sound": "scrape"
+          "at": 0.116,
+          "sound": "engine"
+        },
+        {
+          "kind": "sound",
+          "at": 0.242,
+          "sound": "engine"
         },
         {
           "kind": "sparks",
-          "at": 0.44,
+          "at": 0.387,
           "who": "boss",
           "on": "feet",
           "by": [3.6, 0.3, 4],
           "count": 220,
           "speed": 46,
           "spread": 0.7,
-          "until": 0.54,
+          "until": 0.476,
           "toward": [0, 0.6, 0.7]
         },
         {
           "kind": "sparks",
-          "at": 0.44,
+          "at": 0.387,
           "who": "boss",
           "on": "feet",
           "by": [-3.6, 0.3, 4],
           "count": 220,
           "speed": 46,
           "spread": 0.7,
-          "until": 0.54,
+          "until": 0.476,
           "toward": [0, 0.6, 0.7]
         },
         {
           "kind": "mark",
-          "at": 0.44,
+          "at": 0.387,
           "who": "boss",
           "on": "feet",
           "by": [3.6, 0, 4],
           "mark": "gouge",
           "reach": 2,
           "dark": 0.8,
-          "until": 0.54
+          "until": 0.476
         },
         {
           "kind": "mark",
-          "at": 0.44,
+          "at": 0.387,
           "who": "boss",
           "on": "feet",
           "by": [-3.6, 0, 4],
           "mark": "gouge",
           "reach": 2,
           "dark": 0.8,
-          "until": 0.54
+          "until": 0.476
+        },
+        {
+          "kind": "sound",
+          "at": 0.403,
+          "sound": "scrape"
+        },
+        {
+          "kind": "shake",
+          "at": 0.458,
+          "strength": 0.7
         },
         {
           "kind": "dust",
-          "at": 0.53,
+          "at": 0.467,
           "who": "boss",
           "on": "feet",
           "shape": "ring",
@@ -3762,125 +5282,121 @@
           "lift": 0.6
         },
         {
-          "kind": "shake",
-          "at": 0.52,
-          "strength": 0.7
-        },
-        {
-          "kind": "sound",
-          "at": 0.65,
-          "sound": "grind"
-        },
-        {
-          "kind": "sparks",
-          "at": 0.65,
-          "who": "boss",
-          "on": "feet",
-          "by": [3.8, 0.3, 5],
-          "count": 300,
-          "speed": 60,
-          "spread": 0.7,
-          "until": 0.685,
-          "toward": [0.2, 0.5, -1]
-        },
-        {
-          "kind": "dust",
-          "at": 0.65,
-          "who": "boss",
-          "on": "feet",
-          "by": [3.8, 0.5, 2],
-          "shape": "puff",
-          "count": 12,
-          "reach": 5.760000000000001,
-          "size": 3.6,
-          "thick": 0.45
-        },
-        {
-          "kind": "mark",
-          "at": 0.65,
-          "who": "boss",
-          "on": "feet",
-          "by": [3.8, 0, 6],
-          "mark": "gouge",
-          "reach": 1.8,
-          "dark": 0.9,
-          "until": 0.68
-        },
-        {
-          "kind": "shake",
-          "at": 0.67,
-          "strength": 0.35
-        },
-        {
-          "kind": "sound",
-          "at": 0.73,
-          "sound": "grind"
-        },
-        {
-          "kind": "sparks",
-          "at": 0.73,
-          "who": "boss",
-          "on": "feet",
-          "by": [3.8, 0.3, 5],
-          "count": 300,
-          "speed": 60,
-          "spread": 0.7,
-          "until": 0.765,
-          "toward": [0.2, 0.5, -1]
-        },
-        {
-          "kind": "dust",
-          "at": 0.73,
-          "who": "boss",
-          "on": "feet",
-          "by": [3.8, 0.5, 2],
-          "shape": "puff",
-          "count": 12,
-          "reach": 5.760000000000001,
-          "size": 3.6,
-          "thick": 0.45
-        },
-        {
-          "kind": "mark",
-          "at": 0.73,
-          "who": "boss",
-          "on": "feet",
-          "by": [3.8, 0, 6],
-          "mark": "gouge",
-          "reach": 1.8,
-          "dark": 0.9,
-          "until": 0.76
-        },
-        {
-          "kind": "shake",
-          "at": 0.75,
-          "strength": 0.35
-        },
-        {
-          "kind": "sound",
-          "at": 0.6,
-          "sound": "engine"
-        },
-        {
-          "kind": "sound",
-          "at": 0.78,
-          "sound": "engine"
-        },
-        {
           "kind": "caption",
-          "at": 0.57,
-          "until": 0.88,
+          "at": 0.5,
+          "until": 0.948,
           "text": "DROVER",
           "under": "Long hauler. 190 tonnes."
+        },
+        {
+          "kind": "sound",
+          "at": 0.548,
+          "sound": "engine"
+        },
+        {
+          "kind": "sound",
+          "at": 0.594,
+          "sound": "grind"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.594,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.8, 0.3, 5],
+          "count": 300,
+          "speed": 60,
+          "spread": 0.7,
+          "until": 0.625,
+          "toward": [0.2, 0.5, -1]
+        },
+        {
+          "kind": "dust",
+          "at": 0.594,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.8, 0.5, 2],
+          "shape": "puff",
+          "count": 12,
+          "reach": 5.760000000000001,
+          "size": 3.6,
+          "thick": 0.45
+        },
+        {
+          "kind": "mark",
+          "at": 0.594,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.8, 0, 6],
+          "mark": "gouge",
+          "reach": 1.8,
+          "dark": 0.9,
+          "until": 0.62
+        },
+        {
+          "kind": "shake",
+          "at": 0.611,
+          "strength": 0.35
+        },
+        {
+          "kind": "sound",
+          "at": 0.666,
+          "sound": "grind"
+        },
+        {
+          "kind": "sparks",
+          "at": 0.666,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.8, 0.3, 5],
+          "count": 300,
+          "speed": 60,
+          "spread": 0.7,
+          "until": 0.7,
+          "toward": [0.2, 0.5, -1]
+        },
+        {
+          "kind": "dust",
+          "at": 0.666,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.8, 0.5, 2],
+          "shape": "puff",
+          "count": 12,
+          "reach": 5.760000000000001,
+          "size": 3.6,
+          "thick": 0.45
+        },
+        {
+          "kind": "mark",
+          "at": 0.666,
+          "who": "boss",
+          "on": "feet",
+          "by": [3.8, 0, 6],
+          "mark": "gouge",
+          "reach": 1.8,
+          "dark": 0.9,
+          "until": 0.694
+        },
+        {
+          "kind": "shake",
+          "at": 0.684,
+          "strength": 0.35
+        },
+        {
+          "kind": "sound",
+          "at": 0.718,
+          "sound": "engine"
         }
-      ]
+      ],
+      "length": 1.065
     },
     {
       "id": "drover-out",
       "kind": "end",
       "name": "One more charge",
       "boss": "drover",
-      "length": 1.2,
+      "length": 1.115,
       "falls": [0.56, 0.95],
       "forward": "mech",
       "vary": {
@@ -3898,25 +5414,25 @@
               "along": 1
             },
             {
-              "at": 0.05,
+              "at": 0.057,
               "ahead": -24,
               "along": 1,
               "ease": "smooth"
             },
             {
-              "at": 0.16,
+              "at": 0.187,
               "ahead": -19,
               "along": 1,
               "ease": "fall"
             },
             {
-              "at": 0.35,
+              "at": 0.336,
               "ahead": -5,
               "along": 1,
               "ease": "line"
             },
             {
-              "at": 0.48,
+              "at": 0.434,
               "ahead": 0,
               "along": 1,
               "ease": "brake"
@@ -3929,17 +5445,17 @@
               "glow": 1
             },
             {
-              "at": 0.07,
+              "at": 0.08,
               "nod": -5,
               "glow": 1
             },
             {
-              "at": 0.32,
+              "at": 0.313,
               "nod": -1,
               "glow": 1
             },
             {
-              "at": 0.38,
+              "at": 0.358,
               "nod": 9,
               "crouch": 1.5,
               "tip": 4,
@@ -3947,13 +5463,13 @@
               "ease": "hit"
             },
             {
-              "at": 0.47,
+              "at": 0.426,
               "nod": 7,
               "crouch": 1.5,
               "tip": 6
             },
             {
-              "at": 0.5,
+              "at": 0.453,
               "nod": 8,
               "crouch": 1.7,
               "tip": 7,
@@ -3961,7 +5477,7 @@
               "ease": "hit"
             },
             {
-              "at": 0.54,
+              "at": 0.491,
               "nod": 8,
               "crouch": 1.8,
               "tip": 8,
@@ -3977,11 +5493,11 @@
               "faces": 1
             },
             {
-              "at": 0.88,
+              "at": 0.764,
               "faces": 1
             },
             {
-              "at": 0.98
+              "at": 0.961
             }
           ]
         }
@@ -4004,7 +5520,7 @@
           "who": "boss"
         },
         {
-          "at": 0.23,
+          "at": 0.245,
           "from": {
             "round": -15,
             "over": 1.5,
@@ -4021,7 +5537,7 @@
           "who": "boss"
         },
         {
-          "at": 0.88,
+          "at": 0.764,
           "home": true
         }
       ],
@@ -4032,19 +5548,9 @@
           "sound": "engine"
         },
         {
-          "kind": "sound",
-          "at": 0.14,
-          "sound": "engine"
-        },
-        {
-          "kind": "sound",
-          "at": 0.26,
-          "sound": "engine"
-        },
-        {
           "kind": "dust",
-          "at": 0.02,
-          "until": 0.47,
+          "at": 0.023,
+          "until": 0.426,
           "who": "boss",
           "on": "feet",
           "shape": "wake",
@@ -4056,57 +5562,67 @@
         },
         {
           "kind": "sound",
-          "at": 0.34,
-          "sound": "crunch"
+          "at": 0.164,
+          "sound": "engine"
         },
         {
           "kind": "sound",
-          "at": 0.36,
-          "sound": "scrape"
+          "at": 0.268,
+          "sound": "engine"
+        },
+        {
+          "kind": "sound",
+          "at": 0.328,
+          "sound": "crunch"
         },
         {
           "kind": "shake",
-          "at": 0.34,
+          "at": 0.328,
           "strength": 0.8
         },
         {
           "kind": "sparks",
-          "at": 0.34,
+          "at": 0.328,
           "who": "boss",
           "on": "feet",
           "by": [2, 0.4, 7.5],
           "count": 320,
           "speed": 46,
           "spread": 0.7,
-          "until": 0.47,
+          "until": 0.426,
           "toward": [0, 0.6, 0.8]
         },
         {
           "kind": "sparks",
-          "at": 0.34,
+          "at": 0.328,
           "who": "boss",
           "on": "feet",
           "by": [-2, 0.4, 7.5],
           "count": 320,
           "speed": 46,
           "spread": 0.7,
-          "until": 0.47,
+          "until": 0.426,
           "toward": [0, 0.6, 0.8]
         },
         {
           "kind": "mark",
-          "at": 0.34,
+          "at": 0.328,
           "who": "boss",
           "on": "feet",
           "by": [0, 0, 7],
           "mark": "gouge",
           "reach": 5,
           "dark": 0.8,
-          "until": 0.47
+          "until": 0.426
+        },
+        {
+          "kind": "sound",
+          "at": 0.343,
+          "sound": "scrape"
         },
         {
           "kind": "dust",
-          "at": 0.46,
+          "at": 0.419,
           "who": "boss",
           "on": "feet",
           "shape": "ring",
@@ -4118,22 +5634,22 @@
         },
         {
           "kind": "sound",
-          "at": 0.5,
+          "at": 0.453,
           "sound": "servo"
         },
         {
           "kind": "sound",
-          "at": 0.54,
+          "at": 0.491,
           "sound": "servo"
         },
         {
           "kind": "sound",
-          "at": 0.84,
+          "at": 0.727,
           "sound": "crunch"
         },
         {
           "kind": "shake",
-          "at": 0.85,
+          "at": 0.736,
           "strength": 0.8
         }
       ]
@@ -4143,7 +5659,7 @@
       "kind": "entrance",
       "name": "Strung in its hall",
       "boss": "loom",
-      "brief": 0.5,
+      "brief": 0.516,
       "vary": {
         "forward": 0,
         "round": 8,
@@ -4165,29 +5681,29 @@
               "shown": 0
             },
             {
-              "at": 0.37,
+              "at": 0.358,
               "head": 30,
               "lights": 0,
               "ease": "jump"
             },
             {
-              "at": 0.385,
+              "at": 0.37,
               "head": 30,
               "lights": 0
             },
             {
-              "at": 0.42,
+              "at": 0.398,
               "head": 30,
               "glow": 1,
               "ease": "hit"
             },
             {
-              "at": 0.6,
+              "at": 0.562,
               "head": 30,
               "glow": 1
             },
             {
-              "at": 0.86,
+              "at": 0.822,
               "head": 160,
               "ease": "fall"
             },
@@ -4216,7 +5732,7 @@
           "who": "boss"
         },
         {
-          "at": 0.37,
+          "at": 0.358,
           "from": {
             "round": -28,
             "over": -9,
@@ -4232,7 +5748,7 @@
           "who": "boss"
         },
         {
-          "at": 0.84,
+          "at": 0.797,
           "home": true
         }
       ],
@@ -4240,12 +5756,12 @@
         {
           "kind": "dark",
           "at": 0,
-          "until": 0.66,
+          "until": 0.621,
           "depth": 0.92
         },
         {
           "kind": "line",
-          "at": 0.02,
+          "at": 0.019,
           "who": "boss",
           "on": "chest",
           "by": [0, -0.7, 0],
@@ -4256,12 +5772,12 @@
         },
         {
           "kind": "sound",
-          "at": 0.02,
+          "at": 0.019,
           "sound": "wires"
         },
         {
           "kind": "line",
-          "at": 0.07,
+          "at": 0.068,
           "who": "boss",
           "on": "chest",
           "by": [0, -0.7, 0],
@@ -4272,12 +5788,12 @@
         },
         {
           "kind": "sound",
-          "at": 0.07,
+          "at": 0.068,
           "sound": "wires"
         },
         {
           "kind": "line",
-          "at": 0.12000000000000001,
+          "at": 0.116,
           "who": "boss",
           "on": "chest",
           "by": [0, -0.7, 0],
@@ -4288,12 +5804,12 @@
         },
         {
           "kind": "sound",
-          "at": 0.12000000000000001,
+          "at": 0.116,
           "sound": "wires"
         },
         {
           "kind": "line",
-          "at": 0.17,
+          "at": 0.165,
           "who": "boss",
           "on": "chest",
           "by": [0, -0.7, 0],
@@ -4304,12 +5820,12 @@
         },
         {
           "kind": "sound",
-          "at": 0.17,
+          "at": 0.165,
           "sound": "wires"
         },
         {
           "kind": "line",
-          "at": 0.22,
+          "at": 0.213,
           "who": "boss",
           "on": "chest",
           "by": [0, -0.7, 0],
@@ -4320,12 +5836,12 @@
         },
         {
           "kind": "sound",
-          "at": 0.22,
+          "at": 0.213,
           "sound": "wires"
         },
         {
           "kind": "line",
-          "at": 0.27,
+          "at": 0.261,
           "who": "boss",
           "on": "chest",
           "by": [0, -0.7, 0],
@@ -4336,13 +5852,18 @@
         },
         {
           "kind": "sound",
-          "at": 0.27,
+          "at": 0.261,
           "sound": "wires"
         },
         {
+          "kind": "sound",
+          "at": 0.366,
+          "sound": "servo"
+        },
+        {
           "kind": "lamp",
-          "at": 0.385,
-          "until": 0.68,
+          "at": 0.37,
+          "until": 0.641,
           "who": "boss",
           "on": "chest",
           "by": [6, 0, 12],
@@ -4351,30 +5872,26 @@
           "color": "#c4a987"
         },
         {
-          "kind": "sound",
-          "at": 0.38,
-          "sound": "servo"
-        },
-        {
-          "kind": "sound",
-          "at": 0.6,
-          "sound": "wires"
-        },
-        {
           "kind": "caption",
-          "at": 0.46,
-          "until": 0.88,
+          "at": 0.453,
+          "until": 0.948,
           "text": "LOOM",
           "under": "Hangs in its hall. 70 tonnes."
+        },
+        {
+          "kind": "sound",
+          "at": 0.562,
+          "sound": "wires"
         }
-      ]
+      ],
+      "length": 1.085
     },
     {
       "id": "loom-out",
       "kind": "end",
       "name": "The lines go slack",
       "boss": "loom",
-      "length": 1.25,
+      "length": 0.991,
       "falls": [0.6, 0.95],
       "vary": {
         "forward": 0,
@@ -4396,12 +5913,12 @@
               "glow": 1
             },
             {
-              "at": 0.12,
+              "at": 0.114,
               "head": 30,
               "glow": 1
             },
             {
-              "at": 0.18,
+              "at": 0.166,
               "head": 34,
               "crouch": 0.4,
               "tip": 7,
@@ -4409,7 +5926,7 @@
               "ease": "spring"
             },
             {
-              "at": 0.26,
+              "at": 0.235,
               "head": 40,
               "crouch": 0.9,
               "tip": -6,
@@ -4418,7 +5935,7 @@
               "ease": "spring"
             },
             {
-              "at": 0.34,
+              "at": 0.304,
               "head": 50,
               "crouch": 1.4,
               "tip": 10,
@@ -4427,7 +5944,7 @@
               "ease": "spring"
             },
             {
-              "at": 0.42,
+              "at": 0.382,
               "head": 56,
               "crouch": 1.7,
               "tip": 17,
@@ -4435,7 +5952,7 @@
               "glow": 0.2
             },
             {
-              "at": 0.48,
+              "at": 0.429,
               "head": 64,
               "crouch": 4.6,
               "tip": 15,
@@ -4444,7 +5961,7 @@
               "ease": "fall"
             },
             {
-              "at": 0.52,
+              "at": 0.461,
               "head": 66,
               "crouch": 5.2,
               "tip": 4,
@@ -4452,7 +5969,7 @@
               "ease": "hit"
             },
             {
-              "at": 0.57,
+              "at": 0.514,
               "head": 66,
               "crouch": 5.2,
               "tip": 4,
@@ -4479,7 +5996,7 @@
           "who": "boss"
         },
         {
-          "at": 0.4,
+          "at": 0.362,
           "from": {
             "round": -24,
             "over": 2,
@@ -4488,29 +6005,15 @@
             "look": [0, 4.4, 0]
           },
           "to": {
-            "look": [0, 3.2, 0]
-          },
-          "ease": "smooth",
-          "who": "boss"
-        },
-        {
-          "at": 0.6,
-          "from": {
-            "round": -24,
-            "over": 5,
-            "frame": 19,
-            "lens": 42,
-            "look": [0, 3.4, 0]
-          },
-          "to": {
             "frame": 26,
-            "over": 11
+            "over": 11,
+            "look": [0, 4, 0]
           },
           "ease": "smooth",
           "who": "boss"
         },
         {
-          "at": 0.88,
+          "at": 0.762,
           "home": true
         }
       ],
@@ -4518,7 +6021,7 @@
         {
           "kind": "dark",
           "at": 0,
-          "until": 0.5,
+          "until": 0.445,
           "depth": 0.45
         },
         {
@@ -4533,11 +6036,6 @@
           "slack": 0.11
         },
         {
-          "kind": "sound",
-          "at": 0.11,
-          "sound": "wires"
-        },
-        {
           "kind": "line",
           "at": 0,
           "who": "boss",
@@ -4547,11 +6045,6 @@
           "out": 7.7,
           "high": 3,
           "slack": 0.16999999999999998
-        },
-        {
-          "kind": "sound",
-          "at": 0.16999999999999998,
-          "sound": "wires"
         },
         {
           "kind": "line",
@@ -4565,11 +6058,6 @@
           "slack": 0.22999999999999998
         },
         {
-          "kind": "sound",
-          "at": 0.22999999999999998,
-          "sound": "wires"
-        },
-        {
           "kind": "line",
           "at": 0,
           "who": "boss",
@@ -4581,11 +6069,6 @@
           "slack": 0.29
         },
         {
-          "kind": "sound",
-          "at": 0.29,
-          "sound": "wires"
-        },
-        {
           "kind": "line",
           "at": 0,
           "who": "boss",
@@ -4595,11 +6078,6 @@
           "out": 7.7,
           "high": 26,
           "slack": 0.35
-        },
-        {
-          "kind": "sound",
-          "at": 0.35,
-          "sound": "wires"
         },
         {
           "kind": "line",
@@ -4614,27 +6092,47 @@
         },
         {
           "kind": "sound",
-          "at": 0.41,
+          "at": 0.105,
           "sound": "wires"
         },
         {
           "kind": "sound",
-          "at": 0.48,
-          "sound": "clang"
+          "at": 0.157,
+          "sound": "wires"
         },
         {
           "kind": "sound",
-          "at": 0.485,
-          "sound": "crunch"
+          "at": 0.209,
+          "sound": "wires"
+        },
+        {
+          "kind": "sound",
+          "at": 0.261,
+          "sound": "wires"
+        },
+        {
+          "kind": "sound",
+          "at": 0.313,
+          "sound": "wires"
+        },
+        {
+          "kind": "sound",
+          "at": 0.372,
+          "sound": "wires"
+        },
+        {
+          "kind": "sound",
+          "at": 0.429,
+          "sound": "clang"
         },
         {
           "kind": "shake",
-          "at": 0.48,
+          "at": 0.429,
           "strength": 0.9
         },
         {
           "kind": "dust",
-          "at": 0.48,
+          "at": 0.429,
           "who": "boss",
           "on": "feet",
           "shape": "ring",
@@ -4646,7 +6144,7 @@
         },
         {
           "kind": "sparks",
-          "at": 0.48,
+          "at": 0.429,
           "who": "boss",
           "on": "feet",
           "by": [6, 0.5, 2],
@@ -4656,7 +6154,7 @@
         },
         {
           "kind": "mark",
-          "at": 0.48,
+          "at": 0.429,
           "who": "boss",
           "on": "feet",
           "by": [0, 0, 0],
@@ -4666,12 +6164,17 @@
         },
         {
           "kind": "sound",
-          "at": 0.86,
+          "at": 0.433,
+          "sound": "crunch"
+        },
+        {
+          "kind": "sound",
+          "at": 0.742,
           "sound": "crunch"
         },
         {
           "kind": "shake",
-          "at": 0.86,
+          "at": 0.742,
           "strength": 0.7
         }
       ]
@@ -4681,7 +6184,7 @@
       "kind": "entrance",
       "name": "A plate in the floor",
       "boss": "turnstile",
-      "brief": 0.52,
+      "brief": 0.492,
       "vary": {
         "forward": 0,
         "round": 20,
@@ -4697,18 +6200,18 @@
               "turn": -200
             },
             {
-              "at": 0.08,
+              "at": 0.077,
               "up": -0.42,
               "turn": -200
             },
             {
-              "at": 0.38,
+              "at": 0.354,
               "up": -0.36,
               "turn": -60,
               "ease": "fall"
             },
             {
-              "at": 0.48,
+              "at": 0.438,
               "up": 0,
               "turn": 0,
               "ease": "brake"
@@ -4722,19 +6225,19 @@
               "lights": 0
             },
             {
-              "at": 0.36,
+              "at": 0.338,
               "sunk": 11,
               "head": -400,
               "lights": 0.6
             },
             {
-              "at": 0.68,
+              "at": 0.608,
               "sunk": 0,
               "head": -50,
               "ease": "smooth"
             },
             {
-              "at": 0.78,
+              "at": 0.685,
               "head": 0,
               "ease": "brake"
             }
@@ -4759,7 +6262,7 @@
           "who": "boss"
         },
         {
-          "at": 0.36,
+          "at": 0.338,
           "from": {
             "round": -24,
             "over": 1,
@@ -4776,7 +6279,7 @@
           "who": "boss"
         },
         {
-          "at": 0.86,
+          "at": 0.8,
           "home": true
         }
       ],
@@ -4784,7 +6287,7 @@
         {
           "kind": "lamp",
           "at": 0,
-          "until": 0.38,
+          "until": 0.354,
           "who": "boss",
           "on": "feet",
           "by": [-7, 9, -9],
@@ -4794,32 +6297,17 @@
         },
         {
           "kind": "sound",
-          "at": 0.06,
-          "sound": "turning"
-        },
-        {
-          "kind": "sound",
-          "at": 0.26,
-          "sound": "turning"
-        },
-        {
-          "kind": "sound",
-          "at": 0.48,
+          "at": 0.058,
           "sound": "turning"
         },
         {
           "kind": "shake",
-          "at": 0.09,
+          "at": 0.086,
           "strength": 0.3
         },
         {
-          "kind": "shake",
-          "at": 0.37,
-          "strength": 0.5
-        },
-        {
           "kind": "dust",
-          "at": 0.1,
+          "at": 0.096,
           "who": "boss",
           "on": "feet",
           "by": [0, 0.2, 8],
@@ -4831,19 +6319,7 @@
         },
         {
           "kind": "dust",
-          "at": 0.125,
-          "who": "boss",
-          "on": "feet",
-          "by": [6.93, 0.2, 4],
-          "shape": "puff",
-          "count": 6,
-          "reach": 3.5200000000000005,
-          "size": 2.2,
-          "thick": 0.45
-        },
-        {
-          "kind": "dust",
-          "at": 0.1,
+          "at": 0.096,
           "who": "boss",
           "on": "feet",
           "by": [6.93, 0.2, -4],
@@ -4855,19 +6331,7 @@
         },
         {
           "kind": "dust",
-          "at": 0.125,
-          "who": "boss",
-          "on": "feet",
-          "by": [0, 0.2, -8],
-          "shape": "puff",
-          "count": 6,
-          "reach": 3.5200000000000005,
-          "size": 2.2,
-          "thick": 0.45
-        },
-        {
-          "kind": "dust",
-          "at": 0.1,
+          "at": 0.096,
           "who": "boss",
           "on": "feet",
           "by": [-6.93, 0.2, -4],
@@ -4879,7 +6343,31 @@
         },
         {
           "kind": "dust",
-          "at": 0.125,
+          "at": 0.119,
+          "who": "boss",
+          "on": "feet",
+          "by": [6.93, 0.2, 4],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.5200000000000005,
+          "size": 2.2,
+          "thick": 0.45
+        },
+        {
+          "kind": "dust",
+          "at": 0.119,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0.2, -8],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.5200000000000005,
+          "size": 2.2,
+          "thick": 0.45
+        },
+        {
+          "kind": "dust",
+          "at": 0.119,
           "who": "boss",
           "on": "feet",
           "by": [-6.93, 0.2, 4],
@@ -4890,8 +6378,18 @@
           "thick": 0.45
         },
         {
+          "kind": "sound",
+          "at": 0.245,
+          "sound": "turning"
+        },
+        {
+          "kind": "shake",
+          "at": 0.346,
+          "strength": 0.5
+        },
+        {
           "kind": "dust",
-          "at": 0.37,
+          "at": 0.346,
           "who": "boss",
           "on": "feet",
           "shape": "ring",
@@ -4903,8 +6401,8 @@
         },
         {
           "kind": "dust",
-          "at": 0.38,
-          "until": 0.6,
+          "at": 0.354,
+          "until": 0.54,
           "who": "boss",
           "on": "feet",
           "shape": "wake",
@@ -4917,22 +6415,29 @@
         },
         {
           "kind": "sound",
-          "at": 0.68,
-          "sound": "clang"
+          "at": 0.438,
+          "sound": "turning"
+        },
+        {
+          "kind": "caption",
+          "at": 0.492,
+          "until": 0.946,
+          "text": "TURNSTILE",
+          "under": "Floor turret. 160 tonnes."
         },
         {
           "kind": "sound",
-          "at": 0.685,
-          "sound": "thud"
+          "at": 0.608,
+          "sound": "clang"
         },
         {
           "kind": "shake",
-          "at": 0.68,
+          "at": 0.608,
           "strength": 0.7
         },
         {
           "kind": "dust",
-          "at": 0.68,
+          "at": 0.608,
           "who": "boss",
           "on": "feet",
           "shape": "ring",
@@ -4943,20 +6448,19 @@
           "lift": 0.6
         },
         {
-          "kind": "caption",
-          "at": 0.54,
-          "until": 0.9,
-          "text": "TURNSTILE",
-          "under": "Floor turret. 160 tonnes."
+          "kind": "sound",
+          "at": 0.612,
+          "sound": "thud"
         }
-      ]
+      ],
+      "length": 1.075
     },
     {
       "id": "turnstile-out",
       "kind": "end",
       "name": "It winds down",
       "boss": "turnstile",
-      "length": 1.25,
+      "length": 1.095,
       "falls": [0.62, 0.95],
       "vary": {
         "forward": 0,
@@ -4978,13 +6482,13 @@
               "glow": 1
             },
             {
-              "at": 0.18,
+              "at": 0.134,
               "head": 300,
               "glow": 0.4,
               "ease": "line"
             },
             {
-              "at": 0.5,
+              "at": 0.397,
               "head": 560,
               "crouch": 1.2,
               "tip": 2,
@@ -4992,7 +6496,7 @@
               "ease": "brake"
             },
             {
-              "at": 0.51,
+              "at": 0.405,
               "head": 560,
               "crouch": 1.4,
               "tip": 3,
@@ -5000,14 +6504,14 @@
               "ease": "hit"
             },
             {
-              "at": 0.545,
+              "at": 0.434,
               "head": 560,
               "crouch": 1.4,
               "tip": 3,
               "litTo": 0.62
             },
             {
-              "at": 0.555,
+              "at": 0.443,
               "head": 560,
               "crouch": 1.8,
               "tip": 4,
@@ -5015,14 +6519,14 @@
               "ease": "hit"
             },
             {
-              "at": 0.59,
+              "at": 0.473,
               "head": 560,
               "crouch": 1.8,
               "tip": 4,
               "litTo": 0.3
             },
             {
-              "at": 0.6,
+              "at": 0.481,
               "head": 560,
               "crouch": 2.2,
               "tip": 5,
@@ -5052,7 +6556,7 @@
           "who": "boss"
         },
         {
-          "at": 0.62,
+          "at": 0.528,
           "from": {
             "round": -18,
             "over": 6,
@@ -5068,7 +6572,7 @@
           "who": "boss"
         },
         {
-          "at": 0.89,
+          "at": 0.778,
           "home": true
         }
       ],
@@ -5079,30 +6583,20 @@
           "sound": "turning"
         },
         {
-          "kind": "sound",
-          "at": 0.14,
-          "sound": "turning"
-        },
-        {
-          "kind": "sound",
-          "at": 0.32,
-          "sound": "turning"
-        },
-        {
           "kind": "sparks",
-          "at": 0.02,
+          "at": 0.015,
           "who": "boss",
           "on": "feet",
           "by": [0, 1.2, 0],
           "count": 240,
           "speed": 46,
           "spread": 1,
-          "until": 0.4
+          "until": 0.315
         },
         {
           "kind": "dust",
-          "at": 0.05,
-          "until": 0.5,
+          "at": 0.037,
+          "until": 0.397,
           "who": "boss",
           "on": "feet",
           "shape": "wake",
@@ -5115,32 +6609,42 @@
         },
         {
           "kind": "sound",
-          "at": 0.5,
+          "at": 0.104,
+          "sound": "turning"
+        },
+        {
+          "kind": "sound",
+          "at": 0.249,
+          "sound": "turning"
+        },
+        {
+          "kind": "sound",
+          "at": 0.397,
           "sound": "clang"
         },
         {
           "kind": "shake",
-          "at": 0.5,
+          "at": 0.397,
           "strength": 0.3
         },
         {
           "kind": "sound",
-          "at": 0.555,
+          "at": 0.443,
           "sound": "servo"
         },
         {
           "kind": "sound",
-          "at": 0.6,
+          "at": 0.481,
           "sound": "servo"
         },
         {
           "kind": "sound",
-          "at": 0.86,
+          "at": 0.751,
           "sound": "crunch"
         },
         {
           "kind": "shake",
-          "at": 0.86,
+          "at": 0.751,
           "strength": 0.8
         }
       ]
@@ -5150,7 +6654,7 @@
       "kind": "entrance",
       "name": "It takes your stance",
       "boss": "paragon",
-      "brief": 0.54,
+      "brief": 0.545,
       "vary": {
         "forward": 0,
         "round": 8,
@@ -5166,12 +6670,12 @@
               "turn": 180
             },
             {
-              "at": 0.34,
+              "at": 0.309,
               "ahead": -7,
               "turn": 180
             },
             {
-              "at": 0.6,
+              "at": 0.5,
               "ahead": 0,
               "turn": 0,
               "walk": true,
@@ -5184,25 +6688,25 @@
               "pose": "bowed"
             },
             {
-              "at": 0.2,
+              "at": 0.184,
               "pose": "bowed"
             },
             {
-              "at": 0.38,
+              "at": 0.338,
               "pose": "lowered",
               "ease": "smooth"
             },
             {
-              "at": 0.68,
+              "at": 0.588,
               "pose": "lowered"
             },
             {
-              "at": 0.76,
+              "at": 0.647,
               "pose": "yours",
               "ease": "hit"
             },
             {
-              "at": 0.94,
+              "at": 0.853,
               "pose": "yours"
             },
             {
@@ -5216,11 +6720,11 @@
               "lights": 0.25
             },
             {
-              "at": 0.12,
+              "at": 0.11,
               "lights": 0.25
             },
             {
-              "at": 0.18,
+              "at": 0.165,
               "ease": "hit"
             }
           ]
@@ -5231,16 +6735,16 @@
               "at": 0
             },
             {
-              "at": 0.62,
+              "at": 0.531,
               "faces": 1,
               "ease": "jump"
             },
             {
-              "at": 0.88,
+              "at": 0.794,
               "faces": 1
             },
             {
-              "at": 0.98
+              "at": 0.951
             }
           ]
         }
@@ -5264,7 +6768,7 @@
           "who": "boss"
         },
         {
-          "at": 0.32,
+          "at": 0.294,
           "from": {
             "round": -22,
             "over": -2,
@@ -5282,7 +6786,7 @@
           "who": "boss"
         },
         {
-          "at": 0.63,
+          "at": 0.545,
           "from": {
             "round": 74,
             "over": 1,
@@ -5298,55 +6802,15 @@
           "who": "boss"
         },
         {
-          "at": 0.88,
+          "at": 0.794,
           "home": true
         }
       ],
       "cues": [
         {
-          "kind": "sound",
-          "at": 0.14,
-          "sound": "waking"
-        },
-        {
-          "kind": "sound",
-          "at": 0.22,
-          "sound": "servo"
-        },
-        {
-          "kind": "sound",
-          "at": 0.42,
-          "sound": "thud"
-        },
-        {
-          "kind": "sound",
-          "at": 0.5,
-          "sound": "thud"
-        },
-        {
-          "kind": "sound",
-          "at": 0.58,
-          "sound": "thud"
-        },
-        {
-          "kind": "shake",
-          "at": 0.42,
-          "strength": 0.2
-        },
-        {
-          "kind": "shake",
-          "at": 0.5,
-          "strength": 0.25
-        },
-        {
-          "kind": "shake",
-          "at": 0.58,
-          "strength": 0.25
-        },
-        {
           "kind": "lamp",
           "at": 0,
-          "until": 0.33,
+          "until": 0.301,
           "who": "boss",
           "on": "feet",
           "by": [9, 12, 4],
@@ -5355,35 +6819,13 @@
           "color": "#8f98b4"
         },
         {
-          "kind": "lamp",
-          "at": 0.325,
-          "until": 0.635,
-          "who": "boss",
-          "on": "feet",
-          "by": [8, 14, 8],
-          "reach": 50,
-          "strength": 0.45,
-          "color": "#8f98b4"
-        },
-        {
-          "kind": "lamp",
-          "at": 0.63,
-          "until": 0.94,
-          "who": "boss",
-          "on": "feet",
-          "by": [0, 14, 14],
-          "reach": 80,
-          "strength": 0.5,
-          "color": "#8f98b4"
-        },
-        {
           "kind": "sound",
-          "at": 0.68,
-          "sound": "servo"
+          "at": 0.129,
+          "sound": "waking"
         },
         {
           "kind": "dust",
-          "at": 0.2,
+          "at": 0.184,
           "who": "boss",
           "on": "feet",
           "by": [0, 0.4, 0],
@@ -5394,8 +6836,44 @@
           "thick": 0.45
         },
         {
+          "kind": "sound",
+          "at": 0.202,
+          "sound": "servo"
+        },
+        {
+          "kind": "lamp",
+          "at": 0.298,
+          "until": 0.549,
+          "who": "boss",
+          "on": "feet",
+          "by": [8, 14, 8],
+          "reach": 50,
+          "strength": 0.45,
+          "color": "#8f98b4"
+        },
+        {
+          "kind": "sound",
+          "at": 0.368,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.368,
+          "strength": 0.2
+        },
+        {
+          "kind": "sound",
+          "at": 0.426,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.426,
+          "strength": 0.25
+        },
+        {
           "kind": "dust",
-          "at": 0.5,
+          "at": 0.426,
           "who": "boss",
           "on": "feet",
           "shape": "ring",
@@ -5406,20 +6884,47 @@
           "lift": 0.6
         },
         {
+          "kind": "sound",
+          "at": 0.485,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.485,
+          "strength": 0.25
+        },
+        {
           "kind": "caption",
-          "at": 0.62,
-          "until": 0.92,
+          "at": 0.515,
+          "until": 0.949,
           "text": "PARAGON",
           "under": "Heavy frame. 62 tonnes."
+        },
+        {
+          "kind": "lamp",
+          "at": 0.545,
+          "until": 0.853,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 14, 14],
+          "reach": 80,
+          "strength": 0.5,
+          "color": "#8f98b4"
+        },
+        {
+          "kind": "sound",
+          "at": 0.588,
+          "sound": "servo"
         }
-      ]
+      ],
+      "length": 1.07
     },
     {
       "id": "paragon-out",
       "kind": "end",
       "name": "It kneels again",
       "boss": "paragon",
-      "length": 1.2,
+      "length": 1.048,
       "falls": [0.6, 0.95],
       "vary": {
         "forward": 0,
@@ -5440,12 +6945,12 @@
               "pose": "stand"
             },
             {
-              "at": 0.12,
+              "at": 0.094,
               "pose": "lowered",
               "ease": "smooth"
             },
             {
-              "at": 0.26,
+              "at": 0.205,
               "pose": "bowed",
               "ease": "fall"
             }
@@ -5455,38 +6960,38 @@
               "at": 0
             },
             {
-              "at": 0.28,
+              "at": 0.221,
               "litFrom": 0
             },
             {
-              "at": 0.35,
+              "at": 0.278,
               "litFrom": 0.25,
               "ease": "hit"
             },
             {
-              "at": 0.4,
+              "at": 0.319,
               "litFrom": 0.25
             },
             {
-              "at": 0.42,
+              "at": 0.336,
               "litFrom": 0.5,
               "ease": "hit"
             },
             {
-              "at": 0.47,
+              "at": 0.377,
               "litFrom": 0.5
             },
             {
-              "at": 0.49,
+              "at": 0.393,
               "litFrom": 0.62,
               "ease": "hit"
             },
             {
-              "at": 0.55,
+              "at": 0.442,
               "litFrom": 0.62
             },
             {
-              "at": 0.57,
+              "at": 0.459,
               "litFrom": 1,
               "ease": "hit"
             }
@@ -5512,7 +7017,7 @@
           "who": "boss"
         },
         {
-          "at": 0.6,
+          "at": 0.505,
           "from": {
             "round": -20,
             "over": 4,
@@ -5528,7 +7033,7 @@
           "who": "boss"
         },
         {
-          "at": 0.88,
+          "at": 0.766,
           "home": true
         }
       ],
@@ -5536,7 +7041,7 @@
         {
           "kind": "lamp",
           "at": 0,
-          "until": 0.61,
+          "until": 0.514,
           "who": "boss",
           "on": "feet",
           "by": [10, 13, 8],
@@ -5546,17 +7051,17 @@
         },
         {
           "kind": "sound",
-          "at": 0.22,
+          "at": 0.173,
           "sound": "thud"
         },
         {
           "kind": "shake",
-          "at": 0.23,
+          "at": 0.181,
           "strength": 0.6
         },
         {
           "kind": "dust",
-          "at": 0.23,
+          "at": 0.181,
           "who": "boss",
           "on": "feet",
           "shape": "ring",
@@ -5568,32 +7073,32 @@
         },
         {
           "kind": "sound",
-          "at": 0.33,
+          "at": 0.262,
           "sound": "servo"
         },
         {
           "kind": "sound",
-          "at": 0.41,
+          "at": 0.327,
           "sound": "servo"
         },
         {
           "kind": "sound",
-          "at": 0.48,
+          "at": 0.385,
           "sound": "servo"
         },
         {
           "kind": "sound",
-          "at": 0.56,
+          "at": 0.45,
           "sound": "waking"
         },
         {
           "kind": "sound",
-          "at": 0.85,
+          "at": 0.738,
           "sound": "crunch"
         },
         {
           "kind": "shake",
-          "at": 0.86,
+          "at": 0.747,
           "strength": 0.8
         }
       ]
@@ -5603,7 +7108,7 @@
       "kind": "entrance",
       "name": "One, and then the other",
       "boss": "twain",
-      "brief": 0.48,
+      "brief": 0.549,
       "vary": {
         "forward": 75,
         "round": 3,
@@ -5619,18 +7124,18 @@
               "along": 1
             },
             {
-              "at": 0.4,
+              "at": 0.304,
               "ahead": 0,
               "along": 1,
               "walk": true,
               "ease": "line"
             },
             {
-              "at": 0.62,
+              "at": 0.565,
               "along": 1
             },
             {
-              "at": 0.8,
+              "at": 0.725,
               "walk": true
             }
           ],
@@ -5639,15 +7144,15 @@
               "at": 0
             },
             {
-              "at": 0.4
+              "at": 0.304
             },
             {
-              "at": 0.42,
+              "at": 0.319,
               "crouch": 0.5,
               "ease": "hit"
             },
             {
-              "at": 0.5
+              "at": 0.399
             }
           ]
         },
@@ -5660,7 +7165,7 @@
               "along": 1
             },
             {
-              "at": 0.4,
+              "at": 0.304,
               "ahead": -9,
               "joined": 1,
               "along": 1,
@@ -5668,13 +7173,13 @@
               "ease": "line"
             },
             {
-              "at": 0.46,
+              "at": 0.359,
               "ahead": -9,
               "joined": 1,
               "along": 1
             },
             {
-              "at": 0.82,
+              "at": 0.749,
               "joined": 0,
               "walk": true,
               "ease": "smooth"
@@ -5686,11 +7191,11 @@
               "lights": 0
             },
             {
-              "at": 0.44,
+              "at": 0.339,
               "lights": 0
             },
             {
-              "at": 0.48
+              "at": 0.379
             }
           ]
         }
@@ -5712,7 +7217,7 @@
           "who": "boss"
         },
         {
-          "at": 0.45,
+          "at": 0.349,
           "from": {
             "round": -24,
             "over": 1,
@@ -5728,7 +7233,7 @@
           "who": "boss"
         },
         {
-          "at": 0.61,
+          "at": 0.549,
           "from": {
             "round": 56,
             "over": 13,
@@ -5744,7 +7249,7 @@
           "who": "boss"
         },
         {
-          "at": 0.86,
+          "at": 0.797,
           "home": true
         }
       ],
@@ -5752,7 +7257,7 @@
         {
           "kind": "lamp",
           "at": 0,
-          "until": 0.455,
+          "until": 0.354,
           "who": "boss",
           "on": "feet",
           "by": [6, 10, 7],
@@ -5761,9 +7266,97 @@
           "color": "#c4a987"
         },
         {
+          "kind": "sound",
+          "at": 0.061,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.061,
+          "strength": 0.2
+        },
+        {
+          "kind": "dust",
+          "at": 0.061,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0.3, 0],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.84,
+          "size": 2.4,
+          "thick": 0.45
+        },
+        {
+          "kind": "sound",
+          "at": 0.137,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.137,
+          "strength": 0.2
+        },
+        {
+          "kind": "dust",
+          "at": 0.137,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0.3, 0],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.84,
+          "size": 2.4,
+          "thick": 0.45
+        },
+        {
+          "kind": "sound",
+          "at": 0.213,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.213,
+          "strength": 0.2
+        },
+        {
+          "kind": "dust",
+          "at": 0.213,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0.3, 0],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.84,
+          "size": 2.4,
+          "thick": 0.45
+        },
+        {
+          "kind": "sound",
+          "at": 0.289,
+          "sound": "thud"
+        },
+        {
+          "kind": "shake",
+          "at": 0.289,
+          "strength": 0.2
+        },
+        {
+          "kind": "dust",
+          "at": 0.289,
+          "who": "boss",
+          "on": "feet",
+          "by": [0, 0.3, 0],
+          "shape": "puff",
+          "count": 6,
+          "reach": 3.84,
+          "size": 2.4,
+          "thick": 0.45
+        },
+        {
           "kind": "lamp",
-          "at": 0.45,
-          "until": 0.9,
+          "at": 0.349,
+          "until": 0.855,
           "who": "boss",
           "on": "feet",
           "by": [-6, 13, 8],
@@ -5773,127 +7366,40 @@
         },
         {
           "kind": "sound",
-          "at": 0.08,
-          "sound": "thud"
-        },
-        {
-          "kind": "shake",
-          "at": 0.08,
-          "strength": 0.2
-        },
-        {
-          "kind": "dust",
-          "at": 0.08,
-          "who": "boss",
-          "on": "feet",
-          "by": [0, 0.3, 0],
-          "shape": "puff",
-          "count": 6,
-          "reach": 3.84,
-          "size": 2.4,
-          "thick": 0.45
-        },
-        {
-          "kind": "sound",
-          "at": 0.18,
-          "sound": "thud"
-        },
-        {
-          "kind": "shake",
-          "at": 0.18,
-          "strength": 0.2
-        },
-        {
-          "kind": "dust",
-          "at": 0.18,
-          "who": "boss",
-          "on": "feet",
-          "by": [0, 0.3, 0],
-          "shape": "puff",
-          "count": 6,
-          "reach": 3.84,
-          "size": 2.4,
-          "thick": 0.45
-        },
-        {
-          "kind": "sound",
-          "at": 0.28,
-          "sound": "thud"
-        },
-        {
-          "kind": "shake",
-          "at": 0.28,
-          "strength": 0.2
-        },
-        {
-          "kind": "dust",
-          "at": 0.28,
-          "who": "boss",
-          "on": "feet",
-          "by": [0, 0.3, 0],
-          "shape": "puff",
-          "count": 6,
-          "reach": 3.84,
-          "size": 2.4,
-          "thick": 0.45
-        },
-        {
-          "kind": "sound",
-          "at": 0.38,
-          "sound": "thud"
-        },
-        {
-          "kind": "shake",
-          "at": 0.38,
-          "strength": 0.2
-        },
-        {
-          "kind": "dust",
-          "at": 0.38,
-          "who": "boss",
-          "on": "feet",
-          "by": [0, 0.3, 0],
-          "shape": "puff",
-          "count": 6,
-          "reach": 3.84,
-          "size": 2.4,
-          "thick": 0.45
-        },
-        {
-          "kind": "sound",
-          "at": 0.5,
+          "at": 0.399,
           "sound": "blades"
         },
         {
-          "kind": "sound",
-          "at": 0.6,
-          "sound": "thud"
-        },
-        {
-          "kind": "sound",
-          "at": 0.7,
-          "sound": "thud"
-        },
-        {
-          "kind": "sound",
-          "at": 0.8,
-          "sound": "thud"
-        },
-        {
           "kind": "caption",
-          "at": 0.56,
-          "until": 0.9,
+          "at": 0.478,
+          "until": 0.942,
           "text": "TWAIN",
           "under": "Two machines. 38 tonnes each."
+        },
+        {
+          "kind": "sound",
+          "at": 0.536,
+          "sound": "thud"
+        },
+        {
+          "kind": "sound",
+          "at": 0.636,
+          "sound": "thud"
+        },
+        {
+          "kind": "sound",
+          "at": 0.725,
+          "sound": "thud"
         }
-      ]
+      ],
+      "length": 1.155
     },
     {
       "id": "twain-out",
       "kind": "end",
       "name": "One falls, and the other",
       "boss": "twain",
-      "length": 1.35,
+      "length": 1.094,
       "forward": "second",
       "falls": [0.14, 0.5],
       "secondFalls": [0.62, 0.95],
@@ -5916,11 +7422,11 @@
               "glow": 1
             },
             {
-              "at": 0.05,
+              "at": 0.043,
               "glow": 1
             },
             {
-              "at": 0.13,
+              "at": 0.111,
               "crouch": 3,
               "nod": 10,
               "lights": 0.3,
@@ -5935,16 +7441,16 @@
               "joined": 0
             },
             {
-              "at": 0.2,
+              "at": 0.168,
               "joined": 0
             },
             {
-              "at": 0.3,
+              "at": 0.249,
               "joined": 0,
               "along": 1
             },
             {
-              "at": 0.52,
+              "at": 0.439,
               "joined": 1,
               "ahead": -13,
               "along": 1,
@@ -5957,10 +7463,10 @@
               "at": 0
             },
             {
-              "at": 0.52
+              "at": 0.439
             },
             {
-              "at": 0.6,
+              "at": 0.509,
               "crouch": 2.6,
               "nod": 14,
               "lights": 0,
@@ -5986,7 +7492,7 @@
           "who": "boss"
         },
         {
-          "at": 0.36,
+          "at": 0.301,
           "from": {
             "round": 48,
             "over": 3,
@@ -5995,29 +7501,15 @@
             "look": [0, 5, -6]
           },
           "to": {
-            "round": 60
-          },
-          "ease": "smooth",
-          "who": "boss"
-        },
-        {
-          "at": 0.6,
-          "from": {
-            "round": 60,
-            "over": 4,
-            "frame": 20,
-            "lens": 44,
-            "look": [0, 4.6, -6]
-          },
-          "to": {
             "frame": 25,
-            "over": 9
+            "over": 9,
+            "round": 62
           },
           "ease": "smooth",
           "who": "boss"
         },
         {
-          "at": 0.88,
+          "at": 0.786,
           "home": true
         }
       ],
@@ -6025,7 +7517,7 @@
         {
           "kind": "lamp",
           "at": 0,
-          "until": 0.365,
+          "until": 0.306,
           "who": "boss",
           "on": "feet",
           "by": [8, 12, 6],
@@ -6034,9 +7526,19 @@
           "color": "#c4a987"
         },
         {
+          "kind": "sound",
+          "at": 0.017,
+          "sound": "blades"
+        },
+        {
+          "kind": "sound",
+          "at": 0.103,
+          "sound": "thud"
+        },
+        {
           "kind": "lamp",
-          "at": 0.36,
-          "until": 0.62,
+          "at": 0.301,
+          "until": 0.526,
           "who": "boss",
           "on": "feet",
           "by": [8, 13, -2],
@@ -6046,57 +7548,47 @@
         },
         {
           "kind": "sound",
-          "at": 0.02,
-          "sound": "blades"
-        },
-        {
-          "kind": "sound",
-          "at": 0.12,
+          "at": 0.301,
           "sound": "thud"
         },
         {
           "kind": "sound",
-          "at": 0.42,
+          "at": 0.353,
           "sound": "crunch"
         },
         {
           "kind": "shake",
-          "at": 0.42,
+          "at": 0.353,
           "strength": 0.6
         },
         {
           "kind": "sound",
-          "at": 0.36,
+          "at": 0.387,
           "sound": "thud"
         },
         {
           "kind": "sound",
-          "at": 0.46,
-          "sound": "thud"
-        },
-        {
-          "kind": "sound",
-          "at": 0.58,
+          "at": 0.491,
           "sound": "servo"
         },
         {
-          "kind": "sound",
-          "at": 0.62,
-          "sound": "thud"
-        },
-        {
           "kind": "shake",
-          "at": 0.61,
+          "at": 0.517,
           "strength": 0.4
         },
         {
           "kind": "sound",
-          "at": 0.86,
+          "at": 0.526,
+          "sound": "thud"
+        },
+        {
+          "kind": "sound",
+          "at": 0.76,
           "sound": "crunch"
         },
         {
           "kind": "shake",
-          "at": 0.86,
+          "at": 0.76,
           "strength": 0.8
         }
       ]

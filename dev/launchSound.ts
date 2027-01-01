@@ -1,5 +1,5 @@
 import { tuning } from '../src/config/tuning';
-import { scoreOf, timed, type Choke, type Mix, type Note } from '../src/launch/score';
+import { scoreOf, timed, type Choke, type Note } from '../src/launch/score';
 import { hear, hearNotes } from './launchHear';
 import { planOf } from './launchPlan';
 
@@ -16,10 +16,10 @@ Object.assign(window, {
     hear: (only: Parameters<typeof hear>[0], sides?: 1 | 2) =>
       hear(only, { plan, cues, slots, tuning }, sides),
     /** The piece as it is written, with every length known. */
-    score: () => scoreOf(tuning.launchMusic.take, cues, tuning, dark),
-    play: (notes: readonly Note[], ms: number, mix: Mix = {}, chokes: readonly Choke[] = []) => {
+    score: () => scoreOf(cues, tuning, dark),
+    play: (notes: readonly Note[], ms: number, chokes: readonly Choke[] = []) => {
       const all = notes.map((note) => timed(note, tuning.launchVoices));
-      return hearNotes(all, { chokes, mix }, ms, tuning);
+      return hearNotes(all, chokes, ms, tuning);
     },
   },
 });

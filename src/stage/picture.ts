@@ -40,6 +40,8 @@ export interface Finish {
   readonly cold?: number;
   /** How far a quick camera drags the picture. Not at all if left out. */
   readonly smear?: Smear;
+  /** How much of the last picture stays in this one, from 0 to 1. Left out, no picture is held at all. */
+  readonly linger?: number;
 }
 
 const NO_SMEAR: Smear = [0, 0, 0, 0];
@@ -139,6 +141,7 @@ export class Picture {
     composer.edge(finish.drain ?? 0, finish.dark ?? 0);
     composer.chill(finish.cold ?? 0);
     composer.smear(finish.smear ?? NO_SMEAR);
+    composer.linger(finish.linger ?? null);
     composer.render(dt);
   }
 

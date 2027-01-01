@@ -40,6 +40,8 @@ export interface MenuGame {
   still(): boolean;
   /** How long after the end of a run its summary comes, in milliseconds. */
   summaryMs(): number;
+  /** How much larger the Text setting makes the words that come and go: 1, or about a third more. */
+  textScale(): number;
   /** Plays the launch from the ship before the run, and calls `done` when it ends. False, with nothing done, where none is wanted. */
   launch(done: () => void): boolean;
 }
@@ -151,23 +153,27 @@ export class Menus {
     if (!model) return;
     const { saves, newSeed } = this.game;
     this.host.clear(
-      summaryScreen(model, {
-        again: () => {
-          // After a run from a link, the one you had left is still there: do not take its place unasked.
-          if (saves.waiting()) {
-            this.title();
-            this.newRun();
-            return;
-          }
-          saves.again(newSeed());
-          this.play(true);
+      summaryScreen(
+        model,
+        {
+          again: () => {
+            // After a run from a link, the one you had left is still there: do not take its place unasked.
+            if (saves.waiting()) {
+              this.title();
+              this.newRun();
+              return;
+            }
+            saves.again(newSeed());
+            this.play(true);
+          },
+          same: () => {
+            saves.again();
+            this.play(true);
+          },
+          title: () => this.title(),
         },
-        same: () => {
-          saves.again();
-          this.play(true);
-        },
-        title: () => this.title(),
-      }),
+        this.game.textScale(),
+      ),
     );
   }
 

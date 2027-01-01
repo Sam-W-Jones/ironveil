@@ -16,6 +16,7 @@ import { SILENCE, type MechNoise } from '../stage/mechNoise';
 import { Picture } from '../stage/picture';
 import { guessQuality, QualityGuard, type QualityLevel } from '../stage/quality';
 import { beginScene, type SceneWish } from '../stage/scenes/begin';
+import { Rehearsal } from '../stage/scenes/rehearsal';
 import type { SceneRun } from '../stage/scenes/sceneRun';
 import type { StageView } from '../stage/space';
 import { fade, frameOf, type Layers } from './pageLayers';
@@ -81,6 +82,8 @@ export class Pictures {
   private scripted: SceneRun | null = null;
   /** The way into this room, when a cutscene showed it in place of the dark. */
   private covered: Transition | null = null;
+  /** A cutscene that is gone through unseen, under the screen that has the canvas. */
+  private readonly rehearsal = new Rehearsal();
 
   /** `level` fixes the quality. Without it, it is guessed and may step down. */
   constructor(
@@ -157,13 +160,15 @@ export class Pictures {
 
   /**
    * Gives the canvas to `screen`, which comes up out of the dark, or with null
-   * back to the game. Returns the screen that had it, so that one opened over
-   * another can hand it back.
+   * back to the game. With `cut` there is no dark between: what comes is there
+   * at once. Returns the screen that had it, so that one opened over another
+   * can hand it back.
    */
-  show(screen: StudioScreen | null): StudioScreen | null {
+  show(screen: StudioScreen | null, cut = false): StudioScreen | null {
     const before = this.screen;
+    if (screen === before) return before;
     this.screen = screen;
-    this.sinceChange = 0;
+    this.sinceChange = cut ? Infinity : 0;
     // What is behind the codex goes on as it was. After any other, a run begins or is taken up again.
     if (screen && screen.name !== 'codex') this.fight.settle();
     return before;
@@ -197,6 +202,12 @@ export class Pictures {
     canvas: HTMLElement,
     frameMs: number,
   ): void {
+    if (this.screen && this.rehearsal.wish) {
+      // Before the screen's own next picture is drawn over it, so that no one sees it.
+      this.picture.fit(frameOf(canvas, this.layers.screen));
+      this.ready(world);
+      this.rehearsal.run(this.fight, world, alpha, view);
+    }
     if (this.drawScreen(frameMs)) {
       // While you read, it gets on with the shapes the fights will need.
       this.fight.prepare(world);
@@ -234,9 +245,18 @@ export class Pictures {
     return this.scripted;
   }
 
+  /**
+   * Has the room and a cutscene in it ready for when the screen that has the
+   * canvas gives it back: nothing is left to build then, or to wait for.
+   */
+  rehearse(wish: SceneWish): void {
+    if (this.screen) this.rehearsal.wish = wish;
+  }
+
   /** Goes back to play. */
   endScene(run: SceneRun, skipped: boolean): void {
     run.dispose();
+    this.rehearsal.over();
     this.scripted = null;
     this.fight.release(skipped, this.tuning.sceneDust.hurry);
     this.guard.restart();

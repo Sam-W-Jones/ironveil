@@ -118,7 +118,10 @@ export class BossFalls {
       const seconds = played + half.ahead;
       const { site, wreck } = (half.broken ??= this.breakUp(half, now, last, moment));
       wreck.pose(seconds);
-      this.paint(fallen, site, now.def.model, seconds, tuning);
+      // From near, its burning edges are all of the picture: with less light they do not flicker as it turns.
+      const near = moment.staging ? 1 - moment.staging.home : 0;
+      const lit = 1 - near * (1 - tuning.scenes.seams);
+      this.paint(fallen, site, now.def.model, seconds, lit, tuning);
       half.thrown = this.bursts.draw(
         wreck,
         site,
@@ -250,19 +253,20 @@ export class BossFalls {
     site: WreckSite,
     { gloss }: EnemyDef['model'],
     seconds: number,
+    lit: number,
     { fall: look }: Tuning,
   ): void {
     const last = site.times[site.times.length - 1];
     const heat = last > 0 ? Math.min(1, seconds / last) : 1;
     const cooled = Math.min(1, Math.max(0, seconds - last) / COOLING);
     // With the flashes off they are dimmer, too. They swell once and die once, and never flash.
-    const bright = look.seamLight * (0.5 + 0.5 * look.flash);
+    const bright = look.seamLight * (0.5 + 0.5 * look.flash) * lit;
     for (const skin of body.skins) {
       skin.uncut();
       skin.flash = skin.struck = 0;
       skin.setSeamColour(look.seamColor, bright * (1 - cooled) ** 2);
       skin.seams = cooled < 1 ? heat : 0;
-      skin.glow = heat * (1 - cooled);
+      skin.glow = heat * (1 - cooled) * lit;
       skin.offline = look.dark * cooled;
       skin.lights = 1 - cooled;
       // Burnt metal does not shine: a polished one would be black on a dark floor.

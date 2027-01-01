@@ -8,15 +8,16 @@ import { actionFor } from '../sim/interact';
 import { currentRoom } from '../sim/runState';
 import type { Tally } from '../sim/tally';
 import { statsOf, type World } from '../sim/world';
+import { wordMs } from '../ui/wordsRule';
 import { signsShown } from './doorSigns';
 import { isPaid, signOf, type SignId } from './signs';
 
 /**
- * Short lines for someone new (plans, Phases 6 to 8), each shown when
- * it first matters and gone for good once you have done what it says, or for
- * one that only tells you something, once you have had time to read it. There
- * is no room to learn in: the first fight is one. A hint whose thing never
- * comes up is passed over, so it never holds back the rest.
+ * Short lines for someone new (plans, Phases 6 to 8), each shown when it first
+ * matters and gone for good once you have done what it says and had time to
+ * read it. One that only tells you something needs that time alone. There is
+ * no room to learn in: the first fight is one. A hint whose thing never comes
+ * up is passed over, so it never holds back the rest.
  */
 export interface Hint {
   readonly id: string;
@@ -172,7 +173,8 @@ export class Hints {
   private world: World | null = null;
   /** How often each had been done when it was first looked at in this world. */
   private readonly before = new Map<string, number>();
-  private shown: { readonly hint: Hint; left: number } | null = null;
+  /** `age` is how long it has been up, in ms: it stays at least as long as the words' rule asks, whatever stops mattering. */
+  private shown: { readonly hint: Hint; left: number; age: number; text: string } | null = null;
   /** How long each that only tells you something has been up, in ms. */
   private readonly told = new Map<Hint, number>();
   private tick = 0;
@@ -181,6 +183,7 @@ export class Hints {
   constructor(
     learnt: readonly string[],
     private readonly keep: (learnt: string[]) => void,
+    private readonly words: Tuning['words'],
   ) {
     this.learnt = new Set(learnt);
   }
@@ -192,7 +195,7 @@ export class Hints {
       this.before.clear();
       this.shown = null;
     }
-    if (HINTS.every(({ id }) => this.learnt.has(id))) return '';
+    if (!this.shown && HINTS.every(({ id }) => this.learnt.has(id))) return '';
     for (const hint of HINTS) {
       if (this.learnt.has(hint.id) || !hint.count) continue;
       const count = hint.count(world.tally, world);
@@ -203,7 +206,10 @@ export class Hints {
     }
     if (this.shown?.hint.barred?.(world, look)) this.shown = null;
     // Under a menu no time passes, and you cannot read it.
-    if (world.tick !== this.tick) this.tell(ms, look);
+    if (world.tick !== this.tick) {
+      if (this.shown) this.shown.age += ms;
+      this.tell(ms, look);
+    }
     this.tick = world.tick;
     // One that only tells you something stays until it is told, though what brought it up has passed.
     const telling = this.shown?.hint.count ? null : this.shown?.hint;
@@ -215,12 +221,16 @@ export class Hints {
         (hint === telling || hint.due(world, look)),
     );
     const { shown } = this;
-    // It lingers, so that a bullet flying past does not make its line flicker.
+    // It lingers, so that a bullet flying past does not make its line flicker, and it is never up for less than it takes to read.
     if (shown && shown.hint !== due) shown.left -= ms;
-    if (due && (!shown || shown.hint === due || shown.left <= 0)) {
-      this.shown = { hint: due, left: look.lingerMs };
-    } else if (shown && shown.left <= 0) this.shown = null;
-    return this.shown?.hint.text(names, world) ?? '';
+    const read = !shown || shown.age >= wordMs(shown.text, this.words);
+    if (due && (!shown || shown.hint === due || (shown.left <= 0 && read))) {
+      const same = shown?.hint === due;
+      this.shown = { hint: due, left: look.lingerMs, age: same ? shown.age : 0, text: '' };
+    } else if (shown && shown.left <= 0 && read) this.shown = null;
+    const text = this.shown?.hint.text(names, world) ?? '';
+    if (this.shown) this.shown.text = text;
+    return text;
   }
 
   /** Counts the time a line that only tells you something has been up, and is done with it once it is enough. */
@@ -229,13 +239,14 @@ export class Hints {
     if (!hint || hint.count) return;
     const told = (this.told.get(hint) ?? 0) + ms;
     this.told.set(hint, told);
-    if (told >= tellMs) this.learn(hint);
+    if (told >= Math.max(tellMs, wordMs(this.shown?.text ?? '', this.words))) this.learn(hint);
   }
 
   private learn(hint: Hint): void {
     this.learnt.add(hint.id);
     for (const id of hint.covers ?? []) this.learnt.add(id);
-    if (this.shown?.hint === hint) this.shown = null;
+    // Done the moment it came up, it would be gone before it was read: it stays for the rest of its time, and no longer.
+    if (this.shown?.hint === hint) this.shown.left = 0;
     this.keep([...this.learnt]);
   }
 }

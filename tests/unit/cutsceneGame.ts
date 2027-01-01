@@ -18,6 +18,7 @@ export function game(change: Partial<CutsceneGame> = {}) {
   const log = {
     begun: [] as SceneWish[],
     ended: [] as boolean[],
+    readied: [] as SceneWish[],
     held: false,
     listening: false,
     hints: [] as boolean[],
@@ -25,13 +26,15 @@ export function game(change: Partial<CutsceneGame> = {}) {
     seen: [] as string[],
     met: [] as string[],
     busy: false,
+    launching: false,
     wanted: true,
   };
   const cutscenes = new Cutscenes({
-    ...{ book, tuning, always: null, heard: () => undefined },
+    ...{ book, tuning, always: null, heard: () => undefined, launched: () => false },
     wanted: () => log.wanted,
     still: () => false,
-    held: () => log.busy || log.held,
+    held: () => log.busy || log.launching || log.held,
+    launching: () => log.launching,
     hold: (on) => (log.held = on),
     stage: () => ({
       beginScene: (_world, _alpha, wish) => {
@@ -54,6 +57,7 @@ export function game(change: Partial<CutsceneGame> = {}) {
         return run as unknown as SceneRun;
       },
       endScene: (_run, skipped) => log.ended.push(skipped),
+      rehearse: (wish) => log.readied.push(wish),
     }),
     landings: () => log.seen,
     keepLandings: (ids) => (log.seen = ids),

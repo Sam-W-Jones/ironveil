@@ -18,14 +18,14 @@ function fightFor(prize: PrizeId | null) {
   const rooms = run.map.rooms.map((room) => (room.id === run.roomId ? { ...room, prize } : room));
   run.map = { ...run.map, rooms };
   const note = new PaidNote();
-  const next = (ms = MS) => note.update(world, ms, look)?.text ?? '';
+  const next = (ms = MS) => note.update(world, ms, look, defaultTuning().words)?.text ?? '';
   expect(next()).toBe('');
   const win = (pay: () => void = () => {}): string => {
     pay();
     run.phase = 'cleared';
     next();
     // Its first frame has only begun to rise.
-    return next(look.fadeInMs);
+    return next(defaultTuning().words.fadeInMs);
   };
   return { world, run, note, next, win };
 }
@@ -90,7 +90,7 @@ describe('what a won room paid', () => {
   it('says nothing of a room won before it was looked at, and stops as you leave', () => {
     const { world, run, win, next } = fightFor('arms');
     expect(win(() => drop(world, 'scattergun'))).not.toBe('');
-    expect(new PaidNote().update(world, MS, look)).toBeNull();
+    expect(new PaidNote().update(world, MS, look, defaultTuning().words)).toBeNull();
     run.roomId = 0;
     expect(next()).toBe('');
   });

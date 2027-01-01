@@ -1,9 +1,10 @@
 import type { SceneDef, StanceKind } from '../data/sceneSchemas';
 
 /**
- * Which landing comes next. Those of the last few arrivals are kept out, and
- * the last one always is, so that none comes round again before most of the
- * others have been. `random` gives numbers from 0 to 1.
+ * Which landing comes next, but for the one every run begins with. Those of
+ * the last few arrivals are kept out, and the last one always is, so that
+ * none comes round again before most of the others have been. So is one too
+ * much like the last. `random` gives numbers from 0 to 1.
  */
 export function drawLanding(
   landings: readonly SceneDef[],
@@ -13,7 +14,13 @@ export function drawLanding(
   keptOut: number,
   random: () => number,
 ): SceneDef | null {
-  const fit = landings.filter(({ unfit }) => stance === 'plain' || !unfit.includes(stance));
+  const last = seen.at(-1);
+  const fit = landings.filter(
+    ({ unfit, first, like }) =>
+      !first &&
+      (like === undefined || like !== last) &&
+      (stance === 'plain' || !unfit.includes(stance)),
+  );
   const lately = seen.filter((id) => fit.some((landing) => landing.id === id));
   // Two are left to draw from at least, or the order would be the same each time round.
   const out = Math.min(Math.max(1, Math.round(keptOut)), Math.max(0, fit.length - 2));

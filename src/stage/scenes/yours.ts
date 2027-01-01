@@ -1,4 +1,5 @@
 import type { Content } from '../../data/content';
+import type { FormId } from '../../data/modelIds';
 import type { PoseDef, StanceKind } from '../../data/sceneSchemas';
 import type { Build } from '../../sim/build';
 import { wearOf } from '../wear';
@@ -44,6 +45,24 @@ export type Held = Readonly<Record<'left' | 'right', boolean>>;
 export function heldBy(build: Build, content: Content): Held {
   const { left, right } = wearOf(build, content);
   return { left: left?.mount === 'hand', right: right?.mount === 'hand' };
+}
+
+/** What fills a hand so that no fist can be planted: a blade, or a shield. */
+const FULL: readonly FormId[] = ['arc-blade', 'bulwark-shield'];
+
+/** Whether each hand of a build has one of those in it. */
+export function fullOf(build: Build, content: Content): Held {
+  const { left, right } = wearOf(build, content);
+  return {
+    left: left !== null && FULL.includes(left.form),
+    right: right !== null && FULL.includes(right.form),
+  };
+}
+
+/** Whether either arm of a build is one of these forms, as it is worn. */
+export function hasOneOf(forms: ReadonlySet<FormId>, build: Build, content: Content): boolean {
+  const { left, right } = wearOf(build, content);
+  return [left, right].some((arm) => arm !== null && forms.has(arm.form));
 }
 
 /** `yours` and `theirs` say which hands hold a gun: yours, and those of the body that takes the pose. */

@@ -24,7 +24,7 @@ export const sub: Play<'sub'> = (place, note, at, long, look) => {
     long,
     note.vel * look.sub,
     (note.rise ?? 12) / 1000,
-    Math.min(0.3, long * 0.3),
+    note.fall === undefined ? Math.min(0.3, long * 0.3) : note.fall / 1000,
   );
   const { pitch, to = pitch } = note;
   const { frequency } = tone(place.context, gain, 'sine', hzOf(pitch), at, at + long);

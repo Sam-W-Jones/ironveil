@@ -1,9 +1,11 @@
-import { Mesh, PerspectiveCamera, Raycaster, Vector3, type Object3D } from 'three';
+import { Mesh, PerspectiveCamera, Vector3, type Object3D } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultTuning } from '../../src/config/tuning';
 import { loadBuiltInContent } from '../../src/data/content';
+import { FALL_AT } from '../../src/launch/acting';
 import type { Plan, Quirk } from '../../src/launch/draw';
 import { QUIRKS } from '../../src/launch/draw';
+import { aboveAt } from '../../src/launch/fall/path';
 import { jetsOf, MOST } from '../../src/launch/flames';
 import { LaunchScene } from '../../src/launch/launchScene';
 import { viewOf } from '../../src/launch/shots';
@@ -70,7 +72,20 @@ const WIDE: Readonly<Record<string, Partial<Build>>> = {
     ...{ core: 'overclocked-core', legs: 'crawler-legs' },
     ...{ leftArm: 'rotary-cannon', rightArm: 'siege-mortar', back: 'capacitor-bank' },
   },
+  'arms on the neck and the back, on tracks': {
+    ...{ core: 'open-frame', legs: 'crawler-legs', head: 'charge-lance' },
+    ...{ leftArm: 'arc-blade', rightArm: 'rip-saw', back: 'wrecking-ball' },
+  },
+  'a maul in each hand': {
+    ...{ core: 'overclocked-core', legs: 'sprint-legs' },
+    ...{ leftArm: 'shock-maul', rightArm: 'shock-maul', back: 'exchange' },
+  },
 };
+
+/** From the edge to the last burn, when all of it is in the picture. */
+const MIDST = (['over', 'air', 'under'] as const).flatMap((shot) =>
+  [0.05, 0.2, 0.4, 0.6, 0.8, 0.999].map((share) => [shot, share] as const),
+);
 
 afterEach(() => {
   for (const scene of made.splice(0)) scene.dispose();
@@ -85,12 +100,14 @@ describe('the launch, for every build', () => {
     expect(size.feet.left.isEmpty() || size.feet.right.isEmpty(), id).toBe(false);
     expect(size.feet.left.max.x).toBeGreaterThan(0);
     expect(size.feet.right.min.x).toBeLessThan(0);
-    // Whatever it carries, it has something to fly on, wings and all.
+    // Whatever it carries, it has something to fly on, as much on one side of it as on the other.
     const jets = jetsOf(scene.rider);
-    expect(jets.filter(({ wing }) => wing).length).toBeGreaterThanOrEqual(6);
-    expect(jets.filter(({ wing }) => !wing).length).toBeGreaterThanOrEqual(3);
+    expect(jets.length).toBeGreaterThanOrEqual(4);
     expect(jets.length).toBeLessThan(MOST);
     const at = new Vector3();
+    const sides = jets.map((jet) => Math.sign(jet.on.localToWorld(at.copy(jet.at)).x));
+    for (const side of [1, -1])
+      expect(sides.filter((way) => way === side).length).toBeGreaterThanOrEqual(2);
     for (const shot of SHOTS) {
       for (const share of [0.05, 0.5, 0.95]) {
         show(scene, shot, share);
@@ -100,7 +117,7 @@ describe('the launch, for every build', () => {
         expect(Number.isFinite(camera.position.length()), `${id} ${shot}`).toBe(true);
       }
       // Its middle is in the picture, but for the clamps, and for when it is past the camera.
-      if (shot === 'lockLeft' || shot === 'lockRight' || shot === 'pass') continue;
+      if (shot === 'clamps' || shot === 'pass') continue;
       show(scene, shot, 0.5);
       at.set(0, size.top * 0.55, 0)
         .applyMatrix4(scene.rider.root.matrixWorld)
@@ -111,24 +128,34 @@ describe('the launch, for every build', () => {
   });
 });
 
-describe('the pose', () => {
-  /** Where a part of it is on the picture: 1 is an edge, whichever way. */
-  const placeOf = (node: Object3D): Vector3 => node.getWorldPosition(new Vector3()).project(camera);
+describe('the fall', () => {
+  /** Where a place is on the picture: 1 is an edge, whichever way. */
+  const seen = (at: Vector3): Vector3 => at.clone().project(camera);
+  const placeOf = (node: Object3D): Vector3 => seen(node.getWorldPosition(new Vector3()));
 
-  it.each(builds)('has the whole of it in the picture until it dives: %s', (id, slots) => {
+  it.each(builds)('has the mech in the picture all the way down: %s', (id, slots) => {
     for (const side of [1, -1] as const) {
       const scene = sceneFor(slots, null, side);
       const { nodes } = scene.rider.mech.rig;
-      for (const share of [0.4, 0.7, 0.95]) {
-        show(scene, 'pose', share);
-        const { x, y } = placeOf(nodes.head);
-        expect(Math.abs(x), `${id} head ${share}`).toBeLessThan(0.5);
-        expect(y, `${id} head ${share}`).toBeGreaterThan(0);
-        for (const foot of scene.rider.biped ? [nodes.leftFoot, nodes.rightFoot] : []) {
-          expect(placeOf(foot).y, `${id} foot ${share}`).toBeGreaterThan(-0.95);
-        }
-        for (const hand of [nodes.leftForeArm, nodes.rightForeArm]) {
-          expect(Math.abs(placeOf(hand).x), `${id} hand ${share}`).toBeLessThan(0.95);
+      for (const [shot, shares] of [
+        ['over', [0.05, 0.3, 0.5, 0.7, 0.95]],
+        ['air', [0.1, 0.4, 0.7]],
+        ['under', [0.2, 0.4, 0.6, 0.75, 0.9]],
+      ] as const) {
+        for (const share of shares) {
+          show(scene, shot, share);
+          for (const [name, node] of [
+            ['head', nodes.head],
+            ['chest', nodes.torso],
+          ] as const) {
+            const { x, y } = placeOf(node);
+            expect(Math.abs(x), `${id} ${shot} ${share} ${name} x`).toBeLessThan(0.9);
+            expect(Math.abs(y), `${id} ${shot} ${share} ${name} y`).toBeLessThan(0.95);
+          }
+          // Its feet hang out of the picture only close behind its shoulder.
+          if (shot === 'air' || !scene.rider.biped) continue;
+          for (const foot of [nodes.leftFoot, nodes.rightFoot])
+            expect(Math.abs(placeOf(foot).y), `${id} ${shot} ${share} foot`).toBeLessThan(1);
         }
       }
     }
@@ -138,8 +165,8 @@ describe('the pose', () => {
     for (const side of [1, -1] as const) {
       const scene = sceneFor({ ...start, ...slots }, null, side);
       const at = new Vector3();
-      for (const share of [0.45, 0.6, 0.75]) {
-        show(scene, 'pose', share);
+      for (const [shot, share] of MIDST) {
+        show(scene, shot, share);
         let [across, up] = [0, 0];
         scene.rider.mech.rig.root.traverseVisible((node) => {
           if (!(node instanceof Mesh)) return;
@@ -149,71 +176,61 @@ describe('the pose', () => {
             [across, up] = [Math.max(across, Math.abs(at.x)), Math.max(up, Math.abs(at.y))];
           }
         });
-        expect(across, `${id} ${side} ${share}`).toBeLessThan(1);
-        expect(up, `${id} ${side} ${share}`).toBeLessThan(1);
+        expect(across, `${id} ${side} ${shot} ${share}`).toBeLessThan(1);
+        expect(up, `${id} ${side} ${shot} ${share}`).toBeLessThan(1);
       }
     }
   });
 
-  it.each([...content.builds])('shows its face, whatever the frame: %s', (id, { slots }) => {
+  it.each([...content.builds])('is one picture from the ship to the cloud: %s', (id, { slots }) => {
+    // Out of the ship, over the edge, and down through the air: the shots change, and nothing is cut.
     for (const side of [1, -1] as const) {
       const scene = sceneFor(slots, null, side);
-      show(scene, 'pose', 0.6);
-      const { head } = scene.rider.mech.rig.nodes;
-      const middle = new Vector3(0, 0.5, 0).applyMatrix4(head.matrixWorld);
-      const ray = new Raycaster(camera.position, middle.sub(camera.position).normalize());
-      let seen: Object3D | null = ray.intersectObject(scene.rider.root, true)[0]?.object ?? null;
-      while (seen && seen !== head) seen = seen.parent;
-      expect(seen, `${id} ${side}`).toBe(head);
+      const looks = (['out', 'over', 'air'] as const).map((shot) =>
+        [0, 1].map((share) => {
+          const { from, to } = cues.shots[shot];
+          const ms = from + (to - from) * share - (share ? 1e-3 : 0);
+          show(scene, shot, share ? 1 - 1e-6 : 0);
+          const view = viewOf(shot, scene.scene(ms));
+          return { ...view, chest: placeOf(scene.rider.mech.rig.nodes.torso) };
+        }),
+      );
+      for (let i = 1; i < looks.length; i++) {
+        const [before, after] = [looks[i - 1]![1]!, looks[i]![0]!];
+        expect(before.fov, id).toBeCloseTo(after.fov, 1);
+        expect(before.roll, id).toBeCloseTo(after.roll, 1);
+        expect(before.chest.distanceTo(after.chest), `${id} ${side} ${i}`).toBeLessThan(0.02);
+      }
     }
   });
 
-  it('is thrown toward the side its weapon is on', () => {
-    const armed = start.leftArm ?? start.rightArm;
-    for (const [slots, way] of [
-      [{ ...start, leftArm: armed, rightArm: null }, 1],
-      [{ ...start, leftArm: null, rightArm: armed }, -1],
-    ] as const) {
-      const scene = sceneFor(slots);
-      show(scene, 'pose', 0.7);
-      const { nodes } = scene.rider.mech.rig;
-      const out = way === 1 ? nodes.leftForeArm : nodes.rightForeArm;
-      const back = way === 1 ? nodes.rightForeArm : nodes.leftForeArm;
-      const { z } = out.getWorldPosition(new Vector3());
-      expect(z).toBeGreaterThan(back.getWorldPosition(new Vector3()).z);
-    }
-  });
-});
-
-describe('the way it goes', () => {
-  /** How far to the right a place is on the picture as it was last shown. */
-  const across = (at: Vector3): number => at.clone().project(camera).x;
-  const middle = (scene: LaunchScene): Vector3 =>
-    scene.rider.mech.rig.nodes.pelvis.getWorldPosition(new Vector3());
-  /** Which way it lies across the picture, from its hips to its head: more than 0 for to the right. */
-  const lies = (scene: LaunchScene): number =>
-    across(scene.rider.mech.rig.nodes.head.getWorldPosition(new Vector3())) - across(middle(scene));
-
-  it.each(builds)('is the same across the cut to the pose, from either side: %s', (id, slots) => {
-    for (const side of [1, -1] as const) {
-      const scene = sceneFor(slots, null, side);
-      show(scene, 'out', 0.75);
-      const before = middle(scene);
-      show(scene, 'out', 0.85);
-      const flies = across(middle(scene)) - across(before);
-      show(scene, 'pose', 0.02);
-      expect(lies(scene) * flies, `${id} ${side}`).toBeGreaterThan(0);
-    }
-  });
-
-  it('is head first down its own trail in the dive, from either side', () => {
+  it('is seen from behind and above, and past its back the camera looks down', () => {
+    const way = new Vector3();
     for (const side of [1, -1] as const) {
       const scene = sceneFor(start, null, side);
-      show(scene, 'pose', 0.7);
-      const from = middle(scene);
-      show(scene, 'dive', 0.35);
-      const falls = across(middle(scene)) - across(from);
-      expect(lies(scene) * falls, `${side}`).toBeGreaterThan(0);
+      const chest = scene.rider.mech.rig.nodes.torso;
+      const downAt = (shot: ShotName, share: number): number => {
+        show(scene, shot, share);
+        expect(camera.position.y).toBeGreaterThan(chest.getWorldPosition(new Vector3()).y - 2);
+        return -camera.getWorldDirection(way).y;
+      };
+      expect(downAt('over', 0)).toBeLessThan(0.2);
+      expect(downAt('over', 0.95)).toBeGreaterThan(0.8);
+      expect(downAt('air', 0.5)).toBeGreaterThan(0.75);
+    }
+  });
+
+  it('ends feet first over the yard, which is in the picture, and does not touch it', () => {
+    for (const { 1: slots } of builds.slice(0, content.builds.size)) {
+      const scene = sceneFor(slots);
+      show(scene, 'under', 0.999);
+      const { nodes } = scene.rider.mech.rig;
+      const at = (node: Object3D): Vector3 => node.getWorldPosition(new Vector3());
+      expect(at(nodes.head).y).toBeGreaterThan(at(nodes.leftFoot).y + 5);
+      const yard = -aboveAt(cues.end - 1, cues);
+      expect(Math.min(at(nodes.leftFoot).y, at(nodes.rightFoot).y)).toBeGreaterThan(yard + 1);
+      const { x, y } = seen(new Vector3(0, yard, FALL_AT));
+      expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(1);
     }
   });
 });

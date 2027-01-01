@@ -1,10 +1,10 @@
-import { DirectionalLight, Group, PointLight, type Vector3 } from 'three';
+import { DirectionalLight, Group, PointLight, Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
 import type { Act } from './acting';
 import { LAMP_AT } from './breech';
 import { lateGo, mix, shock, smooth, span } from './curve';
 import { BARREL } from './railKits';
-import type { Cues, ShotName } from './timeline';
+import { isFall, type Cues, type ShotName } from './timeline';
 
 /** What the lights need to know of a moment. */
 export interface Lit {
@@ -32,6 +32,7 @@ const RIM_FROM = 0.65;
 /** The lights on the mech: lamps and rings in the ship, the sun and its own flames outside. */
 export class Lighting {
   readonly root = new Group();
+  private readonly over = new Vector3();
   private readonly points = Array.from({ length: POINTS }, () => new PointLight(0xffffff, 0, 0, 2));
   private readonly sun = new DirectionalLight(0xffffff, 0);
 
@@ -42,7 +43,8 @@ export class Lighting {
   pose(lit: Lit): void {
     this.sun.intensity = 0;
     if (lit.shot === 'ride') this.riding(lit);
-    else if (lit.shot === 'out' || lit.shot === 'pose' || lit.shot === 'dive') this.outside(lit);
+    else if (lit.shot === 'out') this.outside(lit);
+    else if (isFall(lit.shot)) this.falling(lit);
     else this.breech(lit);
   }
 
@@ -65,15 +67,19 @@ export class Lighting {
   private breech({ shot, ms, act, cues, side, rings, middle, tuning }: Lit): void {
     const { launchLight: look, launchFlame: flame } = tuning;
     const lamps = look.lamp * (1 - 0.75 * lateGo(span(ms, cues.shots.rails.from, cues.fire), 0.8));
+    // An arm held out close to a lamp would glare, and so would many small plates that go by the lens: for that look they stand farther off, and light it less.
+    // Nor may their patch on the deck, which the lens goes low across as the clamps close.
+    const [off, bright] = shot === 'eyes' ? [1.7, 1.57] : [1, shot === 'clamps' ? 0.8 : 1];
     LAMP_AT.slice(0, 2).forEach(([x, y, z], i) =>
-      this.set(i, look.lampColour, lamps * (i ? 0.7 : 1), x * side * 0.93, y - 0.9, z),
+      this.set(
+        i,
+        look.lampColour,
+        lamps * (i ? 0.7 : 1) * bright,
+        x * side * 0.93 * off,
+        y - 0.9,
+        z * off,
+      ),
     );
-    // As its vents blow clear, they light its back and the deck behind it.
-    if (shot === 'vent') {
-      const burst = shock(ms, cues.vent, cues.beat * 1.4, 50);
-      const burns = flame.light * look.vents * burst;
-      if (burst > 0) this.set(1, flame.colour, burns, 0, middle - 2.5, -6);
-    }
     // The nearest rings light its front; once it is among them, those on both sides of it do.
     const among = act.z > 3;
     const near = (z: number): number => {
@@ -88,16 +94,22 @@ export class Lighting {
     const day = look.daylight * smooth(span(ms, cues.doors, cues.shots.rails.from));
     const cold = look.ringOnMech * Math.max(strength, day);
     this.set(2, look.ringColour, cold * (among ? 0.4 : 1), side * 2, BARREL.axis + 6.5, front + 2);
+    // As its vents blow clear, they light its back and the deck behind it. There is no other light ahead of it yet.
+    if (ms > cues.vent && ms < cues.doors) {
+      const burst = shock(ms, cues.vent, cues.beat * 1.4, 50);
+      this.set(2, flame.colour, flame.light * look.vents * burst, 0, middle - 2.5, -6);
+    }
     if (among) this.set(3, flame.colour, flame.light * 1.6, 0, 6, act.z - 7);
     else if (rings[0] > 0) this.set(3, look.ringColour, cold * 0.4, -side * 7, 6, front);
     else this.set(3, look.workColour, look.work, side * 5.5, 15, -9.5);
   }
 
-  private outside(lit: Lit): void {
-    const { shot, ms, act, cues, side, middle, half, sun: at, camera, tuning } = lit;
-    const { launchLight: look, launchFlame: flame } = tuning;
+  /** The sun, what the camera's side has, and what comes up from below: the same all the way from the muzzle to the ground. */
+  private around(
+    { act, side, middle, sun: at, camera, tuning: { launchLight: look } }: Lit,
+    below: string,
+  ): void {
     const { sun } = this;
-    const out = shot === 'out';
     sun.color.set(look.sunColour);
     sun.intensity = look.sun;
     sun.target.position.set(act.x, act.y + middle, act.z);
@@ -110,36 +122,66 @@ export class Lighting {
       mix(camera.y, act.y + middle, 0.4) + 7,
       mix(camera.z, act.z, 0.4),
     );
-    this.set(
-      1,
-      look.earthshineColour,
-      look.earthshine * 200,
-      act.x - side * 6,
-      act.y - 11,
-      act.z + 4,
-    );
+    this.set(1, below, look.earthshine * 200, act.x - side * 6, act.y - 11, act.z + 4);
+  }
+
+  /** The sun's edge on its far side: as the camera comes round it in the fall, `over` has the light go over to the other, up to 1. Farther off from a broad mech than from a slight one: a broad one fills more of the picture with its plates. */
+  private edge(
+    { act, side, middle, half, tuning: { launchLight: look } }: Lit,
+    share: number,
+    over = 0,
+  ): void {
+    const off = half * 1.6 + 1.5;
+    const [x, y] = [act.x - side * off * (1 - 2 * over), act.y + middle + off];
+    this.set(3, look.sunColour, look.rim * share, x, y, act.z);
+  }
+
+  private outside(lit: Lit): void {
+    const { ms, act, cues, middle, tuning } = lit;
+    const { launchLight: look, launchFlame: flame } = tuning;
+    this.around(lit, look.earthshineColour);
     // Flying head first, its fire is behind its feet, not at its back.
-    const burns = flame.light * Math.max(act.thrust * (out ? 0.45 : 0.6), act.wings);
-    this.set(
-      2,
-      flame.colour,
-      burns,
-      act.x,
-      act.y + middle + (out ? 3 : 1.4),
-      act.z - (out ? 8 : 4.2),
-    );
+    const burns = flame.light * act.thrust * 0.45;
+    this.set(2, flame.colour, burns, act.x, act.y + middle + 3, act.z - 8);
     // The muzzle's flash; and once that has faded, the same light is the sun's edge on the mech's far side.
     const beats = (ms - cues.muzzle) / cues.beat;
-    const faded = span(beats, RIM_FROM - 0.3, RIM_FROM);
-    if (out && beats < RIM_FROM) {
-      const flash = shock(ms, cues.muzzle, 460, 16) * look.flash * (1 - faded);
-      this.set(3, look.ringColour, look.muzzle * flash, 0, BARREL.axis, 60);
+    if (beats >= RIM_FROM) {
+      this.edge(lit, smooth(span(beats, RIM_FROM, RIM_FROM + 0.3)));
       return;
     }
-    const rim = look.rim * (out ? smooth(span(beats, RIM_FROM, RIM_FROM + 0.3)) : 1);
-    // Farther off from a broad mech than from a slight one: a broad one fills more of the picture with its plates.
-    const off = half * 1.6 + 1.5;
-    this.set(3, look.sunColour, rim, act.x - side * off, act.y + middle + off, act.z);
+    const faded = span(beats, RIM_FROM - 0.3, RIM_FROM);
+    const flash = shock(ms, cues.muzzle, 460, 16) * look.flash * (1 - faded);
+    this.set(3, look.ringColour, look.muzzle * flash, 0, BARREL.axis, 60);
+  }
+
+  /** Down to the ground: at first the light is as it was outside, then the burning air's, and last the lamps' below and its own fire's. */
+  private falling(lit: Lit): void {
+    const { shot, ms, act, cues, side, middle, tuning } = lit;
+    const { launchLight: look, launchFlame: flame, launchFall: fall } = tuning;
+    this.around(lit, shot === 'under' ? look.lampColour : look.earthshineColour);
+    const { from, to } = cues.shots.over;
+    const round = smooth(span(ms, mix(from, to, 0.35), to));
+    this.edge(lit, 1, round);
+    const [sin, cos] = [Math.sin(act.pitch), Math.cos(act.pitch)];
+    const [y, z] = [act.y + middle, act.z];
+    // From over it: from near the lens, or across from it, each ring on its back and its knees would glare in turn.
+    this.points[0].position.lerp(this.over.set(-side * 5, y + 13, z - 11), round);
+    if (ms < cues.burn) {
+      // Whatever burns is at its back or its feet.
+      const burns = flame.light * act.thrust * 0.45;
+      this.set(2, flame.colour, burns, 0, y - cos * 8 + 3, z - sin * 8);
+    } else if (shot === 'air') {
+      this.set(2, fall.airColour, flame.light * act.heat * 1.5, 0, y - middle * 1.5, z + 3);
+    } else {
+      this.set(
+        2,
+        flame.colour,
+        flame.light * act.thrust,
+        0,
+        y - cos * middle * 1.35,
+        z - sin * middle - 1.5,
+      );
+    }
   }
 
   dispose(): void {

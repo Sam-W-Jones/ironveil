@@ -2,7 +2,7 @@ import type { Object3D } from 'three';
 import type { DressId } from '../data/modelIds';
 import type { MeshOptions } from './bake';
 import { whipTips } from './bodyPose';
-import { Dress } from './dress';
+import { Dress, SOLES } from './dress';
 import { FRAMES, type BodyChoice } from './frame';
 import { CROUCH_DEPTH, Machine } from './machine';
 import { REST_CARRY, SIDE_SIGN, SIDES, type Side } from './motion';
@@ -129,6 +129,7 @@ export class Mech {
     if (this.under) rig.root.add(this.under.root);
     this.under?.land();
     const { dress = {} } = choice;
+    rig.soles = (dress.legs && SOLES[dress.legs]) ?? [];
     this.dress = (['core', 'legs', 'head'] as const).flatMap((slot) => {
       const id = dress[slot];
       return id ? [new Dress(id, rig.skins[slot], rig.nodes, options)] : [];
@@ -191,6 +192,8 @@ export class Mech {
     motion.leanForward = forward + (act ? act.hips.nod * RADIANS : 0);
     motion.leanSide = side + (act ? act.hips.tip * RADIANS : 0);
     motion.crouch = (sunk + kneels * under.model.height) / CROUCH_DEPTH;
+    under.spread = act?.base.spread ?? 0;
+    under.gather = act?.base.gather ?? 0;
     under.tuck = throws.tuck;
     under.carried = throws.carried > 0;
     under.behind = throws.strideBack;

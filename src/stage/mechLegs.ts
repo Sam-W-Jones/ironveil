@@ -3,6 +3,7 @@ import type { Mech } from '../models/mech';
 import { hangBelow, MechFlight, shadeMech, type Going } from './mechFlight';
 import type { MechNoise } from './mechNoise';
 import type { Moment } from './moment';
+import { shadeTouches } from './scenes/touches';
 import { DEAD_SIDE } from './thrusters';
 import { Tread } from './tread';
 
@@ -43,7 +44,7 @@ export class MechLegs {
     return under === 'six' ? tread.sixTurnMs : tread.hullTurnMs;
   }
 
-  /** Moves them on. Pose the mech after it. One that a scripted scene has stands on its feet, and flies again after it. */
+  /** Moves them on. Pose the mech after it. One that a scripted scene has stands on its feet, until that has it fly or is over. */
   step(mech: Mech, { out, ...going }: Ask, { time, dt, tuning, staging }: Moment): void {
     this.dashing = going.dashing;
     this.moving = dt > 0 && !staging;
@@ -52,7 +53,8 @@ export class MechLegs {
       mech.under.limp = out;
       return;
     }
-    if (staging?.mech) {
+    const staged = staging?.mech;
+    if (staged && !staged.flies) {
       this.flight.stand(mech);
       return;
     }
@@ -92,6 +94,7 @@ export class MechLegs {
     const { air } = mech.rig.motion.flight;
     const up = (staged?.up ?? 0) / modelScale;
     shadeMech(moment.marks, x, this.footing(mech, moment, y), modelScale * share, air, up);
+    if (staged) shadeTouches(mech, moment.marks, moment.space, modelScale);
   }
 
   /** What can be heard of them now: nothing while the fight stands still or a scripted scene plays, but for the count of steps. */

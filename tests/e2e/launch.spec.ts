@@ -2,6 +2,7 @@ import { expect, test, type Page } from 'playwright/test';
 import { defaultTuning } from '../../src/config/tuning';
 import { drawLaunch } from '../../src/launch/draw';
 import launchesFile from '../../src/data/launches.json' with { type: 'json' };
+import scenesFile from '../../src/data/scenes.json' with { type: 'json' };
 import { noMemory } from '../../src/launch/memory';
 import { parseLaunches } from '../../src/launch/schema';
 import { state, waitSteps } from './game';
@@ -68,6 +69,65 @@ test('plays on New run, with its words on the page, and then the run begins', as
   const { run } = await waitSteps(page, 5);
   expect(run!.seed).toBe(seed);
   expect(errors).toEqual([]);
+});
+
+test('puts its words large and plain on a plate, up long enough to read, and larger with Large text', async ({
+  page,
+}) => {
+  // A frame counts for 100 ms here, so that a look at it is close to the time.
+  await openTitle(page, '?scenes=1&launch=5&launchstep=100');
+  await begin(page);
+  const text = page.locator('.launch-text');
+  await expect(text).not.toBeEmpty();
+  const look = () =>
+    text.evaluate((e) => {
+      const style = getComputedStyle(e);
+      const plate = getComputedStyle(e.parentElement!);
+      // The page may be drawn scaled: what the player sees is what counts.
+      const shown = e.getBoundingClientRect().width / (e as HTMLElement).offsetWidth;
+      return {
+        px: Number.parseFloat(style.fontSize) * shown,
+        weight: Number(style.fontWeight),
+        plate: plate.backgroundColor,
+        box: e.parentElement!.getBoundingClientRect().toJSON() as Record<string, number>,
+      };
+    });
+  // At 1280 by 720: about 30 px, firm, and on a dark plate that is not under the middle of the picture.
+  const normal = await look();
+  expect(normal.px).toBeGreaterThanOrEqual(28);
+  expect(normal.weight).toBeGreaterThanOrEqual(500);
+  expect(normal.plate).toMatch(/^rgba\(5, 5, 7, 0\.8/);
+  expect(normal.box.top! + normal.box.height!).toBeGreaterThan(720 * 0.7);
+  // Each line is up for 2.4 s at the least, and there is a pause between one and the next.
+  const seen = new Map<number, number>();
+  const until = Date.now() + 100_000;
+  while (Date.now() < until && seen.size < 3) {
+    const now = await launch(page);
+    if (!now) break;
+    if (now.line >= 0 && !seen.has(now.line)) seen.set(now.line, now.elapsedMs);
+    await page.waitForTimeout(40);
+  }
+  const starts = [...seen.entries()].sort(([a], [b]) => a - b).map(([, at]) => at);
+  expect(starts.length).toBeGreaterThanOrEqual(2);
+  starts.slice(1).forEach((at, i) => expect(at - starts[i]!).toBeGreaterThanOrEqual(2400));
+});
+
+test('is a third larger with Large text', async ({ page }) => {
+  // The debug panel takes part of the window, so the picture is smaller than the window.
+  await openTitle(page, `?scenes=1&launch=5&debug=1${FAST}`);
+  const { largeScale, launchMinPx } = defaultTuning().words;
+  await page.getByLabel('words.scale', { exact: true }).fill(String(largeScale));
+  await begin(page);
+  const text = page.locator('.launch-text');
+  await expect(text).not.toBeEmpty();
+  const { px, wide, high } = await text.evaluate((e) => {
+    const { width, height } = e.closest('.launch')!.getBoundingClientRect();
+    return { px: Number.parseFloat(getComputedStyle(e).fontSize), wide: width, high: height };
+  });
+  // The size the sheet works out: 39 of its 1672 by 941 layout, a third larger, and never under the least.
+  const u = Math.min(wide / 1672, high / 941);
+  expect(px).toBeCloseTo(Math.max(launchMinPx * largeScale, 39 * u * largeScale), 0);
+  expect(px).toBeGreaterThanOrEqual(launchMinPx * largeScale);
 });
 
 test('says something else after a run that was ended, and again on the same seed', async ({
@@ -268,7 +328,7 @@ test('plays with reduced motion, in still shots, with its words as ever', async 
       }),
   );
   // Five pictures that do not move, in the order the launch has them.
-  expect(shots).toEqual(['stand', 'eyes', 'rails', 'out', 'pose']);
+  expect(shots).toEqual(['stand', 'eyes', 'rails', 'out', 'over', 'under']);
   await waitSteps(page, 3);
 });
 
@@ -290,6 +350,44 @@ test('is now and then an odd one, staged as the others are', async ({ page }) =>
   await expect(page.locator('.launch-text')).not.toBeEmpty();
   await expect.poll(() => launch(page), { timeout: 120_000 }).toBeNull();
   await waitSteps(page, 3);
+  expect(errors).toEqual([]);
+});
+
+test('watched to its end, it goes straight on into the landing, with no dark between', async ({
+  page,
+}) => {
+  const errors = await openTitle(page, `?scenes=1&launch=3${FAST}`);
+  // What each frame of the landing shows, how much of the picture is up, and how loud the run's music is.
+  await page.evaluate(() => {
+    const log: { share: number; up: number; music: number }[] = [];
+    Object.assign(window, { log });
+    const look = (): void => {
+      requestAnimationFrame(look);
+      const now = window.ironveil?.state();
+      if (!now || now.menu || !now.cutscene.playing) return;
+      const up = document.getElementById('stage')?.style.opacity || '1';
+      log.push({
+        ...{ share: now.cutscene.share, up: Number(up) },
+        music: now.sound.music?.volume ?? 0,
+      });
+    };
+    look();
+  });
+  await begin(page);
+  await playing(page, 'first-landing');
+  await playing(page, null);
+  const log = await page.evaluate(
+    () => (window as unknown as { log: { share: number; up: number; music: number }[] }).log,
+  );
+  const scene = scenesFile.scenes.find(({ id }) => id === 'first-landing')!;
+  expect(log[0]!.share).toBeLessThan(0.2);
+  expect(Math.min(...log.map(({ up }) => up))).toBe(1);
+  // The run's music has waited for the blow, and has come in before the end of the scene.
+  const blow = scene.cues.find(({ kind }) => kind === 'blow')!.at;
+  const before = log.filter(({ share }) => share < blow);
+  expect(before.every(({ music }) => music < 0.001)).toBe(true);
+  expect(log.at(-1)!.music).toBeGreaterThan(0.01);
+  expect((await state(page)).cutscene).toMatchObject({ played: 1, skipped: 0 });
   expect(errors).toEqual([]);
 });
 

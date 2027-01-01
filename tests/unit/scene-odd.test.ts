@@ -36,6 +36,8 @@ describe.each(Object.entries(BUILDS))('a landing with %s', (_, build) => {
       if (scene.unfit.some((stance) => stance === stands)) return;
       const { run, mech, playTo } = stageScene(world, { scene, seed: 9 });
       let landed = false;
+      // One that goes up on its thrusters before the scene is over stands until then.
+      let stood = Infinity;
       playTo(
         1,
         () => {
@@ -45,11 +47,12 @@ describe.each(Object.entries(BUILDS))('a landing with %s', (_, build) => {
           const dip = run.mech!.pitch === 0 ? -1 : -1.4;
           expect(low, `at ${run.share.toFixed(2)}`).toBeGreaterThan(dip);
           if (low < 1) landed = true;
+          if (!run.mech!.flies) stood = low;
         },
         1 / 12,
       );
       expect(landed).toBe(true);
-      expect(lowestOf(mech, world)).toBeLessThan(1);
+      expect(stood).toBeLessThan(1);
     },
   );
 });

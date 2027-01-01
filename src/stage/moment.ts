@@ -3,6 +3,7 @@ import type { MeshOptions } from '../models/bake';
 import type { MechStats } from '../sim/build';
 import type { World } from '../sim/world';
 import type { FightMarks } from './fightMarks';
+import type { FloorPicture } from './scenes/slabs';
 import type { Space } from './space';
 import type { Staging } from './staging';
 
@@ -21,6 +22,8 @@ export interface Moment {
   readonly dt: number;
   /** How models are drawn at this quality. */
   readonly mesh: MeshOptions;
+  /** The floor's own picture, for what a scene breaks out of it. */
+  readonly floor?: FloorPicture | null;
   /** The scripted scene that has the stage, if one plays. */
   readonly staging?: Staging | null;
 }

@@ -7,6 +7,7 @@ import { markColour } from '../marks';
 import type { Moment } from '../moment';
 import { roomYOf, type Space } from '../space';
 import { hotLooks } from '../tone';
+import type { Blow } from './jolt';
 import { drawLandingJets } from './sceneJets';
 
 /** What a cue can ask of the scene it is in. Points are on the stage, in pixels. */
@@ -24,6 +25,17 @@ export interface CueStage {
   readonly dust: Dust;
   play(sound: SceneSound): void;
   shake(strength: number): void;
+  /** Has the scene's own blow land at a point, felt so many model units off. */
+  strike(at: Vector3, strength: number, reach: number): void;
+  /** The way the camera looks. */
+  readonly looks: Vector3;
+  /** Where your mech touches the floor, or nearly does. */
+  touches(): readonly Vector3[];
+  /** That blow, once it has landed. */
+  readonly blow: Blow | null;
+  /** How many times as bright a point of the floor is for the light the cues throw on it, and the tint that light gives it. */
+  lit(at: Vector3): number;
+  tint(at: Vector3, out: Color): Color;
 }
 
 /** How quickly a fire takes and goes out, and a lamp, in seconds. */
@@ -88,7 +100,14 @@ export class CuePlayer {
         case 'sound':
           if (due) stage.play(cue.sound);
           break;
+        case 'blow':
+          if (due)
+            stage.strike(onFloor(stage.spot(cue.who, cue.on, cue.by)), cue.strength, cue.reach);
+          break;
         case 'roof':
+        case 'floor':
+        case 'scraps':
+        case 'night':
         case 'caption':
         case 'dark':
         case 'line':
@@ -111,6 +130,21 @@ export class CuePlayer {
     lamp.position.lerp(at, added / Math.max(1e-6, own + added));
     lamp.intensity = own + added;
     lamp.distance = Math.max(own > 0 ? lamp.distance : 0, reach * 2.4);
+  }
+
+  /** How many times as bright a point of the floor is for the strongest of its lights. */
+  lit(point: Vector3, { sceneFire }: Tuning): number {
+    const { at, strength, reach } = this.fire;
+    const near = Math.max(0, 1 - Math.hypot(point.x - at.x, point.z - at.z) / reach);
+    return 1 + strength * sceneFire.floor * near * near * (3 - 2 * near);
+  }
+
+  /** The colour of a point of the floor in that light, as bright as it would be without a colour. */
+  tint(point: Vector3, out: Color, tuning: Tuning): Color {
+    const all = this.lit(point, tuning);
+    out.set(this.fire.colour || '#ffffff');
+    const part = (channel: number): number => (1 + (all - 1) * channel) / all;
+    return out.setRGB(part(out.r), part(out.g), part(out.b));
   }
 
   /** What the dust is lit by, besides the sector. */
@@ -176,7 +210,9 @@ export class CuePlayer {
     const since = (time - cue.at) * seconds;
     const left = (cue.until - time) * seconds;
     const flicker = 0.86 + 0.14 * Math.sin(now * 83) * Math.sin(now * 31);
-    const power = cue.power * Math.min(1, since / FLARE, left / FLARE) * flicker;
+    // What is there from the first moment does not have to come.
+    const come = cue.at === 0 ? 1 : since / FLARE;
+    const power = cue.power * Math.min(1, come, left / FLARE) * flicker;
     if (time * seconds >= this.heard) {
       stage.play('jets');
       this.heard = time * seconds + 0.42;
@@ -195,8 +231,9 @@ export class CuePlayer {
 
   /** A light that comes on, stays, and goes, where the cue has it and no lower. */
   private lamp(cue: CueOf<'lamp'>, time: number, stage: CueStage, moment: Moment): void {
-    const since = Math.min(time - cue.at, cue.until - time) * stage.seconds;
-    const share = Math.min(1, since / SWELL);
+    const swell = SWELL / stage.seconds;
+    const come = cue.at === 0 ? 1 : (time - cue.at) / (cue.comes ?? swell);
+    const share = Math.min(1, come, (cue.until - time) / swell);
     const at = stage.spot(cue.who, cue.on, cue.by);
     const strength = cue.strength * share * (2 - share);
     this.shine(at, strength, cue.reach * stage.unit, moment, cue.color, at.y);
@@ -233,6 +270,8 @@ export class CuePlayer {
     return whole;
   }
 }
+
+const onFloor = (at: Vector3): Vector3 => at.setY(0);
 
 /** Leaves a mark on the floor under a spot, unless something stands there. */
 function mark(cue: CueOf<'mark'>, stage: CueStage, { marks, space }: Moment): void {

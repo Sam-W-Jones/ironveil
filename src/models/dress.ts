@@ -17,7 +17,7 @@ import {
 import { buildingPiece, hang } from './hung';
 import type { Point } from './hull';
 import type { Kit } from './kit';
-import type { BodyPiece } from './skeleton';
+import type { BodyPiece, Corner } from './skeleton';
 import type { Skin } from './skin';
 import { finish, type InSteps } from './steps';
 
@@ -63,6 +63,26 @@ const DRESSES: Readonly<Record<DressId, readonly DressPiece[]>> = {
     { on: 'head', at: [0, 0.62, 0.55], draw: ductFan, moves: 'turns' },
   ],
   'range-bar': [{ on: 'head', draw: rangeBar }],
+};
+
+/**
+ * What of a dress lies under a foot, as corners given by how high they are
+ * and how far ahead, from the ankle: a foot with it on stands that much
+ * higher, or it would be in the floor.
+ */
+export const SOLES: Readonly<Partial<Record<DressId, readonly Corner[]>>> = {
+  'folded-legs': [
+    [-0.88, -0.8],
+    [-0.88, 1.5],
+    [-0.05, 1.72],
+  ],
+  runners: [
+    [-1, -2.3],
+    [-1.24, -1.8],
+    [-1.24, 1.3],
+    [-1.12, 1.7],
+    [-0.72, 2.5],
+  ],
 };
 
 /** How far a balance rocks either way, in radians, and how many times a second. */

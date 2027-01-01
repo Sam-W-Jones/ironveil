@@ -2,10 +2,16 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import type { Actor, LookDef, ShotDef } from '../../data/sceneSchemas';
 import { isHome } from '../../data/sceneContent';
 import { depthOf, viewDirection, type Space, type StageView } from '../space';
+import type { Tuning } from '../../config/tuning';
+import type { Smear } from '../../models/glow';
+import { leftOf } from '../../models/linger';
+import type { Lens } from '../staging';
 import type { Blocking } from './blocking';
+import { CameraSmear } from './smear';
 import { eased } from './track';
 import { wayAt } from './ways';
 
+const NO_SMEAR: Smear = [0, 0, 0, 0];
 const RADIANS = Math.PI / 180;
 /** The lens on the way home, at its end: so long that the picture has hardly any depth, as the fight's has none. */
 const HOME_LENS = 1.6;
@@ -16,6 +22,8 @@ const LAST = 1e-6;
 /** One way of looking: at a point of the stage, from a side and a height, taking in so much. Lengths are in stage pixels. */
 interface View {
   readonly at: Vector3;
+  /** How far off that it turns its eye, from where it stands. */
+  readonly glance: Vector3;
   /** The turn about the vertical, and the height, of the camera as seen from what it looks at, in radians. */
   round: number;
   over: number;
@@ -27,6 +35,7 @@ interface View {
 
 const createView = (): View => ({
   at: new Vector3(),
+  glance: new Vector3(),
   round: 0,
   over: 0,
   tall: 100,
@@ -58,6 +67,12 @@ export class SceneCamera {
   private readonly to = createView();
   private readonly now = createView();
   private readonly shaken = new Vector3();
+  private readonly drag = new CameraSmear();
+  /** What the shot goes by: on the way home, the place it left. */
+  private readonly goesBy = new Vector3();
+  private shown = -1;
+  /** Whether this picture has nothing to do with the last. */
+  private cut = true;
 
   constructor(
     private readonly shots: readonly ShotDef[],
@@ -88,14 +103,27 @@ export class SceneCamera {
     return eased(last.ease, (time - last.at) / Math.max(1e-6, 1 - last.at));
   }
 
+  /** What its lens does to the picture, the last of which was drawn `dt` seconds ago and lingers for so many ms. */
+  open(dt: number, lingers: number, { shutterMs, mostSmear }: Tuning['scenes']): Lens {
+    const frames = dt > 0 ? shutterMs / 1000 / dt : 0;
+    const { still, drag, camera, goesBy, now, cut } = this;
+    const smear = still ? NO_SMEAR : drag.take(camera, goesBy, now.tall, frames, mostSmear);
+    return { smear, linger: cut ? 0 : leftOf(lingers, dt * 1000) };
+  }
+
   /** Aims it for `time`, a share of the scene. `shake` throws it off by so many stage pixels. With `cut` over 0, the way home begins with a cut to that share of it. */
   aim(time: number, place: CameraPlace, shake: { x: number; y: number }, cut = 0): void {
     const { shots, now, from, to } = this;
     const i = Math.max(0, shots.filter(({ at }) => at <= time).length - 1);
     const shot = shots[i];
     if (!shot) return;
+    const before = shots[i - 1];
+    this.goBy(shot, before, time, place);
+    // Into the way home there is no cut, but where it is asked for.
+    this.cut = i !== this.shown && !(isHome(shot) && cut === 0 && !this.still);
+    if (this.cut) this.drag.forget();
+    this.shown = i;
     if (isHome(shot)) {
-      const before = shots[i - 1];
       if (before && !isHome(before))
         this.shotView(before, 1, this.still ? shot.at : time, place, from);
       this.playView(place, to);
@@ -109,6 +137,16 @@ export class SceneCamera {
       this.shotView(shot, share, this.still ? end - LAST : time, place, now);
     }
     this.point(now, place.play, shake);
+  }
+
+  private goBy(shot: ShotDef, before: ShotDef | undefined, time: number, place: CameraPlace): void {
+    const { goesBy, drag } = this;
+    if (!isHome(shot)) {
+      goesBy.copy(place.along(shot.who, shot.follow, time));
+    } else if (before && !isHome(before) && this.shown !== this.shots.length - 1) {
+      goesBy.copy(place.along(before.who, 0, time));
+      drag.regard(goesBy);
+    }
   }
 
   private shotView(
@@ -127,6 +165,11 @@ export class SceneCamera {
     const [sin, cos] = [Math.sin(forward), Math.cos(forward)];
     out.at.set(sin * ahead + cos * side, up, cos * ahead - sin * side);
     out.at.add(along(shot.who, shot.follow, time));
+    out.glance.set(0, 0, 0);
+    if (shot.turns > 0) {
+      out.glance.copy(along(shot.who, 1, time)).sub(along(shot.who, 0, time));
+      out.glance.multiplyScalar(shot.turns);
+    }
     out.round = forward + (sign * mix(shot.from.round, end.round) + round) * RADIANS;
     out.over = mix(shot.from.over, end.over) * RADIANS;
     out.tall = shot.from.frame * (end.frame / shot.from.frame) ** share * unit;
@@ -138,6 +181,7 @@ export class SceneCamera {
   private playView({ space, play }: CameraPlace, out: View): void {
     const { y, z } = viewDirection(space);
     out.at.set(play.x, space.plane, depthOf(space, play.y));
+    out.glance.set(0, 0, 0);
     out.round = 0;
     out.over = Math.atan2(-y, -z);
     out.tall = play.height / play.zoom;
@@ -146,7 +190,7 @@ export class SceneCamera {
   }
 
   private point(
-    { at, round, over, tall, lens, tilt }: View,
+    { at, glance, round, over, tall, lens, tilt }: View,
     play: StageView,
     shake: { x: number; y: number },
   ): void {
@@ -159,7 +203,9 @@ export class SceneCamera {
     );
     camera.up.set(0, 1, 0);
     camera.position.copy(at).addScaledVector(ahead, -far);
-    camera.lookAt(at);
+    shaken.copy(at).add(glance);
+    camera.lookAt(shaken);
+    ahead.copy(shaken).sub(camera.position).normalize();
     if (tilt !== 0) camera.rotateZ(tilt);
     camera.updateMatrixWorld();
     up.setFromMatrixColumn(camera.matrixWorld, 1);
@@ -180,6 +226,7 @@ function mixView(from: View, to: View, share: number, out: View): void {
   const mix = (a: number, b: number): number => a + (b - a) * share;
   const turn = Math.atan2(Math.sin(to.round - from.round), Math.cos(to.round - from.round));
   out.at.lerpVectors(from.at, to.at, share);
+  out.glance.lerpVectors(from.glance, to.glance, share);
   out.round = from.round + turn * share;
   out.over = mix(from.over, to.over);
   out.tall = from.tall * (to.tall / from.tall) ** share;

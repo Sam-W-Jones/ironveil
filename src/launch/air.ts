@@ -22,7 +22,6 @@ export const LOOKS = {
   coldGlow: look(0xa9ccff, 1.4, { soft: 1 }),
   warmGlow: look(0xff8a3c, 1.3, { soft: 1 }),
   white: look(0xe8f1ff, 2.6, { soft: 1 }),
-  line: look(0xffc9a0, 3, { soft: 1 }),
   haze: look(0xff7a30, 1.2, { soft: 1 }),
   rim: look(0x9fb8dc, 1.6, { hole: 0.8, soft: 0.95 }),
   spot: look(0xffc9a0, 3, { soft: 1 }),

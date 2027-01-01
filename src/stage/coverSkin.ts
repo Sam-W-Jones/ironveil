@@ -182,7 +182,7 @@ if (bump != 0.) {
  * own hue: see also floor.ts.
  */
 const HUE = `{
-  outgoingLight *= vDim;
+  outgoingLight = max(outgoingLight * vDim, 0.);
   // Bare edges catch the lamp, and must not shine like a shot.
   float most = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)) / uGlint;
   outgoingLight /= pow(1. + pow(most, 4.), .25);

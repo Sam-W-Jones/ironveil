@@ -24,7 +24,11 @@ export interface Place {
   >;
   /** Which hands have a gun in them. */
   readonly holds: Readonly<Record<'left' | 'right', boolean>>;
+  /** Which have a blade or a shield, that no fist can be made round. */
+  readonly full?: Readonly<Record<'left' | 'right', boolean>>;
   readonly stance: StanceKind;
+  /** Whether what it holds is so long, or so tall, that some shots stand back for it. */
+  readonly long?: boolean;
 }
 
 /** Cover is no higher than this, in model units: a camera that sees over it sees all there is behind. */

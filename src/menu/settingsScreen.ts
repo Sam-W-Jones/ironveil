@@ -6,6 +6,7 @@ import {
   ASSIST_SPEEDS,
   HUD_SIZES,
   QUALITY_CHOICES,
+  TEXT_SIZES,
   type SettingName,
   type Settings,
 } from '../save/settings';
@@ -32,6 +33,8 @@ const ACTION_LABELS: Readonly<Record<Action, string>> = {
 };
 
 const QUALITY_TEXT = { auto: 'Automatic', low: 'Low', medium: 'Medium', high: 'High' } as const;
+
+const TEXT_TEXT = { normal: 'Normal', large: 'Large' } as const;
 
 const percent = (value: number): string => `${Math.round(value * 100)}%`;
 
@@ -86,6 +89,12 @@ export function settingsScreen(settings: SettingsAccess, close: () => void): Men
       HUD_SIZES.map((value) => ({ value, text: percent(value) })),
       read('hudSize'),
       write('hudSize'),
+    ),
+    choice(
+      'Text',
+      TEXT_SIZES.map((value) => ({ value, text: TEXT_TEXT[value] })),
+      read('text'),
+      write('text'),
     ),
     flag('Screen shake', 'shake'),
     flag('Flashes', 'flashes'),

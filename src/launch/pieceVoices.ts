@@ -1,8 +1,8 @@
-import { dirt, eased } from '../../desk';
-import type { Own, Ring } from '../../score';
-import { filter, gainOf, glide, hiss, hzOf, shape, tone, type Outlet } from '../../sources';
+import { dirt, eased } from './desk';
+import type { Line, Own, Ring } from './score';
+import { filter, gainOf, glide, hiss, hzOf, shape, tone, type Outlet } from './sources';
 
-/** Three voices only this take has: one chord that every ring opens further, a tone from far off, and the call. */
+/** The piece's own three voices: one chord that every ring opens further, a tone from far off, and the call. */
 
 /** The same scale for a filter as the shared voices have: 0 lets nearly nothing out, 1 nearly all. */
 const openHz = (open: number): number => 70 * 70 ** open;
@@ -111,22 +111,22 @@ export const far =
     hiss(outlet, wind, at, end);
   };
 
-/** The call: brass that slides from one note into the next and opens on each. Its line is as a lead's is. */
+/** The call: brass that slides from one note into the next, `slow` times as slowly as it may, and opens on each as far as `open`. */
 export const call =
-  (line: readonly (readonly [after: number, pitch: number])[]): Own =>
+  (line: Line, slow = 1, open = 0.86): Own =>
   (outlet, at, long, vel, look) => {
     const { context } = outlet;
     const end = at + long;
-    const [slip, opens] = [look.callGlideMs / 1000, look.callOpenMs / 1000];
+    const [slip, opens] = [(look.callGlideMs * slow) / 1000, (look.callOpenMs * slow) / 1000];
     const gain = shape(outlet, at, long, vel * eased(1.8), 0.03, Math.min(0.9, long * 0.3));
     const mute = filter(context, dirtInto(outlet, gain), 'lowpass', openHz(0.35), 1.2);
     const all = saws(outlet, mute, [line[0]![1], line[0]![1] - 12], at, end);
     line.forEach(([after, pitch], i) => {
       const when = at + after / 1000;
-      mute.frequency.setTargetAtTime(openHz(0.86), when, opens);
-      mute.frequency.setTargetAtTime(openHz(0.62), when + opens * 3, 0.5);
+      mute.frequency.setTargetAtTime(openHz(open), when, opens);
+      mute.frequency.setTargetAtTime(openHz(open * 0.72), when + opens * 3, 0.5);
       if (i === 0) return;
-      mute.frequency.setTargetAtTime(openHz(0.4), when - 0.09, 0.03);
+      mute.frequency.setTargetAtTime(openHz(open * 0.47), when - 0.09, 0.03);
       all.forEach(({ frequency }, j) =>
         frequency.setTargetAtTime(hzOf(pitch - (j > 2 ? 12 : 0)), when, slip),
       );

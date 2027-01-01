@@ -10,6 +10,7 @@ import {
   TraitTags,
   viewPoint,
 } from '../../src/game/hudNotes';
+import { wordMs } from '../../src/ui/wordsRule';
 import { createEnemy } from '../../src/sim/enemies';
 import { visit } from '../../src/sim/run';
 import { dropPart, placeOffer } from '../../src/sim/salvage';
@@ -19,7 +20,9 @@ import { place, seenAt } from '../../src/stage/space';
 import { goTo, makeRun, roomOf, stand, startFight, win } from './runWorlds';
 
 const tuning = defaultTuning();
-const look = tuning.runHud;
+const { words, runHud: look } = tuning;
+
+const SWIFT_MS = wordMs('SWIFT', words);
 
 describe('the card of a boss that is waking', () => {
   function atBoss() {
@@ -34,12 +37,23 @@ describe('the card of a boss that is waking', () => {
     const boss = world.enemies.find((enemy) => enemy.def.rank === 'boss')!;
     const warm = stepsIn(world.tuning.enemies.bossWarmupMs);
     boss.age = 0;
-    expect(bossCard(world)).toMatchObject({ name: boss.def.name.toUpperCase(), share: 0 });
+    expect(bossCard(world, words)).toMatchObject({ name: boss.def.name.toUpperCase(), share: 0 });
     boss.age = warm / 2;
-    expect(bossCard(world)!.share).toBeCloseTo(0.5, 9);
-    expect(bossCard(world)!.left).toBeCloseTo(world.tuning.enemies.bossWarmupMs / 2, 6);
+    expect(bossCard(world, words)!.share).toBeCloseTo(0.5, 9);
+    // Its time is the longer of its waking and the reading of its name.
+    const total = Math.max(
+      world.tuning.enemies.bossWarmupMs,
+      wordMs(boss.def.name.toUpperCase(), words),
+    );
+    expect(bossCard(world, words)!.left).toBeCloseTo(
+      total - world.tuning.enemies.bossWarmupMs / 2,
+      6,
+    );
+    // Awake, it stays for as long as its name takes to read, and then goes.
     boss.age = warm;
-    expect(bossCard(world)).toBeNull();
+    expect(bossCard(world, words)).toMatchObject({ share: 1 });
+    boss.age = stepsIn(wordMs(boss.def.name.toUpperCase(), words));
+    expect(bossCard(world, words)).toBeNull();
   });
 
   it('is there for no one else, and not in the sandbox', () => {
@@ -47,7 +61,7 @@ describe('the card of a boss that is waking', () => {
     goTo(world, roomOf(run, 'fight')!);
     startFight(world);
     expect(world.enemies.length).toBeGreaterThan(0);
-    expect(bossCard(world)).toBeNull();
+    expect(bossCard(world, words)).toBeNull();
   });
 });
 
@@ -56,7 +70,7 @@ describe('the name of the sector', () => {
     const { run } = makeRun(1);
     const note = new SectorNote();
     // Behind the launch and the landing, for longer than it stays.
-    for (let i = 0; i < 100; i++) expect(note.update(run, true, look.bannerMs)).toBe(0);
+    for (let i = 0; i < 100; i++) expect(note.update(run, true, words.floorMs * 10)).toBe(0);
     expect(note.update(run, false, 16)).toBe(16);
     expect(note.update(run, true, 500)).toBe(16);
     expect(note.update(run, false, 16)).toBe(32);
@@ -66,7 +80,7 @@ describe('the name of the sector', () => {
     const { world, run } = makeRun(1);
     const note = new SectorNote();
     note.update(run, false, 16);
-    note.update(run, false, look.bannerMs);
+    note.update(run, false, words.floorMs * 10);
     visit(world, 1, 'start');
     run.transition = { age: 0, to: 0, side: null, swapped: true };
     expect(note.update(run, false, 16)).toBe(0);
@@ -103,29 +117,29 @@ describe('the name of an elite trait', () => {
     const plain = make(1, false);
     const swift = make(2, true);
     const enemies = [plain, swift];
-    const first = tags.update(enemies, 16, look);
+    const first = tags.update(enemies, 16, words);
     expect(first.map(({ enemy, text }) => [enemy.id, text])).toEqual([[2, 'SWIFT']]);
-    expect(tags.update(enemies, look.traitMs / 2, look)).toHaveLength(1);
-    expect(tags.update(enemies, look.traitMs, look)).toHaveLength(0);
-    expect(tags.update(enemies, 16, look)).toHaveLength(0);
+    expect(tags.update(enemies, SWIFT_MS / 2, words)).toHaveLength(1);
+    expect(tags.update(enemies, SWIFT_MS, words)).toHaveLength(0);
+    expect(tags.update(enemies, 16, words)).toHaveLength(0);
   });
 
   it('follows each elite that comes, and drops one that has gone', () => {
     const { make } = elite();
     const tags = new TraitTags();
     const [a, b] = [make(1, true), make(2, true)];
-    expect(tags.update([a], 16, look)).toHaveLength(1);
-    expect(tags.update([a, b], 16, look)).toHaveLength(2);
-    expect(tags.update([b], 16, look)).toHaveLength(1);
+    expect(tags.update([a], 16, words)).toHaveLength(1);
+    expect(tags.update([a, b], 16, words)).toHaveLength(2);
+    expect(tags.update([b], 16, words)).toHaveLength(1);
   });
 
   it('fades in and out, and is full strength between', () => {
     const { make } = elite();
     const tags = new TraitTags();
     const e = make(1, true);
-    expect(tags.update([e], 16, look)[0]!.alpha).toBeLessThan(0.2);
-    expect(tags.update([e], look.traitMs / 2, look)[0]!.alpha).toBe(1);
-    expect(tags.update([e], look.traitMs / 2 - 200, look)[0]!.alpha).toBeLessThan(0.5);
+    expect(tags.update([e], 16, words)[0]!.alpha).toBeLessThan(0.2);
+    expect(tags.update([e], SWIFT_MS / 2, words)[0]!.alpha).toBe(1);
+    expect(tags.update([e], SWIFT_MS / 2 - 200, words)[0]!.alpha).toBeLessThan(0.5);
   });
 });
 
@@ -135,44 +149,44 @@ describe('a part going offline', () => {
     const { armour } = world.player;
     armour.offline.core = true;
     const notes = new OfflineNotes();
-    expect(notes.update(world, 16, look)).toEqual([]);
-    armour.offline.leftArm = true;
-    expect(notes.update(world, 16, look).map(({ text }) => text)).toEqual(['LEFT ARM OFFLINE']);
+    expect(notes.update(world, 16, words)).toEqual([]);
     armour.offline.legs = true;
-    expect(notes.update(world, 16, look).map(({ text }) => text)).toEqual([
-      'LEGS OFFLINE',
+    expect(notes.update(world, 16, words).map(({ text }) => text)).toEqual(['LEGS OFFLINE']);
+    armour.offline.leftArm = true;
+    expect(notes.update(world, 16, words).map(({ text }) => text)).toEqual([
       'LEFT ARM OFFLINE',
+      'LEGS OFFLINE',
     ]);
     // The first goes after its time, the later one stays.
-    expect(notes.update(world, look.offlineMs - 20, look).map(({ slot }) => slot)).toEqual([
-      'legs',
-    ]);
-    expect(notes.update(world, look.offlineMs, look)).toEqual([]);
+    expect(
+      notes.update(world, wordMs('LEGS OFFLINE', words) - 20, words).map(({ slot }) => slot),
+    ).toEqual(['leftArm']);
+    expect(notes.update(world, wordMs('LEFT ARM OFFLINE', words), words)).toEqual([]);
   });
 
   it('names no empty slot, and goes with a repair', () => {
     const { world } = makeRun(1);
     const { armour, build } = world.player;
     const notes = new OfflineNotes();
-    notes.update(world, 16, look);
+    notes.update(world, 16, words);
     build.head = null;
     armour.offline.head = true;
-    expect(notes.update(world, 16, look)).toEqual([]);
+    expect(notes.update(world, 16, words)).toEqual([]);
     armour.offline.back = true;
-    expect(notes.update(world, 16, look)).toHaveLength(build.back === null ? 0 : 1);
+    expect(notes.update(world, 16, words)).toHaveLength(build.back === null ? 0 : 1);
     armour.offline.back = false;
-    expect(notes.update(world, 16, look)).toEqual([]);
+    expect(notes.update(world, 16, words)).toEqual([]);
   });
 
   it('starts afresh with a new mech', () => {
     const { world } = makeRun(1);
     const notes = new OfflineNotes();
-    notes.update(world, 16, look);
+    notes.update(world, 16, words);
     world.player.armour.offline.legs = true;
-    expect(notes.update(world, 16, look)).toHaveLength(1);
+    expect(notes.update(world, 16, words)).toHaveLength(1);
     world.player = { ...world.player, armour: structuredClone(world.player.armour) };
     world.player.armour.offline.core = true;
-    expect(notes.update(world, 16, look)).toEqual([]);
+    expect(notes.update(world, 16, words)).toEqual([]);
   });
 });
 

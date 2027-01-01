@@ -1,6 +1,6 @@
 /*
  * The launch's words, in the menus' type and colours (src/menu/menu.css, src/bay/bay.css):
- * low on the left, inside the margins the menus keep, over the picture.
+ * low in the picture, each line on a plate of its own.
  */
 .launch {
   position: absolute;
@@ -18,18 +18,7 @@
   display: none;
 }
 
-/* A shade under the words keeps them clear of whatever lamp is behind. */
-.launch::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(0deg, rgb(5 5 6 / 62%), rgb(5 5 6 / 0%) 38%);
-  pointer-events: none;
-  transition: opacity 500ms linear;
-}
-
 /* Once they have been read, nothing lies over the picture. */
-.launch-over::before,
 .launch-over .launch-skip {
   opacity: 0;
 }
@@ -42,14 +31,27 @@
   pointer-events: none;
 }
 
+/*
+ * Each line stands on a plate of its own, so that it reads over any lamp or
+ * flame behind it. Sizes, colours and the plate come from the tuning (words.*),
+ * through the properties the script sets on .launch.
+ */
 .launch-words {
   position: absolute;
-  left: max(28px, calc(var(--u) * 120));
-  right: 40%;
-  bottom: max(28px, calc(var(--u) * 96));
+  left: calc(var(--across) * 100% + (0.5 - var(--across)) * 16cqw);
+  bottom: max(28px, calc(var(--u) * 80));
+  transform: translateX(calc(var(--across) * -100%));
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 62cqw;
   display: grid;
-  gap: 0.35em;
-  animation: launch-line 180ms ease-out;
+  gap: 0.3em;
+  padding: 0.7em 1.1em 0.8em;
+  border-radius: 0.5em;
+  background: var(--plate);
+  box-shadow: 0 0 2.4em 0.8em var(--plate);
+  text-align: left;
+  opacity: var(--level, 1);
 }
 
 .launch-words[hidden] {
@@ -58,12 +60,12 @@
 
 .launch-who {
   margin: 0;
-  color: #96959a;
+  color: var(--name);
   font:
-    600 max(12px, calc(var(--u) * 21)) / 1 'Barlow Condensed',
+    600 max(16px, calc(var(--u) * 24 * var(--ws))) / 1 'Barlow Condensed',
     'Arial Narrow',
     sans-serif;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
@@ -73,25 +75,31 @@
 
 .launch-text {
   margin: 0;
+  color: var(--ink);
   font:
-    300 max(15px, calc(var(--u) * 29)) / 1.4 Montserrat,
+    500 max(var(--least), calc(var(--u) * 39 * var(--ws))) / 1.35 Montserrat,
     system-ui,
     sans-serif;
+  /* No last line of one word. */
+  text-wrap: balance;
   -webkit-font-smoothing: antialiased;
 }
 
-/* A reminder, small and dim, at the other corner. */
+/* A reminder in the top corner, on a small plate of its own, so that no line of the words meets it. */
 .launch-skip {
   position: absolute;
-  right: max(28px, calc(var(--u) * 120));
-  bottom: max(28px, calc(var(--u) * 96));
+  right: max(28px, calc(var(--u) * 80));
+  top: max(24px, calc(var(--u) * 60));
   margin: 0;
-  color: #96959a;
+  padding: 0.5em 0.8em;
+  border-radius: 0.4em;
+  background: var(--plate);
+  color: #cfced1;
   font:
-    600 max(11px, calc(var(--u) * 18)) / 1 'Barlow Condensed',
+    600 max(16px, calc(var(--u) * 24 * var(--ws))) / 1 'Barlow Condensed',
     'Arial Narrow',
     sans-serif;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   transition: opacity 500ms linear;
   /* The picture that was up before the launch stays a moment, and this is not about that one. */
@@ -117,7 +125,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .launch-words {
+  .launch-skip {
     animation: none;
   }
 }

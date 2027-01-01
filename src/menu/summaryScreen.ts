@@ -17,10 +17,13 @@ export interface SummaryAsks {
 export function summaryScreen(
   { won, heading, place, rows, opens }: SummaryModel,
   asks: SummaryAsks,
+  /** How much larger the Text setting makes its words. */
+  scale = 1,
 ): MenuScreen {
   const { root, body } = frame('summary', heading);
   root.setAttribute('aria-label', 'The end of the run');
   root.classList.toggle('won', won);
+  root.style.setProperty('--ws', String(scale));
   el('p', 'menu-place', {}, body).textContent = place;
   const list = el('dl', 'menu-facts', {}, body);
   for (const [label, value] of rows) {

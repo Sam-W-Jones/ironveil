@@ -618,10 +618,10 @@
   font-style: normal;
 }
 
-/* One made for the first time is larger, in the bay's orange, and comes up slowly. */
+/* One made for the first time is larger, in the bay's orange, and comes up slowly: no smaller than any word that does (src/ui/wordsRule.ts). */
 .bay-pair.found {
   color: var(--ink);
-  font-size: max(14px, calc(var(--u) * 19));
+  font-size: max(16px, calc(var(--u) * 19));
   animation: bay-found 0.9s ease-out;
 }
 

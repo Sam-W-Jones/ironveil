@@ -13,7 +13,7 @@ import {
   type PlacedSign,
 } from './doorSigns';
 import type { Box } from './hudLayout';
-import { TextPool, type TextLook } from './hudText';
+import { TextPool, wordSize, type TextLook } from './hudText';
 import { signSize } from './runMap';
 import { drawSign } from './signDraw';
 import { signColour } from './signs';
@@ -83,13 +83,13 @@ export class DoorSignView {
     const common = { ox: 0, oy: 0, alpha, outline: true } satisfies Partial<TextLook>;
     const head = this.texts.put(i * 2, word, 0, 0, {
       ...common,
-      size: look.promptSize,
+      size: wordSize(look.promptSize),
       colour: look.hereColor,
       spacing: 1,
     });
     const body = this.texts.put(i * 2 + 1, line, 0, 0, {
       ...common,
-      size: hud.labelSize,
+      size: wordSize(hud.labelSize),
       colour: hud.textColor,
     });
     return {

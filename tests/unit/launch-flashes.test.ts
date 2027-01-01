@@ -1,3 +1,4 @@
+import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../../src/config/tuning';
 import { shiver } from '../../src/launch/curve';
@@ -25,11 +26,12 @@ describe('a launch that is safe to watch', () => {
     }
   });
 
-  it('keeps the shot, the muzzle and the pose whole beats apart at any tempo', () => {
+  it('keeps the shot, the muzzle, the fall and its last burn whole beats apart at any tempo', () => {
     for (const beatMs of [336, 476, 900]) {
       const cues = cuesOf(5000, { ...tuning.launch, beatMs });
       expect(cues.muzzle - cues.fire).toBeGreaterThanOrEqual(cues.beat * 2);
-      expect(cues.open - cues.muzzle).toBeGreaterThanOrEqual(cues.beat);
+      expect(cues.tip - cues.muzzle).toBeGreaterThanOrEqual(cues.beat);
+      expect(cues.brake - cues.clear).toBeGreaterThanOrEqual(cues.beat * 2);
     }
   });
 
@@ -69,18 +71,27 @@ describe('a launch that is safe to watch', () => {
   it('keeps the sun and the ship windows low against the whipping camera', () => {
     // Each shot has its own share of them now, so what counts is what there is while the camera whips by.
     const cues = cuesOf(5000, tuning.launch);
-    for (let ms = cues.muzzle + cues.beat * 0.2; ms < cues.shots.pose.from; ms += 1000 / 60) {
+    for (
+      let ms = cues.muzzle + cues.beat * 0.2;
+      ms < cues.muzzle + cues.beat * 1.4;
+      ms += 1000 / 60
+    ) {
       const now = levelled(tuning, 'out', ms, cues).launchLight;
       expect(now.sun).toBeLessThanOrEqual(3);
       expect(now.windows).toBeLessThanOrEqual(0.5);
     }
   });
 
-  it('spreads the turn of the dive over more than a beat, and over a longer smear than before', () => {
+  it('spreads the turns of the fall over beats, and over a long smear', () => {
     const cues = cuesOf(5000, tuning.launch);
-    expect(cues.flipped - cues.dive).toBeGreaterThan(cues.beat * 0.95);
-    expect(cues.flipped).toBeLessThan(cues.end);
+    expect(cues.shots.over.to - cues.tip).toBeGreaterThan(cues.beat * 2);
+    expect(cues.brake - cues.clear).toBeGreaterThan(cues.beat * 2);
     expect(look.shutterMs).toBeGreaterThanOrEqual(13);
+  });
+
+  it('keeps the grey of the cloud dark, as it fills the whole picture', () => {
+    const { r, g, b } = new Color(tuning.launchFall.cloudColour);
+    expect(0.2126 * r + 0.7152 * g + 0.0722 * b).toBeLessThan(0.09);
   });
 
   it('keeps the great flash at full strength, and every number in range', () => {

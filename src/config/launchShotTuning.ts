@@ -21,10 +21,9 @@ export type Level =
   | 'ring'
   /** The ship's windows. */
   | 'windows'
-  /** The jets, the light its fire throws on it, the pose's wings, and the one long flame behind it. */
+  /** The jets, the light its fire throws on it, and the one long flame behind it. */
   | 'flames'
   | 'glow'
-  | 'wings'
   | 'plume'
   /** What flies in the air. */
   | 'sparks'
@@ -42,7 +41,7 @@ const levels = <K extends Level>(shares: Readonly<Record<K, number>>): Levels<K>
 export const launchShotSpec = {
   /** In the breech, as it is let down through the lamps' light: its plates glint as they turn. */
   launchLower: levels({
-    ...{ lamp: 0.8, work: 0.7, ring: 0.73, shine: 0.35 },
+    ...{ lamp: 0.7, work: 0.6, ring: 0.73, shine: 0.35 },
     ...{ sparks: 0.8, vapour: 0.8 },
   }),
   /** There, as it stands, is clamped and is woken. */
@@ -50,13 +49,20 @@ export const launchShotSpec = {
     ...{ lamp: 1, work: 0.7, ring: 0.73 },
     ...{ flames: 1, glow: 0.4, sparks: 0.8, vapour: 0.8 },
   }),
-  /** As the lens is thrown at each of the six quick looks there, one a beat: the light comes up on what it finds once it is still. */
+  /** The first of each close look there, after its cut: the light comes up on what the lens finds. */
   launchLooks: levels({
     ...{ lamp: 0.1, work: 0.1, ring: 0.73 },
     ...{ flames: 1, glow: 0.4, sparks: 0.8, vapour: 0.8 },
   }),
-  /** Then the doors part and the barrel's rings light one by one, up to the shot: they are flicker enough beside the lamps' halo. */
-  launchRails: levels({ lamp: 0.7, work: 1, ring: 0.73, flames: 1, sparks: 0.4, vapour: 0.5 }),
+  /** Low along the deck, between its legs: the lamp behind them must not flicker through. */
+  launchClamps: levels({ lamp: 0.7, work: 0.4, ring: 0.73, sparks: 0.8, vapour: 0.6 }),
+  /** Up from an arm to the face: many plates go by close to the lens, and none of them may glare. */
+  launchEyes: levels({ lamp: 0.7, work: 0.35, ring: 0.73, sparks: 0.8, vapour: 0.8 }),
+  /** Then the doors part and the barrel's rings light one by one, up to the shot: they are flicker enough beside the lamps' halo, so its plates are dull. */
+  launchRails: levels({
+    ...{ lamp: 0.7, work: 1, ring: 0.73, shine: 0.4 },
+    ...{ flames: 1, sparks: 0.4, vapour: 0.5 },
+  }),
   /** The shot, from beside the rail. */
   launchPass: levels({ flames: 0.15, glow: 0.11, ring: 0.73, sparks: 0.4, vapour: 0.5 }),
   /** The ride down the barrel. */
@@ -72,20 +78,25 @@ export const launchShotSpec = {
     ...{ flames: 0.05, glow: 0.25, plume: 1 },
     ...{ sparks: 1, vapour: 0.5, streaks: 1.2, shutter: 0.8 },
   }),
-  /** It gathers itself and opens: a shape against the sun, but for its fire. */
-  launchOpening: levels({
-    ...{ sun: 0.1, fill: 0.3, rim: 0, earthshine: 0.6, windows: 1, shine: 0 },
-    ...{ flames: 0.4, glow: 0.45, wings: 1, sparks: 0.8, streaks: 1 },
+  /** Over the edge: the sun lies along its plates as it goes over, and the planet is under it. */
+  launchOver: levels({
+    ...{ sun: 0.5, fill: 0.12, rim: 0.3, earthshine: 1, windows: 0.2, shine: 0.4 },
+    ...{ flames: 0.6, glow: 0.5, plume: 1, sparks: 1, streaks: 0.9 },
   }),
-  /** The pose, held: the light comes up on it once, and stays. */
-  launchPose: levels({
-    ...{ sun: 1, fill: 1, rim: 0, earthshine: 1, windows: 1, shine: 0.4 },
-    ...{ flames: 1, glow: 1, wings: 1, sparks: 1, streaks: 1 },
+  /** Down through the air: what burns round it has the light. */
+  launchAir: levels({
+    ...{ sun: 0.12, fill: 0.3, rim: 0.1, earthshine: 0.3, windows: 0, shine: 0 },
+    ...{ flames: 0.5, glow: 0.5, plume: 1, sparks: 1, streaks: 0.9 },
   }),
-  /** Over and down: it turns fast, so its armour goes dark again, and its trail has the light. */
-  launchDive: levels({
-    ...{ sun: 0.28, fill: 0.45, rim: 0, earthshine: 0.6, windows: 1, shine: 0 },
-    ...{ flames: 0.1, glow: 0.35, wings: 1, plume: 1, sparks: 1, streaks: 1 },
+  /** Out under the cloud, at night: most of it from the sky. It turns over there, and light from a side or from below would glare for an instant on each round of a jet. */
+  launchUnder: levels({
+    ...{ sun: 0, fill: 1.8, rim: 0.12, earthshine: 0.9, windows: 0, shine: 0 },
+    ...{ flames: 0.5, glow: 0.7, plume: 1, sparks: 1, vapour: 0.8, streaks: 0.8 },
+  }),
+  /** Its last burn, which has all of the light. */
+  launchBrake: levels({
+    ...{ sun: 0, fill: 0.7, rim: 0.25, earthshine: 1.2, windows: 0, shine: 0 },
+    ...{ flames: 0.3, glow: 1.2, plume: 1, sparks: 1, vapour: 0.8, streaks: 0.6 },
   }),
 };
 export type ShotLevels = keyof typeof launchShotSpec;

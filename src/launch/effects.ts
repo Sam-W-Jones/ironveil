@@ -20,8 +20,11 @@ export const EFFECTS = [
   'muzzle',
   'by',
   'engines',
-  'open',
-  'dive',
+  'wind',
+  'burn',
+  'cloud',
+  'rush',
+  'brake',
 ] as const;
 export type Effect = (typeof EFFECTS)[number];
 
@@ -36,7 +39,9 @@ export interface EffectCue {
 
 /** Every sound of a launch, in order. */
 export function effectsOf(cues: Cues, quirk: Quirk | null, dark = -1): readonly EffectCue[] {
-  const { shots, beat, touch, rings, fire, muzzle, open, dive, end } = cues;
+  const { shots, beat, touch, rings, fire, muzzle, tip, burn, cloud, clear, brake, end } = cues;
+  // The landing's blow, a beat after the last picture, cuts off what is left of the fall. It may come late.
+  const down = end + beat * 3;
   const list: EffectCue[] = [
     { what: 'hoist', at: 0, ms: touch },
     { what: 'land', at: touch, ms: 900 },
@@ -50,10 +55,15 @@ export function effectsOf(cues: Cues, quirk: Quirk | null, dark = -1): readonly 
     { what: 'pass', at: fire, ms: RAIL_MS * 2.2 },
     { what: 'ride', at: shots.ride.from, ms: shots.ride.to - shots.ride.from },
     { what: 'muzzle', at: muzzle, ms: 900 },
-    { what: 'by', at: muzzle + beat, ms: 700 },
-    { what: 'engines', at: muzzle, ms: end - muzzle },
-    { what: 'open', at: open, ms: 1100 },
-    { what: 'dive', at: dive, ms: end - dive },
+    { what: 'by', at: cues.by, ms: 700 },
+    { what: 'engines', at: muzzle, ms: tip - muzzle },
+    // The air it falls into: a breath of it at first; then it burns; then nothing but the cloud
+    // going by; and a roar once it is out under that.
+    { what: 'wind', at: tip + beat, ms: burn - tip - beat / 2 },
+    { what: 'burn', at: burn, ms: cloud - burn },
+    { what: 'cloud', at: cloud, ms: clear - cloud },
+    { what: 'rush', at: clear, ms: down - clear },
+    { what: 'brake', at: brake, ms: down - brake },
   ];
   rings.forEach((at, i) => {
     if (i === dark) return;

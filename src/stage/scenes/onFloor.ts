@@ -1,6 +1,6 @@
 import { Quaternion, Vector3, type Object3D } from 'three';
 import type { Mech } from '../../models/mech';
-import { SIDES } from '../../models/motion';
+import { SIDE_SIGN, SIDES } from '../../models/motion';
 import { placeOutlet, type Part } from '../../models/part';
 import type { BodyPiece } from '../../models/skeleton';
 import type { StagedBody } from '../staging';
@@ -24,7 +24,7 @@ const BULK: readonly (readonly [piece: BodyPiece, radius: number])[] = [
   ['head', 1.1],
 ];
 /** How far an ankle is over its sole. A track is known by where it meets the floor. */
-const FOOT = 0.9;
+export const FOOT = 0.9;
 /** Turned less than this, in radians, a mech begins to stand on its feet again. */
 const UPRIGHT = 0.5;
 /** How far a part on the body may be pressed into the floor by one that lies on it, in model units. */
@@ -78,13 +78,15 @@ export function turnOver(mech: Mech, { up, pitch, roll }: StagedBody, unit: numb
 /** How far over the floor the end of a weapon is kept, in model units. */
 const CLEAR = 0.35;
 /** How far any other point of it may be in the floor. */
-const SUNK = 0.5;
+const SUNK = 0.3;
 /** How often it is tipped again, as another point of it is the lowest by then. */
 const TRIES = 3;
 /** How much more it is tipped ahead of the mech than the way that it leans, as a share of its length, */
 const AHEAD = 0.8;
 /** and how far into the floor it is before that counts in full. */
 const DEEP = 0.2;
+/** Where a weapon in a planted fist points: out to that side, up, and ahead. The knuckles are on the floor, and so it lies clear of them. */
+const ASIDE = [0.86, 0.36, 0.36] as const;
 
 const grip = new Vector3();
 const end = new Vector3();
@@ -95,10 +97,11 @@ const turn = new Quaternion();
 const frame = new Quaternion();
 
 /**
- * Tips a weapon in a hanging or a planted hand up, until its end is clear of
- * the floor. A pose is made for a hand, and a lance is as long as an arm. A
- * blade or a plate is broad too, and goes up until no corner of it is deep in
- * the floor: but for its stock, which would only bring the end down again.
+ * Turns a weapon in a planted fist aside, and tips one in a hanging hand up,
+ * until its end is clear of the floor. A pose is made for a hand, and a lance
+ * is as long as an arm. A blade or a plate is broad too, and goes up until no
+ * corner of it is deep in the floor: but for its stock, which would only bring
+ * the end down again.
  */
 export function liftGuns(mech: Mech, unit: number): void {
   const { quaternion } = mech.rig.root;
@@ -110,6 +113,8 @@ export function liftGuns(mech: Mech, unit: number): void {
     if (!part || !mech.holds(side)) continue;
     const mount = mech.rig.mounts[`${side}Grip`];
     mount.getWorldPosition(grip);
+    const planted = mech.rig.motion.act?.[`${side}Arm`].plant ?? 0;
+    if (planted > 0) layAside(part, mount, SIDE_SIGN[side], planted, quaternion);
     endOf(part);
     if (end.y < CLEAR * unit) tipEnd(mount, CLEAR * unit);
     for (let i = 0; i < TRIES; i++) {
@@ -126,6 +131,26 @@ function endOf(part: Part): void {
   const [muzzle] = part.muzzles;
   if (muzzle) placeOutlet(muzzle, end, way);
   else farTip(part, end);
+}
+
+/** A hand that is let go of goes slowly, then fast, then slowly. What is in it has the farthest to turn, and does so at one pace. */
+const evenly = (share: number): number => 0.5 - Math.sin(Math.asin(1 - 2 * Math.min(1, share)) / 3);
+
+/** Turns what is in a fist out to its side, by how far that is planted: a gun by the line of its barrel, anything else by where it ends. */
+function layAside(
+  part: Part,
+  mount: Object3D,
+  side: number,
+  share: number,
+  body: Quaternion,
+): void {
+  endOf(part);
+  if (part.muzzles.length === 0) way.copy(end).sub(grip);
+  const [out, up, on] = ASIDE;
+  to.set(side * out, up, on).applyQuaternion(body);
+  turn.setFromUnitVectors(way.normalize(), to.normalize());
+  turnMount(mount, turn.slerp(frame.identity(), 1 - evenly(share)));
+  mount.updateMatrixWorld(true);
 }
 
 /** Turns what hangs on a mount until its end is as high as `floor`. */

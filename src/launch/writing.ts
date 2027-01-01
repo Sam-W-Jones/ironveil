@@ -1,8 +1,8 @@
 import type { Note, Ring, Voice } from './score';
 
-/** Small helps for writing a take: single notes, rows of them, and values that grow over a row. */
+/** Small helps for writing the piece: single notes, rows of them, and values that grow over a row. */
 
-type Blow = 'kick' | 'snare' | 'hat' | 'metal';
+type Blow = 'kick' | 'snare' | 'metal';
 type Rest<V extends Voice, K extends string = 'voice' | 'at' | 'ms' | 'vel'> =
   Extract<Note, { voice: V }> extends infer N ? Omit<N, K> : never;
 

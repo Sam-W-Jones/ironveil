@@ -1,6 +1,5 @@
 import type { Level, ShotLevels } from '../config/launchShotTuning';
 import type { Tuning } from '../config/tuning';
-import { TURNS } from './acting';
 import { mix, smooth, span } from './curve';
 import type { Cues, ShotName } from './timeline';
 
@@ -13,52 +12,50 @@ export interface Between {
 
 const at = (from: ShotLevels, to: ShotLevels = from, share = 0): Between => ({ from, to, share });
 
-/** They cut with the shots, but blend where one picture goes on: once the lens has found what it was thrown at, behind the muzzle's flash, as the pose is struck, and as it turns over. */
+/** They cut with the shots, but blend where one picture goes on: once the lens has found what it was cut to, behind the muzzle's flash, and all the way down the fall. */
 export function between(
   shot: ShotName,
   ms: number,
-  { shots, muzzle, open, dive, beat }: Cues,
-  { findAfter, findOver, darkOver, litAfter, litOver, darkBy }: Tuning['launchLight'],
+  { shots, eyes, muzzle, by, burn, brake, beat }: Cues,
+  { findAfter, findOver, darkOver }: Tuning['launchLight'],
 ): Between {
   const over = (from: number, to: number): number => smooth(span(ms, from, to));
+  const found = over(
+    shots[shot].from + beat * findAfter,
+    shots[shot].from + beat * (findAfter + findOver),
+  );
   switch (shot) {
     case 'lower':
       return at('launchLower');
-    case 'lockLeft':
-    case 'lockRight':
+    case 'stand':
+      return at('launchLower', 'launchBreech', over(shots.stand.from, shots.stand.from + beat));
+    case 'clamps':
+      return at('launchLooks', 'launchClamps', found);
+    // Slower for the arm: the light is all there only for the face.
     case 'eyes':
-    case 'hand':
-    case 'vent':
-    case 'number': {
-      const found = span(ms, shots[shot].from, shots[shot].to);
       return at(
         'launchLooks',
-        'launchBreech',
-        smooth(span(found, findAfter, findAfter + findOver)),
+        'launchEyes',
+        over(shots.eyes.from, mix(shots.eyes.from, eyes, 0.7)),
       );
-    }
     case 'doors':
-    case 'rails':
-    case 'brace':
-    case 'hold':
-      return at('launchRails');
+      return at('launchLooks', 'launchRails', found);
     case 'pass':
       return at('launchPass');
     case 'ride':
       return at('launchRide');
     case 'out':
-      return at('launchMuzzle', 'launchBy', over(muzzle, muzzle + beat * darkOver));
-    case 'pose':
-    case 'dive':
-      if (ms >= dive - beat * TURNS)
-        return at('launchPose', 'launchDive', over(dive - beat * TURNS, dive + beat * darkBy));
-      return at(
-        'launchOpening',
-        'launchPose',
-        over(open + beat * litAfter, open + beat * (litAfter + litOver)),
-      );
+      return ms < by + beat * 0.4
+        ? at('launchMuzzle', 'launchBy', over(muzzle, muzzle + beat * darkOver))
+        : at('launchBy', 'launchOver', over(by + beat * 0.4, shots.over.from + beat * 0.5));
+    case 'over':
+      return at('launchBy', 'launchOver', over(by + beat * 0.4, shots.over.from + beat * 0.5));
+    case 'air':
+      return at('launchOver', 'launchAir', over(shots.air.from, burn + beat));
+    case 'under':
+      return at('launchUnder', 'launchBrake', over(brake, brake + beat * 0.2));
     default:
-      return at('launchBreech');
+      return at('launchRails');
   }
 }
 
@@ -75,7 +72,6 @@ const SCALES = {
   windows: ['launchLight', 'windows'],
   flames: ['launchFlame', 'jets'],
   glow: ['launchFlame', 'light'],
-  wings: ['launchFlame', 'wings'],
   plume: ['launchFlame', 'plume'],
   sparks: ['launchWorld', 'sparks'],
   vapour: ['launchWorld', 'vapour'],

@@ -46,21 +46,31 @@ describe('the armour in a launch', () => {
     const seen: number[] = [];
     const { studio, cues, launch } = stage(() => seen.push(uMatte.value));
     launch.prepare(studio, tuning);
-    for (const ms of [cues.shots.stand.from + 100, cues.dive + 400]) {
+    seen.length = 0;
+    for (const ms of [cues.shots.stand.to - 50, cues.cloud, cues.brake + 200]) {
       launch.draw(studio, 960, 540, tuning, { ms, dt: 1 / 60, still: false });
       expect(uMatte.value).toBe(0);
     }
-    const [, standing, diving] = seen;
+    const [standing, ...falling] = seen;
     expect(standing).toBe(0);
-    expect(diving).toBeGreaterThan(0.7);
+    for (const dulled of falling) expect(dulled).toBeGreaterThan(0.7);
   });
 });
 
 describe('the end of a launch', () => {
-  it('leaves the canvas black, so that no picture flashes up between it and the run', () => {
+  /** What is drawn as it goes. */
+  const cleared = (dark: boolean) => {
     const draw = vi.fn<Studio['draw']>();
     const { studio, launch } = stage(draw);
-    launch.clear(studio, tuning);
-    expect(draw.mock.lastCall?.[2]).toMatchObject({ exposure: 0 });
+    launch.clear(studio, tuning, dark);
+    return draw.mock;
+  };
+
+  it('leaves the canvas black where it was cut short, so that no picture flashes up between it and the run', () => {
+    expect(cleared(true).lastCall?.[2]).toMatchObject({ exposure: 0 });
+  });
+
+  it('leaves its last picture where it was seen to its end, for the landing to cut in on', () => {
+    expect(cleared(false).calls).toEqual([]);
   });
 });

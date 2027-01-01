@@ -50,6 +50,8 @@ export const SCENE_SOUNDS = [
   'bolts',
   'rubble',
   'servo',
+  'hum',
+  'settle',
   // One of its own for each boss.
   'gate',
   'engine',
@@ -104,6 +106,8 @@ export const CueSchema = z.discriminatedUnion('kind', [
   cue('lamp', {
     ...where,
     until: at,
+    /** How long it takes to come on, as a share of the scene. Left out, it is quick. */
+    comes: at.optional(),
     reach: z.number().positive(),
     strength: z.number().positive(),
     color: z
@@ -128,6 +132,25 @@ export const CueSchema = z.discriminatedUnion('kind', [
     slack: at.optional(),
     strength: z.number().positive().default(1),
   }),
+  /**
+   * The blow a landing is about. What stands loose within `reach` of it jumps,
+   * the nearest first, and whoever else waits for it is told: see `struck` in
+   * src/game/cutscenes.ts.
+   */
+  cue('blow', { ...where, strength: at.default(1), reach: z.number().positive().default(36) }),
+  /**
+   * The floor gives way round a spot: its plates tip up at the rim, as far out
+   * as `reach`, and settle, and one piece stands on its edge until `until`,
+   * and falls over. They lie flat again by the time the camera is home.
+   */
+  cue('floor', { ...where, until: at, reach: z.number().positive(), high: z.number().positive() }),
+  /**
+   * Loose scraps on the floor, within `reach` of the mark. From `at` on they
+   * run outward as if blown, until the scene's blow throws what is left.
+   */
+  cue('scraps', { until: at, count: z.int().min(1).max(60), reach: z.number().positive() }),
+  /** The night outside, over the walls, until the camera is on its way back over the room: the cloud, and the town the launch fell to. */
+  cue('night', { until: at }),
   /** Shakes the camera, dying away. It comes a little after the light, as the ground carries it. */
   cue('shake', { strength: at }),
   cue('sound', { sound: z.enum(SCENE_SOUNDS) }),

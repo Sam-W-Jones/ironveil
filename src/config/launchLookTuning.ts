@@ -25,6 +25,11 @@ export const launchLookSpec = {
     mostSmear: num(0.6, 0, 1, 0.01, ''),
     /** How much the ride pulls the picture outward from its middle. */
     rush: num(0.07, 0, 0.3, 0.005, ''),
+    /** ...and the speed of the fall, through the burning air and down on the ground. */
+    rushAir: num(0.05, 0, 0.3, 0.005, ''),
+    rushGround: num(0.035, 0, 0.3, 0.005, ''),
+    /** How far the air it falls through shakes the camera, at its thickest. */
+    buffet: num(0.42, 0, 3, 0.02, '°'),
   },
   /** The cold lights here are dark colours given strongly. A pale one would be too near the blue that marks salvage. */
   launchLight: {
@@ -52,6 +57,8 @@ export const launchLookSpec = {
     /** How far a ring shoots past its brightness as it catches, and how long that takes to settle. */
     ringCatch: num(0.9, 0, 3, 0.05, ''),
     ringCatchMs: num(150, 20, 600, 10, 'ms'),
+    /** How bright they are before they light, once the doors part, beside one that is lit: just enough to show that there is a barrel. */
+    ringIdle: num(0.08, 0, 1, 0.01, ''),
     /** What comes in at the far end as the outer doors part, as a share of the rings' light on the mech... */
     daylight: num(0.3, 0, 2, 0.05, ''),
     /** ...and how far its own fire lights its back as the vents blow clear, beside launchFlame.light. */
@@ -75,16 +82,11 @@ export const launchLookSpec = {
     rim: num(1400, 0, 10000, 50, ''),
     /** How much of the shine of its armour it keeps. */
     shine: num(1, 0, 1, 0.05, ''),
-    /** When the light begins to come up on each of the six quick looks at the clamps and the mech, and how long it takes, as shares of a look. */
+    /** How many beats after the cut the light begins to come up on a close look, and how many it takes. */
     findAfter: num(0.28, 0, 0.9, 0.01, ''),
-    findOver: num(0.32, 0.01, 0.9, 0.01, ''),
+    findOver: num(0.5, 0.01, 2, 0.01, ''),
     /** How many beats the ship takes to go dark behind the muzzle's flash, before the camera whips across it. */
     darkOver: num(0.2, 0.05, 1, 0.05, ''),
-    /** How many beats after its thrusters open the light begins to come up on the pose, and how many it takes: by then it is still. */
-    litAfter: num(0.6, 0, 3, 0.05, ''),
-    litOver: num(0.7, 0.1, 3, 0.05, ''),
-    /** How many beats after the dive's cut its armour has gone dark again: it turns slowly at first, and fast from there. */
-    darkBy: num(0.2, 0, 1, 0.05, ''),
     /** How far the flash at the muzzle lights what is round it. */
     muzzle: num(200000, 0, 1000000, 5000, ''),
     /** The exposure of the picture, beside the game's own: in the ship, and outside. */
@@ -96,9 +98,8 @@ export const launchLookSpec = {
     colour: color('#ff6d14'),
     heart: color('#ffd7a0'),
     bright: num(1.35, 0, 10, 0.05, ''),
-    /** ...and beside that, how bright its jets are, the wings of the pose, and the one long flame behind it as it flies. */
+    /** ...and beside that, how bright its jets are, and the one long flame behind it as it flies. */
     jets: num(1, 0, 3, 0.05, ''),
-    wings: num(1, 0, 3, 0.05, ''),
     plume: num(1, 0, 3, 0.05, ''),
     /** How far a flame's length comes and goes, and how often in a second: a flame that flutters is a flicker over all it covers. */
     flicker: num(0.05, 0, 0.3, 0.01, ''),
@@ -108,21 +109,11 @@ export const launchLookSpec = {
     /** How long a flame is at full thrust, beside its nozzle's width, and how far it spreads. */
     length: num(13, 1, 40, 0.5, ''),
     width: num(1.5, 0.3, 5, 0.1, ''),
-    /** The one long flame: how long it is at most as it leaves the ship, and how wide there and in the dive, as a share of how far off it is. */
+    /** The one long flame: how long it is at most as it leaves the ship, and under it as it brakes, and how wide in each, as a share of how far off it is. */
     plumeLength: num(46, 5, 200, 1, ''),
     plumeWidth: num(0.065, 0.005, 0.3, 0.005, ''),
-    trailWidth: num(0.075, 0.005, 0.3, 0.005, ''),
-    /** ...and how much of that width is left as the picture ends, by when it is far down. */
-    trailEnd: num(0.6, 0.1, 1, 0.05, ''),
-    /** The wings of the pose: how far they reach, and how far out the first and the last of their feathers open, in degrees from straight down. */
-    wing: num(10.5, 0, 40, 0.5, ''),
-    wingFrom: num(46, 0, 180, 1, '°'),
-    wingTo: num(124, 0, 180, 1, '°'),
-    /** The faint light between its feathers, which makes one wing of them: how bright it is beside them, and how wide beside its nozzle. */
-    web: num(0.3, 0, 1, 0.01, ''),
-    webWidth: num(3, 0.5, 8, 0.1, ''),
-    /** How far round to its place each feather is as it lights: fanned out from shut, it would sweep over the places of all before it. */
-    wingLit: num(0.86, 0, 1, 0.01, ''),
+    brakeLength: num(30, 5, 200, 1, ''),
+    brakeWidth: num(0.1, 0.005, 0.3, 0.005, ''),
   },
   launchWorld: {
     /** How fast the barrel goes by on the ride, in model units a second, and how bright its streaks are. */
@@ -137,8 +128,7 @@ export const launchLookSpec = {
     glare: num(1, 0, 4, 0.05, ''),
     /** How much paler than the dark the fold in the sky is. */
     fold: num(0.02, 0, 0.3, 0.002, ''),
-    /** The ribbon of light it leaves as it dives, and the ring the muzzle's blast throws out: how bright each is. */
-    ribbon: num(1, 0, 3, 0.05, ''),
+    /** How bright the ring is that the muzzle's blast throws out. */
     blast: num(0.5, 0, 3, 0.05, ''),
     /** The vapour and the sparks. */
     vapour: num(1, 0, 4, 0.05, ''),

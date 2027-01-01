@@ -41,12 +41,28 @@ describe.each(each)('the landing %s', (_, scene) => {
     }
   });
 
+  it('comes to its end however slow or short its last frames are, and no slow frame leaps over the fall', () => {
+    const start = { scene, seed: 4 };
+    const [slow, smooth] = [0, 1].map(() => stageScene(arrived(11, 1), start).run);
+    slow!.advance(0.2);
+    for (let i = 0; i < 24; i++) smooth!.advance(0.2 / 24);
+    expect(slow!.share).toBeCloseTo(smooth!.share, 9);
+    for (const key of ['x', 'y', 'up'] as const) {
+      expect(slow!.mech![key], key).toBeCloseTo(smooth!.mech![key], 1);
+    }
+    // Far less than a step is left of it, and still it ends.
+    slow!.advance((1 - slow!.share) * slow!.seconds - 1e-11);
+    for (let i = 0; i < 3; i++) slow!.advance(1);
+    expect(slow!.done).toBe(true);
+  });
+
   it('puts no part of any mech far into the floor, nor leaves it hanging', () => {
     for (const legs of LEGS.filter(suits)) {
       for (const build of ['start', 'heavy', 'light']) {
         const world = arrived(12, 0, build, legs);
         const { run, mech, playTo } = stageScene(world, { scene, seed: 9 });
-        let landed = false;
+        const { lifts } = scene.cast.mech!;
+        let [landed, lowest] = [false, Infinity];
         playTo(
           1,
           () => {
@@ -56,11 +72,14 @@ describe.each(each)('the landing %s', (_, scene) => {
             const dip = run.mech!.pitch === 0 ? -0.9 : -1.4;
             expect(low, `${legs}, ${build}, at ${run.share.toFixed(2)}`).toBeGreaterThan(dip);
             if (low < 1) landed = true;
+            if (run.share < (lifts ?? 1)) lowest = low;
           },
           1 / 12,
         );
         expect(landed, legs).toBe(true);
-        expect(lowestOf(mech, world), legs).toBeLessThan(1);
+        // It stands on the floor until it goes up on its thrusters, if that is in the scene, and no higher than it flies.
+        expect(lowest, legs).toBeLessThan(1);
+        expect(lowestOf(mech, world), legs).toBeLessThan(lifts === undefined ? 1 : 2.5);
       }
     }
   });

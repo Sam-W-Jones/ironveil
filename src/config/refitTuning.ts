@@ -26,7 +26,7 @@ export const refitSpec = {
     upgradeCost: num(10, 0, 40, 1, ''),
     /** ...and the share of that you get back with the part's own scrap when you strip an upgraded one, rounded down. */
     backShare: num(0.5, 0, 1, 0.05, ''),
-    /** How long the HUD shows your scrap after it changes. */
+    /** How long the HUD shows your scrap after it changes, if the words rule asks for less. */
     showMs: num(4000, 0, 15000, 100, 'ms'),
   },
 };

@@ -1,4 +1,5 @@
 import { check, ContentError } from './checks';
+import type { FormId } from './modelIds';
 import {
   SceneFileSchema,
   YOURS,
@@ -9,15 +10,16 @@ import {
 } from './sceneSchemas';
 import scenesFile from './scenes.json';
 
-/** Every scripted scene, by its id, and the poses they share, by their names. */
+/** Every scripted scene, by its id, the poses they share, by their names, and the weapons some shots stand back for. */
 export interface SceneBook {
+  readonly long: ReadonlySet<FormId>;
   readonly poses: ReadonlyMap<string, PoseDef>;
   readonly scenes: ReadonlyMap<string, SceneDef>;
 }
 
 /** Checks the scenes file: what the schema cannot see is that times run on, and that every name is of something there is. */
 export function parseScenes(file: unknown): SceneBook {
-  const { poses, scenes } = check('scenes.json', SceneFileSchema, file);
+  const { long, poses, scenes } = check('scenes.json', SceneFileSchema, file);
   const byId = new Map<string, SceneDef>();
   for (const scene of scenes) {
     const wrong = (what: string): never => {
@@ -41,6 +43,9 @@ export function parseScenes(file: unknown): SceneBook {
       }
     }
     if (scene.kind !== 'landing' && !scene.boss) wrong('it does not say whose it is');
+    if (scene.first && (scene.kind !== 'landing' || scene.unfit.length > 0)) {
+      wrong('only a landing that suits all legs can begin every run');
+    }
     for (const cue of scene.cues) {
       if ('until' in cue && cue.until !== undefined && cue.until <= cue.at) {
         wrong(`the ${cue.kind} at ${cue.at} ends before it begins`);
@@ -53,7 +58,12 @@ export function parseScenes(file: unknown): SceneBook {
       }
     }
   }
-  return { poses: new Map(Object.entries(poses)), scenes: byId };
+  for (const { id, like } of scenes) {
+    if (like !== undefined && !byId.has(like)) {
+      throw new ContentError(`scenes.json: ${id}: there is no scene "${like}" for it to be like`);
+    }
+  }
+  return { long: new Set(long), poses: new Map(Object.entries(poses)), scenes: byId };
 }
 
 function inOrder(keys: readonly { at: number }[], what: string, wrong: (what: string) => never) {
@@ -83,6 +93,10 @@ export const isHome = (shot: ShotDef | undefined): shot is Extract<ShotDef, { ho
 /** The scenes of one kind, in the file's order, or the one that belongs to a boss. */
 export const scenesOf = ({ scenes }: SceneBook, kind: SceneKind): SceneDef[] =>
   [...scenes.values()].filter((scene) => scene.kind === kind);
+
+/** The landing every run begins with, if there is one. */
+export const firstLanding = (book: SceneBook): SceneDef | null =>
+  scenesOf(book, 'landing').find(({ first }) => first) ?? null;
 
 export const sceneFor = (book: SceneBook, kind: SceneKind, boss: string): SceneDef | null =>
   scenesOf(book, kind).find((scene) => scene.boss === boss) ?? null;

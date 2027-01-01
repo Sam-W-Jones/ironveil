@@ -1,6 +1,7 @@
 import type { Tuning } from '../config/tuning';
 import { SKIP_HINT } from '../input/skipping';
 import type { SceneRun } from '../stage/scenes/sceneRun';
+import { plateCss, SCREEN_INK, SCREEN_INK_UNDER, wordPx } from '../ui/wordsRule';
 import { frameOf } from './pageLayers';
 import './sceneFrame.css';
 
@@ -10,6 +11,7 @@ const COME_IN = 0.28;
 /** What lies over the picture while a cutscene plays: a bar above and below, words at the foot, and how to skip it. */
 export class SceneFrame {
   private readonly root = document.createElement('div');
+  private readonly caption = document.createElement('div');
   private readonly words = line('scene-words');
   private readonly under = line('scene-under');
   private readonly skip = line('scene-skip');
@@ -20,13 +22,14 @@ export class SceneFrame {
     /** The canvas whose edges the picture has. */
     private readonly canvas: () => HTMLElement,
     private readonly look: Tuning['scenes'],
+    /** The words' tuning, live: the Text setting changes it. */
+    private readonly wordLook: Tuning['words'],
   ) {
     this.root.id = 'scene';
     this.root.hidden = true;
-    const caption = document.createElement('div');
-    caption.className = 'scene-caption';
-    caption.append(this.words, this.under);
-    this.root.append(...this.bars, caption, this.skip);
+    this.caption.className = 'scene-caption';
+    this.caption.append(this.words, this.under);
+    this.root.append(...this.bars, this.caption, this.skip);
     // Under the menus, which one may open the moment a scene is over.
     screen.insertBefore(this.root, screen.querySelector('#menus'));
   }
@@ -44,11 +47,30 @@ export class SceneFrame {
     const come = Math.min(1, run.shownFor / COME_IN);
     const share = this.look.bar * come * (2 - come) * (1 - run.home);
     for (const bar of this.bars) bar.style.height = `${(share * 100).toFixed(2)}%`;
+    this.dress();
     const caption = run.caption;
     write(this.words, caption?.text ?? '');
     write(this.under, caption?.under ?? '');
+    // The plate comes and goes with the words, softly.
+    const { fadeInMs, fadeOutMs } = this.wordLook;
+    const level = caption
+      ? Math.max(0, Math.min(caption.age / (fadeInMs || 1), caption.left / (fadeOutMs || 1), 1))
+      : 0;
+    this.caption.style.setProperty('--level', level.toFixed(3));
+    this.caption.hidden = !caption;
     write(this.skip, hint ? SKIP_HINT : '');
     this.skip.style.opacity = (1 - run.home).toFixed(2);
+  }
+
+  /** Sets the sizes, colours and plate the sheet reads. */
+  private dress(): void {
+    const words = this.wordLook;
+    const { style } = this.root;
+    style.setProperty('--ws', String(words.scale));
+    style.setProperty('--least', `${wordPx(words.minPx, words)}px`);
+    style.setProperty('--ink', SCREEN_INK);
+    style.setProperty('--under', SCREEN_INK_UNDER);
+    style.setProperty('--plate', plateCss(words));
   }
 
   /** What it says now, for the browser tests. */

@@ -85,8 +85,9 @@ export function veilRim(light: number): void {
 const MATTE = 0.85;
 
 /**
- * How dull every plate is made, from 0 for as polished as it is to 1. A plate that turns fast
- * under a strong light flashes as it does. A stage that sets it puts it back after it has drawn.
+ * How dull every plate is made, from 0 for as polished as it is to 1, and the veins on a veiled one
+ * with it. A plate that turns fast under a strong light flashes as it does, and thin bright lines
+ * flicker as the camera sweeps over them. A stage that sets it puts it back after it has drawn.
  */
 export function dull(share: number): void {
   finishUniforms.uMatte.value = share * MATTE;
@@ -248,7 +249,7 @@ if (uVeil > 0.) {
   vec2 fine = vec2(.028, .024), wide = max(fine, fwidth(vec2(a, b)) * 1.5);
   vec2 line = (1. - smoothstep(vec2(0.), wide, abs(vec2(a, b) - .5))) * fine / wide;
   float veins = line.x * smoothstep(.4, .62, b) + line.y * smoothstep(.55, .66, a) * .4;
-  totalEmissiveRadiance += pale * .6 * veins * uVeil * vShade * (1. - uOffline);
+  totalEmissiveRadiance += pale * .6 * veins * uVeil * vShade * (1. - uOffline) * (1. - uMatte * .7);
   // Nearly black, it is lost on a dark floor: a thin edge of light, where the surface turns away, stands it off.
   totalEmissiveRadiance += pale * uVeilRim * uVeil * pow(1. - facing, 3.) * alive;
 }

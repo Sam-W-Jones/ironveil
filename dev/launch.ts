@@ -8,7 +8,7 @@ import { hear } from './launchHear';
 import { planOf } from './launchPlan';
 
 /**
- * The launch at any moment of it. ?ms= is when, or ?shot=pose&share=0.5 how
+ * The launch at any moment of it. ?ms= is when, or ?shot=over&share=0.5 how
  * far into a shot; ?build= one of the starting builds, and ?rightArm=arc-blade
  * and so on for any slot; ?seed=, ?quirk=, ?still=1 and ?flashes=0. The page keeps
  * `window.launch.draw(ms)`, for scripts that want many pictures.

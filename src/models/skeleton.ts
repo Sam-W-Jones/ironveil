@@ -1,5 +1,5 @@
 import { Group, Vector3 } from 'three';
-import { actArm, actFoot, actTrunk, toePitch } from './act';
+import { actArm, actFoot, actTrunk, toePitch, toeTurn } from './act';
 import { bendTrunk, swayArm } from './bodyPose';
 import { FRAMES, type BodyChoice, type LegsSpec, type TorsoSpec } from './frame';
 import {
@@ -33,6 +33,9 @@ const HIP_LEAN = 0.6;
 
 // Reused by every pose: ten mechs are posed each frame, and none may leave garbage behind.
 const hip = new Vector3();
+/** A corner of what is under a foot, from its ankle. */
+export type Corner = readonly [up: number, ahead: number];
+
 const ankle = new Vector3();
 const hanging = new Vector3();
 const hung: FootTurn = { pitch: 0, roll: 0 };
@@ -48,6 +51,8 @@ export class Skeleton {
   readonly root = new Group();
   readonly nodes: Readonly<Record<BodyPiece, Group>>;
   readonly mounts: Readonly<Record<Mount, Group>>;
+  /** What its feet stand on, if they have more under them than their own soles. */
+  soles: readonly Corner[] = [];
   /** What the body is doing. Change it, then call `pose`. */
   readonly motion: Motion = createMotion();
   private readonly torso: TorsoSpec;
@@ -194,31 +199,35 @@ export class Skeleton {
     const ahead = legs.stance[side === 'left' ? 1 : 2] * (1 - gait.gather);
     const act = motion.act?.[`${side}Leg`];
     const pitch = step.pitch * Math.cos(walk.direction) + (act ? toePitch(act) : 0);
+    const toeOut = x * (legs.toeOut + (act ? toeTurn(act) : 0));
     ankle.set(
       x * footWidth(legs, gait.gather, walk.direction) + step.along * Math.sin(walk.direction),
-      soleRise(legs, pitch) + step.lift,
+      soleRise(legs, pitch, this.soles) + step.lift,
       ahead + step.along * Math.cos(walk.direction),
     );
     if (act) actFoot(side, act, legs, ankle);
     hip.set(x * legs.hip[0], legs.hip[1], 0).applyMatrix4(this.nodes.pelvis.matrix);
-    foot.rotation.set(pitch, x * legs.toeOut, 0);
+    foot.rotation.set(pitch, toeOut, 0);
     if (flight.air > 0) {
       hangLeg(hanging, hung, legs, hip, side, flight);
       ankle.lerp(hanging, flight.air);
       foot.rotation.x = mix(foot.rotation.x, hung.pitch, flight.air);
       foot.rotation.z = hung.roll * flight.air;
     }
-    layLeg(legs, hip, ankle, x * legs.toeOut, thigh, shin);
+    layLeg(legs, hip, ankle, toeOut, thigh, shin);
     foot.position.copy(ankle);
   }
 }
 
 const mix = (a: number, b: number, share: number): number => a + (b - a) * share;
 
-/** How high the ankle is when the foot rests on its toes or its heel, pitched by `pitch`. */
-function soleRise(legs: LegsSpec, pitch: number): number {
+/** How high the ankle is when the foot rests on its toes or its heel, or on the lowest corner of what is under it, pitched by `pitch`. */
+function soleRise(legs: LegsSpec, pitch: number, under: readonly Corner[]): number {
   const toes = (legs.spurred ? 2 : 1.36) * legs.foot[1];
   const heel = legs.foot[1];
   const lever = pitch > 0 ? toes : -heel;
-  return legs.ankle * Math.cos(pitch) + lever * Math.sin(pitch);
+  let rise = legs.ankle * Math.cos(pitch) + lever * Math.sin(pitch);
+  for (const [up, ahead] of under)
+    rise = Math.max(rise, ahead * Math.sin(pitch) - up * Math.cos(pitch));
+  return rise;
 }
