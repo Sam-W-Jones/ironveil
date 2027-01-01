@@ -174,6 +174,8 @@ export const ShotSchema = z.union([
     ease,
     /** How much of the actor's way the camera goes along with: 0 stands still, 1 keeps it in place. */
     follow: at.default(0),
+    /** How much of the actor's way it turns to look along, from where it stands: 1 keeps its eye on it. */
+    turns: at.default(0),
     who: z.enum(ACTORS).default('mech'),
     /**
      * For an entrance or an end, someone the shot takes in beside the boss:
@@ -213,8 +215,6 @@ export const SceneSchema = z.strictObject({
   brief: at.default(0),
   /** Whether it is how every run begins: it plays in the first room of a run, and in no other. */
   first: z.boolean().default(false),
-  /** Where it begins when it follows straight on from the launch, which has told the rest. */
-  joins: at.default(0),
   /** The landing it is too much like to come next after. */
   like: z.string().optional(),
   /** For an end: when the boss begins to come apart, and when it is done. The bursts between keep their own spacing. */

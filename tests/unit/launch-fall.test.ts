@@ -45,8 +45,8 @@ describe('how far it has fallen', () => {
     const { scenes } = defaultTuning();
     const seconds = (scenes.landingMs * scene.length) / 1000;
     const { path } = scene.cast.mech!;
-    const from = path.find(({ at }) => at === scene.joins)!;
-    const down = path.find(({ at, up }) => at > scene.joins && up === 0)!;
+    const from = path[0]!;
+    const down = path.find(({ up }) => up === 0)!;
     expect(from.up).toBeCloseTo(LEFT, 6);
     expect(from.ahead).toBeCloseTo(-LEFT * SLANT, 0);
     expect(from.hidden).toBe(false);
@@ -57,10 +57,10 @@ describe('how far it has fallen', () => {
     const before = (aboveAt(end - FRAME, cues) - aboveAt(end, cues)) / (FRAME / 1000);
     expect(LEFT / falls / before).toBeGreaterThan(0.8);
     expect(LEFT / falls / before).toBeLessThan(1.25);
-    // And its fire is lit across the cut, until just before it touches.
+    // And its fire is lit from the first picture, until just before it touches.
     const fire = scene.cues.find(({ kind }) => kind === 'jets') as { at: number; until: number };
-    expect(fire.at).toBeLessThan(scene.joins);
-    expect(fire.until).toBeGreaterThan(scene.joins + 0.05);
+    expect(fire.at).toBe(0);
+    expect(fire.until).toBeGreaterThan(down.at * 0.6);
     expect(fire.until).toBeLessThan(down.at);
   });
 

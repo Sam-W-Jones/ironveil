@@ -22,6 +22,8 @@ const LAST = 1e-6;
 /** One way of looking: at a point of the stage, from a side and a height, taking in so much. Lengths are in stage pixels. */
 interface View {
   readonly at: Vector3;
+  /** How far off that it turns its eye, from where it stands. */
+  readonly glance: Vector3;
   /** The turn about the vertical, and the height, of the camera as seen from what it looks at, in radians. */
   round: number;
   over: number;
@@ -33,6 +35,7 @@ interface View {
 
 const createView = (): View => ({
   at: new Vector3(),
+  glance: new Vector3(),
   round: 0,
   over: 0,
   tall: 100,
@@ -162,6 +165,11 @@ export class SceneCamera {
     const [sin, cos] = [Math.sin(forward), Math.cos(forward)];
     out.at.set(sin * ahead + cos * side, up, cos * ahead - sin * side);
     out.at.add(along(shot.who, shot.follow, time));
+    out.glance.set(0, 0, 0);
+    if (shot.turns > 0) {
+      out.glance.copy(along(shot.who, 1, time)).sub(along(shot.who, 0, time));
+      out.glance.multiplyScalar(shot.turns);
+    }
     out.round = forward + (sign * mix(shot.from.round, end.round) + round) * RADIANS;
     out.over = mix(shot.from.over, end.over) * RADIANS;
     out.tall = shot.from.frame * (end.frame / shot.from.frame) ** share * unit;
@@ -173,6 +181,7 @@ export class SceneCamera {
   private playView({ space, play }: CameraPlace, out: View): void {
     const { y, z } = viewDirection(space);
     out.at.set(play.x, space.plane, depthOf(space, play.y));
+    out.glance.set(0, 0, 0);
     out.round = 0;
     out.over = Math.atan2(-y, -z);
     out.tall = play.height / play.zoom;
@@ -181,7 +190,7 @@ export class SceneCamera {
   }
 
   private point(
-    { at, round, over, tall, lens, tilt }: View,
+    { at, glance, round, over, tall, lens, tilt }: View,
     play: StageView,
     shake: { x: number; y: number },
   ): void {
@@ -194,7 +203,9 @@ export class SceneCamera {
     );
     camera.up.set(0, 1, 0);
     camera.position.copy(at).addScaledVector(ahead, -far);
-    camera.lookAt(at);
+    shaken.copy(at).add(glance);
+    camera.lookAt(shaken);
+    ahead.copy(shaken).sub(camera.position).normalize();
     if (tilt !== 0) camera.rotateZ(tilt);
     camera.updateMatrixWorld();
     up.setFromMatrixColumn(camera.matrixWorld, 1);
@@ -215,6 +226,7 @@ function mixView(from: View, to: View, share: number, out: View): void {
   const mix = (a: number, b: number): number => a + (b - a) * share;
   const turn = Math.atan2(Math.sin(to.round - from.round), Math.cos(to.round - from.round));
   out.at.lerpVectors(from.at, to.at, share);
+  out.glance.lerpVectors(from.glance, to.glance, share);
   out.round = from.round + turn * share;
   out.over = mix(from.over, to.over);
   out.tall = from.tall * (to.tall / from.tall) ** share;

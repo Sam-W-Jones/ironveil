@@ -1,6 +1,7 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  Color,
   DoubleSide,
   Matrix4,
   Mesh,
@@ -28,6 +29,7 @@ export interface SlabShape {
  * The rings of corners a slab has: its top, a chipped line that catches the
  * light, and the broken side under that, which is in its own shade. How far
  * down each is, as a share of its thickness, and how bright: as its top is, or by so much of its edge.
+ * The last is its underside, which is seen of one that stands or flies.
  */
 const RINGS: readonly { readonly down: number; readonly edge?: number }[] = [
   { down: 0 },
@@ -35,7 +37,10 @@ const RINGS: readonly { readonly down: number; readonly edge?: number }[] = [
   { down: 0.13, edge: 1 },
   { down: 0.13, edge: 0.32 },
   { down: 1, edge: 0.14 },
+  { down: 1, edge: 0.2 },
 ];
+/** The ring its underside is drawn by. */
+const UNDERSIDE = 5;
 /** Which rings have a side between them. */
 const SIDES = [
   [1, 2],
@@ -59,6 +64,8 @@ export const shadeOf = (pose: Matrix4, look: Tuning['sceneFloor']): number =>
 export class Slabs {
   /** Its children's lengths are in model units: scale it, and stand it at the middle of them. */
   readonly mesh: Mesh<BufferGeometry, MeshBasicMaterial>;
+  /** The tint of the light on them all. */
+  readonly tint = new Color(1, 1, 1);
   private readonly from: readonly number[];
   private readonly position: BufferAttribute;
   private readonly colour: BufferAttribute;
@@ -79,7 +86,11 @@ export class Slabs {
     for (const { corners } of shapes) {
       from.push(count);
       const n = corners.length;
-      for (let i = 2; i < n; i++) index.push(count, count + i, count + i - 1);
+      const under = count + UNDERSIDE * n;
+      for (let i = 2; i < n; i++) {
+        index.push(count, count + i, count + i - 1);
+        index.push(under, under + i - 1, under + i);
+      }
       for (let i = 0; i < n; i++) {
         // The sides have corners of their own, as they are lit otherwise.
         const next = (i + 1) % n;
@@ -115,7 +126,7 @@ export class Slabs {
 
   /** Puts one slab where `pose` has it, about the middle of them all, `light` times as bright as the floor and its edges `edge` times. With null it is out of sight. */
   set(slab: number, pose: Matrix4 | null, light: number, edge: number): void {
-    const { position, colour } = this;
+    const { position, colour, tint } = this;
     const shape = this.shapes[slab];
     const from = this.from[slab];
     if (!shape || from === undefined) return;
@@ -129,7 +140,7 @@ export class Slabs {
         else at.set(0, -10, 0);
         const to = from + ring * n + i;
         position.setXYZ(to, at.x, at.y, at.z);
-        colour.setXYZ(to, shade, shade, shade);
+        colour.setXYZ(to, shade * tint.r, shade * tint.g, shade * tint.b);
       });
     });
     position.needsUpdate = colour.needsUpdate = true;

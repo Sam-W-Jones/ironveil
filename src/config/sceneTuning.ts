@@ -88,6 +88,11 @@ export const sceneSpec = {
     jump: num(1.5, 0, 8, 0.1, ''),
     jumpMs: num(360, 50, 1500, 10, 'ms'),
   },
+  /** The night over the walls, in the colours of the fall's own haze: how bright it is, and its lamps. */
+  sceneNight: {
+    light: num(1, 0, 6, 0.05, '×'),
+    lamps: num(1, 0, 10, 0.1, '×'),
+  },
   sceneFire: {
     /** The flames under a mech that comes down on its jets, in model units, at full power. */
     length: num(9, 0, 40, 0.5, ''),

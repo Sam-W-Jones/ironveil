@@ -15,7 +15,6 @@ const each = [...book.scenes.values()].map((scene) => [scene.id, scene] as const
 function showings(scene: SceneDef): { name: string; seconds: number; from: number }[] {
   const pace = 1 - scene.vary.pace;
   const full = { name: 'in full', seconds: secondsOf(scene, tuning, pace, false), from: 0 };
-  if (scene.joins > 0) return [full, { ...full, name: 'after the launch', from: scene.joins }];
   if (scene.brief === 0) return [full];
   const seconds = secondsOf(scene, tuning, pace, true);
   return [full, { name: 'in brief', seconds, from: scene.brief }];
@@ -47,14 +46,32 @@ describe('the landing a run begins with', () => {
   const scene = [...book.scenes.values()].find(({ first }) => first)!;
 
   it('takes its time: three shots at most, and none under 1.2 s', () => {
-    const [full, joined] = showings(scene);
-    expect(full!.seconds).toBeGreaterThan(5.5);
-    expect(full!.seconds).toBeLessThan(6.5);
-    for (const { seconds, from } of [full!, joined!]) {
-      const shots = shotTimes(scene, seconds, from);
-      expect(shots.length).toBeLessThanOrEqual(3);
-      for (const { lasts } of shots) expect(lasts).toBeGreaterThanOrEqual(1.2);
+    const { seconds } = showings(scene)[0]!;
+    expect(seconds).toBeGreaterThan(6);
+    expect(seconds).toBeLessThan(7.2);
+    const shots = shotTimes(scene, seconds);
+    expect(shots.length).toBeLessThanOrEqual(3);
+    for (const { lasts } of shots) expect(lasts).toBeGreaterThanOrEqual(1.8);
+  });
+
+  it('is one long look: where a shot follows on another, it takes over from just where that ended', () => {
+    const seen = scene.shots.flatMap((shot) => (isHome(shot) ? [] : [shot]));
+    for (const legs of [undefined, 'six', 'four', 'tracks'] as const) {
+      const looks = seen.map((shot) => {
+        const other = legs && shot[legs];
+        const from = { ...shot.from, ...other?.from };
+        return { from, to: { ...from, ...shot.to, ...other?.to } };
+      });
+      looks.slice(1).forEach(({ from }, i) => expect(from).toEqual(looks[i]!.to));
     }
+  });
+
+  it('stands up before it is left, and stands there for a moment, seen from the front', () => {
+    const { pose } = scene.cast.mech!;
+    const seconds = showings(scene)[0]!.seconds;
+    const up = pose.find((key) => key.pose === 'squared')!.at;
+    const home = scene.shots.find(isHome)!.at;
+    expect((home - up) * seconds).toBeGreaterThan(0.4);
   });
 
   it('holds on one knee for well over a second, with nothing cut in the middle of it', () => {

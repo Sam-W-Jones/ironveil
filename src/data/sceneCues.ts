@@ -149,6 +149,8 @@ export const CueSchema = z.discriminatedUnion('kind', [
    * run outward as if blown, until the scene's blow throws what is left.
    */
   cue('scraps', { until: at, count: z.int().min(1).max(60), reach: z.number().positive() }),
+  /** The night outside, over the walls, until the camera is on its way back over the room: the cloud, and the town the launch fell to. */
+  cue('night', { until: at }),
   /** Shakes the camera, dying away. It comes a little after the light, as the ground carries it. */
   cue('shake', { strength: at }),
   cue('sound', { sound: z.enum(SCENE_SOUNDS) }),

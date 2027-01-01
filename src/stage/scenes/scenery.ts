@@ -5,6 +5,7 @@ import type { Moment } from '../moment';
 import { roomYOf } from '../space';
 import { Broken } from './broken';
 import type { CueStage } from './cuePlayer';
+import { Night } from './night';
 import { Pod } from './pod';
 import { Rubble, type Strike } from './rubble';
 import { Scraps } from './scraps';
@@ -29,6 +30,7 @@ export class Scenery {
   private readonly pods: { readonly def: PropDef; pod: Pod | null }[];
   private readonly roofs: { readonly cue: CueOf<'roof'>; rubble: Rubble | null; laid: boolean }[];
   private readonly floors: { readonly cue: CueOf<'floor'>; broken: Broken | null; fell: boolean }[];
+  private readonly nights: { readonly cue: CueOf<'night'>; night: Night | null }[];
   private readonly loose: { readonly cue: CueOf<'scraps'>; scraps: Scraps | null }[];
 
   constructor(
@@ -47,6 +49,7 @@ export class Scenery {
     this.pods = props.map((def) => ({ def, pod: null }));
     this.roofs = of('roof').map((cue) => ({ cue, rubble: null, laid: false }));
     this.floors = of('floor').map((cue) => ({ cue, broken: null, fell: false }));
+    this.nights = of('night').map((cue) => ({ cue, night: null }));
     this.loose = of('scraps').map((cue) => ({ cue, scraps: null }));
   }
 
@@ -71,6 +74,17 @@ export class Scenery {
       const [from, to] = def.gone;
       const burnt = Math.min(1, Math.max(0, (time - from) / Math.max(1e-6, to - from)));
       each.pod.pose((time - def.opens) * stage.seconds, burnt, stage.unit, hand);
+    }
+    for (const each of this.nights) {
+      if (!each.night) {
+        each.night = new Night(this.mark, hashOf(this.mark.x, this.seed % 997, 5));
+        this.root.add(each.night.mesh);
+      }
+      const { at: from, until } = each.cue;
+      each.night.pose(
+        time < from ? 0 : 1 - Math.min(1, Math.max(0, time / until - 1) * 8),
+        moment.tuning,
+      );
     }
     for (const each of this.roofs) this.drop(each, time, stage, moment);
     for (const each of this.loose) this.blowAbout(each, time, stage, moment);
@@ -98,6 +112,7 @@ export class Scenery {
     }
     const since = blow ? time * seconds - blow.when : -1;
     const lit = this.litFrom(mark, stage);
+    if (each.scraps) stage.tint(mark, each.scraps.slabs.tint);
     each.scraps?.pose((time - cue.at) * seconds, since, this.goneAt(time), tuning.sceneFloor, lit);
   }
 
@@ -129,6 +144,7 @@ export class Scenery {
     const since = (time - cue.at) * seconds;
     const falls = (cue.until - cue.at) * seconds;
     const lit = this.litFrom(broken.slabs.mesh.position, stage);
+    stage.tint(broken.slabs.mesh.position, broken.slabs.tint);
     // Its legs are down a moment after the blow.
     if (since < SETS) for (const spot of stage.touches()) broken.hold(spot);
     broken.pose(since, falls, this.goneAt(time), tuning.sceneFloor, lit);
@@ -210,6 +226,7 @@ export class Scenery {
     for (const { rubble } of this.roofs) rubble?.dispose();
     for (const { broken } of this.floors) broken?.dispose();
     for (const { scraps } of this.loose) scraps?.dispose();
+    for (const { night } of this.nights) night?.dispose();
     this.root.removeFromParent();
   }
 }

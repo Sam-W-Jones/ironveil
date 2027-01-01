@@ -26,6 +26,9 @@ const UNDER = 0.05;
 /** The one that stands, in radians, seconds and model units: how far it leans at first, how long it flies, how long it takes to fall over, how high it is thrown, and how long after the blow it is first seen. */
 const STANDS = { lean: 1.33, flies: 0.42, falls: 0.42, high: 3.4, shows: 0.05 };
 
+/** How it rocks on its edge before that: how far in the end, in radians, and how fast. */
+const ROCKS = { far: 0.13, fast: 17 };
+
 /** One plate, and how it gives way. */
 interface Plate {
   /** The middle of its inner edge, and the way out from the blow. */
@@ -227,15 +230,16 @@ export class Broken {
     }
     const u = Math.min(1, since / flies);
     const [px, pz] = [x * (0.25 + 0.75 * u), z * (0.25 + 0.75 * u)];
-    // It rocks as it lands, and again before it goes.
+    // It rocks from when it lands, farther each time, until it goes over.
     const down = Math.max(0, since - flies);
-    const rocks = 0.12 * Math.exp(-5 * down) * Math.sin(19 * down);
+    const until = Math.max(1e-6, since - over - flies);
+    const rocks = ROCKS.far * (0.4 + (0.6 * down) / until) * Math.sin(ROCKS.fast * down);
     const goes = Math.min(1, Math.max(0, over / falls));
     const flat =
       goes >= 1
         ? 0.05 * Math.exp(-9 * (over - falls)) * Math.abs(Math.sin(16 * (over - falls)))
         : 0;
-    const angle = (leans + rocks) * (1 - goes * goes) + flat;
+    const angle = (leans + (over < 0 ? rocks : rocks * (1 - goes))) * (1 - goes * goes) + flat;
     // It turns over in the air, and lies the way it is thrown.
     axis.set(-Math.sin(way), 0, Math.cos(way));
     turned.setFromAxisAngle(axis, angle + (1 - u) * 5);

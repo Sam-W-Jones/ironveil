@@ -840,59 +840,59 @@
       "hips": {
         "down": 0.02,
         "nod": 8,
-        "turn": -8
+        "turn": -10
       },
       "chest": {
         "nod": 14,
         "tip": 4,
-        "turn": -10
+        "turn": -14
       },
       "head": {
-        "nod": 26,
-        "turn": 4
+        "nod": 22,
+        "turn": 10
       },
       "leftArm": {
         "aim": 0,
         "raise": 150,
         "out": 18,
         "bend": 96,
-        "spotOut": 0.85,
-        "spotAhead": 1.85,
+        "spotOut": 1.9,
+        "spotAhead": 2.5,
         "spotUp": 0.48
       },
       "rightArm": {
         "aim": 0,
         "raise": -20,
-        "out": 104,
-        "bend": 24
+        "out": 110,
+        "bend": 14
       },
       "leftLeg": {
-        "ahead": 0.2,
-        "out": 0.08,
-        "up": 0.3,
-        "toe": 10,
-        "turn": 18
-      },
-      "rightLeg": {
         "ahead": -0.3,
-        "out": 0.06,
+        "out": 0.02,
         "up": 0.12,
         "toe": 62,
-        "turn": 4
+        "turn": 0
+      },
+      "rightLeg": {
+        "ahead": 0.24,
+        "out": 0.14,
+        "up": 0.32,
+        "toe": 8,
+        "turn": 26
       },
       "reversed": {
         "leftLeg": {
-          "ahead": 0.12,
-          "out": 0.3,
-          "up": 0.2,
-          "toe": 16,
-          "turn": 34
+          "ahead": -0.3,
+          "out": 0.02,
+          "up": 0.12,
+          "toe": 44
         },
         "rightLeg": {
-          "ahead": -0.2,
-          "out": 0.06,
-          "up": 0.12,
-          "toe": 40
+          "ahead": 0.16,
+          "out": 0.24,
+          "up": 0.26,
+          "toe": 14,
+          "turn": 30
         }
       },
       "four": {
@@ -928,89 +928,91 @@
     },
     "touch": {
       "hips": {
-        "down": 0.47,
-        "ahead": -1.5,
-        "side": -0.4,
-        "nod": 20,
-        "tip": 3,
+        "down": 0.46,
+        "ahead": -0.8,
+        "side": 0,
+        "nod": 14,
+        "tip": 2,
         "turn": -10
       },
       "chest": {
-        "nod": 26,
-        "tip": 9,
+        "nod": 18,
+        "tip": 12,
         "turn": -22
       },
       "head": {
-        "nod": 6,
-        "turn": 10
+        "nod": 4,
+        "turn": 18
       },
       "leftArm": {
         "aim": 0,
         "plant": 1,
-        "spotOut": 0.85,
+        "spotOut": 1.9,
         "spotUp": 0.48,
-        "spotAhead": 1.85,
+        "spotAhead": 2.5,
         "raise": 34,
         "out": 16,
         "bend": 46
       },
       "rightArm": {
         "aim": 0,
-        "raise": -6,
-        "out": 78,
-        "bend": 30
+        "raise": -10,
+        "out": 96,
+        "bend": 22
       },
       "leftLeg": {
-        "ahead": 0,
-        "out": 0.12,
-        "turn": 30
+        "ahead": -0.95,
+        "out": -0.18,
+        "toe": 116,
+        "turn": -6
       },
       "rightLeg": {
-        "ahead": -0.97,
-        "out": 0.05,
-        "toe": 116,
-        "turn": 6
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
       },
       "reversed": {
         "hips": {
-          "down": 0.44,
+          "down": 0.295,
           "ahead": -0.6,
-          "side": -0.9,
-          "nod": 18,
-          "tip": 4,
-          "turn": -12
-        },
-        "leftArm": {
-          "spotOut": 0.7,
-          "spotAhead": 2.2
+          "side": 0,
+          "nod": 16,
+          "tip": 2,
+          "turn": -10
         },
         "leftLeg": {
-          "ahead": 0.02,
-          "out": 0.74,
-          "turn": 62
+          "ahead": -0.93,
+          "out": -0.05,
+          "up": 0.015,
+          "toe": 9,
+          "turn": 0
         },
         "rightLeg": {
-          "ahead": -0.03,
-          "out": 0.12,
-          "toe": 12,
-          "turn": 4
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
         }
       },
       "four": {
         "hips": {
-          "down": 0.62,
-          "nod": 11.0,
+          "down": 0.64,
+          "nod": 6.0,
           "tip": 3,
-          "turn": -8
+          "turn": -10
         },
         "chest": {
-          "nod": 28,
+          "nod": 16,
           "tip": 8,
-          "turn": -18
+          "turn": -16
         },
         "leftArm": {
-          "spotOut": 1.7,
-          "spotAhead": 3.3
+          "spotOut": 1.4,
+          "spotUp": 0.36,
+          "spotAhead": 3.8
+        },
+        "rightArm": {
+          "raise": 2,
+          "out": 108
         },
         "base": {
           "spread": 0.3
@@ -1018,24 +1020,24 @@
       },
       "six": {
         "hips": {
-          "down": 0.66,
-          "nod": 11.0,
+          "down": 0.68,
+          "nod": 6.0,
           "tip": 3,
-          "turn": -8
+          "turn": -10
         },
         "chest": {
-          "nod": 28,
+          "nod": 16,
           "tip": 8,
-          "turn": -18
+          "turn": -16
         },
         "leftArm": {
-          "spotOut": 1.8,
-          "spotAhead": 3.4
+          "spotOut": 1.3,
+          "spotUp": 0.36,
+          "spotAhead": 3.7
         },
         "rightArm": {
-          "raise": -4.199999999999999,
-          "out": 112,
-          "bend": 2
+          "raise": 2,
+          "out": 108
         },
         "base": {
           "spread": 0.32
@@ -1043,51 +1045,47 @@
       },
       "tracks": {
         "hips": {
-          "down": 0.2,
-          "nod": 9.0,
+          "down": 0.18,
+          "nod": 4.0,
           "tip": 3,
-          "turn": -8
+          "turn": -10
         },
         "chest": {
-          "nod": 28,
+          "nod": 16,
           "tip": 7,
-          "turn": -20
+          "turn": -16
         },
         "leftArm": {
           "spotOut": 0.75,
           "spotUp": 3.3,
           "spotAhead": 3.1
-        },
-        "rightArm": {
-          "raise": -6,
-          "out": 90
         }
       }
     },
     "strike": {
       "hips": {
-        "down": 0.57,
-        "ahead": -1.5,
-        "side": -0.4,
-        "nod": 28,
-        "tip": 3,
+        "down": 0.56,
+        "ahead": -0.8,
+        "side": 0,
+        "nod": 24,
+        "tip": 2,
         "turn": -10
       },
       "chest": {
-        "nod": 38,
-        "tip": 9,
-        "turn": -30
+        "nod": 34,
+        "tip": 12,
+        "turn": -34
       },
       "head": {
-        "nod": 30,
-        "turn": 14
+        "nod": 26,
+        "turn": 26
       },
       "leftArm": {
         "aim": 0,
         "plant": 1,
-        "spotOut": 0.85,
+        "spotOut": 1.9,
         "spotUp": 0.48,
-        "spotAhead": 1.85,
+        "spotAhead": 2.5,
         "raise": 34,
         "out": 16,
         "bend": 46
@@ -1095,198 +1093,62 @@
       "rightArm": {
         "aim": 0,
         "raise": -58,
-        "out": 44,
-        "bend": 4
+        "out": 96,
+        "bend": 2
       },
       "leftLeg": {
-        "ahead": 0,
-        "out": 0.12,
-        "turn": 30
+        "ahead": -0.95,
+        "out": -0.18,
+        "toe": 116,
+        "turn": -6
       },
       "rightLeg": {
-        "ahead": -0.97,
-        "out": 0.05,
-        "toe": 116,
-        "turn": 6
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
       },
       "reversed": {
         "hips": {
-          "down": 0.49,
+          "down": 0.395,
           "ahead": -0.6,
-          "side": -0.9,
+          "side": 0,
           "nod": 26,
-          "tip": 4,
-          "turn": -12
-        },
-        "leftArm": {
-          "spotOut": 0.7,
-          "spotAhead": 2.2
+          "tip": 2,
+          "turn": -10
         },
         "leftLeg": {
-          "ahead": 0.02,
-          "out": 0.74,
-          "turn": 62
+          "ahead": -0.93,
+          "out": -0.05,
+          "up": 0.015,
+          "toe": 9,
+          "turn": 0
         },
         "rightLeg": {
-          "ahead": -0.03,
-          "out": 0.12,
-          "toe": 12,
-          "turn": 4
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
         }
       },
       "four": {
         "hips": {
-          "down": 0.72,
-          "nod": 15.0,
+          "down": 0.74,
+          "nod": 12.0,
           "tip": 3,
-          "turn": -8
+          "turn": -10
         },
         "chest": {
-          "nod": 40,
+          "nod": 32,
           "tip": 8,
-          "turn": -26
-        },
-        "leftArm": {
-          "spotOut": 1.7,
-          "spotAhead": 3.3
-        },
-        "base": {
-          "spread": 0.3
-        }
-      },
-      "six": {
-        "hips": {
-          "down": 0.73,
-          "nod": 15.0,
-          "tip": 3,
-          "turn": -8
-        },
-        "chest": {
-          "nod": 40,
-          "tip": 8,
-          "turn": -26
-        },
-        "leftArm": {
-          "spotOut": 1.8,
-          "spotAhead": 3.4
-        },
-        "rightArm": {
-          "raise": -40.599999999999994,
-          "out": 78,
-          "bend": 2
-        },
-        "base": {
-          "spread": 0.32
-        }
-      },
-      "tracks": {
-        "hips": {
-          "down": 0.3,
-          "nod": 13.0,
-          "tip": 3,
-          "turn": -8
-        },
-        "chest": {
-          "nod": 40,
-          "tip": 7,
           "turn": -28
         },
         "leftArm": {
-          "spotOut": 0.75,
-          "spotUp": 3.3,
-          "spotAhead": 3.1
+          "spotOut": 1.4,
+          "spotUp": 0.36,
+          "spotAhead": 3.8
         },
         "rightArm": {
-          "raise": -58,
-          "out": 56
-        }
-      }
-    },
-    "fistDown": {
-      "hips": {
-        "down": 0.48,
-        "ahead": -1.5,
-        "side": -0.4,
-        "nod": 22,
-        "tip": 3,
-        "turn": -10
-      },
-      "chest": {
-        "nod": 32,
-        "tip": 9,
-        "turn": -26
-      },
-      "head": {
-        "nod": 20,
-        "turn": 15
-      },
-      "leftArm": {
-        "aim": 0,
-        "plant": 1,
-        "spotOut": 0.85,
-        "spotUp": 0.48,
-        "spotAhead": 1.85,
-        "raise": 34,
-        "out": 16,
-        "bend": 46
-      },
-      "rightArm": {
-        "aim": 0,
-        "raise": -34,
-        "out": 30,
-        "bend": 8
-      },
-      "leftLeg": {
-        "ahead": 0,
-        "out": 0.12,
-        "turn": 30
-      },
-      "rightLeg": {
-        "ahead": -0.97,
-        "out": 0.05,
-        "toe": 116,
-        "turn": 6
-      },
-      "reversed": {
-        "hips": {
-          "down": 0.44,
-          "ahead": -0.6,
-          "side": -0.9,
-          "nod": 20,
-          "tip": 4,
-          "turn": -12
-        },
-        "leftArm": {
-          "spotOut": 0.7,
-          "spotAhead": 2.2
-        },
-        "leftLeg": {
-          "ahead": 0.02,
-          "out": 0.74,
-          "turn": 62
-        },
-        "rightLeg": {
-          "ahead": -0.03,
-          "out": 0.12,
-          "toe": 12,
-          "turn": 4
-        }
-      },
-      "four": {
-        "hips": {
-          "down": 0.66,
-          "nod": 12.0,
-          "tip": 3,
-          "turn": -8
-        },
-        "chest": {
-          "nod": 34,
-          "tip": 8,
-          "turn": -22
-        },
-        "leftArm": {
-          "spotOut": 1.7,
-          "spotAhead": 3.3
+          "raise": -46,
+          "out": 108
         },
         "base": {
           "spread": 0.3
@@ -1294,24 +1156,24 @@
       },
       "six": {
         "hips": {
-          "down": 0.72,
+          "down": 0.78,
           "nod": 12.0,
           "tip": 3,
-          "turn": -8
+          "turn": -10
         },
         "chest": {
-          "nod": 34,
+          "nod": 32,
           "tip": 8,
-          "turn": -22
+          "turn": -28
         },
         "leftArm": {
-          "spotOut": 1.8,
-          "spotAhead": 3.4
+          "spotOut": 1.3,
+          "spotUp": 0.36,
+          "spotAhead": 3.7
         },
         "rightArm": {
-          "raise": -23.799999999999997,
-          "out": 64,
-          "bend": 2
+          "raise": -46,
+          "out": 108
         },
         "base": {
           "spread": 0.32
@@ -1322,109 +1184,107 @@
           "down": 0.24,
           "nod": 10.0,
           "tip": 3,
-          "turn": -8
+          "turn": -10
         },
         "chest": {
-          "nod": 34,
+          "nod": 32,
           "tip": 7,
-          "turn": -24
+          "turn": -28
         },
         "leftArm": {
           "spotOut": 0.75,
           "spotUp": 3.3,
           "spotAhead": 3.1
-        },
-        "rightArm": {
-          "raise": -34,
-          "out": 42
         }
       }
     },
-    "lookUp": {
+    "fistDown": {
       "hips": {
-        "down": 0.465,
-        "ahead": -1.5,
-        "side": -0.4,
-        "nod": 20,
-        "tip": 3,
+        "down": 0.5,
+        "ahead": -0.8,
+        "side": 0,
+        "nod": 17,
+        "tip": 2,
         "turn": -10
       },
       "chest": {
         "nod": 26,
-        "tip": 9,
-        "turn": -23
+        "tip": 12,
+        "turn": -30
       },
       "head": {
-        "nod": -30,
-        "turn": 10
+        "nod": 12,
+        "turn": 24
       },
       "leftArm": {
         "aim": 0,
         "plant": 1,
-        "spotOut": 0.85,
+        "spotOut": 1.9,
         "spotUp": 0.48,
-        "spotAhead": 1.85,
+        "spotAhead": 2.5,
         "raise": 34,
         "out": 16,
         "bend": 46
       },
       "rightArm": {
         "aim": 0,
-        "raise": -26,
-        "out": 27,
-        "bend": 12
+        "raise": -36,
+        "out": 112,
+        "bend": 4
       },
       "leftLeg": {
-        "ahead": 0,
-        "out": 0.12,
-        "turn": 30
+        "ahead": -0.95,
+        "out": -0.18,
+        "toe": 116,
+        "turn": -6
       },
       "rightLeg": {
-        "ahead": -0.97,
-        "out": 0.05,
-        "toe": 116,
-        "turn": 6
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
       },
       "reversed": {
         "hips": {
-          "down": 0.435,
+          "down": 0.335,
           "ahead": -0.6,
-          "side": -0.9,
-          "nod": 18,
-          "tip": 4,
-          "turn": -12
-        },
-        "leftArm": {
-          "spotOut": 0.7,
-          "spotAhead": 2.2
+          "side": 0,
+          "nod": 19,
+          "tip": 2,
+          "turn": -10
         },
         "leftLeg": {
-          "ahead": 0.02,
-          "out": 0.74,
-          "turn": 62
+          "ahead": -0.93,
+          "out": -0.05,
+          "up": 0.015,
+          "toe": 9,
+          "turn": 0
         },
         "rightLeg": {
-          "ahead": -0.03,
-          "out": 0.12,
-          "toe": 12,
-          "turn": 4
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
         }
       },
       "four": {
         "hips": {
-          "down": 0.65,
-          "nod": 11.0,
+          "down": 0.68,
+          "nod": 7.8,
           "tip": 3,
-          "turn": -8
+          "turn": -10
         },
         "chest": {
-          "nod": 28,
+          "nod": 24,
           "tip": 8,
-          "turn": -19
+          "turn": -24
         },
         "leftArm": {
-          "spotOut": 1.7,
-          "spotAhead": 3.3
+          "spotOut": 1.4,
+          "spotUp": 0.36,
+          "spotAhead": 3.8
+        },
+        "rightArm": {
+          "raise": -24,
+          "out": 124
         },
         "base": {
           "spread": 0.3
@@ -1432,24 +1292,24 @@
       },
       "six": {
         "hips": {
-          "down": 0.71,
-          "nod": 11.0,
+          "down": 0.72,
+          "nod": 7.8,
           "tip": 3,
-          "turn": -8
+          "turn": -10
         },
         "chest": {
-          "nod": 28,
+          "nod": 24,
           "tip": 8,
-          "turn": -19
+          "turn": -24
         },
         "leftArm": {
-          "spotOut": 1.8,
-          "spotAhead": 3.4
+          "spotOut": 1.3,
+          "spotUp": 0.36,
+          "spotAhead": 3.7
         },
         "rightArm": {
-          "raise": -18.2,
-          "out": 61,
-          "bend": 2
+          "raise": -24,
+          "out": 124
         },
         "base": {
           "spread": 0.32
@@ -1457,89 +1317,220 @@
       },
       "tracks": {
         "hips": {
-          "down": 0.23,
-          "nod": 9.0,
+          "down": 0.18,
+          "nod": 5.8,
           "tip": 3,
-          "turn": -8
+          "turn": -10
         },
         "chest": {
-          "nod": 28,
+          "nod": 24,
           "tip": 7,
-          "turn": -21
+          "turn": -24
         },
         "leftArm": {
           "spotOut": 0.75,
           "spotUp": 3.3,
           "spotAhead": 3.1
+        }
+      }
+    },
+    "lookUp": {
+      "hips": {
+        "down": 0.485,
+        "ahead": -0.8,
+        "side": 0,
+        "nod": 15,
+        "tip": 2,
+        "turn": -10
+      },
+      "chest": {
+        "nod": 20,
+        "tip": 12,
+        "turn": -26
+      },
+      "head": {
+        "nod": -26,
+        "turn": 20
+      },
+      "leftArm": {
+        "aim": 0,
+        "plant": 1,
+        "spotOut": 1.9,
+        "spotUp": 0.48,
+        "spotAhead": 2.5,
+        "raise": 34,
+        "out": 16,
+        "bend": 46
+      },
+      "rightArm": {
+        "aim": 0,
+        "raise": -28,
+        "out": 108,
+        "bend": 8
+      },
+      "leftLeg": {
+        "ahead": -0.95,
+        "out": -0.18,
+        "toe": 116,
+        "turn": -6
+      },
+      "rightLeg": {
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
+      },
+      "reversed": {
+        "hips": {
+          "down": 0.32,
+          "ahead": -0.6,
+          "side": 0,
+          "nod": 17,
+          "tip": 2,
+          "turn": -10
+        },
+        "leftLeg": {
+          "ahead": -0.93,
+          "out": -0.05,
+          "up": 0.015,
+          "toe": 9,
+          "turn": 0
+        },
+        "rightLeg": {
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
+        }
+      },
+      "four": {
+        "hips": {
+          "down": 0.665,
+          "nod": 6.6,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 18,
+          "tip": 8,
+          "turn": -20
+        },
+        "leftArm": {
+          "spotOut": 1.4,
+          "spotUp": 0.36,
+          "spotAhead": 3.8
         },
         "rightArm": {
-          "raise": -26,
-          "out": 39
+          "raise": -16,
+          "out": 120
+        },
+        "base": {
+          "spread": 0.3
+        }
+      },
+      "six": {
+        "hips": {
+          "down": 0.705,
+          "nod": 6.6,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 18,
+          "tip": 8,
+          "turn": -20
+        },
+        "leftArm": {
+          "spotOut": 1.3,
+          "spotUp": 0.36,
+          "spotAhead": 3.7
+        },
+        "rightArm": {
+          "raise": -16,
+          "out": 120
+        },
+        "base": {
+          "spread": 0.32
+        }
+      },
+      "tracks": {
+        "hips": {
+          "down": 0.18,
+          "nod": 4.6,
+          "tip": 3,
+          "turn": -10
+        },
+        "chest": {
+          "nod": 18,
+          "tip": 7,
+          "turn": -20
+        },
+        "leftArm": {
+          "spotOut": 0.75,
+          "spotUp": 3.3,
+          "spotAhead": 3.1
         }
       }
     },
     "pushUp": {
       "hips": {
-        "down": 0.4,
-        "ahead": -1.15,
-        "side": -0.3,
-        "nod": 20,
-        "tip": 1,
-        "turn": -6
+        "down": 0.42,
+        "ahead": -0.1,
+        "side": -0.5,
+        "nod": 24,
+        "tip": -2,
+        "turn": -4
       },
       "chest": {
-        "nod": 28,
-        "tip": 3,
-        "turn": -10
+        "nod": 26,
+        "tip": 2,
+        "turn": -12
       },
       "head": {
-        "nod": -26,
-        "turn": 5
+        "nod": -30,
+        "turn": 10
       },
       "leftArm": {
         "aim": 0,
-        "raise": 26,
-        "out": 10,
-        "bend": 24,
-        "spotOut": 0.8,
-        "spotAhead": 1.9,
-        "spotUp": 1.2
+        "raise": 22,
+        "out": 12,
+        "bend": 26,
+        "spotOut": 1.9,
+        "spotAhead": 2.5,
+        "spotUp": 1.3
       },
       "rightArm": {
         "aim": 0,
-        "raise": -20,
-        "out": 50,
-        "bend": 14
+        "raise": -22,
+        "out": 74,
+        "bend": 18
       },
       "leftLeg": {
-        "ahead": 0,
-        "out": 0.12,
-        "turn": 30
+        "ahead": -0.6,
+        "out": -0.12,
+        "toe": 70,
+        "turn": 0
       },
       "rightLeg": {
-        "ahead": -0.86,
-        "out": 0.12,
-        "toe": 72,
-        "turn": 4
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
       },
       "reversed": {
         "hips": {
           "down": 0.34,
-          "ahead": -0.6,
+          "ahead": -0.1,
           "side": -0.5,
-          "nod": 18,
-          "turn": -6
+          "nod": 22,
+          "turn": -4
         },
         "leftLeg": {
-          "ahead": 0.02,
-          "out": 0.62,
-          "turn": 46
+          "ahead": -0.6,
+          "out": 0,
+          "toe": 50
         },
         "rightLeg": {
-          "ahead": -0.05,
-          "out": 0.1,
-          "toe": 16,
-          "turn": 4
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
         }
       },
       "four": {
@@ -1550,15 +1541,10 @@
         },
         "base": {
           "spread": 0.3,
-          "gather": 0.0
+          "gather": 0
         }
       },
       "six": {
-        "rightArm": {
-          "raise": -10,
-          "out": 66,
-          "bend": 6
-        },
         "hips": {
           "down": 0.42,
           "nod": 8,
@@ -1566,7 +1552,7 @@
         },
         "base": {
           "spread": 0.32,
-          "gather": 0.0
+          "gather": 0
         }
       },
       "tracks": {
@@ -1579,65 +1565,65 @@
     },
     "stepUp": {
       "hips": {
-        "down": 0.14,
-        "ahead": -0.35,
-        "side": -0.05,
+        "down": 0.16,
+        "ahead": 0.25,
+        "side": -0.75,
         "nod": 12,
-        "tip": -2,
-        "turn": 2
-      },
-      "chest": {
-        "nod": 10,
         "tip": -3,
         "turn": 4
       },
+      "chest": {
+        "nod": 12,
+        "tip": -3,
+        "turn": 2
+      },
       "head": {
-        "nod": -8
+        "nod": -14,
+        "turn": 2
       },
       "leftArm": {
         "aim": 0,
-        "raise": -4,
-        "out": 14,
-        "bend": 26
+        "raise": -8,
+        "out": 18,
+        "bend": 28
       },
       "rightArm": {
         "aim": 0,
-        "raise": 4,
-        "out": 38,
+        "raise": -4,
+        "out": 46,
         "bend": 34
       },
       "leftLeg": {
-        "ahead": 0,
-        "out": 0.1,
-        "turn": 24
+        "ahead": -0.1,
+        "out": 0.04,
+        "up": 0.14,
+        "toe": 30,
+        "turn": 8
       },
       "rightLeg": {
-        "ahead": -0.3,
-        "out": 0.06,
-        "up": 0.12,
-        "toe": 34,
-        "turn": 2
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
       },
       "reversed": {
         "hips": {
           "down": 0.16,
-          "ahead": -0.3,
-          "side": -0.3,
+          "ahead": 0.2,
+          "side": -0.7,
           "nod": 12,
-          "turn": 2
+          "turn": 4
         },
         "leftLeg": {
-          "ahead": 0,
-          "out": 0.3,
-          "up": 0.1,
-          "toe": 18,
-          "turn": 20
+          "ahead": -0.12,
+          "out": 0.04,
+          "up": 0.12,
+          "toe": 22,
+          "turn": 8
         },
         "rightLeg": {
-          "ahead": -0.03,
-          "out": 0.05,
-          "up": 0,
-          "toe": 0
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
         }
       },
       "four": {
@@ -1662,124 +1648,171 @@
       },
       "tracks": {
         "hips": {
-          "down": 0.0,
+          "down": 0,
           "nod": 2
         }
       }
     },
     "shakeOff": {
       "hips": {
-        "down": 0.03,
-        "nod": 2,
+        "down": 0.12,
+        "ahead": 0.3,
+        "side": -0.5,
+        "nod": 5,
         "tip": 2,
         "turn": -3
       },
       "chest": {
-        "nod": -6,
+        "nod": 2,
         "tip": 7,
-        "turn": -9
+        "turn": -8
       },
       "head": {
-        "nod": 4,
+        "nod": 2,
         "tip": -6,
         "turn": 8
       },
       "leftArm": {
         "aim": 0,
         "raise": -10,
-        "out": 24,
-        "bend": 20
+        "out": 26,
+        "bend": 24
       },
       "rightArm": {
         "aim": 0,
         "raise": -10,
-        "out": 28,
-        "bend": 18
+        "out": 30,
+        "bend": 22
       },
       "leftLeg": {
-        "out": 0.1,
+        "ahead": 0,
+        "out": 0.16,
         "turn": 20
       },
       "rightLeg": {
-        "ahead": 0,
-        "out": 0.03
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
       },
       "reversed": {
         "hips": {
-          "down": 0.05,
-          "nod": 2,
+          "down": 0.1,
+          "ahead": 0.25,
+          "side": -0.5,
+          "nod": 4,
           "tip": 2
         },
         "leftLeg": {
-          "out": 0.06,
-          "turn": 4
+          "ahead": 0,
+          "out": 0.16,
+          "turn": 14
         },
         "rightLeg": {
-          "out": 0.02
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
         }
       },
       "four": {
+        "hips": {
+          "down": 0.03
+        },
         "base": {
           "spread": 0.3,
           "gather": 1
         }
       },
       "six": {
+        "hips": {
+          "down": 0.03
+        },
         "base": {
           "spread": 0.32,
           "gather": 1
+        }
+      },
+      "tracks": {
+        "hips": {
+          "down": 0.02
         }
       }
     },
     "squared": {
       "hips": {
-        "down": 0.02,
-        "nod": 3
+        "down": 0.055,
+        "ahead": 0.3,
+        "side": -0.42,
+        "nod": 1
       },
       "chest": {
-        "nod": 3,
-        "tip": -3,
-        "turn": 4
+        "nod": -6,
+        "tip": -1,
+        "turn": 3
       },
       "head": {
-        "nod": -2,
-        "tip": 2
+        "nod": 2
       },
       "leftArm": {
-        "aim": 0.5,
-        "out": 10,
-        "bend": 10
+        "aim": 0,
+        "raise": 0,
+        "out": 18,
+        "bend": 16
       },
       "rightArm": {
-        "aim": 0.5,
-        "out": 10,
-        "bend": 10
+        "aim": 0,
+        "raise": 0,
+        "out": 20,
+        "bend": 16
       },
       "leftLeg": {
-        "out": 0.08,
-        "turn": 16
+        "ahead": 0,
+        "out": 0.16,
+        "turn": 20
       },
       "rightLeg": {
-        "out": 0.02
+        "ahead": 0.18,
+        "out": 0.34,
+        "turn": 36
       },
       "reversed": {
+        "hips": {
+          "down": 0.05,
+          "ahead": 0.25,
+          "side": -0.42,
+          "nod": 1
+        },
         "leftLeg": {
-          "out": 0.03
+          "ahead": 0,
+          "out": 0.16,
+          "turn": 14
         },
         "rightLeg": {
-          "out": 0.01
+          "ahead": 0.16,
+          "out": 0.36,
+          "turn": 36
         }
       },
       "four": {
+        "hips": {
+          "down": 0
+        },
         "base": {
           "spread": 0.02,
           "gather": 1
         }
       },
       "six": {
+        "hips": {
+          "down": 0
+        },
         "base": {
           "spread": 0.02,
           "gather": 1
+        }
+      },
+      "tracks": {
+        "hips": {
+          "down": 0
         }
       }
     }
@@ -1790,12 +1823,12 @@
       "kind": "landing",
       "name": "The first landing",
       "first": true,
-      "joins": 0.1546,
       "hand": "left",
-      "length": 1.5,
+      "length": 1.65,
+      "forward": -110,
       "vary": {
         "forward": 0,
-        "round": 10,
+        "round": 18,
         "pace": 0.04,
         "mirror": true
       },
@@ -1806,17 +1839,22 @@
               "at": 0,
               "ahead": -17.6,
               "up": 42,
-              "hidden": true
-            },
-            {
-              "at": 0.1546,
-              "ahead": -17.6,
-              "up": 42,
+              "along": 1,
               "ease": "line"
             },
             {
-              "at": 0.2302,
+              "at": 0.0687,
+              "along": 1,
               "ease": "line"
+            },
+            {
+              "at": 0.7359,
+              "along": 1
+            },
+            {
+              "at": 0.9235,
+              "along": 0,
+              "walk": true
             }
           ],
           "pose": [
@@ -1825,58 +1863,61 @@
               "pose": "plunge"
             },
             {
-              "at": 0.2079,
+              "at": 0.0519,
               "pose": "plunge"
             },
             {
-              "at": 0.2302,
-              "pose": "touch",
-              "ease": "smooth"
+              "at": 0.0687,
+              "pose": "touch"
             },
             {
-              "at": 0.2429,
+              "at": 0.0802,
               "pose": "strike",
               "ease": "hit"
             },
             {
-              "at": 0.2571,
+              "at": 0.0952,
               "pose": "strike"
             },
             {
-              "at": 0.3492,
+              "at": 0.1732,
               "pose": "fistDown",
               "ease": "spring"
             },
             {
-              "at": 0.5317,
+              "at": 0.3391,
               "pose": "fistDown"
             },
             {
-              "at": 0.6032,
+              "at": 0.3968,
               "pose": "lookUp"
             },
             {
-              "at": 0.627,
+              "at": 0.4214,
               "pose": "lookUp"
             },
             {
-              "at": 0.7063,
+              "at": 0.4935,
               "pose": "pushUp"
             },
             {
-              "at": 0.7778,
+              "at": 0.5556,
               "pose": "stepUp"
             },
             {
-              "at": 0.8333,
+              "at": 0.5988,
               "pose": "shakeOff"
             },
             {
-              "at": 0.8889,
+              "at": 0.6494,
               "pose": "squared"
             },
             {
-              "at": 0.9762,
+              "at": 0.7287,
+              "pose": "squared"
+            },
+            {
+              "at": 0.8442,
               "pose": "stand"
             }
           ],
@@ -1887,132 +1928,153 @@
               "glow": 1
             },
             {
-              "at": 0.2302,
+              "at": 0.0687,
               "lights": 1,
               "glow": 1,
               "ease": "line"
             },
             {
-              "at": 0.2492,
+              "at": 0.0866,
               "lights": 0,
               "glow": 1,
               "ease": "line"
             },
             {
-              "at": 0.5556,
+              "at": 0.3535,
               "lights": 0,
-              "glow": 0.1,
-              "ease": "smooth"
+              "glow": 0.1
             },
             {
-              "at": 0.581,
+              "at": 0.3781,
               "lights": 1,
               "glow": 0,
               "ease": "line"
             }
           ],
-          "lifts": 0.8651
+          "lifts": 0.7215
         }
       },
       "shots": [
         {
-          "at": 0.0,
+          "at": 0,
           "from": {
-            "round": -24,
-            "over": 6,
-            "frame": 16,
-            "lens": 52,
-            "look": [0, 3.6, 0]
+            "round": -28,
+            "over": 5,
+            "frame": 15.5,
+            "lens": 50,
+            "look": [0, 4.2, 0]
           },
           "to": {
-            "frame": 14.5,
-            "look": [0, 3.6, 0],
-            "over": 5
-          },
-          "ease": "line",
-          "or": {
-            "from": {
-              "round": 28
-            }
-          },
-          "reversed": {
-            "from": {
-              "round": -20
-            }
-          }
-        },
-        {
-          "at": 0.373,
-          "from": {
-            "round": -56,
+            "frame": 12.7,
             "over": 3,
-            "frame": 12.2,
-            "lens": 34,
-            "look": [0, 3.3, -0.4]
+            "round": -22,
+            "look": [0, 3.45, 0.4]
           },
-          "to": {
-            "frame": 10.8,
-            "round": -49,
-            "look": [0, 4.3, -0.4]
-          },
-          "ease": "fall",
-          "reversed": {
-            "from": {
-              "round": -58,
-              "frame": 12.6,
-              "look": [0, 3.5, -0.2]
-            },
-            "to": {
-              "round": -50,
-              "frame": 11.6,
-              "look": [0, 4.1, -0.2]
-            }
-          },
-          "tracks": {
-            "from": {
-              "round": -50,
-              "frame": 13.8,
-              "look": [0, 3.9, 0]
-            },
-            "to": {
-              "round": -42,
-              "frame": 13.3,
-              "look": [0, 4.3, 0]
-            }
-          },
+          "turns": 0.62,
+          "ease": "brake",
           "six": {
             "from": {
-              "frame": 14.6,
-              "look": [0, 3.3, 0.6]
+              "round": -2,
+              "frame": 17,
+              "over": 9,
+              "look": [0, 3.8, 1]
             },
             "to": {
-              "frame": 13.6,
-              "look": [0, 4.3, 0.4]
+              "round": 3,
+              "frame": 14.6,
+              "over": 7,
+              "look": [0, 3.6, 1.4]
             }
           },
           "four": {
             "from": {
-              "frame": 14,
-              "look": [0, 3.3, 0.6]
+              "round": -2,
+              "frame": 17,
+              "over": 9,
+              "look": [0, 3.8, 1]
             },
             "to": {
-              "frame": 13,
-              "look": [0, 4.2, 0.4]
+              "round": 3,
+              "frame": 14.6,
+              "over": 7,
+              "look": [0, 3.6, 1.4]
             }
           },
-          "or": {
+          "tracks": {
             "from": {
-              "round": -4,
-              "look": [0, 3.3, 0]
+              "round": -24,
+              "frame": 17,
+              "over": 6
             },
             "to": {
-              "round": -14,
-              "look": [0, 4.3, 0]
+              "round": -18,
+              "frame": 14.6,
+              "over": 5,
+              "look": [0, 4.2, 0.4]
             }
           }
         },
         {
-          "at": 0.7302,
+          "at": 0.3608,
+          "from": {
+            "round": -22,
+            "over": 3,
+            "frame": 12.7,
+            "lens": 50,
+            "look": [0, 3.45, 0.4]
+          },
+          "to": {
+            "frame": 16.2,
+            "over": 3,
+            "round": -14,
+            "look": [0, 4.9, 0]
+          },
+          "ease": "smooth",
+          "six": {
+            "from": {
+              "round": 3,
+              "frame": 14.6,
+              "over": 7,
+              "look": [0, 3.6, 1.4]
+            },
+            "to": {
+              "round": 10,
+              "frame": 17.4,
+              "over": 4,
+              "look": [0, 5.6, 0]
+            }
+          },
+          "four": {
+            "from": {
+              "round": 3,
+              "frame": 14.6,
+              "over": 7,
+              "look": [0, 3.6, 1.4]
+            },
+            "to": {
+              "round": 10,
+              "frame": 17,
+              "over": 4,
+              "look": [0, 5.4, 0]
+            }
+          },
+          "tracks": {
+            "from": {
+              "round": -18,
+              "frame": 14.6,
+              "over": 5,
+              "look": [0, 4.2, 0.4]
+            },
+            "to": {
+              "round": -10,
+              "frame": 16.4,
+              "over": 4,
+              "look": [0, 5.2, 0]
+            }
+          }
+        },
+        {
+          "at": 0.7143,
           "home": true,
           "ease": "smooth"
         }
@@ -2020,34 +2082,34 @@
       "cues": [
         {
           "kind": "dark",
-          "at": 0.0,
-          "until": 0.8095,
+          "at": 0,
+          "until": 0.7359,
           "depth": 0.62
         },
         {
           "kind": "dark",
           "at": 0,
-          "until": 0.2302,
+          "until": 0.0687,
           "depth": 0.8
         },
         {
-          "kind": "sound",
-          "at": 0.0079,
-          "sound": "hum"
+          "kind": "night",
+          "at": 0,
+          "until": 0.7504
         },
         {
           "kind": "scraps",
-          "at": 0.0794,
+          "at": 0,
           "until": 1,
           "count": 44,
           "reach": 12
         },
         {
           "kind": "dust",
-          "at": 0.1111,
-          "until": 0.2254,
+          "at": 0,
+          "until": 0.0649,
           "shape": "wake",
-          "count": 26,
+          "count": 44,
           "reach": 13,
           "size": 2.2,
           "thick": 0.22,
@@ -2056,20 +2118,19 @@
         },
         {
           "kind": "sound",
-          "at": 0.1238,
+          "at": 0,
           "sound": "fall"
         },
         {
           "kind": "jets",
-          "at": 0.1302,
-          "until": 0.2175,
+          "at": 0,
+          "until": 0.0577,
           "power": 1
         },
         {
           "kind": "lamp",
-          "at": 0.135,
-          "until": 0.254,
-          "comes": 0.0952,
+          "at": 0,
+          "until": 0.0903,
           "on": "mark",
           "by": [0, 16, 0],
           "reach": 32,
@@ -2078,56 +2139,56 @@
         },
         {
           "kind": "blow",
-          "at": 0.2302,
+          "at": 0.0687,
           "on": "leftHand",
           "strength": 1
         },
         {
           "kind": "floor",
-          "at": 0.2302,
-          "until": 0.4286,
+          "at": 0.0687,
+          "until": 0.1587,
           "on": "leftHand",
           "reach": 8.4,
           "high": 0.9
         },
         {
           "kind": "sound",
-          "at": 0.2302,
+          "at": 0.0687,
           "sound": "thud"
         },
         {
           "kind": "shake",
-          "at": 0.2302,
+          "at": 0.0687,
           "strength": 1
         },
         {
           "kind": "flash",
-          "at": 0.2302,
-          "until": 0.2937,
+          "at": 0.0687,
+          "until": 0.1264,
           "reach": 24,
           "strength": 0.45,
           "on": "mark"
         },
         {
           "kind": "mark",
-          "at": 0.2302,
+          "at": 0.0687,
           "mark": "crack",
           "reach": 9,
-          "dark": 0.55,
+          "dark": 0.45,
           "on": "leftHand"
         },
         {
           "kind": "mark",
-          "at": 0.2302,
+          "at": 0.0687,
           "mark": "crack",
           "reach": 5,
-          "dark": 0.55,
+          "dark": 0.3,
           "on": "leftHand",
           "by": [0.4, 0, 0.6]
         },
         {
           "kind": "sparks",
-          "at": 0.2302,
+          "at": 0.0687,
           "count": 40,
           "speed": 58,
           "spread": 0.75,
@@ -2137,17 +2198,17 @@
         },
         {
           "kind": "sparks",
-          "at": 0.2302,
+          "at": 0.0687,
           "count": 22,
           "speed": 60,
           "spread": 0.6,
-          "on": "leftFoot",
+          "on": "rightFoot",
           "legs": "touching",
           "toward": [0, 0.6, 0.6]
         },
         {
           "kind": "dust",
-          "at": 0.2317,
+          "at": 0.0701,
           "shape": "ring",
           "count": 64,
           "reach": 24,
@@ -2158,12 +2219,12 @@
         },
         {
           "kind": "sound",
-          "at": 0.2349,
+          "at": 0.073,
           "sound": "crunch"
         },
         {
           "kind": "dust",
-          "at": 0.2381,
+          "at": 0.0759,
           "shape": "ring",
           "count": 16,
           "reach": 10,
@@ -2174,24 +2235,24 @@
         },
         {
           "kind": "lamp",
-          "at": 0.254,
-          "until": 0.7778,
-          "comes": 0.127,
+          "at": 0.0903,
+          "until": 0.7937,
+          "comes": 0.1154,
           "on": "mark",
-          "by": [-7, 8, -9],
-          "reach": 26,
+          "by": [-9, 13, 5],
+          "reach": 28,
           "strength": 0.35,
           "color": "#ffd2a0"
         },
         {
           "kind": "sound",
-          "at": 0.2588,
+          "at": 0.0947,
           "sound": "rubble"
         },
         {
           "kind": "sparks",
-          "at": 0.3095,
-          "until": 0.619,
+          "at": 0.1414,
+          "until": 0.4185,
           "count": 16,
           "speed": 4,
           "spread": 0.9,
@@ -2202,40 +2263,40 @@
         },
         {
           "kind": "dust",
-          "at": 0.3254,
-          "until": 0.5873,
+          "at": 0.1558,
+          "until": 0.3896,
           "shape": "wake",
           "count": 7,
           "reach": 1.2,
           "size": 1.7,
           "thick": 0.2,
           "lift": 2.6,
-          "on": "rightFoot",
-          "by": [0.4, 1.4, 1.2]
+          "on": "leftFoot",
+          "by": [-0.4, 1.4, 1.2]
         },
         {
           "kind": "sound",
-          "at": 0.3254,
+          "at": 0.1558,
           "sound": "settle"
         },
         {
           "kind": "sound",
-          "at": 0.427,
+          "at": 0.2453,
           "sound": "settle"
         },
         {
           "kind": "sound",
-          "at": 0.5476,
+          "at": 0.3492,
           "sound": "servo"
         },
         {
           "kind": "sound",
-          "at": 0.6349,
+          "at": 0.4329,
           "sound": "servo"
         },
         {
           "kind": "dust",
-          "at": 0.6508,
+          "at": 0.4401,
           "shape": "puff",
           "on": "leftHand",
           "count": 6,
@@ -2245,7 +2306,7 @@
         },
         {
           "kind": "sound",
-          "at": 0.7714,
+          "at": 0.5916,
           "sound": "settle"
         }
       ]

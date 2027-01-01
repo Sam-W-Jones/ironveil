@@ -35,7 +35,7 @@ export interface SceneWish {
   readonly fell?: readonly Enemy[];
   /** With still pictures only. */
   readonly still?: boolean;
-  /** Whether it follows straight on from the launch: its beginning is then left out. */
+  /** Whether it follows straight on from the launch, by a cut: it does not come up out of the dark. */
   readonly joins?: boolean;
   /** Told of each sound as it comes, and of the scene's own blow as it lands, with how hard it is. */
   readonly heard?: (sound: SceneSound) => void;

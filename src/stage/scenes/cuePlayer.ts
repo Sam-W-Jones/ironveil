@@ -33,8 +33,9 @@ export interface CueStage {
   touches(): readonly Vector3[];
   /** That blow, once it has landed. */
   readonly blow: Blow | null;
-  /** How many times as bright a point of the floor is for the light the cues throw on it. */
+  /** How many times as bright a point of the floor is for the light the cues throw on it, and the tint that light gives it. */
   lit(at: Vector3): number;
+  tint(at: Vector3, out: Color): Color;
 }
 
 /** How quickly a fire takes and goes out, and a lamp, in seconds. */
@@ -106,6 +107,7 @@ export class CuePlayer {
         case 'roof':
         case 'floor':
         case 'scraps':
+        case 'night':
         case 'caption':
         case 'dark':
         case 'line':
@@ -135,6 +137,14 @@ export class CuePlayer {
     const { at, strength, reach } = this.fire;
     const near = Math.max(0, 1 - Math.hypot(point.x - at.x, point.z - at.z) / reach);
     return 1 + strength * sceneFire.floor * near * near * (3 - 2 * near);
+  }
+
+  /** The colour of a point of the floor in that light, as bright as it would be without a colour. */
+  tint(point: Vector3, out: Color, tuning: Tuning): Color {
+    const all = this.lit(point, tuning);
+    out.set(this.fire.colour || '#ffffff');
+    const part = (channel: number): number => (1 + (all - 1) * channel) / all;
+    return out.setRGB(part(out.r), part(out.g), part(out.b));
   }
 
   /** What the dust is lit by, besides the sector. */
@@ -200,7 +210,9 @@ export class CuePlayer {
     const since = (time - cue.at) * seconds;
     const left = (cue.until - time) * seconds;
     const flicker = 0.86 + 0.14 * Math.sin(now * 83) * Math.sin(now * 31);
-    const power = cue.power * Math.min(1, since / FLARE, left / FLARE) * flicker;
+    // What is there from the first moment does not have to come.
+    const come = cue.at === 0 ? 1 : since / FLARE;
+    const power = cue.power * Math.min(1, come, left / FLARE) * flicker;
     if (time * seconds >= this.heard) {
       stage.play('jets');
       this.heard = time * seconds + 0.42;
@@ -220,7 +232,8 @@ export class CuePlayer {
   /** A light that comes on, stays, and goes, where the cue has it and no lower. */
   private lamp(cue: CueOf<'lamp'>, time: number, stage: CueStage, moment: Moment): void {
     const swell = SWELL / stage.seconds;
-    const share = Math.min(1, (time - cue.at) / (cue.comes ?? swell), (cue.until - time) / swell);
+    const come = cue.at === 0 ? 1 : (time - cue.at) / (cue.comes ?? swell);
+    const share = Math.min(1, come, (cue.until - time) / swell);
     const at = stage.spot(cue.who, cue.on, cue.by);
     const strength = cue.strength * share * (2 - share);
     this.shine(at, strength, cue.reach * stage.unit, moment, cue.color, at.y);

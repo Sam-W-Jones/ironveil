@@ -1,6 +1,6 @@
-import { Quaternion, Vector3 } from 'three';
+import { Quaternion, Vector3, type Object3D } from 'three';
 import type { Mech } from '../../models/mech';
-import { SIDES } from '../../models/motion';
+import { SIDE_SIGN, SIDES } from '../../models/motion';
 import { placeOutlet } from '../../models/part';
 import type { BodyPiece } from '../../models/skeleton';
 import { SHADOW, type FightMarks } from '../fightMarks';
@@ -71,6 +71,8 @@ export function turnOver(mech: Mech, { up, pitch, roll }: StagedBody, unit: numb
 
 /** How far over the floor the end of a gun is kept, in model units. */
 const CLEAR = 0.35;
+/** Where a gun in a planted fist points: out to that side, up, and ahead. The knuckles are on the floor, and so it lies clear of them. */
+const ASIDE = [0.86, 0.36, 0.36] as const;
 
 const grip = new Vector3();
 const axis = new Vector3();
@@ -78,8 +80,9 @@ const turn = new Quaternion();
 const frame = new Quaternion();
 
 /**
- * Tips a gun in a hanging or a planted hand up, until its end is clear of the
- * floor. A pose is made for a hand, and a lance is as long as an arm.
+ * Turns a gun in a planted fist aside, and tips one in a hanging hand up,
+ * until its end is clear of the floor. A pose is made for a hand, and a lance
+ * is as long as an arm.
  */
 export function liftGuns(mech: Mech, unit: number): void {
   for (const side of SIDES) {
@@ -87,6 +90,15 @@ export function liftGuns(mech: Mech, unit: number): void {
     if (!muzzle || !mech.holds(side)) continue;
     const mount = mech.rig.mounts[`${side}Grip`];
     placeOutlet(muzzle, at, way);
+    const planted = mech.rig.motion.act?.[`${side}Arm`].plant ?? 0;
+    if (planted > 0) {
+      const [out, up, ahead] = ASIDE;
+      axis.set(SIDE_SIGN[side] * out, up, ahead).applyQuaternion(mech.rig.root.quaternion);
+      turn.setFromUnitVectors(way.normalize(), axis.normalize());
+      turnMount(mount, turn.slerp(frame.identity(), 1 - planted));
+      mount.updateMatrixWorld(true);
+      placeOutlet(muzzle, at, way);
+    }
     if (at.y >= CLEAR * unit) continue;
     mount.getWorldPosition(grip);
     at.sub(grip);
@@ -95,12 +107,15 @@ export function liftGuns(mech: Mech, unit: number): void {
     const up = Math.asin(level) - Math.asin(Math.max(-1, Math.min(1, at.y / long)));
     axis.set(-at.z, 0, at.x);
     if (up <= 0 || axis.lengthSq() < 1e-9) continue;
-    // The turn is the world's, and the mount hangs from a hand.
-    turn.setFromAxisAngle(axis.normalize(), up);
-    mount.parent?.getWorldQuaternion(frame);
-    turn.multiply(frame).premultiply(frame.invert());
-    mount.quaternion.premultiply(turn);
+    turnMount(mount, turn.setFromAxisAngle(axis.normalize(), up));
   }
+}
+
+/** Turns what is in a hand by a turn of the world's: it hangs from the hand, which has its own. */
+function turnMount(mount: Object3D, by: Quaternion): void {
+  mount.parent?.getWorldQuaternion(frame);
+  by.multiply(frame).premultiply(frame.invert());
+  mount.quaternion.premultiply(by);
 }
 
 /** What a mech may rest on the floor besides its feet: the joint, and how high that is when it does, in model units. */

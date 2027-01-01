@@ -380,8 +380,7 @@ test('watched to its end, it goes straight on into the landing, with no dark bet
     () => (window as unknown as { log: { share: number; up: number; music: number }[] }).log,
   );
   const scene = scenesFile.scenes.find(({ id }) => id === 'first-landing')!;
-  expect(log[0]!.share).toBeGreaterThanOrEqual(scene.joins! - 0.001);
-  expect(log[0]!.share).toBeLessThan(0.3);
+  expect(log[0]!.share).toBeLessThan(0.2);
   expect(Math.min(...log.map(({ up }) => up))).toBe(1);
   // The run's music has waited for the blow, and has come in before the end of the scene.
   const blow = scene.cues.find(({ kind }) => kind === 'blow')!.at;

@@ -26,7 +26,7 @@ export interface Showing extends Blocked {
   /** Called with each sound as it comes, and with how hard the scene's blow is as it lands. */
   readonly heard: (sound: SceneSound) => void;
   readonly struck: (strength: number) => void;
-  /** Whether it follows straight on from the launch, and so begins later. */
+  /** Whether it follows straight on from the launch: its first picture is then a cut like any other. */
   readonly joins: boolean;
   /** How much of the room's light is taken from all of it, from 0 to 1, until it is back at the fight. */
   readonly dusk: number;
@@ -79,7 +79,7 @@ export class SceneRun implements Staging {
   constructor(private readonly show: Showing) {
     const { scene, blocking, tuning, homes, still, brief } = show;
     this.seconds = secondsOf(scene, tuning, blocking.pace, brief);
-    this.from = brief ? scene.brief : show.joins ? scene.joins : 0;
+    this.from = brief ? scene.brief : 0;
     this.time = this.from * this.seconds;
     this.unit = tuning.stage.modelScale;
     const markAt = markOf(show);
@@ -285,6 +285,7 @@ export class SceneRun implements Staging {
       touches: () => (this.drawnMech ? touchesOf(this.drawnMech, unit) : []),
       blow: this.blow,
       lit: (at) => this.cues.lit(at, show.tuning),
+      tint: (at, out) => this.cues.tint(at, out, show.tuning),
     };
   }
 
