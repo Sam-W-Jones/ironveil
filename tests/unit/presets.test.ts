@@ -28,11 +28,11 @@ describe('the build presets', () => {
     });
   });
 
-  it('each stay within their power, the light one with none to spare', () => {
+  it('each stay within their power, with four or more to spare', () => {
     const light = mechStats(preset('light'), content, tuning).budget;
-    expect([light.powerDraw, light.powerSupply]).toEqual([10, 10]);
+    expect([light.powerDraw, light.powerSupply]).toEqual([10, 14]);
     const heavy = mechStats(preset('heavy'), content, tuning).budget;
-    expect([heavy.powerDraw, heavy.powerSupply]).toEqual([13, 16]);
+    expect([heavy.powerDraw, heavy.powerSupply]).toEqual([13, 20]);
   });
 
   it('are slowed a little by their weight if light, and not at all on the heavy one’s six legs', () => {

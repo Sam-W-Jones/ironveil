@@ -106,7 +106,7 @@ describe('the new core and legs', () => {
     expect(stats.armour.pips).toBe(2);
     expect(stats.heat.capacity).toBe(150);
     expect(stats.heat.floor).toBe(34);
-    expect(stats.budget.powerSupply).toBe(16);
+    expect(stats.budget.powerSupply).toBe(20);
   });
 
   it('makes the hover legs glide, with a long dash and a longer cooldown', () => {

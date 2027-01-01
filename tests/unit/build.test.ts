@@ -62,7 +62,7 @@ describe('the starting build', () => {
         },
         ...{ rightArm: null, head: null, back: null },
       },
-      budget: { powerSupply: 10, powerDraw: 4, weight: 7, carry: 12, heatLoad: 0 },
+      budget: { powerSupply: 14, powerDraw: 4, weight: 7, carry: 12, heatLoad: 0 },
       speedShare: 1,
       exposure: 0,
       ...{ scanner: null, homing: 0, luck: null, heatPerKill: 0, sight: null, held: null },
@@ -148,10 +148,10 @@ describe('fitRefusal', () => {
   it('refuses a part that would draw more power than the core supplies', () => {
     const own = loadBuiltInContent();
     const build = startBuild();
-    // 10 power: legs 2 and autocannon 2 leave 6, and a scattergun draws 3.
-    partOf(own, 'scattergun', 'arm').powerDraw = 6;
+    // 14 power: legs 2 and autocannon 2 leave 10, and a scattergun draws 3.
+    partOf(own, 'scattergun', 'arm').powerDraw = 10;
     expect(fitRefusal(build, 'rightArm', 'scattergun', own)).toBeNull();
-    partOf(own, 'scattergun', 'arm').powerDraw = 7;
+    partOf(own, 'scattergun', 'arm').powerDraw = 11;
     expect(fitRefusal(build, 'rightArm', 'scattergun', own)).toBe('power');
     // In place of the autocannon, it has 2 more power to draw on.
     expect(fitRefusal(build, 'leftArm', 'scattergun', own)).toBeNull();
@@ -161,7 +161,7 @@ describe('fitRefusal', () => {
 describe('fitPart', () => {
   it('keeps to the power limit, unless told not to', () => {
     const own = loadBuiltInContent();
-    partOf(own, 'scattergun', 'arm').powerDraw = 7;
+    partOf(own, 'scattergun', 'arm').powerDraw = 11;
     const build = startBuild();
     expect(fitPart(build, 'rightArm', 'scattergun', own)).toBe(false);
     expect(build.rightArm).toBeNull();

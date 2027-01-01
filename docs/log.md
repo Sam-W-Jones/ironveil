@@ -14,6 +14,12 @@ NVIDIA RTX 3060, where the check needs at least 59 fps with no more than
 in that run. From task 11 on, the software-drawing CI check's numbers on
 this machine are given too.
 
+## More power
+
+| Date       | Commit | Task                                                                                                                      |
+| ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------- |
+| 1 Jan 2027 | latest | Every core supplies 4 more power (Fission 10 to 14), as new parts too often could not be fitted. Data and its tests only. |
+
 ## The fall, the first landing and the words
 
 Asked for by the human as a change to Phase 11's launch: a fall to the ground in place of the held pose, a superhero landing as the first room of every run, larger words that stay up longer, and slower scenes. Built on three branches (the fall, the landing, the words) from `bc100d9`, joined, filmed and mended twice, then joined with Phase 12 on `wip/p12-join`. Nothing here has been played or heard by a person, and the frame rate was never judged: this machine draws WebGL in software. The full stress spec had no green run here (see below).

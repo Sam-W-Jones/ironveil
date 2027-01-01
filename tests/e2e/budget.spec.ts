@@ -21,13 +21,13 @@ test('the panel shows the budgets, and a hot part puts a floor on the heat bar',
   await quietRoom(page);
   await thickBars(page);
   const status = page.locator('#debug-panel .status');
-  await expect(status).toContainText('power 4/10 · heat load 0');
+  await expect(status).toContainText('power 4/14 · heat load 0');
   await expect(status).toContainText('weight 7/12');
 
   // The scattergun adds 8 standing heat: the heat rises to it at once, and
   // the left end of the heat bar shows it in a colour of its own.
   await page.getByLabel('build.rightArm').selectOption('scattergun');
-  await expect(status).toContainText('power 7/10 · heat load 8');
+  await expect(status).toContainText('power 7/14 · heat load 8');
   await expect.poll(async () => (await state(page)).weapon.heat).toBe(8);
   await freeze(page);
   const floor = floorShare((await state(page)).mech.heat);

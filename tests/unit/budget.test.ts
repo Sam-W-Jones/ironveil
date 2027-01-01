@@ -12,15 +12,15 @@ const rules = { slowPerUnit: 0.04, minSpeedShare: 0.5 };
 const carrying = (weight: number): Budget => ({ ...budget(start), weight, carry: 12 });
 
 describe('a build budget', () => {
-  it('adds up the starting parts: 4 of 10 power, 7 of 12 weight, no heat load', () => {
+  it('adds up the starting parts: 4 of 14 power, 7 of 12 weight, no heat load', () => {
     expect(budget(start)).toEqual({
-      powerSupply: 10,
+      powerSupply: 14,
       powerDraw: 4,
       weight: 7,
       carry: 12,
       heatLoad: 0,
     });
-    expect(powerLeft(budget(start))).toBe(6);
+    expect(powerLeft(budget(start))).toBe(10);
   });
 
   it('counts each part fitted, and nothing for an empty slot', () => {
@@ -42,7 +42,7 @@ describe('a build budget', () => {
   });
 
   it('goes below zero power when the parts draw more than the core supplies', () => {
-    expect(powerLeft({ ...budget(start), powerDraw: 13 })).toBe(-3);
+    expect(powerLeft({ ...budget(start), powerDraw: 17 })).toBe(-3);
   });
 });
 

@@ -174,9 +174,9 @@ test('a part the power cannot carry is refused, with a note, until there is powe
   expect(after.refit).toEqual(refused.refit);
 
   // With the power back, the same part fits.
-  await page.getByLabel('fission-core.powerSupply').fill('10');
+  await page.getByLabel('fission-core.powerSupply').fill('14');
   await page.locator('#debug-panel .status').click();
-  await poll(async () => (await state(page)).mech.budget.powerSupply).toBe(10);
+  await poll(async () => (await state(page)).mech.budget.powerSupply).toBe(14);
   await expectWords(page);
   await expect(bay.equip).toBeEnabled();
   await pressAndWait(page, 'Enter', await state(page));

@@ -193,7 +193,7 @@ describe('parseContent rejects', () => {
   it('a build that draws more power than its core supplies', () => {
     const bad = files();
     Object.assign(byId(bad.parts, 'autocannon'), { powerDraw: 20 });
-    expect(() => parseContent(bad)).toThrow(/start draws 22 power, but its core supplies 10/);
+    expect(() => parseContent(bad)).toThrow(/start draws 22 power, but its core supplies 14/);
   });
 
   it('a pattern that pierces more enemies than a bullet can remember', () => {

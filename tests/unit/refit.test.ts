@@ -34,14 +34,14 @@ function leave(world: World): void {
   for (let i = 0; i < 600 && world.refit; i++) press(world, {});
 }
 
-/** The heavy preset: it draws 13 power, more than the fission core's 10. */
+/** A greedy build: it draws 15 power, more than the fission core's 14. */
 function heavy(world: World): void {
   Object.assign(world.player.build, {
     core: 'overclocked-core',
     leftArm: 'charge-lance',
-    rightArm: 'scattergun',
+    rightArm: 'rotary-cannon',
     head: 'scanner',
-    back: 'pulse',
+    back: 'aegis-projector',
   });
 }
 
