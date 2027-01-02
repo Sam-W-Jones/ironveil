@@ -27,7 +27,7 @@ const PRESETS = {
       head: 'scanner',
       back: 'pulse',
     },
-    guns: ['charge-lance', 'scattergun'],
+    guns: ['rail-beam', 'scattergun'],
     scanner: true,
     // Under what six legs carry.
     speedShare: 1,

@@ -56,7 +56,6 @@ test('the panel fits a part in each slot, and each arm fires its own gun', async
     fireRate: 2,
     heatPerShot: 12,
     barrelLength: 16,
-    charge: null,
     single: false,
   });
   // The picker lets go, so the keys go back to the game.

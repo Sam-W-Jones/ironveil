@@ -205,8 +205,8 @@ test('reads a page longer than the screen by keys alone', async ({ page }) => {
   });
   const errors = await open(page, 'seed=7');
   const codex = await openCodex(page);
-  await codex.options.filter({ hasText: 'Charge lance' }).click();
-  await expect(codex.name).toHaveText('Charge lance');
+  await codex.options.filter({ hasText: 'Rail rifle' }).click();
+  await expect(codex.name).toHaveText('Rail rifle');
   const scrolled = () => codex.page.evaluate((node) => node.scrollTop);
   const left = () =>
     codex.page.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop);
@@ -223,7 +223,7 @@ test('reads a page longer than the screen by keys alone', async ({ page }) => {
   await page.keyboard.press('End');
   expect(await left()).toBeLessThan(2);
   await expect(more).toBeHidden();
-  await expect(codex.name).toHaveText('Charge lance');
+  await expect(codex.name).toHaveText('Rail rifle');
   await page.keyboard.press('Home');
   expect(await scrolled()).toBe(0);
 
@@ -232,7 +232,7 @@ test('reads a page longer than the screen by keys alone', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(codex.list).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(codex.name).not.toHaveText('Charge lance');
+  await expect(codex.name).not.toHaveText('Rail rifle');
   expect(await scrolled()).toBe(0);
   expect(errors).toEqual([]);
 });
@@ -244,14 +244,14 @@ test('reads a long page with a controller too, and names its buttons', async ({ 
   const errors = await open(page, 'seed=7');
   await tap(page, PAD.select);
   const codex = codexOf(page);
-  await codex.options.filter({ hasText: 'Charge lance' }).click();
-  await expect(codex.name).toHaveText('Charge lance');
+  await codex.options.filter({ hasText: 'Rail rifle' }).click();
+  await expect(codex.name).toHaveText('Rail rifle');
   await expect(codex.root.getByText('A to read on')).toBeVisible();
   await tap(page, PAD.a);
   await expect(codex.root.getByText('Left stick or cross to read on')).toBeVisible();
   await tap(page, PAD.down);
   expect(await codex.page.evaluate((node) => node.scrollTop)).toBeGreaterThan(20);
-  await expect(codex.name).toHaveText('Charge lance');
+  await expect(codex.name).toHaveText('Rail rifle');
   expect(errors).toEqual([]);
 });
 
@@ -260,8 +260,8 @@ test('works by the mouse alone, and a drag turns the model', async ({ page }) =>
   await remember(page, { parts: { 'charge-lance': 5 }, enemies: { gatekeeper: 1 } });
   const errors = await open(page, 'seed=7');
   const codex = await openCodex(page);
-  await codex.options.filter({ hasText: 'Charge lance' }).click();
-  await expect(codex.name).toHaveText('Charge lance');
+  await codex.options.filter({ hasText: 'Rail rifle' }).click();
+  await expect(codex.name).toHaveText('Rail rifle');
   await expect(codex.page).toContainText('Fitted 5 times');
 
   // With less motion asked for, it stands still until you turn it.

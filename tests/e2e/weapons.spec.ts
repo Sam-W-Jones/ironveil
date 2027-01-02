@@ -1,29 +1,55 @@
 import { expect, test } from 'playwright/test';
 import { oneShot, quietRoom, start, state, toPage, waitSteps } from './game';
 
-test('the charge lance charges while the button is held, and fires one bolt when let go', async ({
+test('a press fires the rail rifle at once, held it fires again, and letting go fires nothing', async ({
   page,
 }) => {
   const errors = await start(page, '&debug=1');
   await quietRoom(page);
   await page.getByLabel('build.leftArm').selectOption('charge-lance');
+  await page.getByLabel('build.rightArm').selectOption('');
   await expect.poll(async () => (await state(page)).build.leftArm).toBe('charge-lance');
-
   const { player } = await state(page);
   const aim = await toPage(page, player.x + 200, player.y);
   await page.mouse.move(aim.x, aim.y);
-  await page.mouse.down();
-  // A full charge takes 1000 ms, 60 steps.
-  const held = await waitSteps(page, 70);
-  expect(held.weapon.charge.leftArm).toBe(1);
-  expect(held.bullets.player).toBe(0);
+  await waitSteps(page, 4);
+  expect((await state(page)).weapon.ready.leftArm).toBe(1);
 
+  // A press and no more, seen from inside the page: a slow machine asks too late.
+  const watch = await page.evaluateHandle(() => {
+    const seen = { beams: 0, shots: 0, least: 1, done: false };
+    let last = 0;
+    const look = (): void => {
+      const now = window.ironveil?.state();
+      const beams = now?.beams ?? 0;
+      seen.beams = Math.max(seen.beams, beams);
+      if (beams > last) seen.shots += 1;
+      last = beams;
+      seen.least = Math.min(seen.least, now?.weapon.ready.leftArm ?? 1);
+      if (!seen.done) requestAnimationFrame(look);
+    };
+    look();
+    return seen;
+  });
+  await page.mouse.down();
   await page.mouse.up();
-  await expect.poll(async () => (await state(page)).bullets.player).toBe(1);
-  const after = await state(page);
-  expect(after.weapon.charge.leftArm).toBe(0);
-  // The lance's heat load of 6, plus a full shot's 30, less any cooling since.
-  expect(after.weapon.heat).toBeGreaterThan(30);
+  await expect.poll(async () => (await watch.jsonValue()).beams).toBe(1);
+  // Its coil goes dark, comes up again by itself, and nothing more is fired.
+  const fired = (await state(page)).sound.played.leftShot;
+  await expect.poll(async () => (await state(page)).weapon.ready.leftArm).toBe(1);
+  expect((await watch.jsonValue()).least).toBeLessThan(0.3);
+  await waitSteps(page, 30);
+  expect((await state(page)).beams).toBe(0);
+  expect((await state(page)).sound.played.leftShot).toBe(fired);
+  expect((await watch.jsonValue()).shots).toBe(1);
+
+  // Held, it goes on for as long as it is.
+  await page.mouse.down();
+  await waitSteps(page, 130);
+  await page.mouse.up();
+  expect((await watch.jsonValue()).shots).toBeGreaterThanOrEqual(3);
+  expect((await state(page)).bullets.player).toBe(0);
+  await watch.evaluate((seen) => (seen.done = true));
   expect(errors).toEqual([]);
 });
 
@@ -52,7 +78,7 @@ test('each weapon fires its own pattern from the right arm, and each shot is hea
   // The beam ends at its range, 220 px, long before the wall 600 px away.
   expect((await waitSteps(page, 20)).bullets.player).toBe(0);
 
-  // The charge lance fires one bolt when let go, after its shortest charge.
+  // The rail rifle's beam is there at once, and is heard.
   await page.getByLabel('build.rightArm').selectOption('charge-lance');
   await expect.poll(async () => (await state(page)).build.rightArm).toBe('charge-lance');
   const before = await heard();
@@ -60,9 +86,7 @@ test('each weapon fires its own pattern from the right arm, and each shot is hea
   const aim = await toPage(page, player.x + 200, player.y);
   await page.mouse.move(aim.x, aim.y);
   await page.mouse.down();
-  await waitSteps(page, 20);
-  await page.mouse.up();
-  await expect.poll(async () => (await state(page)).bullets.player).toBe(1);
   await expect.poll(heard).toBeGreaterThan(before);
+  await page.mouse.up();
   expect(errors).toEqual([]);
 });

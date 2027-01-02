@@ -33,7 +33,7 @@ test('a coupling is named the first time it is made, and the codex keeps it', as
   await bay.equip.click();
   await poll(async () => (await state(page)).build.leftArm).toBe('arc-blade');
   await expect(couplings(page)).toContainText('Long edge');
-  await expect(couplings(page)).toContainText('leaves it as a wave');
+  await expect(couplings(page)).toContainText('throws a wave');
   await page.keyboard.press('Escape');
   await poll(async () => (await state(page)).refit).toBeNull();
 
@@ -41,7 +41,7 @@ test('a coupling is named the first time it is made, and the codex keeps it', as
   const codex = page.getByRole('dialog', { name: 'Codex' });
   await expect(codex).toBeVisible();
   await codex.getByRole('option', { name: 'Arc blade' }).click();
-  await expect(codex.getByRole('article')).toContainText('With the Charge lance.');
+  await expect(codex.getByRole('article')).toContainText('With the Rail rifle.');
   expect(errors).toEqual([]);
 });
 
