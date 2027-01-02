@@ -46,17 +46,18 @@ build, test and play, but not judge story or design questions.
 
 ## Commands
 
-| Command                  | What it does                                                                                                                                                                         |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run dev`            | Dev server at http://localhost:5173                                                                                                                                                  |
-| `npm test`               | Unit tests (Vitest). Add `-- --maxWorkers 2` to keep the load down                                                                                                                   |
-| `npm run test:e2e`       | Browser tests (Playwright). Builds first, then serves on port 4173                                                                                                                   |
-| `npm run lint`           | ESLint and the Prettier check                                                                                                                                                        |
-| `npm run format`         | Prettier, writing the fixes                                                                                                                                                          |
-| `npm run build`          | Production build into `dist/`                                                                                                                                                        |
-| `npm run balance`        | A bot plays 30 seeds with each build and prints how long all took. `RUNS=100` plays more, and `STRAIGHT=1` goes straight for the bosses                                              |
-| `npm run balance:pilot`  | The Pilot, a test player that sees, waits and dodges as a person does, plays every fight or every boss at three levels of skill, and says how often it is hit and by what. See below |
-| `npm run balance:fights` | The bot plays every fight many times, and prints a score for each: what the grades rest on. `ONLY=first-ram` plays that one                                                          |
+| Command                  | What it does                                                                                                                                                                                             |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`            | Dev server at http://localhost:5173                                                                                                                                                                      |
+| `npm test`               | Unit tests (Vitest). Add `-- --maxWorkers 2` to keep the load down                                                                                                                                       |
+| `npm run test:e2e`       | Browser tests (Playwright). Builds first, then serves on port 4173                                                                                                                                       |
+| `npm run lint`           | ESLint and the Prettier check                                                                                                                                                                            |
+| `npm run format`         | Prettier, writing the fixes                                                                                                                                                                              |
+| `npm run build`          | Production build into `dist/`                                                                                                                                                                            |
+| `npm run balance`        | A bot plays 30 seeds with each build and prints how long all took. `RUNS=100` plays more, and `STRAIGHT=1` goes straight for the bosses                                                                  |
+| `npm run balance:pilot`  | The Pilot, a test player that sees, waits and dodges as a person does, plays every fight or every boss at three levels of skill, and says how often it is hit and by what. See below                     |
+| `npm run balance:fights` | The bot plays every fight many times, and prints a score for each: what the grades rest on. `ONLY=first-ram` plays that one                                                                              |
+| `npm run balance:arms`   | What each slow arm deals in 20 seconds to one boss and to a crowd, in the Pilot's hands and a perfect script's, and the step after a press in which it first hurts. `ARMS=rail,pile` measures only those |
 
 `npm run balance` also plays every layout of a fight, and says how long each takes.
 
@@ -261,8 +262,20 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   comes first in a step. A bullet's extra abilities (bounce, burst, eat, return, burn,
   seek, orbit, begin elsewhere) are `bounce.ts`, `bursts.ts`, `eat.ts`, `comeBack.ts`,
   `burn.ts`, `hunters.ts`, `orbits.ts` and `bulletTraits.ts`.
+- **The press is the shot** (1 Jan 2027). Nothing you own waits for the trigger to come up:
+  `weapon.ts` fires an arm in the step you press, keeps a press made up to `arms.pressMs` too
+  soon, and goes on at the arm's `fireRate`. There is no charge in the schemas, and
+  `tests/unit/press.test.ts` tries every part, upgrade and coupling with a press of one step.
+  A slow arm has a `ready` in its data: a sound, and how long before it is ready that is
+  heard. Its coil and its muzzle's ring go by `readyShare` (`src/stage/readyMarks.ts`), the
+  mech's lean by `recoil.spent*`, and a pile driver's ram by the same.
+- **Beams.** A pattern with a `ray` is no bullet: it is there at once, from the barrel to the
+  first wall, `bulletRadius` to each side. `rays.ts` makes them, `beams.ts` moves them with the
+  mech that holds them and strikes, `src/stage/beamMarks.ts` draws them, and `beamTuning.ts`
+  is their look. Anything that fires patterns can fire one (a second mech, a drone, an
+  echo), as long as its `Sky` has a `deck`. A bank's wide beams are of the same kind.
 - Melee (Phase 12): `guard.ts` (the armour melee arms give) and `stagger.ts`; each arm in a
-  file of its own (`ball.ts`, `saw.ts`, `pile.ts`, `hook.ts`, `maul.ts`, `rush.ts`, with
+  file of its own (`ball.ts` with `ballFlight.ts` and `ballWeights.ts`, `saw.ts`, `pile.ts`, `hook.ts`, `maul.ts`, `rush.ts`, with
   `blows.ts`, `haul.ts` and `tether.ts`); `meleeHit.ts` is what every blow does besides
   its damage. The shapes are in `src/data/meleeSchemas.ts`.
 - Heads and backs for a kind of arm: `families.ts` in data names the seven families;
@@ -304,7 +317,11 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
 - **Saves.** `RUN_VERSION` is 12: a room's saved state holds its scrap heaps and whether its
   assay is spent. A saved run from before is dropped, and the record is kept. Every strange part
   has been saved and taken up again in the middle of what it does, and the fingerprint of the
-  saved shape is in `tests/unit/save.test.ts`: change it only with the shape.
+  saved shape is in `tests/unit/save.test.ts`: change it only with the shape. A change to the
+  parts that is known to leave the rest as it was can be put right in the runs saved before it
+  (`src/save/olderRuns.ts`, by the fingerprint of their content): a run of the game as it was
+  online on 1 Jan 2027 is taken up that way, without the charge that was in it. Empty that
+  list whenever `RUN_VERSION` goes up.
 - Legs: `src/stage/thrusters.ts` is how each kind of legs burns, `mechMotion.ts`
   and `bodywork.ts` the whole body's springs, `dashPoses.ts` a dash for each
   kind of legs, and `src/models/tracks.ts` the crawler's tracks. Where the

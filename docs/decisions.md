@@ -1326,3 +1326,58 @@ Tests that were changed, and why (none was loosened or skipped):
 - **What a mech can hold is now held back by weight more than by power.** Each unit over what the legs carry still costs 4% of speed. That was left alone.
 - **This is a stopgap.** The human then chose a better system, which comes in a later release: no power at all, only weight, so that what you carry costs speed and nothing is refused.
 - **The run was not balanced again for this.** Mechs are fuller from the second sector on, so it will be easier. The next release balances the whole run.
+
+## The press is the shot (1 and 2 Jan 2027)
+
+The human, after playing: "the charge weapons feel AWFUL to play. I don't think we should have hold-release weapons, they should be slow-firing beams instead, or similar". The rule made of it: nothing you own waits for the trigger to come up. What follows is what that left open.
+
+Arms that fire:
+
+- **The Charge lance is the Rail rifle now, and keeps its id, `charge-lance`.** Saved runs, the record of parts seen, and the other branches all know it by that id.
+- **A beam is a pattern with a `ray`, not a new kind of arm.** So a second mech, a drone, an echo or a pair fires it with no code of its own, and what makes bullets larger or stronger does the same to it. It strikes in the step it is fired, and for the 0.2 s it stands it goes with the mech and strikes what walks into it, each thing once.
+- **Each thing in its line takes the full 8 damage.** So it does three times as much as the old bolt to three in a row, and the same as the old one to a boss. That is the point of standing so that they line up.
+- **No enemy may fire one.** Their warnings are made for bullets, and a beam that is there at once cannot be dodged. The content check says so.
+- **Piercing and Seeking are no longer made for the rifle.** It goes through everything already, and has nothing to steer.
+- **A press up to 160 ms too soon is kept** (`arms.pressMs`), as a dash's is. Without it a press a moment before the coil is up is lost, which is the same waiting in another shape.
+- **The mech leans back with a slow arm's shot and comes up again with its beat** (`recoil.spent*`). Nothing is added for quick arms.
+- **Coming ready is shown three ways:** the coil dims with the shot and comes up, a ring closes on the muzzle, and there is a note 110 ms before (480 for the Pile driver, whose ram is drawn back click by click).
+
+Upgrades and pairs of it:
+
+- **Quickdraw's shot fires with the next press or the trigger held,** and not by the dash itself, so that you can aim it.
+- **Long edge: the rifle holds its shot for the next cut.** The ruling had each arm fire for itself, "or better". One trigger works both arms, so they would have fired on top of each other, and the cut would never have found the rifle ready. Now every other cut throws a wave, 1.5 times as strong as the rifle's shot. A blade that strikes by itself leaves the rifle its trigger.
+
+The bank:
+
+- **A share goes in and the rest goes out:** 0.6 of each shot is banked, at 2.4 times its worth. The arm's own shots are that much weaker, and its heat is less by the same share.
+- **It warns 260 ms before it fires,** as it does so by itself. Its beam turns with your aim for as long as it stands. Overcharge's and Split's keep their own way.
+- **Overcharge no longer overheats you.** It was the price of holding past full, which is gone. The price is now time (3 s in place of 2) and damage (a gain of 1.5).
+
+Melee, where only the beat changed:
+
+- **Pile driver:** 12 damage, 0.88 times a second. What Counterweight adds (one more blow's worth for each hit you take, two at most) is kept until a blow lands on something, so that a miss does not lose it.
+- **Wrecking ball:** a press alone swings it 0.6 of a turn, across what is in front of you. Held, it takes 1.1 s to reach its widest, as before, and from then on flies each time it has gone 0.75 of a turn and comes round to your aim. Let go while it is out and it turns back where it is.
+- **Pendulum's lunge is now as long as the speed the weight carries.** It came with each throw, which was seldom. At every turn a full lunge would have thrown the mech about the room.
+- **Strafing run drives a weight's flight as well as its swing,** or a dash would do less with one than it did.
+
+Painted and the Orrery:
+
+- **Painted with nothing marked sends one missile along your aim,** so that no press does nothing. A seventh mark takes the place of the oldest.
+- **The Orrery's ring holds ten,** in the innermost ring with room. Twenty took four seconds to fill, and nothing flew before that.
+
+Saved runs:
+
+- **`RUN_VERSION` stays 12.** What changed in a saved run is known: the charge is gone from each arm, a few counts are new, and the rifle has two modifiers fewer. `src/save/olderRuns.ts` puts that right for runs saved with the content of the live game, which it knows by its fingerprint (`f2b2dc20`), and for no other. A rifle with a modifier that is no longer made keeps its upgrade and loses the modifier. Wherever `RUN_VERSION` goes up, that list should be emptied: such a run is dropped then.
+
+Numbers that were not what they seemed, found while measuring:
+
+- **Painted did 2,400 damage in 20 s before,** to a script that tapped the trigger, as its marks had no reload. A person got nothing like it. The same for two weights on the Wrecking ball (1,200). Neither can be done now.
+- **A bank with the old lance took each of its shots whole,** and one of them was worth a full charge. That is why rifle and bank together do less now than they did.
+
+Tests that were changed, and why (none was loosened or skipped):
+
+- **Those that held and let go** ask the same of the press: what it fires, how hard, how hot, and that letting go stops it.
+- **`press.test.ts` is new:** every arm, every upgrade of one and every coupling is pressed for one step, and must do its thing in that step. A melee arm must have hurt what stands in its reach by the fourth step, or the seventh for the Shock maul, which has to fall first.
+- **Strafing run's check** dashes at five spacings in place of one. The weight's beat fell in with the one it had, and the answer was the luck of that.
+- **How long a part takes to kill small targets** is asked of three in a row, as a Pile driver's one blow of 12 now ends a target of 10 in its first step. The bounds on the time are as they were.
+- **Rush pack's check with Chain** has a target of 10 health in place of 20: the Pile driver in its hands strikes for 12 where a full charge struck for more.

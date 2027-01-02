@@ -7,6 +7,45 @@ show that it works; only you can say whether it feels right. Values in
 
 Run it with `npm run dev`, or play the live build once `main` has moved.
 
+## The press is the shot (1 Jan 2027)
+
+You said that the charge weapons feel awful, and that nothing should be held and
+let go. Nothing of yours is now: every arm fires on the press, goes on at its own
+beat while you hold, and letting go only stops it. Fit each from the debug panel
+(`?mode=sandbox&debug=1`), or start as the Breaker.
+
+- [ ] **The rail rifle,** in place of the Charge lance. A beam at once, through everything
+      in its line, and then its coil comes up again. Is a shot worth the wait? Do you
+      know when it is ready without looking? `fireRate` (1.08 a second), `kick` (9) and
+      `ready.aheadMs` (110) in `parts.json`; `damage` (8), `bulletRadius` (6), `ray.ms`
+      (200) and `ray.fadeMs` (360) of `rail-beam` in `patterns.json`; `beamLook.*`,
+      `readyLook.*`, and for the mech thrown back `recoil.spentDeg` (13), `recoil.spentPx`.
+- [ ] **A press a moment too soon** is kept and fires when the arm is ready. Does that
+      help, or does an arm seem to go off late? `arms.pressMs` (160).
+- [ ] **Its two upgrades.** Thunderhead: each beam ends in a ring at the first thing it
+      strikes. Quickdraw: dash, and the next beam is there and twice as wide. Is the
+      slower beat without a dash a fair price? (`fireRate` 0.82, `dashWide` 2.)
+- [ ] **Long edge** (rifle and Arc blade). One trigger works both, so the rifle holds its
+      shot for the blade: every other cut throws a wave. Is that better than each firing
+      for itself? `edge.times` (1.5), `edge.reach` (1.35) in `couplings.json`.
+- [ ] **The capacitor bank** fires by itself after two seconds of fire. Do you use it, or
+      does it just happen? You hear it `together.bankWarnMs` (260) before. `fullMs` (2000),
+      `share` (0.6), `gain` (2.4), `keepMs` (4000). Overcharge sweeps round you every three.
+- [ ] **The Pile driver** strikes at once and is then drawn back, click by click. Is a blow
+      hard enough to wait for? `pile.damage` (12), `fireRate` (0.88), `pile.throws` (170).
+      With Counterweight, do you see on the arm what the last hit has added?
+- [ ] **The Wrecking ball** flies to where you aim each time it comes round at its widest.
+      Can you aim it, or does it go when it likes? `upMs` (1100), `thrownDamage` (8),
+      `melee.ballAgainTurn` (0.75 of a turn), and for a single press `melee.ballLeastTurn`.
+      With hover legs (Pendulum) it now takes you along only by how fast you were going.
+- [ ] **Painted** marks what your aim passes and sends each mark a missile every half
+      second. Do you still choose targets? `paint.max` (6), `paint.markMs` (170).
+- [ ] **The Orrery** keeps ten shots and sends the oldest on with each new one. Is the wait
+      for the first, two seconds, too long? `orbit.most` (10), `orbit.goMs` (50).
+- [ ] **The Shock maul** falls within an eighth of a second and is hauled up after.
+      `maul.fallMs` (110).
+- [ ] **The melee arms' motion** only fits the new beat here. Their weight is the next task.
+
 ## First, on your own machine
 
 - [ ] **Frame rate.** Run `npx playwright test frame-rate`: it needs a
@@ -348,20 +387,18 @@ Close fighting:
       `guard.graceMs` (100) and `stagger.ms` (550).
 - [ ] **Each of the six melee arms and the Rush pack,** beside a gun. Is the Wrecking
       ball too hot beside an autocannon (`heatPerShot` 4, `upMs` 1100)? Do the Rip saw,
-      Grapple and Rush pack carry you where you meant to go? Is the Pile driver's
-      wait (`charge.fullMs` 850) and the Shock maul's fall (`maul.fallMs` 520) too long?
+      Grapple and Rush pack carry you where you meant to go?
 - [ ] **Near sight** with a Shock maul, a Wrecking ball and an Opposite number: do you
       know when your arms will strike, and which mech struck?
-- [ ] **A Bulwark shield with a Pile driver.** Is it plain that letting go throws the
-      shield, and that you are open until it is back? `together.discBack` (1.25).
+- [ ] **A Bulwark shield with a Pile driver.** Is it plain that each blow that lands throws
+      the shield, and that you are open until it is back? `together.discBack` (1.25).
 
 The upgrades:
 
 - [ ] **The ones the pilot found out of line.** Cross-cut (two Beam cutters) now burns
       1.5 times as hot (`crosses.times` in `src/data/couplings.json`): is moving the point
-      still worth it? Long edge (Charge lance with Arc blade) sends its wave only on a full
-      charge: is letting go early unfair? Cluster, Painted, Thunderhead and Swarm were
-      made stronger: are they now worth more than the plain part? (`src/data/upgrades`.)
+      still worth it? Cluster and Swarm were made stronger: are they now worth more than
+      the plain part? (`src/data/upgrades`.)
 - [ ] **Kick-off and Cutting pass.** They win a charge back over part of the usual
       recharge (`backShare` 0.5 and 0.25 in `src/data/upgrades/legs.json`). Along a wall
       and through a boss, is that enough, too little or too much?
@@ -386,8 +423,8 @@ Parts that go together:
       it too easy to miss, or too much?
 - [ ] **Do the offers lean enough?** Do the parts that suit your build show up
       noticeably without feeling given? `together.lean` (2).
-- [ ] **A missile rack with a missile pod,** a laser sight with two beams and a capacitor
-      bank: is it clear when to hold fire? `together.rackSpread`, `together.mostBeams`.
+- [ ] **A missile rack with a missile pod,** and a laser sight with two beams: is it clear
+      when to hold fire for the rack to fill? `together.rackSpread`.
 - [ ] **The codex with a controller:** open a part with upgrades and a found coupling, press
       A, and read to the end.
 
