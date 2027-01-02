@@ -9,7 +9,7 @@ import { fillOf } from '../sim/bank';
 import { isTarget, type Enemy } from '../sim/enemy';
 import { nearestTo } from '../sim/gear';
 import { isLifted } from '../sim/lift';
-import { roundsIn } from '../sim/rack';
+import { isFilling, roundsIn } from '../sim/rack';
 import { clearRun } from '../sim/sight';
 import { GEAR_SLOTS, type GearSlot } from '../sim/slots';
 import { backAs, headAs, servedBy } from '../sim/worn';
@@ -203,8 +203,7 @@ export class FamilyMarks {
     const { flame, core } = this.hot(tuning);
     const share = roundsIn(world, slot, settings) / settings.rounds;
     const each = part.muzzles.length / 2;
-    const { held } = world.player.gear;
-    const loading = !held && share < 1;
+    const loading = isFilling(world, settings) && share < 1;
     part.muzzles.forEach((cell, i) => {
       // Both sides empty together, from the top.
       const full = (i % each) + 0.5 < share * each;

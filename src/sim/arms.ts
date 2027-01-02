@@ -8,6 +8,7 @@ import { fireRateScale } from './frameRates';
 import { fireGun, leaves, type Order } from './gunfire';
 import { startBlow } from './hands';
 import { greeted } from './greet';
+import { lockLeft } from './heat';
 import { hitScale } from './hitScale';
 import { kickBack } from './kick';
 import { startMelee } from './melee';
@@ -15,8 +16,15 @@ import { dashNow } from './onDash';
 import { throwSink } from './sinks';
 import { perSlot } from './slots';
 import { startSweep } from './sweep';
-import { stepsIn } from './time';
-import { ARM_SLOTS, pullTriggers, type ArmSlot, type GunSettings } from './weapon';
+import {
+  ARM_SLOTS,
+  comesReady,
+  goesByTrigger,
+  pullTriggers,
+  isKept,
+  type ArmSlot,
+  type GunSettings,
+} from './weapon';
 import type { World } from './world';
 
 /**
@@ -50,9 +58,10 @@ export function fireArms(
   const scale = fireRateScale(world, stats);
   // Before the triggers are pulled, so that a shot's own heat does not harden it.
   const hard = hitScale(player, stats);
-  const { pressMs } = world.tuning.arms;
-  const waited = perSlot((slot) => weapon.guns[slot].reload);
-  const shots = pullTriggers(weapon, trigger, stats.guns, stats.heat, found, dash, scale, pressMs);
+  const pressed = trigger && !weapon.held;
+  const kept = world.tuning.arms;
+  const shots = pullTriggers(weapon, trigger, stats.guns, stats.heat, found, dash, scale, kept);
+  if (pressed && isLost(world, stats, shots)) world.tally.dryPresses += 1;
   let fired = 0;
   for (const slot of ARM_SLOTS) {
     const settings = stats.guns[slot];
@@ -88,13 +97,26 @@ export function fireArms(
   }
   stepBanks(world, stats, targets);
   for (const slot of ARM_SLOTS) {
-    const ready = stats.guns[slot]?.ready;
-    const from = ready && stepsIn(ready.aheadMs);
-    if (from !== undefined && waited[slot] > from && weapon.guns[slot].reload <= from) {
-      world.tally.armsReady[slot] += 1;
-    }
+    if (comesReady(weapon, slot, stats.guns[slot], stats.heat)) world.tally.armsReady[slot] += 1;
   }
   return fired;
+}
+
+/** Whether a press has come to nothing: no arm answers it now, nor keeps it until it can. */
+function isLost(
+  { player: { weapon } }: World,
+  { guns, heat }: MechStats,
+  shots: Readonly<Record<ArmSlot, boolean>>,
+): boolean {
+  const locked = lockLeft(weapon.heat, heat);
+  const yours = ARM_SLOTS.filter((slot) => guns[slot] && goesByTrigger(guns[slot]));
+  return (
+    yours.length > 0 &&
+    yours.every((slot) => {
+      const gun = weapon.guns[slot];
+      return !shots[slot] && !gun.up && !isKept(gun, guns[slot]!, locked);
+    })
+  );
 }
 
 /** Sets off an arm that is no gun. Returns whether there is anything to set off. */

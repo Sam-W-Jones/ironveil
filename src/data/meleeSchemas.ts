@@ -101,7 +101,7 @@ export const meleeUses = {
       /** The size of the hook. */
       radius: z.number().positive(),
       damage: z.int().min(1),
-      /** Let go in the middle of a pull, and you fly on this far. */
+      /** Where a pull ends, you fly on this far the way you steer. */
       sling: z.number().positive().optional(),
       /** What it caught stays in front of you while you hold the trigger, for so long at most, and stops bullets. */
       tether: z

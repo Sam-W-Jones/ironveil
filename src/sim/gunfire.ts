@@ -89,7 +89,7 @@ export function fireGun(
     triple[slot] = false;
     const whole = damageOf(world, settings, stats, shot.damage);
     // What goes into a bank is missing from the shot.
-    const damage = whole * bankShot(world, settings, stats, shot, whole * order.hard);
+    const damage = whole * bankShot(world, slot, settings, stats, shot, whole * order.hard);
     startPattern(gun.emitter, shot, damage, order.hard);
     gun.volleys += 1;
     kickBack(world, held.facing, settings.kick ?? 0);
@@ -112,7 +112,7 @@ export function fireGun(
   const own = playerBullets.count - begins;
   gun.shotAngle = held.facing;
   const circle = (who: number, from: number): void => {
-    if (settings.orbit) joinOrbit(world, settings.orbit, who, from, aimAt);
+    if (settings.orbit) joinOrbit(world, settings.orbit, who, from, aimAt, gun.volleys - 1);
   };
   circle(0, begins);
   const more = bothWays(muzzle, player, settings).slice(1);

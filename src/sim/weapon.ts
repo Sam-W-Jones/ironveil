@@ -2,6 +2,7 @@ import {
   addShotHeat,
   createHeat,
   isOverheated,
+  lockLeft,
   stepHeat,
   type Heat,
   type HeatSettings,
@@ -29,6 +30,8 @@ export interface Gun extends MeleeState {
   reload: number;
   /** Steps a press that came before the arm was ready is still kept for. */
   asked: number;
+  /** Whether it has been told of that it is ready again, or as good as: once for each shot and each lock. */
+  told: boolean;
   /** Whether a dash has made its next shot a wide one. */
   wide: boolean;
   readonly emitter: Emitter;
@@ -68,6 +71,7 @@ export interface Weapon {
 const createGun = (): Gun => ({
   reload: 0,
   asked: 0,
+  told: true,
   wide: false,
   emitter: createEmitter(),
   spin: 0,
@@ -95,13 +99,21 @@ export function freshGun({ guns }: Weapon, slot: SlotName): void {
 
 const NO_TARGETS = perSlot(() => false);
 
+/** How long a press that came before an arm was ready is kept for it: see the `arms` tuning. */
+export interface PressKept {
+  readonly pressMs: number;
+  /** As a share of the arm's own beat, which for a slow one is the longer. */
+  readonly pressShare: number;
+}
+const NOT_KEPT: PressKept = { pressMs: 0, pressShare: 0 };
+
 /**
  * Runs every trigger and the shared heat for one step, and says which arms
  * fire a shot in it. The caller then starts their patterns. Each arm fires in
  * the step the trigger is pressed, and again at its own fire rate while it is
  * held, unless the heat has locked the arms or the arm is still firing its last
- * shot's pattern. A press up to `pressMs` too soon is kept, and fires the
- * moment the arm is ready. An empty arm (null) never fires. An arm that aims
+ * shot's pattern. A press a little too soon is `kept`, and fires the moment the
+ * arm is ready. An empty arm (null) never fires. An arm that aims
  * itself goes by `targets`, whether it has one, and not by the trigger. A shield
  * is held up rather than fired: it never gives a shot. `dash` is what a dash does
  * to those that go by it. `scale` is how many times as fast the core and legs
@@ -119,21 +131,21 @@ export function pullTriggers(
   targets: PerSlot<boolean> = NO_TARGETS,
   dash: DashNow = NO_DASH,
   scale = 1,
-  pressMs = 0,
+  kept = NOT_KEPT,
 ): Record<GearSlot, boolean> {
   stepHeat(weapon.heat, heat);
   const locked = isOverheated(weapon.heat);
-  const press = held && !weapon.held ? Math.ceil(stepsIn(pressMs)) : 0;
+  const pressed = held && !weapon.held;
   weapon.held = held;
   const shots = perSlot(() => false);
   for (const slot of GEAR_SLOTS) {
     const settings = guns[slot];
     const trigger = {
       held: wantsToFire(settings, held, targets[slot]),
-      press: settings && goesByTrigger(settings) ? press : 0,
+      press: pressed && settings !== null && goesByTrigger(settings),
       locked,
     };
-    shots[slot] = pullTrigger(weapon.guns[slot], trigger, settings, dash, scale);
+    shots[slot] = pullTrigger(weapon.guns[slot], trigger, settings, dash, scale, kept);
   }
   for (const slot of GEAR_SLOTS) {
     const settings = guns[slot];
@@ -145,7 +157,7 @@ export function pullTriggers(
 }
 
 /** Whether what an arm does is yours to ask for: it finds no target of its own, and nothing keeps it at rest. */
-const goesByTrigger = ({ auto, now }: GunSettings): boolean => !auto && !now?.rests;
+export const goesByTrigger = ({ auto, now }: GunSettings): boolean => !auto && !now?.rests;
 
 /** Whether an arm's trigger is held, by you or by itself. */
 function wantsToFire(settings: GunSettings | null, held: boolean, sees: boolean): boolean {
@@ -155,20 +167,48 @@ function wantsToFire(settings: GunSettings | null, held: boolean, sees: boolean)
   return auto ? sees : held;
 }
 
+/** Steps until an arm may fire again, by its own beat and by the heat, which has it locked for `locked` more. */
+export const waitOf = ({ reload }: Gun, { now }: GunSettings, locked: number): number =>
+  Math.max(0, reload, now?.runsOn ? 0 : locked);
+
+/** Whether a press just made is kept until the arm can answer it: both count down from the next step on. */
+export const isKept = (gun: Gun, settings: GunSettings, locked: number): boolean =>
+  Math.ceil(waitOf(gun, settings, locked)) + 1 < gun.asked;
+
 /**
  * How far a slow arm is on its way back to ready, from 0 just after it has
- * fired to 1. Null for an arm that never has you wait.
+ * fired to 1. Null for an arm that never has you wait. With `locked`, the steps
+ * an overheat still has, it is not ready until that is over as well.
  */
-export const readyShare = (gun: Gun, settings: GunSettings | null): number | null =>
+export const readyShare = (gun: Gun, settings: GunSettings | null, locked = 0): number | null =>
   settings?.ready === undefined
     ? null
-    : 1 - Math.min(1, gun.reload / stepsIn(1000 / rateNow(settings, gun)));
+    : 1 - Math.min(1, waitOf(gun, settings, locked) / stepsIn(1000 / rateNow(settings, gun)));
 
 /** The same for each arm. */
 export const readyShares = (
   weapon: Weapon,
   guns: PerSlot<GunSettings | null>,
-): PerSlot<number | null> => perSlot((slot) => readyShare(weapon.guns[slot], guns[slot]));
+  locked = 0,
+): PerSlot<number | null> => perSlot((slot) => readyShare(weapon.guns[slot], guns[slot], locked));
+
+/**
+ * Whether a slow arm has come back to ready, or is so near to it that it should
+ * be heard coming: true once for each shot and each overheat.
+ */
+export function comesReady(
+  { guns, heat }: Weapon,
+  slot: GearSlot,
+  settings: GunSettings | null,
+  by: HeatSettings,
+): boolean {
+  const gun = guns[slot];
+  const wait = settings?.ready && waitOf(gun, settings, lockLeft(heat, by));
+  const near = wait === undefined || wait <= stepsIn(settings?.ready?.aheadMs ?? 0);
+  const comes = near && !gun.told;
+  gun.told = near;
+  return comes;
+}
 
 /** Whether the trigger is held to keep an arm at something, and not to fire it. */
 const isNeverFired = ({ shield, ball, saw }: GunSettings): boolean =>
@@ -180,8 +220,8 @@ export const isHeldUp = (arm: GunSettings): boolean => isNeverFired(arm) || arm.
 /** The trigger as one arm has it in a step. */
 interface Trigger {
   readonly held: boolean;
-  /** Steps a press that begins in this step is kept for, or 0 when none does. */
-  readonly press: number;
+  /** Whether a press begins in this step. */
+  readonly press: boolean;
   readonly locked: boolean;
 }
 
@@ -192,6 +232,7 @@ function pullTrigger(
   settings: GunSettings | null,
   dash: DashNow,
   scale: number,
+  { pressMs, pressShare }: PressKept,
 ): boolean {
   const locked = shut && !settings?.now?.runsOn;
   if (gun.sinceShot !== null) gun.sinceShot += 1;
@@ -206,8 +247,11 @@ function pullTrigger(
     gun.reload = Math.min(0, gun.reload);
     gun.wide = true;
   }
-  // A press a moment too soon is kept until the arm is ready for it.
-  gun.asked = press > 0 ? press : Math.max(0, gun.asked - 1);
+  // A press too soon is kept a while, or how often a slow arm fires would go by when you click.
+  gun.asked = Math.max(0, gun.asked - 1);
+  if (press && settings) {
+    gun.asked = Math.ceil(Math.max(stepsIn(pressMs), pressShare * beatOf(settings, gun, scale)));
+  }
   const wanted = held || gun.asked > 0;
   const dashed = settings?.onDash === 'fire' && dash.begins;
   const fires = free && (dashed || (wanted && gun.reload <= 0));

@@ -14,6 +14,8 @@ export interface Tally {
   armShots: Record<GearSlot, number>;
   /** How often each slow arm has come ready again. */
   readonly armsReady: Record<GearSlot, number>;
+  /** Presses of the trigger that came to nothing: every arm locked, or too far from ready to keep them. */
+  dryPresses: number;
   /** Volleys of yours that have been fired again, by an arm with an echo. Not counted in `shots`. */
   echoes: number;
   /** Volleys enemies have fired. A three-shot burst is three. The phantoms among them are not counted. */
@@ -131,6 +133,7 @@ export function createTally(): Tally {
     shots: 0,
     armShots: perSlot(() => 0),
     armsReady: perSlot(() => 0),
+    dryPresses: 0,
     echoes: 0,
     enemyVolleys: 0,
     enemyHits: 0,

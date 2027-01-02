@@ -43,8 +43,9 @@ export const familyBacks = {
   /** Feeds missile arms, and reloads while you hold your fire. */
   rack: {
     behaviour: z.literal('rack'),
-    /** How many missiles it holds, and how long an empty one takes to fill. */
+    /** How many missiles it holds, how long you have to hold your fire before it begins to fill, and how long an empty one takes after that. */
     rounds: z.int().min(1),
+    restMs: ms,
     reloadMs: ms,
     /** While it has any, missile arms fire this many times as fast... */
     rate: z.number().min(1),

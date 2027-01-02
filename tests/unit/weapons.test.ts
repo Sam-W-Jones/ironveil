@@ -127,7 +127,10 @@ describe('a press', () => {
   };
   /** One step with the trigger held or not. Returns whether the left arm fired. */
   const pull = (weapon: Weapon, held: boolean, pressMs = 0, gun = rifle): boolean =>
-    pullTriggers(weapon, held, onArms(gun), heat, undefined, undefined, 1, pressMs).leftArm;
+    pullTriggers(weapon, held, onArms(gun), heat, undefined, undefined, 1, {
+      pressMs,
+      pressShare: 0,
+    }).leftArm;
 
   it('is the shot: it fires in that step, for all its heat, and letting go fires nothing', () => {
     const weapon = createWeapon();
@@ -204,16 +207,16 @@ describe('the rail rifle', () => {
     return world.field.beams[0]!;
   };
 
-  it('goes through everything in its line in the step you press, each for all of its damage', () => {
+  it('goes through everything in its line in the step you press, hardest on the first', () => {
     const world = rail();
     const line = [120, 200, 280, 360].map((far) => addTarget(world, far, 1e6));
     const aside = addTarget(world, 200, 1e6, 120);
     step(world, aimRight(world, true));
-    expect(line.map(({ harm }) => harm)).toEqual([8, 8, 8, 8]);
+    expect(line.map(({ harm }) => harm)).toEqual([8, 4.8, 4.8, 4.8]);
     expect(aside.harm).toBe(0);
     expect(world.playerBullets.count).toBe(0);
     for (let k = 0; k < 30; k++) step(world, aimRight(world, false));
-    expect(line.map(({ harm }) => harm)).toEqual([8, 8, 8, 8]);
+    expect(line.map(({ harm }) => harm)).toEqual([8, 4.8, 4.8, 4.8]);
     // Its heat load of 6 is the floor, and the shot adds 17.
     expect(statsOf(world).heat.floor).toBe(6);
   });
@@ -232,25 +235,26 @@ describe('the rail rifle', () => {
     expect(behind.harm).toBe(0);
   });
 
-  it('stands for its time where the mech holds it, turns with the aim, and leaves a trace that does nothing', () => {
+  it('stands for its time where the mech holds it, turns a little way with the aim, and leaves a trace that does nothing', () => {
     const world = rail();
-    const late = addTarget(world, 0, 1e6, -180);
+    // One a little above the line it is fired along, and one straight up.
+    const late = addTarget(world, 300, 1e6, -40);
+    const far = addTarget(world, 0, 1e6, -180);
     step(world, aimRight(world, true));
-    const { steps, fade } = beam(world);
+    const { steps, fade, angle } = beam(world);
     expect([steps, fade]).toEqual([12, 22]);
-    expect(late.harm).toBe(0);
-    // Turned up onto it while the beam stands.
+    expect([late.harm, far.harm]).toEqual([0, 0]);
     const up = { ...NO_INPUT, aimAt: { x: world.player.x, y: world.player.y - 300 } };
     for (let k = 0; k < 6; k++) step(world, up);
-    // As far off the aim as it was, which is what has the two arms meet at the pointer.
-    expect(Math.abs(degrees(beam(world).angle) + 90)).toBeLessThan(8);
+    // It gives with the aim, and no more: whipped round, it is not a blade.
+    expect(degrees(beam(world).angle - angle)).toBeCloseTo(-world.tuning.arms.beamTurnDeg, 6);
     expect(Math.hypot(beam(world).x - world.player.x, beam(world).y - world.player.y)).toBeCloseTo(
       world.tuning.arms.spread,
       6,
     );
-    expect(late.harm).toBe(8);
+    expect([late.harm, far.harm]).toEqual([8, 0]);
     for (let k = 0; k < 8; k++) step(world, up);
-    const through = addTarget(world, 0, 1e6, -120);
+    const through = addTarget(world, 120, 1e6, -10);
     const at = beam(world).x;
     for (let k = 0; k < 16; k++) step(world, { ...up, moveX: 1 });
     expect(beam(world).x).toBe(at);
@@ -266,7 +270,7 @@ describe('the rail rifle', () => {
     plated.facing = Math.PI;
     const behind = addTarget(world, 300, 1e6);
     step(world, aimRight(world, true));
-    expect([plated.harm, behind.harm]).toEqual([0, 8]);
+    expect([plated.harm, behind.harm]).toEqual([0, 4.8]);
     expect(world.tally.plateHits).toBe(1);
   });
 

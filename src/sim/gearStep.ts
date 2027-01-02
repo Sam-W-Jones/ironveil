@@ -34,6 +34,10 @@ export function stepGear(world: World, input: PlayerInput, up: boolean, stats: M
   const { gear } = player;
   gear.aimAt = input.aimAt && { x: input.aimAt.x, y: input.aimAt.y };
   gear.held = input.fire && up;
+  gear.free = gear.held ? 0 : gear.free + 1;
+  const far = Math.hypot(input.moveX, input.moveY);
+  const long = Math.max(1, far);
+  gear.steer = far > 0 ? { x: input.moveX / long, y: input.moveY / long } : null;
   gear.cold = Math.max(0, gear.cold - 1);
   if (gear.follow && --gear.follow.left <= 0) gear.follow = null;
   if (gear.greet && --gear.greet.left <= 0) gear.greet = null;

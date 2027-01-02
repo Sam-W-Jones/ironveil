@@ -206,7 +206,9 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     }),
     stat('back', 'Recharge, s', false, (p) => ('cooldownMs' in p ? p.cooldownMs / 1000 : null)),
     stat('back', 'Rounds', true, (p) => (p.behaviour === 'rack' ? p.rounds : null)),
-    stat('back', 'Reload, s', false, (p) => (p.behaviour === 'rack' ? p.reloadMs / 1000 : null)),
+    stat('back', 'Reload, s', false, (p) =>
+      p.behaviour === 'rack' ? (p.restMs + p.reloadMs) / 1000 : null,
+    ),
     stat('back', 'Gain, ×', true, (p) => (p.behaviour === 'bank' ? p.gain : null)),
     stat('back', 'Fills in, s', false, (p) => (p.behaviour === 'bank' ? p.fullMs / 1000 : null)),
     stat('back', 'Rounds added', true, (p) => (p.behaviour === 'feed' ? 1 : null)),

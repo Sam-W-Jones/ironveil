@@ -15,19 +15,41 @@ describe('Orrery', () => {
       .filter((i) => shots.orbit[i]! > 0)
       .map((i) => distance(player, { x: shots.x[i]!, y: shots.y[i]! }));
 
-  it('keeps its shots round you, more and more of them, wherever you go', () => {
+  it('sends its first shot where you point, and every third one until the ring is full', () => {
+    const world = strangeRoom({ leftArm: 'orrery' });
+    const target = dummy(world, 560, 450);
+    hold(world, { fire: true, aimAt: target });
+    expect([world.playerBullets.count, rings(world).length]).toEqual([1, 0]);
+    hold(world, { fire: true, aimAt: target }, 60);
+    expect(target.harm).toBeGreaterThan(0);
+    const fired = world.tally.shots;
+    expect(rings(world)).toHaveLength(fired - Math.ceil(fired / 3));
+    // A click sends one as well, however soon after the last.
+    hold(world, { aimAt: target }, 1);
+    const { harm } = target;
+    hold(world, { fire: true, aimAt: target }, 1);
+    hold(world, { aimAt: target }, 11);
+    hold(world, { fire: true, aimAt: target }, 1);
+    expect(world.tally.shots).toBeGreaterThan(fired);
+    hold(world, { aimAt: target }, 30);
+    expect(target.harm).toBeGreaterThan(harm);
+  });
+
+  it('keeps the others round you, more and more of them, wherever you go', () => {
     const world = strangeRoom({ leftArm: 'orrery' });
     const { player, playerBullets: shots } = world;
     hold(world, { fire: true, aimAt }, 40);
     const early = rings(world).length;
-    expect(early).toBe(shots.count);
+    expect(early).toBeGreaterThan(1);
     hold(world, { fire: true, aimAt, moveX: 1 }, 60);
     expect(rings(world).length).toBeGreaterThan(early);
     const { radius, ringGap } = statsOf(world).guns.leftArm!.orbit!;
     for (const far of rings(world)) expect(far).toBeLessThan(radius + 2 * ringGap + 1);
     // They go through cover on their rings, and are at them from all sides.
     const sides = new Set(
-      Array.from({ length: shots.count }, (_, i) => (shots.x[i]! > player.x ? 1 : -1)),
+      Array.from({ length: shots.count }, (_, i) => i)
+        .filter((i) => shots.orbit[i]! > 0)
+        .map((i) => (shots.x[i]! > player.x ? 1 : -1)),
     );
     expect(sides.size).toBe(2);
   });
@@ -65,14 +87,14 @@ describe('Orrery', () => {
     const target = dummy(world, 900, 450);
     hold(world, { fire: true, aimAt: target }, 100);
     const kept = rings(world).length;
-    expect(kept).toBe(world.playerBullets.count);
-    expect(target.harm).toBe(0);
+    expect(kept).toBeGreaterThan(3);
     hold(world, { aimAt: target }, 4);
     const now = rings(world).length;
     expect(now).toBeLessThan(kept);
     expect(now).toBeGreaterThan(kept - 3);
     hold(world, { aimAt: target }, 120);
-    expect(target.harm).toBe(kept * 2);
+    // Every one there was has gone there in the end.
+    expect(target.harm).toBe(world.tally.shots * 2);
     expect([world.tally.strange.orbitsLetGo, world.playerBullets.count]).toEqual([kept, 0]);
   });
 });

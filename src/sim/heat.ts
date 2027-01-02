@@ -162,6 +162,10 @@ export function isOverheated(heat: Heat): boolean {
   return heat.lockAge !== null;
 }
 
+/** Steps until an overheat lets go of the arms again: 0 when none has them. */
+export const lockLeft = ({ lockAge }: Heat, { lockoutMs, pace = 1 }: HeatSettings): number =>
+  lockAge === null ? 0 : Math.max(0, stepsIn(lockoutMs) - lockAge) / Math.max(0.01, pace);
+
 /** How full of heat the gun is, from 0 to 1. */
 export function heatShare(heat: Heat, settings: HeatSettings): number {
   return Math.min(1, heat.value / settings.capacity);

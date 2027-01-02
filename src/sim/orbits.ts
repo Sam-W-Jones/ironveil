@@ -12,7 +12,8 @@ import type { World } from './world';
  * each joins the others in rings round the mech that fired it, goes round and
  * round through everything, and hurts what it touches again and again. Once the
  * rings are full, each new one sends the oldest where you point, as the bullet
- * its pattern makes. Let go, and the rest follow one after another.
+ * its pattern makes. Until then one in a few goes there itself, the first before
+ * any joins. Let go, and the rest follow one after another.
  *
  * A bullet in a ring is kept among the others. `orbit` is how far out its ring
  * is, and 0 for one that flies; `centre` is whom it circles, 0 for you and 1 up
@@ -24,6 +25,8 @@ export interface OrbitSettings {
   readonly ringGap: number;
   readonly perRing: number;
   readonly most: number;
+  /** Until there are as many, one shot in this many flies, the first of them before any joins. */
+  readonly oneIn: number;
   /** How fast they go round, in pixels a second. */
   readonly speed: number;
   readonly againMs: number;
@@ -43,17 +46,19 @@ function placeOn(store: BulletStore, i: number, centre: Mover): void {
   store.y[i] = centre.y + Math.sin(store.phase[i]) * far;
 }
 
-/** Puts every bullet from number `from` on, which one arm has just fired, on a ring round the mech that fired it. */
+/** Puts every bullet from number `from` on, which one arm has just fired, on a ring round the mech that fired it, `before` having been fired since the press. One in a few goes straight on instead while there is still room. */
 export function joinOrbit(
   world: World,
   settings: OrbitSettings,
   who: number,
   from: number,
   aimAt: Point | null,
+  before: number,
 ): void {
   const { playerBullets: store } = world;
   const centre = centreOf(world, who);
   if (!centre) return;
+  if (before % settings.oneIn === 0 && circling(store, who, from) < settings.most) return;
   for (let i = from; i < store.count; i++) {
     if (circling(store, who) >= settings.most) letOldestGo(world, who, aimAt, store.pierce[i]);
     store.orbit[i] = roomIn(store, settings, who);
@@ -75,10 +80,10 @@ function roomIn(store: BulletStore, { radius, ringGap, perRing }: OrbitSettings,
   }
 }
 
-/** How many circle one of you. */
-function circling(store: BulletStore, who: number): number {
+/** How many circle one of you, of the first `among` bullets. */
+function circling(store: BulletStore, who: number, among = store.count): number {
   let count = 0;
-  for (let i = 0; i < store.count; i++) {
+  for (let i = 0; i < among; i++) {
     if (store.orbit[i] > 0 && store.centre[i] === who) count += 1;
   }
   return count;
@@ -120,8 +125,11 @@ export function stepOrbits(
   aimAt: Point | null,
 ): void {
   const { playerBullets: store, player, tally, content } = world;
-  const gun = GEAR_SLOTS.map((slot) => stats.guns[slot]).find((each) => each?.orbit);
+  const slot = GEAR_SLOTS.find((each) => stats.guns[each]?.orbit);
+  const gun = slot && stats.guns[slot];
   const settings = gun?.orbit;
+  // The next press begins afresh, with one that flies.
+  if (slot && !held) player.weapon.guns[slot].volleys = 0;
   const pierce = content.patterns.get(gun?.patternId ?? '')?.pierce ?? 0;
   if (settings && !held && world.tick % Math.max(1, Math.round(stepsIn(settings.goMs))) === 0) {
     for (let who = 0; who <= player.strange.doubles.length; who++) {

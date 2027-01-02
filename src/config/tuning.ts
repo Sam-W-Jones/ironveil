@@ -90,8 +90,15 @@ export const tuningSpec = {
      * aim at: the arms fire straight ahead instead.
      */
     convergeMin: num(48, 0, 200, 4, 'px'),
-    /** A press this long before an arm is ready still fires it, the moment it is. */
+    /**
+     * A press this long before an arm is ready still fires it, the moment it is:
+     * or this share of its own beat before, if that is longer. At 0.6 a slow arm
+     * fires as often for clicks at any pace as it does held, within a tenth.
+     */
     pressMs: num(160, 0, 500, 10, 'ms'),
+    pressShare: num(0.6, 0, 1, 0.05, ''),
+    /** How far a beam follows your aim while it stands. Past this it stays as it was fired, or a flick would sweep the room with it. */
+    beamTurnDeg: num(6, 0, 180, 1, '°'),
   },
   /**
    * How weight slows the mech. Each part above the legs weighs something,

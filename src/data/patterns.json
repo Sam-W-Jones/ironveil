@@ -44,7 +44,8 @@
     "damage": 8,
     "ray": {
       "ms": 200,
-      "fadeMs": 360
+      "fadeMs": 360,
+      "behind": 0.6
     }
   },
   {

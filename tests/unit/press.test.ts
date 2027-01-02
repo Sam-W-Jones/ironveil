@@ -5,7 +5,9 @@ import type { PartDef } from '../../src/data/schemas';
 import { upgradedIds } from '../../src/data/upgrades';
 import { putPart, type Build, type SlotName } from '../../src/sim/build';
 import { isSide } from '../../src/sim/couplings';
+import { lockLeft } from '../../src/sim/heat';
 import { NO_INPUT } from '../../src/sim/player';
+import { readyShares } from '../../src/sim/weapon';
 import { statsOf, step, type World } from '../../src/sim/world';
 import { addTarget, fitted } from './shootingRange';
 
@@ -191,4 +193,135 @@ describe('working the trigger', () => {
       }
     },
   );
+
+  /** The blows or shots in fifteen seconds of a click of 60 ms every `beat` steps, and those that came to nothing. */
+  function clicked(id: string, beat: number): { shots: number; dry: number; clicks: number } {
+    const world = room({ leftArm: id }, 150);
+    let clicks = 0;
+    for (let k = 0; k < 900; k++) {
+      world.player.weapon.heat.value = 0;
+      press(world, k % beat < 4);
+      if (k % beat === 0) clicks += 1;
+    }
+    return { shots: world.tally.armShots.leftArm, dry: world.tally.dryPresses, clicks };
+  }
+
+  it.each(arms.filter(({ ready }) => ready).map(({ id }) => id))(
+    'clicking at any pace you like gets what %s can give',
+    (id) => {
+      const held = clicked(id, 4).shots;
+      for (const beat of [12, 17, 22, 27, 33, 38, 44, 50, 56, 62, 70]) {
+        const { shots, dry, clicks } = clicked(id, beat);
+        const most = Math.min(held, clicks);
+        expect(shots / most, `a click every ${beat}`).toBeGreaterThan(0.85);
+        // Each click is a shot, or kept for one, or heard to be dry. The last may be kept still.
+        if (beat > 44) expect(shots + dry, `a click every ${beat}`).toBeGreaterThan(clicks - 2);
+      }
+    },
+  );
+
+  it('a back part that reloads is worth no more for taps', () => {
+    for (const arm of ['missile-pod', 'missile-pod^painted']) {
+      const harm = (on: number, beat: number): number => {
+        const world = room({ leftArm: arm, back: 'missile-rack' }, 150);
+        for (let k = 0; k < 1200; k++) {
+          world.player.weapon.heat.value = 0;
+          press(world, k % beat < on);
+        }
+        for (let k = 0; k < 90; k++) press(world, false);
+        return harmOf(world);
+      };
+      const held = harm(1, 1);
+      for (const [on, beat] of [
+        [3, 6],
+        [6, 15],
+        [6, 20],
+        [20, 26],
+      ]) {
+        expect(harm(on!, beat!), `${arm}, ${on} of ${beat}`).toBeLessThanOrEqual(held * 1.1);
+      }
+    }
+  });
+
+  it('a rifle whose shots a blade sends on is worth no more clicked to the blade’s time', () => {
+    const harm = (on: number, beat: number): number => {
+      const world = room({ leftArm: 'arc-blade', rightArm: 'charge-lance' }, 200);
+      for (let k = 0; k < 900; k++) {
+        world.player.weapon.heat.value = 0;
+        press(world, k % beat < on);
+      }
+      return harmOf(world);
+    };
+    const held = harm(1, 1);
+    for (const [on, beat] of [
+      [6, 15],
+      [6, 28],
+      [6, 42],
+      [6, 56],
+    ]) {
+      expect(harm(on!, beat!), `${on} of ${beat}`).toBeLessThanOrEqual(held * 1.1);
+    }
+  });
+});
+
+describe('a slow beam', () => {
+  /** Twelve targets round you, and the aim whipped by `turn` degrees while each beam stands. */
+  function whipped(turn: number): number {
+    const world = room({ leftArm: 'charge-lance' }, 200);
+    world.enemies.length = 0;
+    for (let k = 0; k < 12; k++) {
+      const angle = (k / 12) * Math.PI * 2;
+      addTarget(world, Math.cos(angle) * 180, 1e9, Math.sin(angle) * 180);
+    }
+    const { player, field } = world;
+    let aim = 0;
+    for (let k = 0; k < 600; k++) {
+      player.weapon.heat.value = 0;
+      const beam = field.beams[0];
+      if (beam && beam.age < beam.steps) aim += turn / beam.steps;
+      else aim = 0;
+      const way = (aim * Math.PI) / 180;
+      const aimAt = { x: player.x + Math.cos(way) * 300, y: player.y + Math.sin(way) * 300 };
+      step(world, { ...NO_INPUT, aimAt, fire: true });
+    }
+    return harmOf(world);
+  }
+
+  it('is worth no more for whipping the aim round while it stands', () => {
+    const still = whipped(0);
+    expect(still).toBeGreaterThan(0);
+    for (const turn of [20, 60, 180, 360, 720]) {
+      expect(whipped(turn), `${turn} degrees`).toBeLessThanOrEqual(still);
+    }
+  });
+});
+
+describe('a slow arm that heat has locked', () => {
+  it('looks and sounds ready only as the lock ends, and a press until then clicks', () => {
+    const world = room({ leftArm: 'charge-lance', rightArm: 'autocannon' }, 200);
+    const { weapon } = world.player;
+    for (let k = 0; k < 900 && weapon.heat.lockAge === null; k++) press(world, true);
+    // Its shot may have been some time before.
+    for (let k = 0; k < 10; k++) press(world, true);
+    expect(weapon.heat.lockAge).not.toBeNull();
+    const heard = world.tally.armsReady.leftArm;
+    const left = (): number => lockLeft(weapon.heat, statsOf(world).heat);
+    const share = (): number =>
+      readyShares(weapon, statsOf(world).guns, left()).leftArm ?? Number.NaN;
+    const whole = left();
+    expect(whole).toBeGreaterThan(30);
+    press(world, false);
+    const { dryPresses } = world.tally;
+    press(world, true);
+    expect(world.tally.dryPresses).toBe(dryPresses + 1);
+    let told: number | null = null;
+    while (left() > 0) {
+      expect(share()).toBeLessThan(1);
+      if (told === null && world.tally.armsReady.leftArm > heard) told = left();
+      press(world, false);
+    }
+    expect(world.tally.armsReady.leftArm).toBe(heard + 1);
+    expect(told ?? 0).toBeLessThan(20);
+    expect(share()).toBe(1);
+  });
 });

@@ -149,6 +149,8 @@ export const PatternDefSchema = z
         /** How long it stands, and how long its trace takes to go after that. */
         ms: z.number().positive(),
         fadeMs: z.number().min(0),
+        /** The share of its damage it does to everything behind the first thing it strikes. */
+        behind: z.number().positive().max(1).default(1),
       })
       .optional(),
   })

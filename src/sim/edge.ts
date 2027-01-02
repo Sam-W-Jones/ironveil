@@ -51,7 +51,9 @@ export function throwEdge(
   if (!edge || !wave || !from || !arm || isOverheated(player.weapon.heat)) return null;
   const gun = player.weapon.guns[from];
   if (gun.reload > 0) return null;
-  gun.reload = beatOf(arm, gun, scale);
+  gun.reload = waitsForCut(guns)
+    ? cutsBetween(beatOf(arm, gun, scale), beatOf(guns[slot]!, player.weapon.guns[slot], scale))
+    : beatOf(arm, gun, scale);
   const { sweep } = player.weapon.guns[slot];
   const own = shotOf(world, gun, arm, stats, null);
   const wide = Math.sqrt(wideOf(gun, arm));
@@ -70,6 +72,14 @@ export function throwEdge(
   setMaker(playerBullets, null);
   return from;
 }
+
+/**
+ * Steps until the gun has a shot for a cut again, when it waits for one: its own
+ * beat, and on to the cut after that, as a held trigger makes them. Or clicking
+ * at the gun's own pace would find it ready for more cuts than holding does. A
+ * step less, as no cut falls on a part of one.
+ */
+const cutsBetween = (own: number, cut: number): number => Math.ceil(own / cut - 0.01) * cut - 1;
 
 /** The wave begins this far ahead of the mech. */
 const WAVE_START = 40;

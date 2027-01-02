@@ -13,14 +13,15 @@ import type { World } from './world';
 
 /**
  * Your beams, of a bank and of a gun that fires them. Each goes where the mech
- * that holds it goes and turns as it turns, stops at walls and cover, and hurts
- * each enemy it meets once. Once it is over, its trace stays where it was last,
- * and does nothing.
+ * that holds it goes, turns a little way with it, stops at walls and cover, and
+ * hurts each enemy it meets once. Once it is over, its trace stays where it was
+ * last, and does nothing.
  */
 
 /** Runs every beam for one step. Returns the hits. */
 export function stepBeams(world: World, stats: MechStats): number {
-  const { player, field } = world;
+  const { player, field, tuning } = world;
+  const most = (tuning.arms.beamTurnDeg * Math.PI) / 180;
   let hits = 0;
   let kept = 0;
   for (const beam of field.beams) {
@@ -31,7 +32,7 @@ export function stepBeams(world: World, stats: MechStats): number {
     field.beams[kept] = beam;
     kept += 1;
     if (beam.age > beam.steps) continue;
-    hold(beam, from);
+    hold(beam, from, most);
     hits += reach(world, stats, beam);
   }
   field.beams.length = kept;
@@ -68,14 +69,16 @@ function reach(world: World, stats: MechStats, beam: Beam): number {
   return hits;
 }
 
-/** Has a beam start where its mech holds it now, and point as it does. */
-function hold(beam: Beam, { x, y, aim }: Bearing): void {
+/** Has a beam start where its mech holds it now, and point as it does: but turned no farther than `most` from how it was fired. */
+function hold(beam: Beam, { x, y, aim }: Bearing, most: number): void {
   if (!beam.hold) return;
-  const { ahead, aside, toe } = beam.hold;
-  const [cos, sin] = [Math.cos(aim), Math.sin(aim)];
+  const { ahead, aside, toe, aim: fired } = beam.hold;
+  const off = Math.atan2(Math.sin(aim - fired), Math.cos(aim - fired));
+  const faces = fired + Math.max(-most, Math.min(most, off));
+  const [cos, sin] = [Math.cos(faces), Math.sin(faces)];
   beam.x = x + ahead * cos - aside * sin;
   beam.y = y + ahead * sin + aside * cos;
-  if (toe !== null) beam.angle = aim + toe;
+  if (toe !== null) beam.angle = faces + toe;
 }
 
 /** What a beam lies across, the nearest first, and how far along it each begins. */
@@ -110,8 +113,9 @@ function strike(world: World, stats: MechStats, beam: Beam, enemy: Enemy, at: nu
     world.tally.plateHits += 1;
     return 0;
   }
-  harm(enemy, beam.damage, false, world.enemies);
-  noteHit(world, stats, enemy, beam.slot, beam.damage);
+  const damage = beam.damage * (beam.struck.length > 1 ? beam.behind : 1);
+  harm(enemy, damage, false, world.enemies);
+  noteHit(world, stats, enemy, beam.slot, damage);
   return 1;
 }
 

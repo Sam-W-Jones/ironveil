@@ -3,6 +3,7 @@ import type { Aimed } from './aiming';
 import type { MechStats } from './build';
 import { doublesOf } from './doubles';
 import { isTarget } from './enemy';
+import { fireRateScale } from './frameRates';
 import { flare } from './gear';
 import { isOverheated, shedHeat } from './heat';
 import type { Bearing } from './mounts';
@@ -11,13 +12,14 @@ import { addBeam, BEAM_REACH, heldBy } from './rays';
 import { isClear } from './sight';
 import { GEAR_SLOTS, type GearSlot, type PerSlot } from './slots';
 import { STEPS_PER_SECOND, stepsIn } from './time';
-import type { GunSettings } from './weapon';
+import { beatOf, type GunSettings } from './weapon';
 import { backAs, servedBy } from './worn';
 import type { World } from './world';
 
 /**
  * The capacitor bank. A share of every shot of your beam arms goes into it, and
- * once they have fired for long enough to fill it, it fires by itself: one wide
+ * fills it by as long as that shot had you wait, so that one click for each shot
+ * fills it as soon as a held trigger does. Full, it fires by itself: one wide
  * beam along your aim (see beams.ts). What it holds when you stop it keeps for a
  * few seconds.
  */
@@ -27,9 +29,10 @@ type Bank = Extract<BackPart, { behaviour: 'bank' }>;
 /** A beam is never thinner than this to each side. */
 const THINNEST = 5;
 
-/** Puts its share of a shot in the bank the arm feeds, `each` being what one of its bullets does. Returns the share that is left to the shot. */
+/** Puts its share of a shot in the bank the arm in `slot` feeds, `each` being what one of its bullets does. Returns the share that is left to the shot. */
 export function bankShot(
   world: World,
+  slot: GearSlot,
   settings: GunSettings,
   stats: MechStats,
   { bulletsPerVolley, volleys }: PatternDef,
@@ -38,7 +41,13 @@ export function bankShot(
   const into = settings.now?.banks;
   const part = into && backAs(stats, into, 'bank');
   if (!part) return 1;
-  world.player.backs[into].gear.store += each * bulletsPerVolley * volleys * part.share * part.gain;
+  const { weapon, backs } = world.player;
+  const { gear } = backs[into];
+  const beat = beatOf(settings, weapon.guns[slot], fireRateScale(world, stats));
+  gear.store += each * bulletsPerVolley * volleys * part.share * part.gain;
+  // Two arms put in twice as much in the same time, and fill it no sooner.
+  gear.filling += beat / Math.max(1, servedBy(part, stats).length);
+  gear.wait = Math.ceil(stepsIn(part.keepMs));
   return 1 - part.share;
 }
 
@@ -46,35 +55,32 @@ export function bankShot(
 export const fillOf = ({ player }: Pick<World, 'player'>, slot: GearSlot, part: Bank): number =>
   Math.min(1, player.backs[slot].gear.filling / stepsIn(part.fullMs));
 
-/** Fills the banks while the arms that feed them fire, fires each that is full, and empties one left too long. */
+/** Fires each bank that the last shots have filled, and empties one left too long. */
 export function stepBanks(world: World, stats: MechStats, targets: PerSlot<Aimed | null>): void {
   const { player, tuning } = world;
-  const locked = isOverheated(player.weapon.heat);
   for (const slot of GEAR_SLOTS) {
     const { gear } = player.backs[slot];
     const part = backAs(stats, slot, 'bank');
     if (!part) {
       // A rack counts its own wait by the same number.
       gear.store = gear.filling = 0;
+      gear.due = null;
       continue;
     }
-    if (gear.store <= 0) {
-      gear.filling = gear.wait = 0;
-      continue;
-    }
-    if (!player.gear.held || locked) {
-      gear.wait -= 1;
+    if (gear.due === null) {
+      gear.wait = Math.max(0, gear.wait - 1);
       if (gear.wait <= 0) gear.store = gear.filling = 0;
-      continue;
-    }
-    gear.wait = Math.ceil(stepsIn(part.keepMs));
-    const full = Math.ceil(stepsIn(part.fullMs));
-    gear.filling += 1;
-    // Told a moment ahead, as it goes by itself.
-    if (gear.filling === full - Math.ceil(stepsIn(tuning.together.bankWarnMs))) {
+      // Half a step short is a rounding of the beat, and no reason to wait for one more shot.
+      if (gear.filling < stepsIn(part.fullMs) - 0.5) continue;
+      // Told a moment ahead, as it goes by itself.
+      gear.due = Math.ceil(stepsIn(tuning.together.bankWarnMs));
       flare(world, 'loaded', player);
-    }
-    if (gear.filling >= full) discharge(world, slot, part, stats, targets);
+    } else gear.due -= 1;
+    if (gear.due > 0) continue;
+    discharge(world, slot, part, stats, targets);
+    gear.due = null;
+    gear.store = 0;
+    gear.filling = Math.max(0, gear.filling - stepsIn(part.fullMs));
   }
 }
 
@@ -103,7 +109,7 @@ function discharge(
   };
   const wide = part.halfWidth * (hotStep(world, stats)?.size ?? 1);
   const steps = Math.ceil(stepsIn(part.turnMs ?? part.beamMs));
-  // One that goes round, or to an enemy, keeps its own way. Any other turns as you do.
+  // One that goes round, or to an enemy, keeps its own way. Any other turns a little way with you.
   const follows = part.turnMs === undefined && seen.length === 0;
   const fire = (mech: Bearing, who: number, does: number): void => {
     const ways = waysFrom(mech);
@@ -117,6 +123,7 @@ function discharge(
         turn: part.turnMs === undefined ? 0 : (2 * Math.PI) / steps,
         halfWidth: Math.max(THINNEST, wide / Math.sqrt(ways.length)),
         damage: (gear.store * does) / ways.length,
+        behind: 1,
         ...{ steps, fade: 0, burst: null, thin: false },
       });
     }
@@ -124,7 +131,6 @@ function discharge(
   fire(player, 0, 1);
   for (const [k, { double, does }] of doublesOf(world, stats).entries()) fire(double, k + 1, does);
   flare(world, 'beam', player, 1, waysFrom(player)[0]);
-  gear.store = gear.filling = 0;
 }
 
 /** With no beam arm to fill it, a bank cools the others while you hold your fire. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { spawnBullet } from '../../src/sim/bullets';
+import type { PlayerInput } from '../../src/sim/player';
 import { isStaggered } from '../../src/sim/stagger';
 import type { World } from '../../src/sim/world';
 import { act, acts, add, far, ring, until } from './meleeRange';
@@ -145,21 +146,30 @@ describe('the grapple’s upgrades', () => {
     expect(far(husk, world.player)).toBeGreaterThan(150);
   });
 
-  it('slingshot: letting go in the middle of a pull sends you on', () => {
-    const flown = (id: string): number => {
+  it('slingshot: where a pull ends you fly on the way you steer, for a click as for a hold', () => {
+    /** How far up you go in the 0.2 s after a pull to a wall ahead, and how often you were flung. */
+    const flown = (id: string, fire: boolean, steer: Partial<PlayerInput>) => {
       const world = ring({ leftArm: id });
       const { x, y } = world.player;
-      world.arena = { ...world.arena, cover: [{ x: x + 260, y: y - 9, w: 40, h: 18 }] };
+      world.arena = { ...world.arena, cover: [{ x: x + 260, y: y - 150, w: 40, h: 300 }] };
       until(world, () => world.player.haul !== null, FIRE);
-      const up = { x: 200, y: 0 };
-      acts(world, 6, FIRE, up);
-      const from = world.player.x;
-      acts(world, 3, {}, up);
-      return world.player.haul === null ? world.player.x - from : -1;
+      until(world, () => world.player.haul === null, { ...steer, fire });
+      const from = world.player.y;
+      const { slings } = world.tally;
+      acts(world, 12, steer);
+      return { up: from - world.player.y, slings };
     };
-    // Without it the line goes on pulling.
-    expect(flown('grapple')).toBe(-1);
-    expect(flown('grapple^slingshot')).toBeGreaterThan(60);
+    const up = { moveY: -1 };
+    const plain = flown('grapple', false, up);
+    expect(plain.slings).toBe(0);
+    for (const fire of [false, true]) {
+      const flung = flown('grapple^slingshot', fire, up);
+      expect(flung.slings).toBe(1);
+      expect(flung.up - plain.up).toBeGreaterThan(40);
+      // Steered nowhere, or into what it brought you to, it only ends.
+      expect(flown('grapple^slingshot', fire, {}).slings).toBe(0);
+      expect(flown('grapple^slingshot', fire, { moveX: 1 }).slings).toBe(0);
+    }
   });
 });
 

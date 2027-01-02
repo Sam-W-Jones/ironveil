@@ -346,7 +346,7 @@
     "slot": "arm",
     "family": "beam",
     "tier": "prototype",
-    "description": "A beam that is there at once, through everything in its line to the wall. Slow to fire again.",
+    "description": "A beam, there at once, through all in its line and hardest on the first. Slow to fire again.",
     "powerDraw": 4,
     "weight": 6,
     "heatLoad": 6,
@@ -585,7 +585,7 @@
       }
     },
     "pile": {
-      "reach": 80,
+      "reach": 100,
       "width": 26,
       "damage": 12,
       "throws": 170,
@@ -1059,7 +1059,8 @@
     "serves": ["missile"],
     "behaviour": "rack",
     "rounds": 24,
-    "reloadMs": 2600,
+    "restMs": 400,
+    "reloadMs": 2200,
     "rate": 3,
     "heatShare": 0.33,
     "lone": {
@@ -1342,6 +1343,7 @@
       "ringGap": 20,
       "perRing": 5,
       "most": 10,
+      "oneIn": 3,
       "speed": 400,
       "againMs": 450,
       "goMs": 50

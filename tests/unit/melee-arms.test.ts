@@ -202,13 +202,19 @@ describe('the pile driver', () => {
     const second = addTarget(world, 84, 10_000);
     act(world, FIRE);
     expect([enemy.harm, second.harm]).toEqual([blowOf('pile-driver'), 0]);
-    acts(world, 50);
+    acts(world, 20);
     act(world, FIRE);
-    // Too soon, and it does not go off late either.
-    acts(world, 30);
-    expect([world.tally.pileHits, world.tally.shots]).toEqual([1, 1]);
+    // Far too soon: it clicks, and does not go off late either.
+    acts(world, 60);
+    expect([world.tally.pileHits, world.tally.shots, world.tally.dryPresses]).toEqual([1, 1, 1]);
     act(world, FIRE);
     expect(world.tally.shots).toBe(2);
+    // In the last of its wait a press is kept, and is a blow the moment it can be.
+    acts(world, 45);
+    act(world, FIRE);
+    expect(world.tally.shots).toBe(2);
+    acts(world, 30);
+    expect([world.tally.shots, world.tally.dryPresses]).toEqual([3, 1]);
   });
 
   it('held, goes on by itself', () => {

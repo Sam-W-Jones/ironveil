@@ -16,7 +16,7 @@ import type { World } from './world';
 /**
  * The missile rack. Missile arms fire faster while it has rounds (armed.ts),
  * and two of every three volleys come over your shoulders from its cells. It
- * fills again only while the trigger is let go. Without a missile arm it
+ * fills again only once you have held your fire for a moment. Without a missile arm it
  * launches slow ones by itself.
  */
 
@@ -25,6 +25,10 @@ type Rack = Extract<BackPart, { behaviour: 'rack' }>;
 /** How many rounds a rack holds now. */
 export const roundsIn = ({ player }: Pick<World, 'player'>, slot: GearSlot, part: Rack): number =>
   player.backs[slot].gear.rounds ?? part.rounds;
+
+/** Whether your fire has been held for long enough for it to fill. Never in the gaps between taps, or they would fire it faster than it empties. */
+export const isFilling = ({ player }: Pick<World, 'player'>, part: Rack): boolean =>
+  player.gear.free > stepsIn(part.restMs);
 
 /** Where the next missile leaves a rack from: each side in turn, turned out over that shoulder. */
 export function rackMuzzle(
@@ -119,7 +123,7 @@ export function stepRacks(world: World, pressed: boolean, up: boolean, stats: Me
     const { gear } = player.backs[slot];
     const arms = servedBy(part, stats);
     let rounds = roundsIn(world, slot, part);
-    if ((!player.gear.held || !up) && gear.salvo === 0 && rounds < part.rounds) {
+    if ((isFilling(world, part) || !up) && gear.salvo === 0 && rounds < part.rounds) {
       rounds = Math.min(part.rounds, rounds + part.rounds / stepsIn(part.reloadMs));
       if (rounds === part.rounds) flare(world, 'loaded', player);
     }

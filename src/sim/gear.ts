@@ -25,8 +25,11 @@ export interface Mark {
 export interface Gear {
   /** Where you point in this step, or null with nothing to point with. */
   aimAt: Point | null;
-  /** Whether the trigger is held in this step. */
+  /** Whether the trigger is held in this step, and the steps since it last was. */
   held: boolean;
+  free: number;
+  /** The way you steer in this step, one long at most, or null. */
+  steer: Point | null;
   /** The last enemy hit from each slot. */
   readonly hits: Record<GearSlot, Mark | null>;
   /** Steps left in which firing adds no heat. */
@@ -46,7 +49,7 @@ export interface Gear {
 }
 
 export const createGear = (): Gear => ({
-  ...{ aimAt: null, held: false, hits: perSlot(() => null) },
+  ...{ aimAt: null, held: false, free: 0, steer: null, hits: perSlot(() => null) },
   ...{ cold: 0, graves: 0, peak: 0, dashes: [], follow: null, greet: null, disc: null },
 });
 
@@ -58,9 +61,11 @@ export interface BackGear {
   salvo: number;
   /** Steps until a rack launches by itself again, or until a bank loses what it holds. */
   wait: number;
+  /** Steps until a bank that is full fires, or null. */
+  due: number | null;
   /** Missiles launched, so that they go from each side in turn. */
   launched: number;
-  /** The damage a bank's next beam would do, and how many steps it has been filling. */
+  /** The damage a bank's next beam would do, and how many steps of fire have gone into it. */
   store: number;
   filling: number;
   /** Steps since the drones were sent off, or null while they are here. */
@@ -76,7 +81,7 @@ export interface BackGear {
 }
 
 export const createBackGear = (): BackGear => ({
-  ...{ rounds: null, salvo: 0, wait: 0, launched: 0 },
+  ...{ rounds: null, salvo: 0, wait: 0, due: null, launched: 0 },
   ...{ store: 0, filling: 0, away: null, sinceAte: 0, lift: null, drag: null },
   press: createPulse(),
 });
@@ -93,7 +98,9 @@ export interface Ward extends Point {
 export interface BeamHold {
   readonly ahead: number;
   readonly aside: number;
-  /** How far off the aim it points, in radians, and goes on doing as the mech turns. Null for one that keeps its own way. */
+  /** The way the mech faced as it fired, in radians. */
+  readonly aim: number;
+  /** How far off that it points, and goes on doing as the mech turns, as far as `arms.beamTurnDeg`. Null for one that keeps its own way. */
   readonly toe: number | null;
 }
 
@@ -117,7 +124,9 @@ export interface Beam {
   /** How far it turns in a step. */
   readonly turn: number;
   readonly halfWidth: number;
+  /** What it does to the first thing it strikes, and the share of that it does to all the others. */
   readonly damage: number;
+  readonly behind: number;
   /** The arm whose shot it is, or whose shots it is made of. */
   readonly slot: GearSlot;
   /** The farthest it goes, and how far it reaches now. */

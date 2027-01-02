@@ -48,6 +48,8 @@ export const orbitOf = z.strictObject({
   perRing: z.int().min(1),
   /** The most of them. With one more, the oldest flies. */
   most: z.int().min(1),
+  /** Until there are as many, one shot in this many flies where you point, the first of them before any joins. */
+  oneIn: z.int().min(1),
   /** How fast they go round, in pixels a second. */
   speed: z.number().positive(),
   /** One hurts the same enemy again this long after. */

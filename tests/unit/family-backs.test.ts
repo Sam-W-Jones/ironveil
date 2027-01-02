@@ -114,8 +114,8 @@ describe('the capacitor bank', () => {
     hold(world, 1);
     expect(world.playerBullets.count).toBe(1);
     expect(world.playerBullets.damage[0]).toBeCloseTo(0.4, 6);
-    // Two seconds of fire.
-    expect(untilItFires(world)).toBe(119);
+    // Two seconds of fire, and heard for a moment before it goes.
+    expect(untilItFires(world)).toBe(131);
     expect(world.player.gear.held).toBe(true);
     rest(world, 1);
     // Wide enough for one that the thin beam would have passed.
@@ -123,27 +123,47 @@ describe('the capacitor bank', () => {
     expect(farther.harm).toBe(far.harm);
     rest(world, 40);
     expect(world.field.beams).toHaveLength(0);
-    // And again.
-    expect(untilItFires(world)).toBe(120);
+    // And again: what went in since it was full is not lost.
+    expect(untilItFires(world)).toBeLessThan(120);
   });
 
-  it('turns with your aim while its beam stands', () => {
+  it.each(['capacitor-bank', 'capacitor-bank^overcharge', 'capacitor-bank^split'])(
+    '%s: a click for each shot of a slow arm does as much as holding',
+    (back) => {
+      const harm = (held: number): number => {
+        const world = range({ leftArm: 'charge-lance', back });
+        const target = addTarget(world, 200, 1e6);
+        for (let k = 0; k < 900; k++) {
+          world.player.weapon.heat.value = 0;
+          step(world, right(world, k % 56 < held));
+        }
+        return target.harm;
+      };
+      const all = harm(56);
+      for (const held of [1, 6]) expect(harm(held) / all, `${held}`).toBeGreaterThan(0.9);
+    },
+  );
+
+  it('turns only a little way with your aim while its beam stands', () => {
     const world = range({ leftArm: 'beam-cutter', back: 'capacitor-bank' });
     untilItFires(world);
     const [beam] = world.field.beams;
     const { x, y } = world.player;
     step(world, { ...NO_INPUT, aimAt: { x, y: y + 300 } });
-    expect(beam.angle).toBeCloseTo(Math.PI / 2, 1);
+    const turned = (beam.angle * 180) / Math.PI;
+    expect(turned).toBeCloseTo(world.tuning.arms.beamTurnDeg, 6);
   });
 
   it('keeps what it holds for a few seconds once you stop, and then loses it', () => {
     const world = range({ leftArm: 'beam-cutter', back: 'capacitor-bank' });
+    const whole = 130;
     hold(world, 60);
     rest(world, 200);
-    expect(untilItFires(world)).toBe(60);
+    expect(untilItFires(world)).toBeLessThan(whole - 50);
+    // What is left over from that, and another second of fire, go the same way.
     hold(world, 60);
     rest(world, 250);
-    expect(untilItFires(world)).toBe(120);
+    expect(untilItFires(world)).toBeGreaterThan(whole);
   });
 
   it('does more in all than the arm alone, and takes the same share of a rifle’s beams', () => {

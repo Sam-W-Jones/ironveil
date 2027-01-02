@@ -45,13 +45,11 @@ export interface Hook {
   target: number | null;
   /** Steps in this phase. */
   age: number;
-  /** Whether the trigger was held in the last step. */
-  held: boolean;
 }
 
 export const createHook = (): Hook => ({
   ...{ phase: null, x: 0, y: 0, prevX: 0, prevY: 0, angle: 0 },
-  ...{ range: 0, target: null, age: 0, held: false },
+  ...{ range: 0, target: null, age: 0 },
 });
 
 export function dropHook(hook: Hook): void {
@@ -89,10 +87,9 @@ export function stepHook(
   hook.age += 1;
   if (hook.phase === 'out') fly(world, hook, def);
   else if (hook.phase === 'reel') reel(world, hook, arm, def, up, stats);
-  else if (hook.phase === 'haul') follow(world, hook, arm, def, up, stats);
+  else if (hook.phase === 'haul') follow(world, hook, arm, def, stats);
   else if (hook.phase === 'hold') hold(world, hook, def, up, stats);
   else if (hook.phase === 'back') goHome(world, hook, def);
-  hook.held = up;
 }
 
 function fly(world: World, hook: Hook, def: HookDef): void {
@@ -179,14 +176,7 @@ function reel(
 }
 
 /** It pulls you along: haul.ts moves the mech, and this sees how it ends. */
-function follow(
-  world: World,
-  hook: Hook,
-  arm: GunSettings,
-  def: HookDef,
-  up: boolean,
-  stats: MechStats,
-): void {
+function follow(world: World, hook: Hook, arm: GunSettings, def: HookDef, stats: MechStats): void {
   const { player } = world;
   const { haul } = player;
   const enemy = enemyBy(world, hook.target);
@@ -196,16 +186,31 @@ function follow(
     dropHook(hook);
     return;
   }
-  if (isHauled(haul)) {
-    if (def.sling === undefined || !hook.held || up) return;
-    addShove(player.kick, haul.angle, def.sling);
-    world.tally.slings += 1;
-  } else if (enemy && haul.ended === 'there') {
+  if (isHauled(haul)) return;
+  if (enemy && haul.ended === 'there') {
     if (meleeHit(world, arm, enemy, def.damage, player, stats)) world.tally.hookStrikes += 1;
     greet(world, enemy, stats, false);
   }
+  if (def.sling !== undefined) flyOn(world, hook, def.sling);
   player.haul = null;
   dropHook(hook);
+}
+
+/** Less than this share of the way left over, and there is nowhere to fly on to. */
+const LEAST_WAY = 0.25;
+
+/** The pull's speed goes on the way you steer: past what it brought you to, but never into that. */
+function flyOn({ player, tally }: World, hook: Hook, px: number): void {
+  const { steer } = player.gear;
+  if (!steer) return;
+  const far = Math.max(1, Math.hypot(hook.x - player.x, hook.y - player.y));
+  const [nx, ny] = [(hook.x - player.x) / far, (hook.y - player.y) / far];
+  const into = Math.max(0, steer.x * nx + steer.y * ny);
+  const way = { x: steer.x - into * nx, y: steer.y - into * ny };
+  const share = Math.hypot(way.x, way.y);
+  if (share < LEAST_WAY) return;
+  addShove(player.kick, Math.atan2(way.y, way.x), px * Math.min(1, share));
+  tally.slings += 1;
 }
 
 /** What it caught hangs between you and the bullets, until you let go or the line gives out. */

@@ -1,4 +1,5 @@
 import type { Content } from '../data/content';
+import { createBackGear, createGear } from '../sim/gear';
 import { isMade, madeOf, upgradedId } from '../sim/madeParts';
 import type { RunSnapshot } from '../sim/snapshot';
 import { createWeapon, type Gun } from '../sim/weapon';
@@ -22,13 +23,16 @@ type Loose = Record<string, unknown>;
 /** A saved run as the game would save it now: with no charge in any arm, and the nearest part for each that is no longer made. */
 export function broughtUp(state: RunSnapshot, { parts }: Pick<Content, 'parts'>): RunSnapshot {
   const now = withParts(state, (id) => stillMade(id, parts)) as RunSnapshot;
-  const { weapon } = now.player;
+  const { weapon, gear, backs } = now.player;
   weapon.held = false;
+  fitted(gear, createGear());
+  for (const back of Object.values(backs)) fitted(back.gear, createBackGear());
   const fresh = createWeapon().guns;
   for (const [slot, gun] of Object.entries(weapon.guns) as [keyof typeof fresh, Gun][]) {
     fitted(gun, fresh[slot]);
     fitted(gun.sweep, fresh[slot].sweep);
     fitted(gun.pile, fresh[slot].pile);
+    fitted(gun.hook, fresh[slot].hook);
   }
   return now;
 }

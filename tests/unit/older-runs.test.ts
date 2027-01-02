@@ -56,8 +56,14 @@ describe('a run saved by the live game', () => {
   it('has the arms and the counts of a run of today, so that it is saved and taken up as any other', () => {
     const { saves, world } = page();
     saves.continueRun();
-    const shape = (made: World): string[] =>
-      fields(takeSnapshot(made)).filter((path) => /^\.(player\.weapon|tally)\b/.test(path));
+    // A point of it may be none at the time, or have its two numbers.
+    const shape = (made: World): string[] => [
+      ...new Set(
+        fields(takeSnapshot(made))
+          .filter((path) => /^\.(player\.(weapon|gear|backs)|tally)\b/.test(path))
+          .map((path) => path.replace(/\.(aimAt|steer)\.[xy]$/, '.$1')),
+      ),
+    ];
     const counted = (path: string): boolean => /^\.tally\.(fitsOf|couplingsOf|moments)/.test(path);
     const [mine, today] = [shape(world()), shape(makeRun(4).world)];
     expect(mine.filter((path) => !counted(path)).sort()).toEqual(
