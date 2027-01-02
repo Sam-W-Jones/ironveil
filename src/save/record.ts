@@ -9,7 +9,8 @@ import type { RunSnapshot } from '../sim/snapshot';
 
 /**
  * The shape of a saved run. Add one whenever World, Run, Player or Tally gain
- * or lose a field: tests/unit/save.test.ts fails until you do.
+ * or lose a field: tests/unit/save.test.ts fails until you do. Only a change that
+ * olderRuns.ts puts right in the runs saved before it may leave this as it is.
  */
 export const RUN_VERSION = 12;
 

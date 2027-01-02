@@ -5,6 +5,7 @@ import type { Build } from '../sim/build';
 import { resumeRun } from '../sim/snapshot';
 import { createWorld, type World, type WorldOptions } from '../sim/world';
 import { isMade } from '../data/mods';
+import { broughtUp, isOlder } from './olderRuns';
 import { fingerprint, type PastRun, type SavedRun } from './record';
 import { RunKeeper, type Counts, type Keeping } from './runKeeper';
 import type { SaveStore } from './saveStore';
@@ -227,10 +228,16 @@ export class Saves {
     this.wonBefore = buildId == null ? undefined : this.store.save.won[buildId];
   }
 
-  /** The run in progress, if it was played with this content. */
+  /** The run in progress, if it was played with this content, or with one a run can be brought up from. */
   private saved(): SavedRun | null {
     const { run } = this.store.save;
-    return run?.content === this.content ? run : null;
+    if (!run || run.content === this.content) return run;
+    if (!isOlder(run.content)) return null;
+    try {
+      return { ...run, state: broughtUp(run.state, this.game.content) };
+    } catch {
+      return null;
+    }
   }
 }
 

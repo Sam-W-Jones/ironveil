@@ -8,3 +8,6 @@ package-lock.json
 
 # Model shapes: long lists of points, kept several to a line so they can be read as shapes.
 src/models/forms/
+
+# A run just as a browser had saved it.
+tests/unit/live-run.json
