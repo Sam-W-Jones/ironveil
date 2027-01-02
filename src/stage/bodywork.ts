@@ -269,14 +269,16 @@ export class Bodywork {
   }
 
   /** How it comes round to its aim: the head first, then the chest. */
-  private turn({ fires, holds, spent }: Causes, { turning }: BodyLook): void {
+  private turn({ fires, holds, spent, wind }: Causes, { turning, recoil }: BodyLook): void {
     const { state } = this;
     state.gaze.step(state.aim, pullOf(turning.headMs), turning.headSettle);
     const chestMs = fires ? turning.firingMs : turning.chestMs;
     const settle = fires ? turning.firingSettle : turning.chestSettle;
     state.facing.step(state.aim, pullOf(chestMs), settle);
     const one = Number(holds.left) - Number(holds.right);
-    const wound = (spent.right - spent.left) * 0.3;
+    // Above 0 its left shoulder is the one behind.
+    const drawn = (wind.left - wind.right) * recoil.windDeg * RADIANS;
+    const wound = (spent.right - spent.left) * 0.3 + drawn;
     const lead = -one * turning.leadDeg * RADIANS;
     state.round.step(lead + wound, pullOf(turning.leadMs), turning.leadSettle);
   }
@@ -301,7 +303,7 @@ export class Bodywork {
       state.guns[side].step(state.aim, pullOf(turning.armMs) * own, turning.armSettle);
     }
     for (const place of GUN_PLACES) {
-      const drawn = causes.spent[place] * recoil.spentPx;
+      const drawn = causes.waits[place] * recoil.spentPx;
       state.slides[place].step(drawn, pullOf(recoil.slideMs), recoil.slideSettle);
     }
   }

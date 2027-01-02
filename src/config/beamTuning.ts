@@ -30,8 +30,16 @@ export const beamSpec = {
     from: num(0.25, 0, 0.9, 0.05, ''),
     /** How bright the coil is the moment before it is ready: at ready it is fully lit. */
     most: num(0.6, 0, 1, 0.05, ''),
-    /** The light at the muzzle of a gun that is ready, and the ring that closes on it as it is heard coming, to be there as it is. */
+    /** How wide the light is that fills the barrel of a gun as it comes ready, and the head of that. */
+    barrelPx: num(6, 0, 20, 0.5, 'px'),
     lightPx: num(7, 0, 30, 0.5, 'px'),
+    /** The ring that closes on the muzzle as the gun is heard coming ready, to be there as it is. */
     ringPx: num(26, 0, 60, 1, 'px'),
+    /** The ring round the point you aim at, a part of it for each slow arm, which closes over its wait: 0 shows none. It fits inside the arcs about a staggered enemy. */
+    aimRingPx: num(13, 0, 60, 1, 'px'),
+    aimRingWidth: num(3, 0.5, 8, 0.5, 'px'),
+    aimRingAlpha: num(0.9, 0, 1, 0.05, ''),
+    /** How long it flares once the arm is ready. */
+    aimFlareMs: num(260, 0, 1000, 10, 'ms'),
   },
 };

@@ -15,6 +15,7 @@ import type { Carriage } from './dashPoses';
 import { GunHold, hasLine, type Stood } from './gunHold';
 import type { Moment } from './moment';
 import { depthOf, yawOf } from './space';
+import { windOf } from './meleePose';
 import { GUN_SLOT } from './wear';
 
 /** The way each kind of legs dashes. */
@@ -89,6 +90,7 @@ export class MechMotion {
     (place) => new GunHold(place),
   );
   private readonly shots = places(() => -1);
+  private dryPresses = -1;
   private lastHit: number | null = null;
   private fresh = true;
   /** The simulation's step when a scripted scene last had the stage. */
@@ -169,6 +171,9 @@ export class MechMotion {
     causes.dashX = last.dashX / long;
     causes.dashZ = dashZ / long;
     const ready = readyShares(player.weapon, stats.guns);
+    const { dryPresses } = world.tally;
+    const clicked = this.dryPresses >= 0 && dryPresses > this.dryPresses && dt > 0;
+    this.dryPresses = dryPresses;
     causes.fires = false;
     for (const place of GUN_PLACES) {
       const slot = GUN_SLOT[place];
@@ -178,12 +183,18 @@ export class MechMotion {
       this.shots[place] = shots;
       const part = world.content.parts.get(player.build[slot] ?? '');
       const weight = part?.slot === 'arm' ? part.weight : 0;
-      causes.shot[place] = shot ? hardnessOf(settings, weight, tuning.recoil) : 0;
+      // At a press that nothing comes of it only twitches.
+      const dry = clicked && settings ? tuning.recoil.dry : 0;
+      causes.shot[place] = shot ? hardnessOf(settings, weight, tuning.recoil) : dry;
       // What is drawn back from a blow has a pose of its own: see meleePose.ts.
       const share = settings && hasLine(settings) ? ready[slot] : null;
       const over = Math.min(1, (share ?? 1) / Math.max(0.01, tuning.recoil.spentShare));
       causes.spent[place] = (1 - over) ** 2;
-      if (isSide(place)) causes.holds[place] = mech.holds(place);
+      causes.waits[place] = 1 - (share ?? 1);
+      if (isSide(place)) {
+        causes.holds[place] = mech.holds(place);
+        causes.wind[place] = windOf(player.weapon.guns[slot], settings);
+      }
       const gun = this.guns[place];
       if (dt > 0) gun.step(player.weapon.guns[slot], player.aim, shot, dt, tuning.turning);
       causes.fires ||= gun.fires && !settings?.auto;

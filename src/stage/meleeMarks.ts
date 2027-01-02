@@ -13,6 +13,7 @@ import { stepsIn } from '../sim/time';
 import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
 import { UP } from './mechShow';
+import { scarBlow } from './scarWatch';
 import type { Moment } from './moment';
 import { depthOf, place } from './space';
 import type { SparkBurst } from './sparks';
@@ -38,7 +39,7 @@ const way = new Vector3();
  */
 export class MeleeMarks {
   private readonly looks = meleeLooks();
-  /** The step whose blows have been seen, so that each throws its sparks once. */
+  /** The step up to which blows have been seen, so that each throws its sparks once. One is a step old by the time it is drawn at all. */
   private seen = 0;
   /** Sparks a saw still owes, less than one. */
   private readonly owed: Partial<Record<GearSlot, number>> = {};
@@ -46,7 +47,7 @@ export class MeleeMarks {
   /** Draws it all, with the mech shown at (x, y). */
   draw(x: number, y: number, moment: Moment): void {
     const { world } = moment;
-    for (const blow of world.blows) this.blow(blow, world.tick - blow.age > this.seen, moment);
+    for (const blow of world.blows) this.blow(blow, world.tick - blow.age >= this.seen, moment);
     this.seen = world.tick;
     this.staggers(moment);
     if (isDown(world.player.armour)) return;
@@ -102,7 +103,7 @@ export class MeleeMarks {
     if (arm.saw && gun.saw.on !== null) this.saw(slot, x, y, moment);
   }
 
-  /** What a pile driver's blow goes through, whatever it meets: a lance of light as far as it reaches, for a moment. */
+  /** What a pile driver's blow goes through: a lance of light as far as it reaches, for a moment. One that meets nothing is only a thin streak, or you could not tell. */
   private punch(slot: GearSlot, x: number, y: number, moment: Moment): void {
     const { world, stats, marks, tuning, alpha, space } = moment;
     const arm = stats.guns[slot];
@@ -116,6 +117,10 @@ export class MeleeMarks {
     const out = arm.barrelLength;
     const [tipX, tipY] = [from.x + cos * out, from.y + sin * out];
     const far = Math.max(0, arm.pile.reach - out);
+    if (!world.blows.some((blow) => blow.kind === 'pile' && blow.age <= (age ?? 0))) {
+      marks.band(tipX, tipY, angle, far * 0.7, arm.pile.width * 0.2 * left, streak, 0.45 * left);
+      return;
+    }
     marks.band(tipX, tipY, angle, far, arm.pile.width * 0.55 * left, streak, 0.7 * left);
     place(at, space, tipX, tipY, space.plane);
     way.set(cos, 0, depthOf(space, sin)).normalize();
@@ -262,6 +267,7 @@ export class MeleeMarks {
       marks.jet(at, way, 70 + 40 * share, 26 * left, flame, left);
     }
     if (!fresh || dt <= 0 || kind === 'arrive') return;
+    scarBlow(moment, blow);
     const burst = sparksOf(tuning, tuning.meleeLook.sparks, kind === 'pile' ? way : UP);
     marks.throw(at, kind === 'pile' ? { ...burst, spread: 0.3, speed: burst.speed * 1.6 } : burst);
   }

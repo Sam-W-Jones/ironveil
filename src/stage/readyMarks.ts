@@ -1,9 +1,10 @@
 import { isDown } from '../sim/armour';
+import { lockLeft } from '../sim/heat';
 import { makerOf } from '../sim/makers';
 import { armMount } from '../sim/mounts';
 import { GEAR_SLOTS, perSlot } from '../sim/slots';
 import { stepsIn } from '../sim/time';
-import { readyShare, type ArmSlot, type GunSettings } from '../sim/weapon';
+import { readyShare, waitOf, type ArmSlot } from '../sim/weapon';
 import type { Tuning } from '../config/tuning';
 import { frameLooks } from './frameLooks';
 import { ringOf } from './looks';
@@ -23,10 +24,11 @@ export function coilOf(share: number, { from, most }: Tuning['readyLook']): numb
 }
 
 /**
- * How a slow gun says that it is ready (Phase 12 and after): a light at its
- * muzzle that comes up with its coil, and a ring that closes on it. With it, the
- * rings that close on you as a dash makes it ready, and the studs of a beam that
- * will burst, and that burst's own ring.
+ * How a slow gun says that it is ready (Phase 12 and after): its barrel fills
+ * with light from the stock to the muzzle, and a ring closes on that. Neither
+ * comes while heat has it locked. With it, the rings that close on you as a dash
+ * makes it ready, and the studs of a beam that will burst, and that burst's own
+ * ring. The same wait is shown where you aim: see aimMarks.ts.
  */
 export class ReadyMarks {
   private readonly looks = frameLooks();
@@ -35,13 +37,14 @@ export class ReadyMarks {
 
   /** Draws them for a mech shown at (x, y). */
   draw(x: number, y: number, moment: Moment): void {
-    const { world, stats, dt } = moment;
+    const { world, stats, tuning, dt } = moment;
     const { player, content } = world;
+    const locked = lockLeft(player.weapon.heat, stats.heat);
     for (const slot of GEAR_SLOTS) {
       const settings = stats.guns[slot];
       const gun = player.weapon.guns[slot];
       const last = this.last[slot];
-      const share = readyShare(gun, settings);
+      const share = readyShare(gun, settings, locked);
       const pattern = content.patterns.get(settings?.patternId ?? '');
       if (share === null || !settings || !pattern || isDown(player.armour)) {
         Object.assign(last, { wide: false, dashed: Infinity });
@@ -49,9 +52,13 @@ export class ReadyMarks {
       }
       last.dashed = gun.wide && !last.wide ? 0 : last.dashed + dt;
       last.wide = gun.wide;
-      const [atX, atY] = this.muzzle(slot, settings, x, y, moment);
-      const soon = gun.reload / Math.max(1, stepsIn(settings.ready?.aheadMs ?? 0));
-      this.coil(atX, atY, share, soon, gun.wide, moment);
+      const { x: fromX, y: fromY } = armMount({ x, y, aim: player.aim }, slot, tuning.arms);
+      const long = settings.barrelLength;
+      const [atX, atY] = [fromX + Math.cos(player.aim) * long, fromY + Math.sin(player.aim) * long];
+      this.barrel(fromX, fromY, long, share, moment);
+      const wait = waitOf(gun, settings, locked);
+      const soon = wait / Math.max(1, stepsIn(settings.ready?.aheadMs ?? 0));
+      this.closes(atX, atY, soon, gun.wide, moment);
       this.closing(x, y, last.dashed, moment);
       if (pattern.ray && pattern.burst !== undefined) {
         if (share >= 1) this.studs(atX, atY, 11, moment);
@@ -60,32 +67,35 @@ export class ReadyMarks {
     }
   }
 
-  /** Where an arm's barrel ends, on a mech shown at (x, y). */
-  private muzzle(
-    slot: ArmSlot,
-    { barrelLength }: GunSettings,
+  /** The light in the barrel, as far along it as it is on its way, with a brighter head while it runs. */
+  private barrel(
     x: number,
     y: number,
-    { world: { player }, tuning }: Moment,
-  ): [number, number] {
-    const { x: atX, y: atY } = armMount({ x, y, aim: player.aim }, slot, tuning.arms);
-    const [cos, sin] = [Math.cos(player.aim), Math.sin(player.aim)];
-    return [atX + cos * barrelLength, atY + sin * barrelLength];
+    long: number,
+    share: number,
+    { world, marks, tuning }: Moment,
+  ): void {
+    const { flame, slab } = this.looks(tuning);
+    const { barrelPx, lightPx } = tuning.readyLook;
+    const { aim } = world.player;
+    const reach = long * share;
+    if (reach < 1) return;
+    marks.band(x, y, aim, reach, barrelPx, slab, 0.35 + 0.6 * coilOf(share, tuning.readyLook));
+    if (share >= 1) return;
+    const [headX, headY] = [x + Math.cos(aim) * reach, y + Math.sin(aim) * reach];
+    marks.onPlane(headX, headY, lightPx, flame, 0.5 + 0.5 * share);
   }
 
-  /** The light at the muzzle, and the ring that closes as it comes ready, in the last of its wait (`soon` from 1 to 0). One a dash has made wide shows a broad light ahead. */
-  private coil(
+  /** The ring that closes on the muzzle in the last of its wait, `soon` from 1 to 0. A shot that a dash has made wide shows a broad light ahead. */
+  private closes(
     x: number,
     y: number,
-    share: number,
     soon: number,
     wide: boolean,
     { world, marks, tuning, time }: Moment,
   ): void {
     const { edge, flame, slab } = this.looks(tuning);
     const { lightPx, ringPx } = tuning.readyLook;
-    const lit = coilOf(share, tuning.readyLook);
-    if (lit > 0) marks.onPlane(x, y, lightPx * (0.5 + 0.5 * lit), flame, lit);
     if (soon > 0 && soon < 1) {
       const reach = lightPx + (ringPx - lightPx) * soon;
       marks.onPlane(x, y, reach, ringOf(edge, 2.5, reach), 0.95 - 0.6 * soon);

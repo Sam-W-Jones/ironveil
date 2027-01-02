@@ -58,6 +58,8 @@ export const soundSpec = {
   },
   /** An enemy's gun, each volley. Your arms' shots are in parts.json: each weapon has its own. */
   enemyShotSound: sound(0.1, 260, 120, 0.6, 0.1),
+  /** A press that comes too soon for a slow arm, and is not kept for it: a dry click. */
+  drySound: sound(0.2, 1900, 30, 0.5, 0.6),
   /** Your bullet hitting an enemy. */
   hitSound: sound(0.3, 160, 80, 0.5, 0.5),
   /** You taking a hit. */

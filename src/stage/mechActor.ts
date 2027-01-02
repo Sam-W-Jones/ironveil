@@ -3,6 +3,7 @@ import { MECH_SLOTS, Mech, sameMech } from '../models/mech';
 import { isDown } from '../sim/armour';
 import type { Skin } from '../models/skin';
 import { SLOT_NAMES, type SlotName } from '../sim/build';
+import { lockLeft } from '../sim/heat';
 import { GEAR_SLOTS } from '../sim/slots';
 import { isInvulnerable, type Player } from '../sim/player';
 import { readyShares } from '../sim/weapon';
@@ -121,7 +122,7 @@ export class MechActor {
     const { player } = world;
     const flash = staging ? 0 : flashStrength(player.armour.sinceHit, tuning.mech.hitFlashMs);
     const faded = !staging && isInvulnerable(player, stats) ? tuning.mech.invulnerableAlpha : 1;
-    const ready = readyShares(player.weapon, stats.guns);
+    const ready = readyShares(player.weapon, stats.guns, lockLeft(player.weapon.heat, stats.heat));
     for (const slot of SLOT_NAMES) {
       const skin = mech.skinOf(MODEL_SLOT[slot]);
       if (!skin) continue;

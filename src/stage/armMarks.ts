@@ -15,6 +15,7 @@ import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
 import { ReadyMarks } from './readyMarks';
+import { AimMarks } from './aimMarks';
 import { ShotMarks } from './shotMarks';
 
 /** The bullets of yours that lie still are drawn this much wider on the floor than they are. */
@@ -26,12 +27,14 @@ const WAITING = 1.9;
  * barrels grinding, the mark of a painting gun, the streak of a lunge, the
  * blast that throws you back, the wedge a shield rams with, and your bullets
  * lying in wait. The bullets themselves are in shotMarks.ts, beams in
- * beamMarks.ts, and a slow arm coming ready in readyMarks.ts.
+ * beamMarks.ts, and a slow arm coming ready in readyMarks.ts
+ * and aimMarks.ts.
  */
 export class ArmMarks {
   private readonly looks = armLooks();
   private readonly shots = new ShotMarks();
   private readonly ready = new ReadyMarks();
+  private readonly aimed = new AimMarks();
 
   draw(moment: Moment, x: number, y: number): void {
     const { world, stats, marks, tuning, time, alpha } = moment;
@@ -74,6 +77,7 @@ export class ArmMarks {
     }
     this.shots.draw(x, y, moment);
     this.ready.draw(x, y, moment);
+    this.aimed.draw(moment);
     this.waiting(moment);
   }
 

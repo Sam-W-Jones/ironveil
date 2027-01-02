@@ -16,6 +16,10 @@ export interface Causes {
   readonly shot: Record<GunPlace, number>;
   /** How far each slow gun still is from being itself again after a shot, from 1 as it fires to 0. */
   readonly spent: Record<GunPlace, number>;
+  /** How much of its whole wait is still to come, from 1 to 0: it is held back by as much. */
+  readonly waits: Record<GunPlace, number>;
+  /** How far the torso is drawn back behind an arm that strikes one slow blow, and below 0 how far it has gone through with it. */
+  readonly wind: Record<Side, number>;
   /** Whether each arm has something in its hand, to be raised and pointed. */
   readonly holds: Record<Side, boolean>;
   /** Whether it is firing, so that its chest has to keep up with its aim. */
@@ -45,6 +49,8 @@ export const createCauses = (): Causes => ({
   aim: 0,
   shot: { left: 0, right: 0, neck: 0, rack: 0 },
   spent: { left: 0, right: 0, neck: 0, rack: 0 },
+  waits: { left: 0, right: 0, neck: 0, rack: 0 },
+  wind: { left: 0, right: 0 },
   holds: { left: false, right: false },
   fires: false,
   hitX: 0,

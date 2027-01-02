@@ -39,6 +39,19 @@ function wanted(gun: Gun, arm: GunSettings): number {
   return 0;
 }
 
+/**
+ * How far the whole torso is drawn back behind an arm that strikes one slow blow,
+ * from 1 to 0, and below that how far it has gone through with it. 0 for any
+ * other arm.
+ */
+export function windOf(gun: Gun, arm: GunSettings | null): number {
+  if (!arm?.pile && !arm?.maul) return 0;
+  const { age } = gun.pile;
+  if (arm.pile && age !== null && age < THROUGH) return -1;
+  const at = wanted(gun, arm);
+  return at > 0 ? at / (arm.pile ? COCKED.pile : 1) : at;
+}
+
 /** Where an arm is `since` steps after its blow: where that `ended`, hauled back as it comes ready, held there, and eased at last. */
 function hauled(gun: Gun, arm: GunSettings, since: number, cocked: number, ended: number): number {
   if (since < THROUGH) return ended;

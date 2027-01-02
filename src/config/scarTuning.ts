@@ -29,6 +29,10 @@ export const scarSpec = {
     /** Where a charge ends against cover. */
     chargeReach: num(1.5, 0.5, 4, 0.1, '×'),
     chargeDark: num(0.3, 0, 0.9, 0.05, ''),
+    /** Where a blow of yours comes down on the floor, as a multiple of its ring, and the chips it or a ram throws up. */
+    blowReach: num(0.5, 0.1, 2, 0.05, '×'),
+    blowDark: num(0.4, 0, 0.9, 0.05, ''),
+    blowChips: num(16, 0, 60, 1, ''),
     /** How much paler than the floor the faint ring round a scorch is. */
     ring: num(0.04, 0, 0.3, 0.01, ''),
     /** The pieces of a machine that died: how many plates and shards, and how many for a boss. */

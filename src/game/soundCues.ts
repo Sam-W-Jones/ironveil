@@ -18,6 +18,7 @@ export interface CueSound {
 /** The sound groups in soundTuning.ts that cues play. */
 type SoundGroup =
   | 'enemyShotSound'
+  | 'drySound'
   | 'hitSound'
   | 'hurtSound'
   | 'grazeSound'
@@ -95,6 +96,7 @@ export const CUES = {
   rightReady: { count: (t: Tally) => t.armsReady.rightArm, sound: armReady('rightArm') },
   headReady: { count: (t: Tally) => t.armsReady.head, sound: armReady('head') },
   backReady: { count: (t: Tally) => t.armsReady.back, sound: armReady('back') },
+  dry: { count: (t: Tally) => t.dryPresses, sound: tuned('drySound', 'square') },
   enemyShot: { count: (t: Tally) => t.enemyVolleys, sound: tuned('enemyShotSound', 'triangle') },
   hit: { count: (t: Tally) => t.enemyHits, sound: tuned('hitSound', 'sine') },
   hurt: { count: (t: Tally) => t.playerHits, sound: tuned('hurtSound', 'sawtooth') },

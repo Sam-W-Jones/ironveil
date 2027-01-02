@@ -1,10 +1,11 @@
 import { Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
+import type { Blow } from '../sim/blows';
 import type { Enemy } from '../sim/enemy';
 import { hashOf, ImpactWatch } from './effects';
 import type { Moment } from './moment';
 import type { Scars } from './scars';
-import { place } from './space';
+import { depthOf, place } from './space';
 import type { SparkBurst } from './sparks';
 
 /** The marks that stay, made from what the fight shows: where things landed, died and were struck. */
@@ -39,6 +40,24 @@ export function scorchCharge(
   radius: number,
 ): void {
   scars.scorch(x, y, radius * look.chargeReach, look.chargeDark);
+}
+
+/** What a heavy blow of yours does to the floor: one that comes down breaks it, and one that goes straight on tears chips along. */
+export function scarBlow(moment: Moment, { kind, x, y, radius, angle }: Blow): void {
+  const { marks, tuning, space, dt } = moment;
+  const { scars: look } = tuning;
+  const down = kind === 'ring' || kind === 'burst';
+  if (down) marks.scars.scorch(x, y, radius * look.blowReach, look.blowDark, 0.1);
+  else if (kind !== 'pile') return;
+  if (dt <= 0 || look.blowChips <= 0) return;
+  way.copy(UP);
+  if (!down) way.set(Math.cos(angle), 0.45, depthOf(space, Math.sin(angle))).normalize();
+  place(at, space, x, y, space.plane * 0.2);
+  const spread = down ? 1.2 : 0.5;
+  marks.throw(at, {
+    ...chipBurst(look, way),
+    ...{ count: look.blowChips, spread, speed: look.chipSpeed * 1.5, width: look.chipPx * 1.8 },
+  });
 }
 
 /**

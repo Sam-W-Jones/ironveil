@@ -131,6 +131,9 @@ describe('what a slow arm shows of coming ready', () => {
   it('studs a thunderhead that is ready, and draws the ring it bursts into', () => {
     const { world, look } = shown({ leftArm: 'charge-lance^thunderhead' });
     const target = addTarget(world, 200, 1e6);
+    // All but the ring of its wait, which is round the point you aim at.
+    const arcs = (laid: Laid[]): Laid[] =>
+      laid.filter(({ kind, x }) => kind === 'arc' && x !== world.player.gear.aimAt?.x);
     expect(arcs(look(right(world, false)))).toHaveLength(8);
     let laid = look(right(world, true));
     expect(arcs(laid)).toEqual([]);

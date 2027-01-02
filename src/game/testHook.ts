@@ -7,7 +7,7 @@ import type { Build, MechStats, SlotName } from '../sim/build';
 import { dashCharge, dashShare } from '../sim/dash';
 import { doorZones, type DoorZone } from '../sim/doors';
 import { healthOf, isActive } from '../sim/enemies';
-import { isOverheated } from '../sim/heat';
+import { isOverheated, lockLeft } from '../sim/heat';
 import { actionFor, type Action } from '../sim/interact';
 import { pulseCharge } from '../sim/pulse';
 import { bossOf, currentRoom, waveOf, type RoomPhase, type RunStats } from '../sim/runState';
@@ -271,7 +271,7 @@ export function testStateOf(
       heat: player.weapon.heat.value,
       overheated: isOverheated(player.weapon.heat),
       sinceShot: player.weapon.heat.sinceShot,
-      ready: readyShares(player.weapon, stats.guns),
+      ready: readyShares(player.weapon, stats.guns, lockLeft(player.weapon.heat, stats.heat)),
     },
     beams: world.field.beams.length,
     pulse: stats.backs.back.pulse && {
