@@ -11,6 +11,7 @@
     "test:e2e": "playwright test",
     "balance": "vitest run --config tests/balance/vitest.config.ts --root . runs graze layouts",
     "balance:fights": "vitest run --config tests/balance/vitest.config.ts --root . fights",
+    "balance:arms": "vitest run --config tests/balance/vitest.config.ts --root . arms",
     "balance:mods": "vitest run --config tests/balance/vitest.config.ts --root . mods",
     "balance:bosses": "vitest run --config tests/balance/vitest.config.ts --root . bosses",
     "balance:pairs": "vitest run --config tests/balance/vitest.config.ts --root . pairs",
