@@ -263,16 +263,22 @@ URL options. Any that names a seed, a mode, a build or `continue` starts at once
   seek, orbit, begin elsewhere) are `bounce.ts`, `bursts.ts`, `eat.ts`, `comeBack.ts`,
   `burn.ts`, `hunters.ts`, `orbits.ts` and `bulletTraits.ts`.
 - **The press is the shot** (1 Jan 2027). Nothing you own waits for the trigger to come up:
-  `weapon.ts` fires an arm in the step you press, keeps a press made up to `arms.pressMs` too
-  soon, and goes on at the arm's `fireRate`. There is no charge in the schemas, and
-  `tests/unit/press.test.ts` tries every part, upgrade and coupling with a press of one step.
-  A slow arm has a `ready` in its data: a sound, and how long before it is ready that is
-  heard. Its coil and its muzzle's ring go by `readyShare` (`src/stage/readyMarks.ts`), the
-  mech's lean by `recoil.spent*`, and a pile driver's ram by the same.
+  `weapon.ts` fires an arm in the step you press, keeps a press made too soon for
+  `arms.pressMs` or `arms.pressShare` of the arm's beat (`isKept`), and goes on at the arm's
+  `fireRate`. One that is not kept counts in `tally.dryPresses`, which the dry click and the
+  arm's twitch go by. There is no charge in the schemas, and `tests/unit/press.test.ts` tries
+  every part, upgrade and coupling with a press of one step, and every slow arm with clicks at
+  many paces: none may do better than holding, and none much worse. A slow arm has a `ready`
+  in its data: a sound, and how long before it is ready that is heard. Anything that says an
+  arm is ready asks `readyShare` or `waitOf` with `lockLeft` (`heat.ts`), so that none does
+  while heat has it locked: the ring where you aim (`src/stage/aimMarks.ts`), the barrel's
+  light and the muzzle's ring (`readyMarks.ts`). The mech's lean goes by `recoil.spent*`, and
+  a pile driver's ram and the turned shoulders by the arm's own reload (`meleePose.ts`).
 - **Beams.** A pattern with a `ray` is no bullet: it is there at once, from the barrel to the
   first wall, `bulletRadius` to each side. `rays.ts` makes them, `beams.ts` moves them with the
   mech that holds them and strikes, `src/stage/beamMarks.ts` draws them, and `beamTuning.ts`
-  is their look. Anything that fires patterns can fire one (a second mech, a drone, an
+  is their look. One turns `arms.beamTurnDeg` at most from how it was fired, and hurts what is
+  behind the first thing it strikes by `ray.behind`. Anything that fires patterns can fire one (a second mech, a drone, an
   echo), as long as its `Sky` has a `deck`. A bank's wide beams are of the same kind.
 - Melee (Phase 12): `guard.ts` (the armour melee arms give) and `stagger.ts`; each arm in a
   file of its own (`ball.ts` with `ballFlight.ts` and `ballWeights.ts`, `saw.ts`, `pile.ts`, `hook.ts`, `maul.ts`, `rush.ts`, with

@@ -18,24 +18,27 @@ this machine are given too.
 
 Asked for by the human after playing: "the charge weapons feel AWFUL to play. I don't think we should have hold-release weapons, they should be slow-firing beams instead, or similar". Built on `wip/press` from `a350e53`, the live game. Nothing here has been played or heard by a person, and the frame rate was never judged: this machine draws WebGL in software.
 
-| Date       | Commit    | Task                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2 Jan 2027 | latest    | The write-up of this.                                                                                                                                                                                                                                                                                                                                                                                   |
-| 2 Jan 2027 | `2d7a9e8` | The browser specs press in place of holding and letting go.                                                                                                                                                                                                                                                                                                                                             |
-| 2 Jan 2027 | `dd5948d` | `npm run balance:arms`: what each slow arm deals and how soon a press hurts.                                                                                                                                                                                                                                                                                                                            |
-| 2 Jan 2027 | `fda29a4` | A run saved by the live game is taken up without the charge that was in it.                                                                                                                                                                                                                                                                                                                             |
-| 2 Jan 2027 | `ee51331` | **Nothing of yours waits for the trigger to come up.** The Charge lance is a Rail rifle, whose beam is there at once. Its upgrades and Long edge, the capacitor bank and its two, the Pile driver, Counterweight, the Wrecking ball, Pendulum, Painted, the Orrery and the Shock maul all act on the press and go on at a beat of their own. Charging by holding is gone from the code and the schemas. |
+| Date       | Commit    | Task                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2 Jan 2027 | latest    | The write-up of the mends.                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 2 Jan 2027 | `d5dab90` | **The wait of a slow arm is seen where you look:** a ring round the aim point closes over it, the barrel fills with light, and the arm is held back until then. None of it while heat has the arms locked. A press too soon clicks. A ram that hits throws chips and one that misses is only a thin streak, a maul scorches the floor, and the shoulders wind up behind both. A blow never threw its sparks on a 60 Hz screen: it does now. |
+| 2 Jan 2027 | `96e932c` | **What an attack on this found in the rules, mended.** A click for each shot fills a bank as holding does, a press is kept for more than half of an arm's wait, a beam does not gain from a whipped aim, and the rack and Long edge not from taps. The Slingshot goes by how you steer, the Orrery fires at your aim from the first press, and the Pile driver reaches a quarter farther.                                                   |
+| 2 Jan 2027 | `797b68f` | The write-up of this.                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 2 Jan 2027 | `2d7a9e8` | The browser specs press in place of holding and letting go.                                                                                                                                                                                                                                                                                                                                                                                 |
+| 2 Jan 2027 | `dd5948d` | `npm run balance:arms`: what each slow arm deals and how soon a press hurts.                                                                                                                                                                                                                                                                                                                                                                |
+| 2 Jan 2027 | `fda29a4` | A run saved by the live game is taken up without the charge that was in it.                                                                                                                                                                                                                                                                                                                                                                 |
+| 2 Jan 2027 | `ee51331` | **Nothing of yours waits for the trigger to come up.** The Charge lance is a Rail rifle, whose beam is there at once. Its upgrades and Long edge, the capacitor bank and its two, the Pile driver, Counterweight, the Wrecking ball, Pendulum, Painted, the Orrery and the Shock maul all act on the press and go on at a beat of their own. Charging by holding is gone from the code and the schemas.                                     |
 
 What each deals in 20 seconds to one boss and to a crowd, and the heat it makes, before and after: in the hands of a script that stands where it is best, then of the balance pilot. Last, the step after a press of one step in which it first hurts something: the press itself is step 1. (`npm run balance:arms`; the left figure of each is the same script on `a350e53`.)
 
 | Arm                     | Boss       | Crowd       | Heat       | Pilot, boss | Pilot, crowd | Step it first hurts |
 | ----------------------- | ---------- | ----------- | ---------- | ----------- | ------------ | ------------------- |
-| Rail rifle              | 168 → 176  | 168 → 528   | 366 → 380  | 120 → 174   | 153 → 476    | never → 1           |
+| Rail rifle              | 168 → 176  | 168 → 387   | 366 → 380  | 120 → 174   | 153 → 336    | never → 1           |
 | Thunderhead             | 216 → 242  | 336 → 242   | 366 → 380  | 102 → 253   | 129 → 307    | never → 1           |
-| Quickdraw, with no dash | 126 → 136  | 126 → 408   | 276 → 295  | 104 → 136   | 115 → 372    | never → 1           |
-| Two rail rifles         | 336 → 352  | 336 → 1056  | 732 → 760  | 267 → 340   | 308 → 932    | never → 1           |
+| Quickdraw, with no dash | 126 → 136  | 126 → 299   | 276 → 295  | 104 → 136   | 115 → 270    | never → 1           |
+| Two rail rifles         | 336 → 352  | 336 → 774   | 732 → 760  | 267 → 340   | 308 → 624    | never → 1           |
 | Long edge               | 384 → 384  | 1152 → 1152 | 366 → 486  | 131 → 261   | 503 → 1481   | never → 1           |
-| Pile driver             | 220 → 216  | 220 → 216   | 244 → 238  | 213 → 204   | 233 → 239    | never → 1           |
+| Pile driver             | 220 → 216  | 220 → 216   | 244 → 238  | 213 → 207   | 233 → 219    | never → 1           |
 | Throughwall             | 220 → 216  | 440 → 432   | 246 → 240  | 210 → 216   | 345 → 371    | never → 1           |
 | Wrecking ball           | 387 → 397  | 892 → 1032  | 69 → 82    | 196 → 515   | 1345 → 1312  | never → 1           |
 | Two weights             | 1200 → 552 | 1891 → 1680 | 33 → 61    | 405 → 723   | 2683 → 2349  | 1 → 1               |
@@ -43,28 +46,29 @@ What each deals in 20 seconds to one boss and to a crowd, and the heat it makes,
 | Pendulum                | 268 → 404  | 1070 → 977  | 136 → 102  | 269 → 767   | 1644 → 1934  | never → 1           |
 | Shock maul              | 209 → 209  | 1045 → 1045 | 461 → 461  | 209 → 209   | 1048 → 985   | 32 → 7              |
 | Painted                 | 2400 → 160 | 2400 → 160  | 1445 → 126 | 0 → 157     | 58 → 474     | 12 → 11             |
-| Painted and a rack      | 2580 → 460 | 2650 → 464  | 964 → 142  | 0 → 221     | 60 → 533     | 16 → 15             |
-| Orrery                  | 718 → 776  | 1658 → 1916 | 365 → 365  | 153 → 130   | 705 → 716    | 2 → 3               |
-| Bank and beam cutter    | 287 → 366  | 860 → 1098  | 346 → 377  | 0 → 365     | 205 → 1368   | 2 → 5               |
-| Bank and rail rifle     | 420 → 312  | 1260 → 937  | 338 → 232  | 0 → 311     | 142 → 1303   | 2 → 1               |
-| Overcharge              | 287 → 249  | 1947 → 2243 | 346 → 377  | 165 → 247   | 1381 → 1736  | 2 → 5               |
-| Split                   | 287 → 366  | 382 → 627   | 346 → 377  | 0 → 365     | 238 → 1095   | 2 → 5               |
-| Breaker, both arms      | 354 → 402  | 385 → 766   | 668 → 729  | 307 → 292   | 317 → 522    | 7 → 1               |
+| Painted and a rack      | 2580 → 224 | 2650 → 224  | 964 → 131  | 0 → 221     | 60 → 493     | 16 → 15             |
+| Orrery                  | 718 → 648  | 1658 → 1666 | 365 → 365  | 153 → 142   | 705 → 577    | 2 → 2               |
+| Bank and beam cutter    | 287 → 364  | 860 → 1093  | 346 → 377  | 0 → 360     | 205 → 1297   | 2 → 5               |
+| Bank and rail rifle     | 420 → 324  | 1260 → 915  | 338 → 232  | 0 → 322     | 142 → 1290   | 2 → 1               |
+| Overcharge              | 287 → 248  | 1947 → 2227 | 346 → 377  | 165 → 244   | 1381 → 1707  | 2 → 5               |
+| Split                   | 287 → 364  | 382 → 625   | 346 → 377  | 0 → 360     | 238 → 1115   | 2 → 5               |
+| Breaker, both arms      | 354 → 402  | 385 → 625   | 668 → 729  | 307 → 292   | 317 → 427    | 7 → 1               |
 
-- The crowd stands in a line for the rifle, so it takes three times what one boss does. Painted's crowd is for a script that aims at one of them only.
+- The crowd stands in a line for the rifle. What is behind the first takes 0.6 of the damage, so three of them take 2.2 times what one boss does. Painted's crowd is for a script that aims at one of them only.
 - Painted's and Two weights' old figures came from tapping the trigger, which no longer pays (see decisions.md).
 
-What the checks said, at the browser specs' commit:
+What the checks said, at `d5dab90`:
 
-- The whole unit suite: 255 files, 8,768 tests. All passed but the first two of `runPlay`, which ran out of their 30 seconds with many builders on the machine, and passed when run alone. `tsc`, lint and the build were clean.
-- Browser specs that passed: weapon, weapons, arsenal, pairs, abilities, backs, melee, strange, build, presets, refit, budget, sound, codex and saves. There is no spec named charge.
-- Flashing, at 60 pictures a second (the limit is 0.25 of the field): the rail rifle held for ten seconds on a boss 0.019, two of them with a bank for five seconds 0.035, and Overcharge, the most of anything filmed, 0.107. No red.
-- Each thing was looked at in stills 33 ms apart, and the rifle and the bank in all three pairs of colours.
+- The whole unit suite passed: 256 files, 8,825 tests. `tsc`, lint and the build were clean. A run of it just before found four faults in the mends, and each was mended and no test loosened: a description too long for the bay, the list of what is in a saved run, and two where the Pile driver struck for 16 in place of 12. That ended a large target sooner than any arm may, so it is its reach alone that has grown.
+- Browser specs that passed: weapon, weapons, melee, backs, arsenal, pairs, strange, scars, abilities, build, presets, budget, sound, dash, panel, works, refit, codex and saves. There is no spec named charge.
+- Flashing, at 60 pictures a second (the limit is 0.25 of the field, and our line 0.20): two rail rifles with a bank 0.067, a maul with a Pile driver 0.011, Overcharge 0.109. No red. Painted was 0.230, with the aim thrown between three enemies every 150 ms: it is the edges of its marks as the view sways, and the brightness of the whole picture hardly changes (0.028 to 0.031). It is over our line and under the limit, and was left.
+- Each thing was looked at in stills, the ring at the aim with one slow arm and with two.
 
 Not done:
 
 - The melee arms only have a motion that fits their new beat. Their weight, which the human asked for as well, is a task of its own.
-- No whole run was balanced again. The Breaker, who starts with the rifle, deals up to twice as much to a crowd as before.
+- No whole run was balanced again. The Breaker, who starts with the rifle, deals 1.6 times as much to a crowd as before in a script's hands, and 1.35 times in the pilot's. Held without a pause it is locked by heat for a third of the time, as every mech with a gun in each hand is (see decisions.md).
+- The Rip saw deals 1.4 times as much when its trigger is let go and pressed every other step, 30 times a second, as in the live game. No hand does that, and it was left.
 
 ## More power
 

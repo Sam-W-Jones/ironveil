@@ -1334,13 +1334,14 @@ The human, after playing: "the charge weapons feel AWFUL to play. I don't think 
 Arms that fire:
 
 - **The Charge lance is the Rail rifle now, and keeps its id, `charge-lance`.** Saved runs, the record of parts seen, and the other branches all know it by that id.
-- **A beam is a pattern with a `ray`, not a new kind of arm.** So a second mech, a drone, an echo or a pair fires it with no code of its own, and what makes bullets larger or stronger does the same to it. It strikes in the step it is fired, and for the 0.2 s it stands it goes with the mech and strikes what walks into it, each thing once.
-- **Each thing in its line takes the full 8 damage.** So it does three times as much as the old bolt to three in a row, and the same as the old one to a boss. That is the point of standing so that they line up.
+- **A beam is a pattern with a `ray`, not a new kind of arm.** So a second mech, a drone, an echo or a pair fires it with no code of its own, and what makes bullets larger or stronger does the same to it. It strikes in the step it is fired, and for the 0.2 s it stands it goes with the mech and strikes what walks into it, each thing once. It turns 6° at most with the aim (`arms.beamTurnDeg`): at first it turned freely, and whipping the aim round in that time multiplied what it did in a crowd by up to nine.
+- **The first thing in its line takes 8 damage, and what is behind it 0.6 of that** (`ray.behind`). At first each took all of it, and the rifle cleared rooms in 9.5 s where an autocannon takes 14.6. Three in a row are still worth lining up, and a boss takes what it did before.
 - **No enemy may fire one.** Their warnings are made for bullets, and a beam that is there at once cannot be dodged. The content check says so.
 - **Piercing and Seeking are no longer made for the rifle.** It goes through everything already, and has nothing to steer.
-- **A press up to 160 ms too soon is kept** (`arms.pressMs`), as a dash's is. Without it a press a moment before the coil is up is lost, which is the same waiting in another shape.
+- **A press too soon is kept** for 160 ms (`arms.pressMs`) or 0.6 of the arm's own beat (`arms.pressShare`), whichever is longer. With 160 ms alone, clicking at your own pace lost up to a third of a slow arm's shots, which is counting in another shape. Now the worst pace there is gives 90% of what holding does. Earlier than that it is a dry click, heard and felt in the arm, so that no press does nothing.
 - **The mech leans back with a slow arm's shot and comes up again with its beat** (`recoil.spent*`). Nothing is added for quick arms.
-- **Coming ready is shown three ways:** the coil dims with the shot and comes up, a ring closes on the muzzle, and there is a note 110 ms before (480 for the Pile driver, whose ram is drawn back click by click).
+- **The wait is shown where you look and on the arm.** A ring round the point you aim at closes over it, with a side for each of two slow arms, flares as the arm is ready, and is gone. On the mech the barrel fills with light from the stock, the arm is held back and comes forward with it, and a ring closes on the muzzle with a note 110 ms before (480 for the Pile driver, whose ram is drawn back click by click). At first there was only the light and the small ring at the muzzle, and the wait could hardly be seen.
+- **Nothing looks or sounds ready while heat has the arms locked.** The note comes once, as the lock ends.
 
 Upgrades and pairs of it:
 
@@ -1350,12 +1351,13 @@ Upgrades and pairs of it:
 The bank:
 
 - **A share goes in and the rest goes out:** 0.6 of each shot is banked, at 2.4 times its worth. The arm's own shots are that much weaker, and its heat is less by the same share.
-- **It warns 260 ms before it fires,** as it does so by itself. Its beam turns with your aim for as long as it stands. Overcharge's and Split's keep their own way.
+- **Each shot fills it by as long as it had you wait,** and not each step the trigger is held. So one click for each shot fills it as soon as holding does, with a slow rifle as with a quick cutter. What goes in after it is full counts for the next.
+- **It warns 260 ms before it fires,** once it is full, as it does so by itself. Its beam gives a little with your aim, as the rifle's does. Overcharge's and Split's keep their own way.
 - **Overcharge no longer overheats you.** It was the price of holding past full, which is gone. The price is now time (3 s in place of 2) and damage (a gain of 1.5).
 
 Melee, where only the beat changed:
 
-- **Pile driver:** 12 damage, 0.88 times a second. What Counterweight adds (one more blow's worth for each hit you take, two at most) is kept until a blow lands on something, so that a miss does not lose it.
+- **Pile driver:** 12 damage, 0.88 times a second, at 100 pixels in place of 80. At the 80 it was the weakest arm to play with: the balance pilot won 34 rooms with it alone over eight seeds, in 20 s each and for one hit a room. Now it wins 42, in 16 s and for less than half a hit. Tried and not taken: 16 damage at 0.82 a second, which ends a large target sooner than any arm may (7 s, where the tests ask for 9), 16 at 0.66, which won 38, and a blow that carries you in, which was worse than none of it. What Counterweight adds (one more blow's worth for each hit you take, two at most) is kept until a blow lands on something, so that a miss does not lose it.
 - **Wrecking ball:** a press alone swings it 0.6 of a turn, across what is in front of you. Held, it takes 1.1 s to reach its widest, as before, and from then on flies each time it has gone 0.75 of a turn and comes round to your aim. Let go while it is out and it turns back where it is.
 - **Pendulum's lunge is now as long as the speed the weight carries.** It came with each throw, which was seldom. At every turn a full lunge would have thrown the mech about the room.
 - **Strafing run drives a weight's flight as well as its swing,** or a dash would do less with one than it did.
@@ -1363,7 +1365,22 @@ Melee, where only the beat changed:
 Painted and the Orrery:
 
 - **Painted with nothing marked sends one missile along your aim,** so that no press does nothing. A seventh mark takes the place of the oldest.
-- **The Orrery's ring holds ten,** in the innermost ring with room. Twenty took four seconds to fill, and nothing flew before that.
+- **The Orrery's ring holds ten,** in the innermost ring with room. Twenty took four seconds to fill, and nothing flew before that. Until it is full every third shot flies at your aim, the first of them before any, so that the arm is no use only to those who hold it for two seconds. Every second one was tried, and cost the ring too much.
+
+Worth nothing more for the right rhythm, where it was:
+
+- **The Missile rack fills only once the trigger has been free for 0.4 s,** and then in 2.2 s in place of 2.6, so the whole takes as long as it did. It counted every free step, so tapping with Painted filled it in between and doubled what the two did.
+- **Long edge: the rifle waits for a whole number of cuts.** Its own beat ended a moment after a cut, and clicking on that beat did better than holding.
+- **The Slingshot flies on the way you steer as a pull ends,** and not if you let go in the right moment of it. Steered nowhere, or into what it pulled you to, it ends as a Grapple does.
+
+Left as it was:
+
+- **The Breaker overheats when its trigger is never let go:** first after 2.5 s, and then for 35% of the time. It is the coolest of the mechs with two guns. The same body with an autocannon in place of the rifle is locked first after 1.8 s and for 45%. Resting does better than holding for every one of them, by the heat rules ("Easing off must beat holding the trigger"). Taking the rifle's heat from 17 to 10 moved the first lock by half a second. The old lance never overheated only as it never fired while held.
+
+Blows:
+
+- **No blow had thrown its sparks on a 60 Hz screen,** since Phase 12. By the time a blow is drawn it is a step old, and was taken for one already seen. They do now.
+- **A heavy blow marks the place:** chips fly the way a ram goes, a maul scorches the floor, and the shoulders turn away behind both and through with the blow (`recoil.windDeg`). A ram that meets nothing shows a thin streak in place of a lance. This is only what was cheap. The melee arms' motion as a whole is the next task.
 
 Saved runs:
 
@@ -1381,3 +1398,4 @@ Tests that were changed, and why (none was loosened or skipped):
 - **Strafing run's check** dashes at five spacings in place of one. The weight's beat fell in with the one it had, and the answer was the luck of that.
 - **How long a part takes to kill small targets** is asked of three in a row, as a Pile driver's one blow of 12 now ends a target of 10 in its first step. The bounds on the time are as they were.
 - **Rush pack's check with Chain** has a target of 10 health in place of 20: the Pile driver in its hands strikes for 12 where a full charge struck for more.
+- **With the mends:** the rifle's tests ask for less damage behind the first and a beam that turns a little; the bank's for a warning after it is full; the Slingshot's for a flight the way you steer; the Orrery's that the first shot flies at the aim; the Pile driver's that a press in the last of its wait is kept. New in `press.test.ts`: every slow arm clicked at eleven paces, the rack and Long edge at several rhythms, a beam whipped round, and an arm locked by heat. `press-marks.test.ts` is new: the ring at the aim, and what a blow leaves.

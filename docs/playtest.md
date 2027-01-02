@@ -19,9 +19,16 @@ beat while you hold, and letting go only stops it. Fit each from the debug panel
       know when it is ready without looking? `fireRate` (1.08 a second), `kick` (9) and
       `ready.aheadMs` (110) in `parts.json`; `damage` (8), `bulletRadius` (6), `ray.ms`
       (200) and `ray.fadeMs` (360) of `rail-beam` in `patterns.json`; `beamLook.*`,
-      `readyLook.*`, and for the mech thrown back `recoil.spentDeg` (13), `recoil.spentPx`.
-- [ ] **A press a moment too soon** is kept and fires when the arm is ready. Does that
-      help, or does an arm seem to go off late? `arms.pressMs` (160).
+      `readyLook.*`, and for the mech thrown back `recoil.spentDeg` (13), `recoil.spentPx` (11).
+      What stands behind the first takes `ray.behind` (0.6) of the damage.
+- [ ] **The ring where you aim** closes as a slow arm comes ready, and flares. Is that
+      what tells you, or is it in the way? `readyLook.aimRingPx` (13, and 0 for none),
+      `aimRingWidth` (3), `aimRingAlpha` (0.9), `aimFlareMs` (260). While you are
+      overheated it stays open: do you see why nothing fires?
+- [ ] **Clicking.** A press in the last 0.6 of an arm's wait is kept and fires when it is
+      ready. Earlier, the arm clicks dry. Click at whatever pace you like: does it do what
+      you ask, or does an arm seem to go off late? `arms.pressShare` (0.6), `arms.pressMs`
+      (160), `drySound`, `recoil.dry` (0.1).
 - [ ] **Its two upgrades.** Thunderhead: each beam ends in a ring at the first thing it
       strikes. Quickdraw: dash, and the next beam is there and twice as wide. Is the
       slower beat without a dash a fair price? (`fireRate` 0.82, `dashWide` 2.)
@@ -32,7 +39,8 @@ beat while you hold, and letting go only stops it. Fit each from the debug panel
       does it just happen? You hear it `together.bankWarnMs` (260) before. `fullMs` (2000),
       `share` (0.6), `gain` (2.4), `keepMs` (4000). Overcharge sweeps round you every three.
 - [ ] **The Pile driver** strikes at once and is then drawn back, click by click. Is a blow
-      hard enough to wait for? `pile.damage` (12), `fireRate` (0.88), `pile.throws` (170).
+      hard enough to wait for, and does it reach? `pile.damage` (12), `pile.reach` (100),
+      `fireRate` (0.88), `pile.throws` (170).
       With Counterweight, do you see on the arm what the last hit has added?
 - [ ] **The Wrecking ball** flies to where you aim each time it comes round at its widest.
       Can you aim it, or does it go when it likes? `upMs` (1100), `thrownDamage` (8),
@@ -40,11 +48,19 @@ beat while you hold, and letting go only stops it. Fit each from the debug panel
       With hover legs (Pendulum) it now takes you along only by how fast you were going.
 - [ ] **Painted** marks what your aim passes and sends each mark a missile every half
       second. Do you still choose targets? `paint.max` (6), `paint.markMs` (170).
-- [ ] **The Orrery** keeps ten shots and sends the oldest on with each new one. Is the wait
-      for the first, two seconds, too long? `orbit.most` (10), `orbit.goMs` (50).
+- [ ] **The Orrery** keeps ten shots and sends the oldest on with each new one. Until it has
+      them, every third shot flies at your aim. Is it clear which will? `orbit.most` (10),
+      `orbit.oneIn` (3), `orbit.goMs` (50).
+- [ ] **The Slingshot** (Grapple) flies you on the way you steer when a pull ends. Can you
+      tell where it will take you? `hook.sling` (190).
+- [ ] **The Missile rack** fills once you hold your fire for `restMs` (400), in `reloadMs`
+      (2200). Do you see it fill?
 - [ ] **The Shock maul** falls within an eighth of a second and is hauled up after.
       `maul.fallMs` (110).
-- [ ] **The melee arms' motion** only fits the new beat here. Their weight is the next task.
+- [ ] **Blows** now throw sparks and chips, a maul scorches the floor, and the shoulders wind
+      up behind a ram and a maul. `scars.blowChips` (16), `scars.blowDark` (0.4),
+      `recoil.windDeg` (24). The melee arms' motion only fits the new beat here: their weight
+      is the next task.
 
 ## First, on your own machine
 
