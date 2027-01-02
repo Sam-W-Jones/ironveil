@@ -86,20 +86,23 @@ describe('what changes how fast your arms fire', () => {
   });
 
   it.each(arms)('and Strafing run makes the most of a dash with it', (leftArm) => {
+    /** One spacing of the dashes alone may fall in with the arm's own beat, so it takes several. */
     const inDash = (back: string): number => {
-      const world = strangeRoom({ legs: 'hover-legs', leftArm, back });
-      const target = dummy(world, 360, 450);
-      Object.assign(target, { def: { ...target.def, health: 1e9 } });
       let harm = 0;
-      for (let k = 0; k < 60 * 12; k++) {
-        const { x, y, dash } = world.player;
-        Object.assign(target, { x: x + 60, y });
-        cool(world);
-        dash.spent = 0;
-        const before = target.harm;
-        const moveX = k % 36 < 18 ? 1 : -1;
-        hold(world, { fire: true, aimAt: { x: x + 60, y }, dash: k % 18 === 0, moveX });
-        if (dashShare(dash, statsOf(world).dash) > 0) harm += target.harm - before;
+      for (const every of [16, 17, 18, 19, 20]) {
+        const world = strangeRoom({ legs: 'hover-legs', leftArm, back });
+        const target = dummy(world, 360, 450);
+        Object.assign(target, { def: { ...target.def, health: 1e9 } });
+        for (let k = 0; k < 60 * 12; k++) {
+          const { x, y, dash } = world.player;
+          Object.assign(target, { x: x + 60, y });
+          cool(world);
+          dash.spent = 0;
+          const before = target.harm;
+          const moveX = k % (2 * every) < every ? 1 : -1;
+          hold(world, { fire: true, aimAt: { x: x + 60, y }, dash: k % every === 0, moveX });
+          if (dashShare(dash, statsOf(world).dash) > 0) harm += target.harm - before;
+        }
       }
       return harm;
     };

@@ -138,6 +138,19 @@ export const PatternDefSchema = z
         reach: z.number().positive().optional(),
       })
       .optional(),
+    /**
+     * It is no bullet but a beam, there at once from the barrel to the first
+     * wall or cover, `bulletRadius` to each side. It hurts each enemy it meets
+     * once, and with a `burst` it ends and bursts at the first thing it meets.
+     * Only yours: the speed means nothing to it.
+     */
+    ray: z
+      .strictObject({
+        /** How long it stands, and how long its trace takes to go after that. */
+        ms: z.number().positive(),
+        fadeMs: z.number().min(0),
+      })
+      .optional(),
   })
   .refine((p) => p.bulletsPerVolley === 1 || p.spreadDeg > 0 || p.wall !== undefined, {
     message: 'several bullets per volley need a spread above 0 or a wall, or they would overlap',
@@ -177,6 +190,16 @@ export const PatternDefSchema = z
   })
   .refine((p) => p.wanderMs === undefined || p.homing > 0, {
     message: 'a bullet wanders before it homes, so it needs a homing',
+  })
+  .refine(
+    (p) => !p.ray || (!p.lob && !usesFlight(p) && p.homing === 0 && p.pierce === 0 && !p.hollow),
+    {
+      message:
+        'a beam is there at once, so nothing a bullet does on its way is for it, nor a pierce',
+    },
+  )
+  .refine((p) => !p.ray || p.burstOnHit === (p.burst !== undefined), {
+    message: 'a beam with a burst bursts on what it meets, so it needs a burstOnHit',
   })
   .refine((p) => p.wall === undefined || p.begins === undefined, {
     message: 'the bullets of a wall start side by side, so it has no begins',

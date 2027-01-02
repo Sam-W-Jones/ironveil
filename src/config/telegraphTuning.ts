@@ -86,7 +86,7 @@ export const telegraphSpec = {
     turnedTail: num(42, 0, 200, 2, 'px'),
     /** How far a gun that throws you back is seen to blow out ahead of it. */
     kickReach: num(85, 0, 250, 5, 'px'),
-    /** How long the rings that close on you take, when a dash fills a charge. */
+    /** How long the rings that close on you take, when a dash makes an arm ready. */
     fillMs: num(280, 0, 1000, 10, 'ms'),
     /** How tall the flames on a burning enemy get, past its own size, and how long it takes to cool. */
     burnFlame: num(30, 0, 120, 1, 'px'),

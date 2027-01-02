@@ -194,7 +194,7 @@ function writeArms(
     arm.out = Math.max(held ? -IN : CLEAR * own, out + flung * loose);
     // Swung straight out it would pass for a leg.
     arm.bend = held ? 0 : Math.min(1, Math.hypot(arm.ahead, arm.out)) * BENT;
-    arm.shrug = (causes.charge[side] * 0.16 + hit) * share;
+    arm.shrug = (causes.spent[side] * 0.16 + hit) * share;
     arm.thrust = -state.slideOf(side) * 0.02 * share;
     arm.turn = (state.gunFaces(side) - state.faces) * share + body.spin * (1 - body.steady);
     arm.dip = (look.turning.readyDip * RADIANS + lower[side]) * own;

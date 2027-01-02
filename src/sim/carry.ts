@@ -1,4 +1,4 @@
-import type { Ball } from './ball';
+import type { Ball } from './ballWeights';
 import { flare } from './gear';
 import { addShove } from './shove';
 import { STEPS_PER_SECOND, stepsIn } from './time';
@@ -8,7 +8,7 @@ import type { World } from './world';
  * Speed that goes into a swung weight, and out of it again (Phase 12: what a
  * coupling sets as `carries`). However the mech is moved, by its legs, a dash or
  * a hook, the weight has it, and loses it slowly. It then swings faster and
- * strikes harder, and letting it go throws the mech after it.
+ * strikes harder, and throws the mech after it each time it flies.
  */
 export interface CarrySettings {
   readonly fullSpeed: number;
@@ -33,15 +33,14 @@ export function gatherSpeed({ player }: World, ball: Ball, settings?: CarrySetti
 export const withSpeed = (times: number | undefined, share: number): number =>
   1 + ((times ?? 1) - 1) * share;
 
-/** The weight is let go at `angle`, with a share of its full force, and takes the mech along. */
+/** The weight flies at `angle`, and takes the mech along by how much of its speed is in it. */
 export function lunge(
   world: World,
   ball: Ball,
   settings: CarrySettings | undefined,
   angle: number,
-  share: number,
 ): void {
-  const px = (settings?.lunge ?? 0) * share;
+  const px = (settings?.lunge ?? 0) * ball.carried;
   if (px <= 0) return;
   const { player } = world;
   addShove(player.kick, angle, px);

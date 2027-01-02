@@ -12,7 +12,7 @@ import { backAs, servedBy } from './worn';
  * the drones of a cradle or with jets that lift.
  */
 export function gearAbility(
-  { backs, gear: { held } }: Player,
+  { backs }: Player,
   slot: GearSlot,
   stats: MechStats,
 ): Omit<AbilityState, 'slot'> | null {
@@ -28,7 +28,7 @@ export function gearAbility(
   const bank = backAs(stats, slot, 'bank');
   if (bank && servedBy(bank, stats).length > 0) {
     const charge = Math.min(1, gear.filling / stepsIn(bank.fullMs));
-    return { kind: 'bank', charge: held ? charge : 0, active: false, passive: true };
+    return { kind: 'bank', charge, active: false, passive: true };
   }
   const expend = backAs(stats, slot, 'cradle')?.expend;
   if (expend) {

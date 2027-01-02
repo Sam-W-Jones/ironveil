@@ -139,7 +139,8 @@ const STATS: Readonly<Record<PartDef['slot'], readonly Stat[]>> = {
     stat('arm', 'Heat / s', false, (p) =>
       p.shield ? null : p.fireRate * (p.ramp?.rate ?? 1) * p.heatPerShot,
     ),
-    stat('arm', 'Charge, s', false, (p) => seconds(p.charge?.fullMs)),
+    // Worth a row only for an arm slow enough to be seen coming ready.
+    stat('arm', 'Every, s', false, (p) => (p.ready ? 1 / p.fireRate : null)),
     stat('arm', 'Spin-up, s', false, (p) => seconds(p.spinUpMs)),
     stat('arm', 'Echo, s', false, (p) => seconds(p.echoMs)),
     stat('arm', 'Homing, °/s', true, (p, content) => patternOf(p, content)?.homing || null),

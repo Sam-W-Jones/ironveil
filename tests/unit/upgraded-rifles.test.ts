@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { spawnBullet } from '../../src/sim/bullets';
 import { NO_INPUT } from '../../src/sim/player';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
-import { chargeShares } from '../../src/sim/weapon';
 import { statsOf, step, type World } from '../../src/sim/world';
 import { addTarget, fitted, hold, right } from './shootingRange';
 
-/** What the upgrades of the scattergun, beam cutter, charge lance and rotary cannon do, each as its line says. */
+/** What the upgrades of the scattergun, beam cutter, rail rifle and rotary cannon do, each as its line says. */
 
 /** A quiet room without cover, in which one arm is fitted. You stand where the room starts you. */
 function range(leftArm: string): World {
@@ -118,57 +117,62 @@ describe('the beam cutter’s long burn', () => {
   });
 });
 
-describe('the charge lance’s thunderhead', () => {
-  /** Charges for this share of a full charge, lets go, and steps on until the bolt has struck. */
-  function strike(world: World, share: number): number {
-    const { fullMs } = statsOf(world).guns.leftArm!.charge!;
-    hold(world, Math.ceil((fullMs * share * 60) / 1000) + (share === 1 ? 2 : 0));
-    step(world, right(world, false));
+describe('the rail rifle’s thunderhead', () => {
+  /** One press, and the most of its ring there is in the air at once after it. */
+  function strike(world: World): number {
+    hold(world, 1);
     let most = 0;
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 40; i++) {
       cold(world, 1, false);
-      const { radius, count } = world.playerBullets;
-      // The ring's bullets are smaller than the bolt.
-      most = Math.max(most, radius.slice(0, count).filter((size) => size === 3.5).length);
+      most = Math.max(most, world.playerBullets.count);
     }
     return most;
   }
 
-  it('bursts a full charge into a ring where it strikes, and not a part charge', () => {
-    const part = range('charge-lance^thunderhead');
-    expect(strike(part, 0.25)).toBe(0);
+  it('bursts each beam into a ring at the first thing it strikes, and ends there', () => {
     const world = range('charge-lance^thunderhead');
+    const [first, next] = [addTarget(world, 200, 1e6), addTarget(world, 300, 1e6)];
+    hold(world, 1);
+    const [beam] = world.field.beams;
+    expect(beam.x + beam.length).toBeLessThan(first.x);
+    expect([first.harm, next.harm]).toEqual([beam.damage, 0]);
+    hold(world, 1);
+    // A part of the ring is in the enemy already.
+    expect(world.playerBullets.count).toBeGreaterThan(4);
     // Nothing in the way, so that it strikes the far wall and the ring is there to count.
-    expect(strike(world, 1)).toBe(8);
+    expect(strike(range('charge-lance^thunderhead'))).toBe(8);
   });
 
-  it('does harm with the ring to the enemy it strikes, over the bolt’s own', () => {
+  it('does more harm to what it strikes than the plain rifle', () => {
     const full = range('charge-lance^thunderhead');
     const target = addTarget(full, 300, 1e6);
-    strike(full, 1);
+    strike(full);
     const plain = range('charge-lance');
     const other = addTarget(plain, 300, 1e6);
-    strike(plain, 1);
+    strike(plain);
     expect(target.harm).toBeGreaterThan(other.harm);
+    expect(target.harm).toBeLessThan(other.harm * 2);
   });
 });
 
-describe('the charge lance’s quickdraw', () => {
-  it('has a full charge as you dash, which the plain lance has not', () => {
+describe('the rail rifle’s quickdraw', () => {
+  const shots = (world: World): number => world.tally.shots;
+
+  it('has a dash make the next beam ready at once, and twice as wide', () => {
     const quick = range('charge-lance^quickdraw');
     const plain = range('charge-lance');
-    const shares = (world: World): number => {
+    for (const world of [quick, plain]) {
+      hold(world, 5);
       step(world, { ...right(world, true), dash: true, moveX: 0, moveY: 1 });
-      return chargeShares(world.player.weapon, statsOf(world).guns).leftArm;
-    };
-    expect(shares(quick)).toBe(1);
-    expect(shares(plain)).toBeLessThan(0.1);
+    }
+    expect([shots(quick), shots(plain)]).toEqual([2, 1]);
+    const [first, second] = quick.field.beams;
+    expect(second.halfWidth).toBe(first.halfWidth * 2);
   });
 
-  it('charges slower without one', () => {
-    const quick = statsOf(range('charge-lance^quickdraw')).guns.leftArm!.charge!;
-    const plain = statsOf(range('charge-lance')).guns.leftArm!.charge!;
-    expect(quick.fullMs).toBeGreaterThan(plain.fullMs);
+  it('is slower without one', () => {
+    const rate = (id: string): number => statsOf(range(id)).guns.leftArm!.fireRate;
+    expect(rate('charge-lance^quickdraw')).toBeLessThan(rate('charge-lance'));
   });
 });
 

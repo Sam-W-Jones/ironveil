@@ -99,9 +99,10 @@ export const bodySpec = {
     freshMs: num(420, 10, 2000, 10, 'ms'),
     /** How much of each shot is still felt however fast they come. */
     leastFelt: num(0.16, 0, 1, 0.02, ''),
-    /** Charging: how far it leans into the gun, and how far that is drawn back. */
-    braceDeg: num(15, 0, 45, 1, '°'),
-    drawPx: num(5, 0, 20, 0.5, 'px'),
+    /** A slow gun just fired: how far that throws the mech back on its heels, how far the gun is held back, and for what share of its wait. */
+    spentDeg: num(13, 0, 45, 1, '°'),
+    spentPx: num(7, 0, 20, 0.5, 'px'),
+    spentShare: num(0.55, 0.05, 1, 0.05, ''),
     /** How fast a hit throws its hips and its chest away from where it came from, turns its shoulders, and drives it down. */
     hitHips: num(7, 0, 25, 0.5, '/s'),
     hitChest: num(13, 0, 30, 0.5, '/s'),

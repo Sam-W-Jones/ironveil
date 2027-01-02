@@ -1,3 +1,4 @@
+import { beamSpec } from './beamTuning';
 import { bodySpec } from './bodyTuning';
 import { codexSpec } from './codexTuning';
 import { enemySpec } from './enemyTuning';
@@ -89,6 +90,8 @@ export const tuningSpec = {
      * aim at: the arms fire straight ahead instead.
      */
     convergeMin: num(48, 0, 200, 4, 'px'),
+    /** A press this long before an arm is ready still fires it, the moment it is. */
+    pressMs: num(160, 0, 500, 10, 'ms'),
   },
   /**
    * How weight slows the mech. Each part above the legs weighs something,
@@ -135,7 +138,7 @@ export const tuningSpec = {
   },
   /** What an offline part can still do. An offline head or back does nothing. */
   offline: {
-    /** An offline arm fires one bullet of its pattern a shot, uncharged, at most this often... */
+    /** An offline arm fires one bullet of its pattern a shot, at most this often... */
     armFireRate: num(2, 0.25, 12, 0.25, '/s'),
     /** ...and each shot adds at most this much heat. */
     armHeat: num(3, 0, 30, 1, ''),
@@ -190,9 +193,6 @@ export const tuningSpec = {
   },
   ...enemySpec,
   mech: {
-    /** A charging arm's glow at its muzzle, which grows to chargeRadius at full charge. */
-    chargeColor: color('#ffc23d'),
-    chargeRadius: num(12, 0, 40, 0.5, 'px'),
     /** How see-through the mech is during a dash or after a hit. 1 shows no change. */
     invulnerableAlpha: num(0.5, 0, 1, 0.05, ''),
     /** How long a mech that goes down takes to burn away. */
@@ -352,6 +352,7 @@ export const tuningSpec = {
   ...stageSpec,
   ...flightSpec,
   ...bodySpec,
+  ...beamSpec,
   ...treadSpec,
   ...scarSpec,
   ...sceneSpec,

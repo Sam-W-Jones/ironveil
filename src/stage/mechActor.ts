@@ -5,7 +5,7 @@ import type { Skin } from '../models/skin';
 import { SLOT_NAMES, type SlotName } from '../sim/build';
 import { GEAR_SLOTS } from '../sim/slots';
 import { isInvulnerable, type Player } from '../sim/player';
-import { chargeShares } from '../sim/weapon';
+import { readyShares } from '../sim/weapon';
 import { flashStrength } from './effects';
 import type { Moment } from './moment';
 import { place } from './space';
@@ -17,6 +17,7 @@ import { MechLights } from './mechLights';
 import { stepOf } from './mechMotion';
 import type { MechNoise } from './mechNoise';
 import { hurtSparks } from './mechShow';
+import { coilOf } from './readyMarks';
 
 const from = new Vector3();
 
@@ -120,7 +121,7 @@ export class MechActor {
     const { player } = world;
     const flash = staging ? 0 : flashStrength(player.armour.sinceHit, tuning.mech.hitFlashMs);
     const faded = !staging && isInvulnerable(player, stats) ? tuning.mech.invulnerableAlpha : 1;
-    const charge = chargeShares(player.weapon, stats.guns);
+    const ready = readyShares(player.weapon, stats.guns);
     for (const slot of SLOT_NAMES) {
       const skin = mech.skinOf(MODEL_SLOT[slot]);
       if (!skin) continue;
@@ -139,7 +140,10 @@ export class MechActor {
     for (const slot of GEAR_SLOTS) {
       if (!stats.guns[slot]) continue;
       const skin = mech.partIn(MODEL_SLOT[slot])?.skin;
-      if (skin) skin.glow = Math.max(charge[slot], this.going.arms.isLit(slot) ? 1 : 0);
+      if (!skin) continue;
+      // The coil of a slow arm goes dark as it fires, and comes up again.
+      const coil = ready[slot] === null ? 0 : coilOf(ready[slot], tuning.readyLook);
+      skin.glow = Math.max(coil, this.going.arms.isLit(slot) ? 1 : 0);
     }
   }
 

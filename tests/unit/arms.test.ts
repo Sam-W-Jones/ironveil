@@ -5,13 +5,12 @@ import type { Player } from '../../src/sim/player';
 import type { GunSettings } from '../../src/sim/weapon';
 import { spawn } from './playerRoom';
 
-const arms = { spread: 10, headAhead: 4, backBehind: 6, convergeMin: 48 };
+const arms = { spread: 10, headAhead: 4, backBehind: 6, convergeMin: 48, pressMs: 0 };
 const gun: GunSettings = {
   patternId: 'autocannon',
   fireRate: 8,
   heatPerShot: 4,
   barrelLength: 24,
-  charge: null,
   single: false,
 };
 const facing = (aim: number): Player => ({ ...spawn({ x: 100, y: 100 }), aim });

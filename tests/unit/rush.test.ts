@@ -104,8 +104,8 @@ describe('the rush pack', () => {
       acts(world, 5);
       return ready(world);
     };
-    expect(after('rush-pack^chain', 20)).toBe(1);
+    expect(after('rush-pack^chain', 10)).toBe(1);
     expect(after('rush-pack^chain', 200)).toBeLessThan(0.2);
-    expect(after('rush-pack', 20)).toBeLessThan(0.2);
+    expect(after('rush-pack', 10)).toBeLessThan(0.2);
   });
 });

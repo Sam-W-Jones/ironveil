@@ -140,7 +140,6 @@ describe('every modified part', () => {
     const target = addTarget(world, melee ? 60 : 150, 1e6);
     const stats = statsOf(world);
     if (part.slot === 'arm') {
-      // A charged arm fires when the trigger is let go.
       for (let i = 0; i < 90; i++) step(world, right(world, triggerHeld(world)));
       expect(world.tally.armShots.leftArm, part.id).toBeGreaterThan(0);
       if (part.patternId !== undefined || melee) expect(target.harm, part.id).toBeGreaterThan(0);

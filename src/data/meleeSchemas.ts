@@ -10,8 +10,9 @@ import { pairedBall, pairedMaul, pairedPile } from './pairSchemas';
 export const meleeUses = {
   /**
    * A weight on a chain. While the trigger is held it swings round you, `fireRate`
-   * turns a second at its fastest, and each turn adds the arm's heat. Let go, and it
-   * flies to where you aim and comes back.
+   * turns a second at its fastest, and each turn adds the arm's heat. Each time it
+   * comes round at its widest it flies to where you aim, and is hauled back into
+   * the swing. Let go, and it comes in.
    */
   ball: z
     .strictObject({
@@ -64,22 +65,23 @@ export const meleeUses = {
     })
     .optional(),
   /**
-   * One heavy blow on the nearest enemy straight in front, with the arm's
-   * `charge`. It throws what it hits, and something solid behind that hurts it
-   * again.
+   * One heavy blow on the nearest enemy straight in front, in the step it is
+   * asked for. It throws what it hits, and something solid behind that hurts it
+   * again. Then it is drawn back until the next, `fireRate` times a second.
    */
   pile: z
     .strictObject({
       /** How far from the mech's centre it reaches, to the enemy's edge, and how wide it is. */
       reach: z.number().positive(),
       width: z.number().positive(),
-      /** How far a full blow throws what it hits. A boss, and what never leaves its place, stays. */
+      damage: z.int().min(1),
+      /** How far a blow throws what it hits. A boss, and what never leaves its place, stays. */
       throws: z.number().min(0),
-      /** What a wall or cover behind it does to it, after a full blow. */
+      /** What a wall or cover behind it does to it. */
       slamDamage: z.int().min(0),
       /** It goes on through everything in its line. */
       through: z.boolean().default(false),
-      /** Each hit you take while it is drawn back adds this share of a full blow... */
+      /** Each hit you take adds this share of a blow to the next that lands... */
       perHit: z.number().positive().optional(),
       /** ...up to this much more. */
       mostExtra: z.number().positive().default(1),

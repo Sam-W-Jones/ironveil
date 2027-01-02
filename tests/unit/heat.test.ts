@@ -32,7 +32,6 @@ const gun: GunSettings = {
   fireRate: 8,
   heatPerShot: 4,
   barrelLength: 24,
-  charge: null,
   single: false,
 };
 const scatter: GunSettings = {
@@ -40,7 +39,6 @@ const scatter: GunSettings = {
   fireRate: 2,
   heatPerShot: 12,
   barrelLength: 16,
-  charge: null,
   single: false,
 };
 const heatSettings: HeatSettings = {

@@ -6,10 +6,11 @@ import type { Enemy } from '../../src/sim/enemy';
 import { upgradedId } from '../../src/sim/madeParts';
 import type { PlayerInput } from '../../src/sim/player';
 import type { World } from '../../src/sim/world';
+import { yourLooks } from '../../src/stage/yourLooks';
 import { openRoom, put } from './foes';
 import { strip } from './oddParts';
 import { addTarget, right } from './shootingRange';
-import { noteMarks, show, type Laid } from './stages';
+import { hex, noteMarks, show, type Laid } from './stages';
 
 /**
  * What the upgrades of the arms show of themselves on the stage, and what an
@@ -115,26 +116,24 @@ describe('what a shot shows of what it can do', () => {
   });
 });
 
-describe('what a charge shows', () => {
-  it('closes rings on you when a dash fills it, and not as it fills by itself', () => {
+describe('what a slow arm shows of coming ready', () => {
+  it('a ring at its muzzle as it is there, and rings that close on you when a dash makes it so', () => {
     const { world, look } = shown({ leftArm: 'charge-lance^quickdraw' });
     const rings = (laid: Laid[]): Laid[] =>
       laid.filter((m) => m.kind === 'circle' && Math.hypot(m.x - world.player.x, m.y - 450) < 1);
     for (let k = 0; k < 20; k++) expect(rings(look(right(world, true)))).toEqual([]);
-    const first = rings(look(right(world, true, { dash: true, moveX: 1 })));
-    const next = rings(look(right(world, true)));
+    const first = rings(look(right(world, false, { dash: true, moveX: 1 })));
+    const next = rings(look(right(world, false)));
     expect(first.length).toBeGreaterThan(0);
     expect(next[0]!.reach).toBeLessThan(first[0]!.reach);
   });
 
-  it('studs a thunderhead that is full, and draws the ring it bursts into', () => {
+  it('studs a thunderhead that is ready, and draws the ring it bursts into', () => {
     const { world, look } = shown({ leftArm: 'charge-lance^thunderhead' });
     const target = addTarget(world, 200, 1e6);
-    expect(arcs(look(right(world, true)))).toEqual([]);
-    let laid: Laid[] = [];
-    for (let k = 0; k < 90 && arcs(laid).length === 0; k++) laid = look(right(world, true));
-    expect(arcs(laid)).toHaveLength(8);
-    look(right(world, false));
+    expect(arcs(look(right(world, false)))).toHaveLength(8);
+    let laid = look(right(world, true));
+    expect(arcs(laid)).toEqual([]);
     const { playerBullets: bolts } = world;
     for (let k = 0; k < 40 && bolts.count < 2; k++) look(right(world, false));
     laid = look(right(world, false));
@@ -240,12 +239,14 @@ describe('all of it', () => {
       const { world, look } = shown({ leftArm });
       addTarget(world, 160, 1e6);
       const seen = new Set<string>();
+      // A beam is the same colour, and white at its hottest.
+      const heart = hex(yourLooks()(world.tuning).heart);
       for (let k = 0; k < 100; k++) {
         const input = right(world, k % 90 < 80, { dash: k === 30, moveX: k === 30 ? 1 : 0 });
         for (const { colour } of look(input)) seen.add(colour);
       }
       expect(
-        [...seen].filter((colour) => colour !== YOURS(world)),
+        [...seen].filter((colour) => colour !== YOURS(world) && colour !== heart),
         leftArm,
       ).toEqual([]);
     }

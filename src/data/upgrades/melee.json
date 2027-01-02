@@ -20,7 +20,7 @@
         "breaks": true,
         "burst": {
           "radius": 72,
-          "damage": 9
+          "damage": 5
         }
       }
     }
@@ -66,13 +66,11 @@
     "id": "counterweight",
     "part": "pile-driver",
     "name": "Counterweight",
-    "line": "Hold it drawn back as long as you like. Each hit you take adds to the blow.",
+    "line": "Each hit you take adds to the next blow that lands, up to three times as hard.",
     "set": {
-      "charge": {
-        "holdMs": null
-      },
       "pile": {
-        "perHit": 0.5
+        "perHit": 1,
+        "mostExtra": 2
       }
     }
   },

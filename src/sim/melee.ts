@@ -1,6 +1,7 @@
 import type { Point } from '../data/schemas';
 import { strikeAims } from './aiming';
-import { createBall, dropBall, stepBall, type Ball } from './ball';
+import { stepBall } from './ball';
+import { createBall, dropBall, type Ball } from './ballWeights';
 import type { MechStats } from './build';
 import { settleSlams } from './enemyShove';
 import { createHook, dropHook, startHook, stepHook, type Hook } from './hook';
@@ -50,15 +51,9 @@ function restGun({ ball, saw, hook, maul }: Gun): void {
   dropMaul(maul);
 }
 
-/** The trigger has set one of them off, with this much of its full force. Returns whether the arm has such a one. */
-export function startMelee(
-  world: World,
-  arm: GunSettings,
-  gun: Gun,
-  angle: number,
-  share: number,
-): boolean {
-  if (arm.pile) startPile(gun.pile, angle, share);
+/** The trigger has set one of them off. Returns whether the arm has such a one. */
+export function startMelee(world: World, arm: GunSettings, gun: Gun, angle: number): boolean {
+  if (arm.pile) startPile(gun.pile, angle);
   else if (arm.hook) startHook(world, gun.hook, arm.hook, angle);
   else if (arm.maul) gun.maul.raised = 0;
   else return false;

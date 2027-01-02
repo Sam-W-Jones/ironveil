@@ -57,23 +57,27 @@ export const familyBacks = {
     /** Every other missile hunts enemy bullets instead, and takes out this many. */
     decoys: z.strictObject({ eats: z.int().min(1), homing: z.number().positive() }).optional(),
   },
-  /** Beam arms store their shots, and let them go as one beam. */
+  /** A share of every shot of your beam arms goes into it, and when it is full it fires by itself. */
   bank: {
     behaviour: z.literal('bank'),
-    /** How long the trigger must be held to fill it. */
+    /** How long beam arms must fire to fill it. */
     fullMs: ms,
-    /** The beam does this many times the damage of the shots in it. */
+    /** The share of each shot that goes into it: the shot does that much less. */
+    share: z.number().positive().max(1),
+    /** Its beam does this many times what went into it. */
     gain: z.number().min(1),
-    /** What a shot heats the arm by as it goes into the bank, as a share of its own heat. */
+    /** What a beam arm's shot heats it by with a bank, as a share of its own heat. */
     heatShare: z.number().min(0).max(1),
-    /** Half the beam's width when it is full. Less makes a narrower one. */
+    /** How long it keeps what it holds once you stop firing. */
+    keepMs: ms,
+    /** Half the beam's width. */
     halfWidth: px,
     /** How long the beam lasts. It hurts each enemy once. */
     beamMs: ms,
     /** With no beam arm, your arms cool this many times as fast, and at once, while you hold your fire. */
     cooling: z.number().min(1),
-    /** Held this long past full, the beam goes by itself, right round you, and your arms overheat. */
-    overcharge: z.strictObject({ afterMs: ms, turnMs: ms }).optional(),
+    /** The beam goes right round you, in this long. */
+    turnMs: ms.optional(),
     /** The beam goes to every enemy in reach, a share to each. */
     split: does,
   },

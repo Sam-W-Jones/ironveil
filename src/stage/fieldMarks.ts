@@ -1,9 +1,10 @@
 import { Vector3 } from 'three';
 import { crossing } from '../sim/crossing';
 import { discIn } from '../sim/discus';
-import type { Beam, Ward } from '../sim/gear';
+import type { Ward } from '../sim/gear';
 import { makerOf } from '../sim/makers';
 import { stepsIn } from '../sim/time';
+import { BeamMarks } from './beamMarks';
 import { ringOf } from './looks';
 import type { Moment } from './moment';
 import { place } from './space';
@@ -24,22 +25,11 @@ const TAIL = 7;
 export class FieldMarks {
   private readonly looks = yourLooks();
   private readonly hot = hotLooks();
+  private readonly beams = new BeamMarks();
 
   draw(x: number, y: number, moment: Moment): void {
-    const { wards, beams } = moment.world.field;
-    for (const ward of wards) this.ward(ward, moment);
-    for (const beam of beams) {
-      if (beam.who === 0) {
-        this.beam(beam, x, y, moment);
-        continue;
-      }
-      // It moves with the one of your mechs that let it go.
-      const from = moment.world.player.strange.doubles[beam.who - 1];
-      if (!from) continue;
-      const fromX = from.prevX + (from.x - from.prevX) * moment.alpha;
-      const fromY = from.prevY + (from.y - from.prevY) * moment.alpha;
-      this.beam(beam, fromX, fromY, moment);
-    }
+    for (const ward of moment.world.field.wards) this.ward(ward, moment);
+    this.beams.draw(x, y, moment);
     this.waves(moment);
     this.disc(moment);
     this.cross(moment);
@@ -74,31 +64,6 @@ export class FieldMarks {
       const reach = radius * beat;
       marks.onPlane(x, y, reach, ringOf(edge, 2.5 * beat, reach), 0.7 * beat * share);
     }
-  }
-
-  private beam(beam: Beam, x: number, y: number, moment: Moment): void {
-    const { marks, tuning, alpha, time } = moment;
-    const { line, heart, pool, core, glow } = this.looks(tuning);
-    const share = (beam.age + alpha) / (beam.steps + 1);
-    // At full width at once, and then it thins.
-    const strength = beam.turn === 0 ? 1 - share * share : 1;
-    const angle = beam.angle + beam.turn * alpha;
-    const wide = beam.halfWidth * 2 * (0.35 + 0.65 * strength);
-    const shiver = 1 + 0.06 * Math.sin(time * 90);
-    const { length } = beam;
-    marks.band(x, y, angle, length, wide * 1.7, line, 0.45 * strength);
-    marks.band(x, y, angle, length, wide * shiver, line, strength);
-    marks.band(x, y, angle, length, wide * 0.45, heart, strength);
-    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-    for (let far = 40; far < length; far += 90) {
-      marks.light(x + cos * far, y + sin * far, 40 + wide * 1.6, pool, 0.8 * strength);
-    }
-    const [endX, endY] = [x + cos * length, y + sin * length];
-    place(at, moment.space, endX, endY, moment.space.plane);
-    marks.inAir(at, 10 + wide, glow, strength);
-    marks.inAir(at, 5 + wide * 0.4, core, strength);
-    place(at, moment.space, x, y, moment.space.plane);
-    marks.inAir(at, 12 + wide * 0.9, core, strength * 0.7);
   }
 
   /** The wave off a blade, which the bullets' own view leaves to this: an arc as wide as what it hurts. */

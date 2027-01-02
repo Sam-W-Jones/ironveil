@@ -11,10 +11,9 @@ import { fitted } from './shootingRange';
 export function blowOf(id: string): number {
   const part = loadBuiltInContent().parts.get(id);
   if (part?.slot !== 'arm') throw new Error(`${id} is no arm`);
-  const { sweep, ball, saw, pile, charge, hook, maul } = part;
+  const { sweep, ball, saw, pile, hook, maul } = part;
   if (saw) return saw.damage * saw.times;
-  if (pile) return charge!.fullDamage;
-  return (sweep ?? hook ?? maul)?.damage ?? ball?.fullDamage ?? 0;
+  return (sweep ?? pile ?? hook ?? maul)?.damage ?? ball?.fullDamage ?? 0;
 }
 
 /** A quiet room without cover, the mech in its middle, and nothing on it but what is asked for. */

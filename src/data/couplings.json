@@ -2,10 +2,13 @@
   {
     "id": "longedge",
     "name": "Long edge",
-    "line": "The lance’s charge goes into the blade. A full one leaves it as a wave across the room.",
+    "line": "The rifle fires off the blade. Each cut it is ready for throws a wave across the room.",
     "parts": [
-      { "part": "charge-lance" },
-      { "part": "arc-blade", "set": { "edge": { "patternId": "blade-wave", "reach": 1.35 } } }
+      { "part": "charge-lance", "set": { "edged": true, "heatPerShot": 10 } },
+      {
+        "part": "arc-blade",
+        "set": { "edge": { "patternId": "blade-wave", "reach": 1.35, "times": 1.5 } }
+      }
     ]
   },
   {
@@ -77,7 +80,7 @@
   {
     "id": "pendulum",
     "name": "Pendulum",
-    "line": "Your speed goes into the weight, and the weight’s into you when you let it go.",
+    "line": "Your speed goes into the weight, and the weight’s into you each time it flies.",
     "parts": [
       { "part": "hover-legs" },
       {
@@ -86,8 +89,8 @@
           "ball": {
             "carries": {
               "fullSpeed": 560,
-              "harder": 1.8,
-              "quicker": 1.4,
+              "harder": 1.4,
+              "quicker": 1.25,
               "fadeMs": 1100,
               "lunge": 120
             }

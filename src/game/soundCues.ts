@@ -71,6 +71,15 @@ const armShot =
     return part?.slot === 'arm' ? { look: part.sound, wave: part.sound.wave } : null;
   };
 
+/** The same for the sound a slow arm makes as it comes ready again. */
+const armReady =
+  (slot: GearSlot) =>
+  (_tuning: Tuning, world: World): CueSound | null => {
+    const part = world.content.parts.get(world.player.build[slot] ?? '');
+    const sound = part?.slot === 'arm' ? part.ready?.sound : undefined;
+    return sound ? { look: sound, wave: sound.wave } : null;
+  };
+
 /**
  * The game's sounds, and what sets each one off. Each reads one count from
  * the world's tally (see src/sim/tally.ts), and finds its sound in the
@@ -82,6 +91,10 @@ export const CUES = {
   // For a core that takes an arm in either place.
   headShot: { count: (t: Tally) => t.armShots.head, sound: armShot('head') },
   backShot: { count: (t: Tally) => t.armShots.back, sound: armShot('back') },
+  leftReady: { count: (t: Tally) => t.armsReady.leftArm, sound: armReady('leftArm') },
+  rightReady: { count: (t: Tally) => t.armsReady.rightArm, sound: armReady('rightArm') },
+  headReady: { count: (t: Tally) => t.armsReady.head, sound: armReady('head') },
+  backReady: { count: (t: Tally) => t.armsReady.back, sound: armReady('back') },
   enemyShot: { count: (t: Tally) => t.enemyVolleys, sound: tuned('enemyShotSound', 'triangle') },
   hit: { count: (t: Tally) => t.enemyHits, sound: tuned('hitSound', 'sine') },
   hurt: { count: (t: Tally) => t.playerHits, sound: tuned('hurtSound', 'sawtooth') },

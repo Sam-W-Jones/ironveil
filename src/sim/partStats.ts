@@ -28,8 +28,8 @@ export type PartRules = Pick<Tuning, 'parts' | 'offline'>;
 
 /**
  * An arm's gun, blade, shield or other melee use. Offline, each keeps a weak form:
- * - a gun fires a single bullet of its pattern each shot, uncharged, without
- *   spinning up and with no echo;
+ * - a gun fires a single bullet of its pattern each shot, without spinning up
+ *   and with no echo;
  * - a blade does 1 damage and no longer cuts bullets;
  * - a shield covers a share of its arc, and turns nothing;
  * - the other melee arms do 1 damage, and no more than that: see weakMelee;
@@ -45,16 +45,15 @@ export function gunOf(
   offline: boolean,
   { parts, offline: weak }: PartRules,
 ): GunSettings {
-  const { patternId, barrelLength, charge, spinUpMs, auto, echoMs, sweep, shield } = arm;
-  const { kick, every, ramp, onDash, untouchedMs, grind, paint, orbit, sink, hand } = arm;
-  const { edge, calledIn, crosses, spinsOnVent, echoesFromMs, greets, gathers } = arm;
+  const { patternId, barrelLength, ready, spinUpMs, auto, echoMs, sweep, shield } = arm;
+  const { kick, every, ramp, onDash, dashWide, untouchedMs, grind, paint, orbit, sink, hand } = arm;
+  const { edge, edged, calledIn, crosses, spinsOnVent, echoesFromMs, greets, gathers } = arm;
   return {
     ...(patternId !== undefined && { patternId }),
     fireRate: offline ? Math.min(arm.fireRate, weak.armFireRate) : arm.fireRate,
     heatPerShot: offline ? Math.min(arm.heatPerShot, weak.armHeat) : arm.heatPerShot,
     barrelLength,
     family: arm.family,
-    charge: offline ? null : (charge ?? null),
     single: offline,
     ...(auto && {
       auto: {
@@ -96,6 +95,8 @@ export function gunOf(
       ...(every && { every }),
       ...(ramp && { ramp }),
       ...(onDash && { onDash }),
+      ...(dashWide !== undefined && { dashWide }),
+      ...(ready && { ready: { aheadMs: ready.aheadMs } }),
       ...(untouchedMs !== undefined && { untouchedMs }),
       ...(grind && {
         grind: {
@@ -108,6 +109,7 @@ export function gunOf(
       ...(paint && { paint }),
       ...(orbit && { orbit }),
       ...(edge && { edge }),
+      ...(edged && { edged }),
       ...(calledIn && { calledIn }),
       ...(crosses && { crosses }),
       ...(spinsOnVent && { spinsOnVent }),

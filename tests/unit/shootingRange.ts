@@ -4,8 +4,7 @@ import { createEnemy, type Enemy } from '../../src/sim/enemies';
 import { isOverheated } from '../../src/sim/heat';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { STEPS_PER_SECOND } from '../../src/sim/time';
-import { chargeShares } from '../../src/sim/weapon';
-import { statsOf, step, type World } from '../../src/sim/world';
+import { step, type World } from '../../src/sim/world';
 import { makeWorld } from './worlds';
 
 /** Shared by the parts' tests: a quiet room, a mech with chosen parts, and targets that stand still. */
@@ -59,27 +58,25 @@ export function rest(world: World, steps: number): void {
   for (let i = 0; i < steps; i++) step(world, NO_INPUT);
 }
 
-/** Whether to hold the trigger now: always, but a charged arm is let go when it is full. */
-export function triggerHeld(world: World): boolean {
-  if (isOverheated(world.player.weapon.heat)) return false;
-  const charges = chargeShares(world.player.weapon, statsOf(world).guns);
-  return charges.leftArm < 1 && charges.rightArm < 1;
-}
+/** Whether to hold the trigger now: always, unless it would do nothing. */
+export const triggerHeld = (world: World): boolean => !isOverheated(world.player.weapon.heat);
 
 /**
  * How long one arm on the starting mech takes to kill a target that stands
- * still, in seconds, heat and all. Infinity if a minute is not enough. One that
- * is thrown about by the arm is put back, as if you had gone after it, unless a
- * line has hold of it.
+ * still, in seconds, heat and all, or each of `several` that come one after
+ * another: an arm that kills with its first blow has you wait after it. Infinity
+ * if a minute is not enough. One that is thrown about by the arm is put back, as
+ * if you had gone after it, unless a line has hold of it.
  */
-export function timeToKill(arm: string, health: number, distance: number): number {
+export function timeToKill(arm: string, health: number, distance: number, several = 1): number {
   const world = fitted({ leftArm: arm });
-  const target = addTarget(world, distance, health);
   for (let i = 1; i <= 60 * STEPS_PER_SECOND; i++) {
+    const target = world.enemies[0] ?? addTarget(world, distance, health);
+    Object.assign(target, { id: 100 + world.tally.kills });
     // At where it is now: some weapons knock it back.
     const aimAt = { x: target.x, y: target.y };
     step(world, { ...NO_INPUT, aimAt, fire: triggerHeld(world) });
-    if (world.tally.kills > 0) return i / STEPS_PER_SECOND;
+    if (world.tally.kills >= several) return i / STEPS_PER_SECOND / several;
     if (world.player.weapon.guns.leftArm.hook.phase === null) Object.assign(target, aimAt);
   }
   return Infinity;

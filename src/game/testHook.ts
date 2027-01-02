@@ -14,7 +14,7 @@ import { bossOf, currentRoom, waveOf, type RoomPhase, type RunStats } from '../s
 import type { Salvage } from '../sim/salvage';
 import { forecast } from '../sim/scanner';
 import type { PerSlot } from '../sim/slots';
-import { chargeShares } from '../sim/weapon';
+import { readyShares } from '../sim/weapon';
 import { isPlayerInvulnerable, statsOf, type World } from '../sim/world';
 import type { Asked } from '../sim/works';
 import type { LaunchReport } from '../launch/launch';
@@ -128,9 +128,11 @@ export interface TestState {
     readonly overheated: boolean;
     /** Steps since the last shot, or null before the first. */
     readonly sinceShot: number | null;
-    /** How charged each arm is, from 0 to 1: always 0 for an arm that does not charge. */
-    readonly charge: PerSlot<number>;
+    /** How far back to ready each slow arm is, from 0 as it fires to 1. Null for any other. */
+    readonly ready: PerSlot<number | null>;
   };
+  /** Your beams that stand, or whose trace is not gone yet. */
+  readonly beams: number;
   /** The back part's pulse, or null without one. */
   readonly pulse: {
     /** How far it has recharged, 0 to 1. At 1 a press of Q pulses in the next step. */
@@ -269,8 +271,9 @@ export function testStateOf(
       heat: player.weapon.heat.value,
       overheated: isOverheated(player.weapon.heat),
       sinceShot: player.weapon.heat.sinceShot,
-      charge: chargeShares(player.weapon, stats.guns),
+      ready: readyShares(player.weapon, stats.guns),
     },
+    beams: world.field.beams.length,
     pulse: stats.backs.back.pulse && {
       charge: pulseCharge(player.backs.back.pulse, stats.backs.back.pulse),
       fired: world.tally.pulses,

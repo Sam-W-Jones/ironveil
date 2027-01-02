@@ -116,12 +116,11 @@
     "id": "overcharge",
     "part": "capacitor-bank",
     "name": "Overcharge",
-    "line": "Held past full, the beam sweeps right round you, and you overheat.",
+    "line": "The beam sweeps right round you. It comes less often, and hits each enemy less hard.",
     "set": {
-      "overcharge": {
-        "afterMs": 900,
-        "turnMs": 620
-      }
+      "fullMs": 3000,
+      "gain": 1.5,
+      "turnMs": 620
     }
   },
   {

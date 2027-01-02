@@ -39,7 +39,7 @@ export const driftOf = z.strictObject({
   }),
 });
 
-/** A gun's: its shots circle you while the trigger is held. See orbits.ts. */
+/** A gun's: its shots circle you, and leave one by one. See orbits.ts. */
 export const orbitOf = z.strictObject({
   /** How far from your centre the first of them circle, and how far apart the rings are. */
   radius: z.number().positive(),
@@ -52,6 +52,8 @@ export const orbitOf = z.strictObject({
   speed: z.number().positive(),
   /** One hurts the same enemy again this long after. */
   againMs: z.number().positive(),
+  /** With the trigger free, one leaves this often until none is left. */
+  goMs: z.number().positive(),
 });
 
 /** An arm that throws a point which draws in what is round it. See sinks.ts. */

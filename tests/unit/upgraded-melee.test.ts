@@ -20,10 +20,10 @@ function cold(world: World, steps: number, to?: { x: number; y: number }): void 
 }
 
 describe('the wrecking ball’s upgrades', () => {
-  it('second weight: two swing on opposite sides, and strike twice as often', () => {
+  it('second weight: two swing on opposite sides, and strike far more often', () => {
     const count = (id: string): number => {
       const world = ring({ leftArm: id });
-      addTarget(world, 80, 10_000);
+      addTarget(world, 0, 10_000, -80);
       cold(world, 300);
       return world.tally.enemyHits;
     };
@@ -32,7 +32,7 @@ describe('the wrecking ball’s upgrades', () => {
     const [one, two] = left(world).ball.weights;
     expect((one!.x + two!.x) / 2).toBeCloseTo(world.player.x, 0);
     expect((one!.y + two!.y) / 2).toBeCloseTo(world.player.y, 0);
-    expect(count('wrecking-ball^weights') / count('wrecking-ball')).toBeGreaterThan(1.7);
+    expect(count('wrecking-ball^weights') / count('wrecking-ball')).toBeGreaterThan(1.4);
   });
 
   it('demolition: breaks crates as it swings, and bursts on what it is thrown at', () => {
@@ -44,12 +44,13 @@ describe('the wrecking ball’s upgrades', () => {
     world.crates = [crate];
     cold(world, 90);
     expect(world.tally.crateBreaks).toBe(1);
+    until(world, () => left(world).ball.thrown === null, FIRE);
     const hit = addTarget(world, 170, 10_000);
     const beside = addTarget(world, 180, 10_000, 60);
-    act(world);
-    until(world, () => world.tally.ballBursts > 0);
+    const { ballBursts } = world.tally;
+    until(world, () => world.tally.ballBursts > ballBursts, FIRE);
     expect(hit.harm).toBeGreaterThan(beside.harm);
-    expect(beside.harm).toBe(9);
+    expect(beside.harm).toBe(5);
   });
 });
 
@@ -90,27 +91,37 @@ describe('the pile driver’s upgrades', () => {
     const world = ring({ leftArm: 'pile-driver^through' });
     const line = [50, 80, 120].map((distance) => addTarget(world, distance, 10_000));
     const beside = addTarget(world, 70, 10_000, 60);
-    acts(world, 51, FIRE);
-    acts(world, 2);
-    expect(line.map(({ harm }) => harm)).toEqual([22, 22, 22]);
+    act(world, FIRE);
+    expect(line.map(({ harm }) => harm)).toEqual([12, 12, 12]);
     expect(beside.harm).toBe(0);
   });
 
-  it('counterweight: waits as long as you like, and a hit you take adds to the blow', () => {
+  it('counterweight: each hit you take adds to the next blow that lands, whenever that is', () => {
     const world = ring({ leftArm: 'pile-driver^counterweight' });
+    const hurt = (): void => {
+      const { x, y } = world.player;
+      spawnBullet(world.enemyBullets, x, y, 0, 0, 3, traits);
+      acts(world, 2);
+    };
+    hurt();
+    expect(left(world).pile.extra).toBe(1);
+    // A blow at nothing keeps it.
+    act(world, FIRE);
+    acts(world, 80);
+    expect(left(world).pile.extra).toBe(1);
     const enemy = addTarget(world, 60, 10_000);
-    acts(world, 400, FIRE);
-    expect(enemy.harm).toBe(0);
-    const { x, y } = world.player;
-    spawnBullet(world.enemyBullets, x, y, 0, 0, 3, traits);
-    acts(world, 2, FIRE);
-    acts(world, 2);
-    expect(enemy.harm).toBe(33);
+    act(world, FIRE);
+    expect(enemy.harm).toBe(24);
     // What a hit added is spent with the blow.
-    acts(world, 160, FIRE);
+    acts(world, 80);
     Object.assign(enemy, { x: world.player.x + 60, y: world.player.y });
-    acts(world, 2);
-    expect(enemy.harm).toBe(55);
+    act(world, FIRE);
+    expect(enemy.harm).toBe(36);
+    left(world).pile.extra = 2;
+    acts(world, 80);
+    Object.assign(enemy, { x: world.player.x + 60, y: world.player.y });
+    act(world, FIRE);
+    expect(enemy.harm).toBe(72);
   });
 });
 

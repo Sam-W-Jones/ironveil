@@ -55,7 +55,7 @@ const PARTS: [string, Record<string, unknown>][] = [
       ...{ kick: 8, ramp: { upMs: 1500, downMs: 400, rate: 2, walkShare: 0.7 }, onDash: 'fire' },
     },
   ],
-  ['charge-lance', { id: 'odd-lance', patternId: 'far', onDash: 'charge', kick: 60 }],
+  ['charge-lance', { id: 'odd-lance', patternId: 'far', onDash: 'ready', dashWide: 2, kick: 60 }],
   ['scattergun', { id: 'odd-halo', patternId: 'halo', every: { shots: 2, patternId: 'far' } }],
   ['fission-core', { id: 'odd-core', held: { share: 0.1, easeMs: 200 }, powerSupply: 30 }],
   ['fission-core', { id: 'four-core', takes: { head: 'arm' }, powerSupply: 40 }],

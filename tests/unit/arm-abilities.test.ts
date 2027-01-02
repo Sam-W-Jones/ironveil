@@ -3,8 +3,7 @@ import { loadBuiltInContent, parseContent } from '../../src/data/content';
 import { PartDefSchema } from '../../src/data/schemas';
 import { isOverheated } from '../../src/sim/heat';
 import { NO_INPUT } from '../../src/sim/player';
-import { chargeShares } from '../../src/sim/weapon';
-import { statsOf, step, type World } from '../../src/sim/world';
+import { step, type World } from '../../src/sim/world';
 import { openRoom } from './foes';
 import { ModFiles } from './modFiles';
 import { addPattern, fitOdd, strip } from './oddParts';
@@ -46,14 +45,7 @@ describe('an arm that kicks', () => {
     expect(back.player.x).toBeCloseTo(24 + back.tuning.player.bodyRadius, 3);
   });
 
-  it('kicks by its charge, and not at all offline', () => {
-    const lance = range({ kick: 40 }, 'charge-lance');
-    const { fullMs } = statsOf(lance).guns.leftArm!.charge!;
-    hold(lance, Math.ceil((fullMs * 60) / 1000 / 2));
-    const share = chargeShares(lance.player.weapon, statsOf(lance).guns).leftArm;
-    step(lance, right(lance, false));
-    rest(lance, 60);
-    expect(600 - lance.player.x).toBeCloseTo(40 * share, 0);
+  it('does not kick at all offline', () => {
     const broken = range({ kick: 40 });
     broken.player.armour.offline.leftArm = true;
     hold(broken, 60);
@@ -76,13 +68,11 @@ describe('an arm that fires something else every so often', () => {
     expect(damages).toEqual([2, 2, 9, 2, 2, 9]);
   });
 
-  it('must name a pattern that is there, and that it could fire itself', () => {
+  it('must name a pattern that is there', () => {
     const files = new ModFiles();
-    const lance = files.parts.find(({ id }) => id === 'charge-lance')!;
-    lance.every = { shots: 3, patternId: 'nothing' };
+    const rifle = files.parts.find(({ id }) => id === 'charge-lance')!;
+    rifle.every = { shots: 3, patternId: 'nothing' };
     expect(() => parseContent(files.all())).toThrow(/unknown pattern "nothing"/);
-    lance.every = { shots: 3, patternId: 'siege-mortar' };
-    expect(() => parseContent(files.all())).toThrow(/lobs shells/);
   });
 });
 
@@ -149,22 +139,25 @@ describe('an arm that goes by your dash', () => {
     expect(world.tally.shots).toBe(shots);
   });
 
-  it('fills a charge held during one, and not one that is not held', () => {
-    const lance = range({ onDash: 'charge' }, 'charge-lance');
-    const share = (world: World) => chargeShares(world.player.weapon, statsOf(world).guns).leftArm;
-    dash(lance);
-    expect(share(lance)).toBe(0);
-    expect(lance.tally.shots).toBe(0);
-    // Pressed while it lasts, it is as good as held.
-    step(lance, right(lance, true));
-    expect(share(lance)).toBe(1);
-    const { fullDamage } = statsOf(lance).guns.leftArm!.charge!;
-    step(lance, right(lance, false));
-    expect(lance.playerBullets.damage[0]).toBe(fullDamage);
-    // Off again, it charges as ever.
-    rest(lance, 90);
-    step(lance, right(lance, true));
-    expect(share(lance)).toBeLessThan(0.2);
+  it('makes the next shot ready at once, and that one wider, without firing it for you', () => {
+    const rifle = range({ onDash: 'ready', dashWide: 3, fireRate: 0.5 }, 'charge-lance');
+    const { playerBullets: store } = rifle;
+    const wide = (): number => store.radius[store.count - 1]!;
+    hold(rifle, 1);
+    const plain = wide();
+    rest(rifle, 10);
+    dash(rifle);
+    expect(rifle.tally.shots).toBe(1);
+    // Two seconds from the last, were it not for the dash.
+    hold(rifle, 1);
+    expect(rifle.tally.shots).toBe(2);
+    expect(wide()).toBe(plain * 3);
+    // The next is as ever, and as slow.
+    hold(rifle, 100);
+    expect(rifle.tally.shots).toBe(2);
+    hold(rifle, 30);
+    expect(rifle.tally.shots).toBe(3);
+    expect(wide()).toBe(plain);
   });
 });
 
@@ -175,9 +168,9 @@ describe('an arm that cannot be', () => {
     ['a shield that kicks', 'bulwark-shield', { kick: 5 }, /shield never fires/],
     ['a shield that ramps', 'bulwark-shield', { ramp }, /shield never fires/],
     ['a blade with another pattern', 'arc-blade', { every: { shots: 2, patternId: 'x' } }, /gun/],
-    ['a charge that ramps', 'charge-lance', { ramp }, /no ramp/],
-    ['a charge fired by a dash', 'charge-lance', { onDash: 'fire' }, /'charge' for an arm/],
-    ['a dash that fills no charge', 'autocannon', { onDash: 'charge' }, /'charge' for an arm/],
+    ['a dash that makes it ready, and no wider', 'charge-lance', { onDash: 'ready' }, /dashWide/],
+    ['a shot a dash makes wide, with no dash', 'autocannon', { dashWide: 2 }, /dashWide/],
+    ['a dash that fills a charge', 'charge-lance', { onDash: 'charge' }, /onDash/],
   ])('refuses %s', (_, base, fields, why) => {
     expect(() => PartDefSchema.parse({ ...parts.get(base)!, ...fields })).toThrow(why);
   });

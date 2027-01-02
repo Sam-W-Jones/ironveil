@@ -33,10 +33,15 @@ export const meleeSpec = {
     gap: num(5, 0, 40, 1, 'px'),
     /** What takes you or an enemy along lets go after this long, wherever it is. */
     haulMs: num(1500, 200, 5000, 100, 'ms'),
-    /** A weight on a chain begins to swing at this share of its full speed. */
-    ballStartShare: num(0.45, 0.05, 1, 0.05, ''),
-    /** Let go below this share of its wind-up, it is not thrown but only falls. */
-    ballLeastShare: num(0.15, 0, 1, 0.05, ''),
+    /** A weight on a chain begins to swing at this share of its full speed... */
+    ballStartShare: num(0.6, 0.05, 1, 0.05, ''),
+    /** ...from this far to its own side of your aim, and across it. */
+    ballStartDeg: num(50, 0, 180, 5, '°'),
+    /** A press alone swings it this much of a turn, and then it comes in, which takes this long. */
+    ballLeastTurn: num(0.6, 0, 2, 0.05, 'turns'),
+    ballInMs: num(200, 20, 1000, 10, 'ms'),
+    /** Back from where it flew to, it swings at least this much of a turn before it flies again. */
+    ballAgainTurn: num(0.75, 0.1, 3, 0.05, 'turns'),
     /** How fast a saw draws you up to what it is in. */
     sawPull: num(90, 0, 400, 5, 'px/s'),
     /** Out of anything, a saw loses its bite this many times as fast as it won it. */
@@ -71,6 +76,10 @@ export const meleeSpec = {
     /** How many sparks a blow throws, and a saw in a second while it bites. */
     sparks: num(20, 0, 80, 1, ''),
     sawSparks: num(70, 0, 200, 5, '/s'),
+    /** How long the light of a pile driver's blow lasts. */
+    punchMs: num(150, 20, 600, 10, 'ms'),
+    /** The width of the streak behind a weight that has been thrown. */
+    flightWidth: num(20, 0, 60, 1, 'px'),
     /** The width of a hook's line. */
     lineWidth: num(2.2, 0.5, 8, 0.1, 'px'),
     /** The arcs that turn about an enemy that is staggered: how far out, and how fast. */

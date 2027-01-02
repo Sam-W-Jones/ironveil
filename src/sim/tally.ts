@@ -12,6 +12,8 @@ export interface Tally {
   shots: number;
   /** The same for each arm, and the bullets its shield has stopped, so each can sound like its own weapon. */
   armShots: Record<GearSlot, number>;
+  /** How often each slow arm has come ready again. */
+  readonly armsReady: Record<GearSlot, number>;
   /** Volleys of yours that have been fired again, by an arm with an echo. Not counted in `shots`. */
   echoes: number;
   /** Volleys enemies have fired. A three-shot burst is three. The phantoms among them are not counted. */
@@ -68,6 +70,8 @@ export interface Tally {
   slams: number;
   /** Rings your mauls have brought down, and thrown weights that have burst. */
   maulLandings: number;
+  /** How often a swung weight has flown out to where you aim. */
+  ballThrows: number;
   ballBursts: number;
   /** Times a hook has caught on something, struck what it brought together, and let you fly on. */
   hookBites: number;
@@ -126,6 +130,7 @@ export function createTally(): Tally {
   return {
     shots: 0,
     armShots: perSlot(() => 0),
+    armsReady: perSlot(() => 0),
     echoes: 0,
     enemyVolleys: 0,
     enemyHits: 0,
@@ -156,6 +161,7 @@ export function createTally(): Tally {
     pileHits: 0,
     slams: 0,
     maulLandings: 0,
+    ballThrows: 0,
     ballBursts: 0,
     hookBites: 0,
     hookStrikes: 0,

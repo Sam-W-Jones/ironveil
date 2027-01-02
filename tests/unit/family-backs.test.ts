@@ -97,40 +97,70 @@ describe('the missile rack', () => {
 });
 
 describe('the capacitor bank', () => {
-  it('holds a beam arm’s shots while the trigger is held, and lets them go as one', () => {
+  /** Steps until it fires by itself, with the trigger held and the heat kept down. */
+  function untilItFires(world: World): number {
+    for (let k = 1; k <= 400; k++) {
+      world.player.weapon.heat.value = 0;
+      hold(world, 1);
+      if (world.field.beams.some(({ thin }) => !thin)) return k;
+    }
+    return Infinity;
+  }
+
+  it('takes its share of a beam arm’s shots as they fire, and when it is full fires by itself', () => {
     const world = range({ leftArm: 'beam-cutter', back: 'capacitor-bank' });
     const far = addTarget(world, 300, 900);
     const farther = addTarget(world, 420, 900, 18);
-    hold(world, 100);
-    expect(world.playerBullets.count).toBe(0);
-    expect(far.harm).toBe(0);
-    step(world, right(world, false));
-    expect(world.field.beams).toHaveLength(1);
-    rest(world, 3);
+    hold(world, 1);
+    expect(world.playerBullets.count).toBe(1);
+    expect(world.playerBullets.damage[0]).toBeCloseTo(0.4, 6);
+    // Two seconds of fire.
+    expect(untilItFires(world)).toBe(119);
+    expect(world.player.gear.held).toBe(true);
+    rest(world, 1);
     // Wide enough for one that the thin beam would have passed.
     expect(far.harm).toBeGreaterThan(20);
     expect(farther.harm).toBe(far.harm);
     rest(world, 40);
     expect(world.field.beams).toHaveLength(0);
+    // And again.
+    expect(untilItFires(world)).toBe(120);
   });
 
-  it('does more with a longer hold', () => {
-    const harmAfter = (steps: number): number => {
-      const world = range({ leftArm: 'beam-cutter', back: 'capacitor-bank' });
-      const target = addTarget(world, 200, 9000);
-      hold(world, steps);
-      rest(world, 4);
+  it('turns with your aim while its beam stands', () => {
+    const world = range({ leftArm: 'beam-cutter', back: 'capacitor-bank' });
+    untilItFires(world);
+    const [beam] = world.field.beams;
+    const { x, y } = world.player;
+    step(world, { ...NO_INPUT, aimAt: { x, y: y + 300 } });
+    expect(beam.angle).toBeCloseTo(Math.PI / 2, 1);
+  });
+
+  it('keeps what it holds for a few seconds once you stop, and then loses it', () => {
+    const world = range({ leftArm: 'beam-cutter', back: 'capacitor-bank' });
+    hold(world, 60);
+    rest(world, 200);
+    expect(untilItFires(world)).toBe(60);
+    hold(world, 60);
+    rest(world, 250);
+    expect(untilItFires(world)).toBe(120);
+  });
+
+  it('does more in all than the arm alone, and takes the same share of a rifle’s beams', () => {
+    const harm = (leftArm: string, back: string | null): number => {
+      const world = range({ leftArm, back });
+      const target = addTarget(world, 200, 1e6);
+      for (let k = 0; k < 600; k++) {
+        world.player.weapon.heat.value = 0;
+        hold(world, 1);
+      }
       return target.harm;
     };
-    expect(harmAfter(100)).toBeGreaterThan(harmAfter(40) * 2);
-  });
-
-  it('stores a charged arm’s shots as well', () => {
-    const world = range({ leftArm: 'charge-lance', back: 'capacitor-bank' });
-    const target = addTarget(world, 200, 9000);
-    hold(world, 100);
-    rest(world, 4);
-    expect(target.harm).toBeGreaterThan(0);
+    for (const arm of ['beam-cutter', 'charge-lance']) {
+      const more = harm(arm, 'capacitor-bank') / harm(arm, null);
+      expect(more, arm).toBeGreaterThan(1.5);
+      expect(more, arm).toBeLessThan(2);
+    }
   });
 
   it('cools your arms sooner with no beam arm, while you hold your fire', () => {
@@ -144,29 +174,29 @@ describe('the capacitor bank', () => {
     expect(heatAfter('capacitor-bank')).toBeLessThan(heatAfter(null) - 5);
   });
 
-  it('with Overcharge, sweeps right round and overheats when it is held past full', () => {
+  it('with Overcharge, sweeps right round, comes less often, and never overheats you for it', () => {
     const world = range({ leftArm: 'beam-cutter', back: 'capacitor-bank^overcharge' });
-    const behind = addTarget(world, -200, 900);
-    const ahead = addTarget(world, 200, 900);
-    for (let i = 0; i < 400 && world.field.beams.length === 0; i++) hold(world, 1);
-    expect(world.player.weapon.heat.lockAge).not.toBeNull();
-    hold(world, 60);
-    expect(behind.harm).toBeGreaterThan(0);
-    expect(ahead.harm).toBe(behind.harm);
+    const behind = addTarget(world, -250, 900);
+    const ahead = addTarget(world, 250, 900);
+    expect(untilItFires(world)).toBeGreaterThan(170);
+    rest(world, 60);
+    expect(world.player.weapon.heat.lockAge).toBeNull();
+    expect(behind.harm).toBeGreaterThan(20);
+    expect(ahead.harm).toBeGreaterThan(behind.harm);
   });
 
   it('with Split, sends a share to every enemy in reach', () => {
     const world = range({ leftArm: 'beam-cutter', back: 'capacitor-bank^split' });
     const targets = [addTarget(world, 200), addTarget(world, -200), addTarget(world, 0, 10, -180)];
     for (const target of targets) Object.assign(target, { def: { ...target.def, health: 900 } });
-    hold(world, 100);
+    untilItFires(world);
     rest(world, 4);
     for (const { harm } of targets) expect(harm).toBeGreaterThan(5);
   });
 });
 
 describe('a bank in a mech that has another across the room', () => {
-  it('is let go by both, each from where it stands', () => {
+  it('fires from both, each from where it stands', () => {
     const world = fitted({ core: 'unison-frame', leftArm: 'beam-cutter', rightArm: null });
     putPart(world.player.build, 'head', 'opposite-number');
     putPart(world.player.build, 'back', 'capacitor-bank');
@@ -180,9 +210,10 @@ describe('a bank in a mech that has another across the room', () => {
     const angle = Math.atan2(near.y - double!.y, near.x - double!.x);
     const at = { x: double!.x + 90 * Math.cos(angle), y: double!.y + 90 * Math.sin(angle) };
     Object.assign(beside, at);
-    for (let k = 0; k < 100; k++) step(world, { ...NO_INPUT, fire: true, aimAt: near });
-    expect([near.harm, beside.harm]).toEqual([0, 0]);
-    step(world, { ...NO_INPUT, aimAt: near });
+    for (let k = 0; k < 200 && world.field.beams.length === 0; k++) {
+      [near.harm, beside.harm] = [0, 0];
+      step(world, { ...NO_INPUT, fire: true, aimAt: near });
+    }
     const beams = world.field.beams.map(({ who, x, y }) => ({ who, x, y }));
     expect(beams).toEqual([
       { who: 0, x: 300, y: 250 },

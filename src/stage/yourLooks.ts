@@ -11,6 +11,8 @@ export interface YourLooks {
   /** A straight line of light, and the bright middle of one. */
   readonly line: MarkLook;
   readonly heart: MarkLook;
+  /** The soft light round such a line, with no edge on any side. */
+  readonly halo: MarkLook;
   /** A soft glow in the air, and the white middle of a flash. */
   readonly glow: MarkLook;
   readonly core: MarkLook;
@@ -35,6 +37,10 @@ export const yourLooks = (): ((tuning: Tuning) => YourLooks) =>
           soft: 0.6,
           light: 0.7,
           band: true,
+        },
+        halo: {
+          ...{ colour: markColour(colour, 1.2), alpha: 1, soft: 1 },
+          ...{ light: 1, band: true, ends: 0.16 },
         },
         glow: { colour: markColour(colour, 1.5), alpha: 1, soft: 1, light: 1 },
         core: { colour: pale.clone().multiplyScalar(3), alpha: 1, soft: 1, light: 1 },

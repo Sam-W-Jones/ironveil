@@ -47,13 +47,8 @@ export function worth(part: PartDef | undefined, content: Content): number {
     case 'arm': {
       const pattern = part.patternId ? content.patterns.get(part.patternId) : undefined;
       const hits = pattern ? pattern.bulletsPerVolley * pattern.damage : 0;
-      // A charge that ends in a blow is no gun's.
       const melee = isMelee(part);
-      const dps = melee
-        ? armDps(part, content)
-        : part.charge
-          ? part.charge.fullDamage * part.fireRate * 0.8
-          : hits * (part.fireRate ?? 0);
+      const dps = melee ? armDps(part, content) : hits * (part.fireRate ?? 0);
       const heat = Math.max(1, (part.heatPerShot ?? 0) * (part.fireRate ?? 0));
       const kind = melee ? MELEE : part.auto ? 0.5 : part.shield ? 0.2 : pattern?.lob ? 0.7 : 1;
       return dps * Math.min(1, 40 / heat) * kind;

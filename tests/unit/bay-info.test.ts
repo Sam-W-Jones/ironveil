@@ -233,7 +233,7 @@ describe('the stat rows', () => {
     for (const r of model(world).rows) expect(r).toMatchObject({ fittedShare: null, change: null });
   });
 
-  it('work out damage a second from the pattern, the charge and an offline arm', () => {
+  it('work out damage a second from the pattern and an offline arm', () => {
     const content = makeWorld(1, 0).content;
     const arm = (id: string) => content.parts.get(id)!;
     const gun = (id: string, single = false) => {
@@ -242,7 +242,6 @@ describe('the stat rows', () => {
       return {
         patternId: part.patternId,
         fireRate: part.fireRate,
-        charge: part.charge ?? null,
         single,
       };
     };
@@ -250,8 +249,8 @@ describe('the stat rows', () => {
     // Eight pellets a shot, two shots a second.
     expect(gunDps(gun('scattergun'), content)).toBe(16);
     expect(gunDps(gun('scattergun', true), content)).toBe(2);
-    // One bolt of full damage, at the most shots a second.
-    expect(gunDps(gun('charge-lance'), content)).toBe(21);
+    // One beam a little more than once a second.
+    expect(gunDps(gun('charge-lance'), content)).toBeCloseTo(8 * 1.08, 9);
   });
 });
 

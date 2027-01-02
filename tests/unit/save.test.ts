@@ -113,7 +113,8 @@ describe('a saved run', () => {
 
   it('has the shape its version stands for', () => {
     // If this fails, the state has gained or lost a field. Add one to
-    // RUN_VERSION, so that older saves are dropped, and put the new list here.
+    // RUN_VERSION, so that older saves are dropped, and put the new list here. Or
+    // put the change right in src/save/olderRuns.ts, for runs of the last version.
     // An empty object counts as a field of its own: counts by id start as one.
     const names = (value: unknown, path = ''): string[] =>
       value === null ||
@@ -130,7 +131,7 @@ describe('a saved run', () => {
     expect([RUN_VERSION, shape]).toMatchInlineSnapshot(`
       [
         12,
-        "17875740",
+        "5088bdde",
       ]
     `);
   });

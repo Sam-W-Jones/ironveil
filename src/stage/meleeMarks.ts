@@ -2,9 +2,10 @@ import { Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
 import { isDown } from '../sim/armour';
 import type { Blow } from '../sim/blows';
-import { ballShare } from '../sim/ball';
+import { ballShare } from '../sim/ballWeights';
 import { enemyBy, isHauled } from '../sim/haul';
 import { maulShare } from '../sim/maul';
+import { armMount } from '../sim/mounts';
 import { sawShare } from '../sim/saw';
 import { GEAR_SLOTS, type GearSlot } from '../sim/slots';
 import { isStaggered } from '../sim/stagger';
@@ -95,7 +96,72 @@ export class MeleeMarks {
         }
       }
     }
+    if (arm.ball && gun.ball.thrown) this.flight(slot, moment);
+    if (arm.pile) this.punch(slot, x, y, moment);
+    if (arm.pile && gun.pile.extra > 0) this.weighed(slot, x, y, moment);
     if (arm.saw && gun.saw.on !== null) this.saw(slot, x, y, moment);
+  }
+
+  /** What a pile driver's blow goes through, whatever it meets: a lance of light as far as it reaches, for a moment. */
+  private punch(slot: GearSlot, x: number, y: number, moment: Moment): void {
+    const { world, stats, marks, tuning, alpha, space } = moment;
+    const arm = stats.guns[slot];
+    const { age, angle } = world.player.weapon.guns[slot].pile;
+    const share = ((age ?? Infinity) - 1 + alpha) / Math.max(1, stepsIn(tuning.meleeLook.punchMs));
+    if (!arm?.pile || share >= 1) return;
+    const { flame, glow, streak } = this.looks(tuning);
+    const left = 1 - Math.max(0, share);
+    const from = armMount({ x, y, aim: angle }, slot, tuning.arms);
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    const out = arm.barrelLength;
+    const [tipX, tipY] = [from.x + cos * out, from.y + sin * out];
+    const far = Math.max(0, arm.pile.reach - out);
+    marks.band(tipX, tipY, angle, far, arm.pile.width * 0.55 * left, streak, 0.7 * left);
+    place(at, space, tipX, tipY, space.plane);
+    way.set(cos, 0, depthOf(space, sin)).normalize();
+    marks.jet(at, way, far * 1.25, arm.pile.width * (0.6 + 0.6 * left), flame, left);
+    marks.inAir(at, 13 * left, glow, left);
+  }
+
+  /** The streak of a weight on its way out, and a thinner one as it is hauled back, both along its chain. */
+  private flight(slot: GearSlot, { world, marks, tuning, alpha }: Moment): void {
+    const { streak, light } = this.looks(tuning);
+    const { player } = world;
+    for (const { x, y, prevX, prevY, back } of player.weapon.guns[slot].ball.weights) {
+      const [dx, dy] = [x - prevX, y - prevY];
+      const speed = Math.hypot(dx, dy);
+      if (speed < 1) continue;
+      const [atX, atY] = [prevX + dx * alpha, prevY + dy * alpha];
+      const [homeX, homeY] = [player.x - atX, player.y - atY];
+      const angle = Math.atan2(homeY, homeX) + (back ? Math.PI : 0);
+      const long = Math.min(back ? Infinity : Math.hypot(homeX, homeY), speed * (back ? 3 : 6));
+      const wide = tuning.meleeLook.flightWidth * (back ? 0.5 : 1);
+      marks.band(atX, atY, angle, long, wide, streak, back ? 0.35 : 0.8);
+      marks.light(atX, atY, wide * 3, light, back ? 0.3 : 0.7);
+    }
+  }
+
+  /** What hits on you have added to the next blow: a hoop of light on the arm for each, and a glow that grows with them. */
+  private weighed(slot: GearSlot, x: number, y: number, moment: Moment): void {
+    const { world, stats, marks, tuning, space, time } = moment;
+    const arm = stats.guns[slot];
+    const { extra } = world.player.weapon.guns[slot].pile;
+    const { perHit = 1, mostExtra } = arm?.pile ?? { mostExtra: 1 };
+    const { edge, glow } = this.looks(tuning);
+    const { aim } = world.player;
+    const from = armMount({ x, y, aim }, slot, tuning.arms);
+    const [cos, sin] = [Math.cos(aim), Math.sin(aim)];
+    const beat = 0.85 + 0.15 * Math.sin(time * 12);
+    for (let k = 0; k < Math.ceil(extra / perHit); k++) {
+      const far = (arm?.barrelLength ?? 0) + 2 + 9 * k;
+      const reach = 11 - 1.5 * k;
+      marks.onPlane(from.x + cos * far, from.y + sin * far, reach, ringOf(edge, 3, reach), beat);
+    }
+    const tip = (arm?.barrelLength ?? 0) + 4;
+    place(at, space, from.x + cos * tip, from.y + sin * tip, space.plane);
+    // A hot tip, and a light round it faint enough to see the arm through.
+    marks.inAir(at, 3 + (3 * extra) / mostExtra, glow, beat);
+    marks.inAir(at, 10 + (10 * extra) / mostExtra, glow, 0.16 * beat);
   }
 
   /** Sparks off what a saw is in, more the deeper it bites, and the arc it turns bullets in. */
@@ -212,6 +278,7 @@ interface MeleeLooks {
   readonly light: MarkLook;
   readonly glow: MarkLook;
   readonly flame: MarkLook;
+  readonly streak: MarkLook;
 }
 
 const meleeLooks = (): ((tuning: Tuning) => MeleeLooks) =>
@@ -222,5 +289,6 @@ const meleeLooks = (): ((tuning: Tuning) => MeleeLooks) =>
       light: { colour: markColour(colour, 0.9), alpha: 1, soft: 0.6, light: 0.9 },
       glow: { colour: markColour(colour, 2.4), alpha: 1, soft: 1, light: 1 },
       flame: { colour: markColour(colour, 1.3), alpha: 1, soft: 1, light: 1 },
+      streak: { colour: markColour(colour, 1.3), alpha: 1, soft: 1, light: 1, band: true },
     }),
   );

@@ -31,9 +31,10 @@ export type SoundDef = z.infer<typeof SoundDefSchema>;
 /**
  * An arm. Most are guns, which fire the pattern `patternId` names. One with a
  * `sweep` or a `shield` has no pattern: it cuts, or it blocks, instead. A gun
- * may have one twist: a `charge`, a `spinUpMs`, an `auto` that aims it, or an
- * `echoMs`. The abilities of Phase 12, at the end, may go with any of them that
- * they mean something for.
+ * may have one twist: a `spinUpMs`, an `auto` that aims it, or an `echoMs`. The
+ * abilities of Phase 12, at the end, may go with any of them that they mean
+ * something for. Whatever it is, it fires on the press: nothing here waits for
+ * the trigger to come up.
  */
 export const ArmPartSchema = z
   .strictObject({
@@ -45,9 +46,9 @@ export const ArmPartSchema = z
     weight,
     /** The pattern each shot fires, from patterns.json. Only a gun has one, and every gun must. */
     patternId: z.string().min(1).optional(),
-    /** Shots, or sweeps, a second while the trigger is held. A charged arm's most shots a second. */
+    /** Shots, sweeps or blows a second while the trigger is held. */
     fireRate: z.number().min(0).default(0),
-    /** Heat each shot or sweep adds. A charged arm's shot adds its share of this. */
+    /** Heat each shot, sweep or blow adds. */
     heatPerShot: z.number().min(0).default(0),
     /** How far ahead of the arm's mount its shots start. */
     barrelLength: z.number().min(0).default(0),
@@ -56,23 +57,11 @@ export const ArmPartSchema = z
     /** What each shot, each sweep or each bullet stopped sounds like. */
     sound: SoundDefSchema,
     /**
-     * Hold the trigger to charge, let go to fire. A shot's damage and heat
-     * grow with the charge. Left out, the arm fires while the trigger is held.
+     * For a slow arm, whose next shot can be seen and heard coming: it goes dim
+     * as it fires and comes up again, and sounds like this so long before it is
+     * ready.
      */
-    charge: z
-      .strictObject({
-        /** How long the trigger must be held for a full charge. */
-        fullMs: z.number().positive(),
-        /** Letting go sooner than this fires nothing. */
-        minMs: z.number().min(0),
-        /** Each bullet's damage at full charge. Less charge does its share, at least 1. */
-        fullDamage: z.int().min(1),
-        /** Added in Phase 12: a full charge fires this other pattern, which gets its damage. */
-        full: z.string().min(1).optional(),
-        /** Added in Phase 12: held this much longer once it is full, it goes off by itself. Left out, it waits for ever. */
-        holdMs: z.number().min(0).optional(),
-      })
-      .optional(),
+    ready: z.strictObject({ aheadMs: z.number().min(0), sound: SoundDefSchema }).optional(),
     /**
      * How long the trigger must be held to reach the full fire rate. Where
      * it starts, and how fast it falls again, are in partTuning.ts.
@@ -134,7 +123,7 @@ export const ArmPartSchema = z
       .optional(),
     /**
      * Added in Phase 12: how far each shot or sweep throws the mech back, in
-     * pixels. Below 0 it throws it forward. A charged shot does its share.
+     * pixels. Below 0 it throws it forward.
      */
     kick: z.number().optional(),
     /** Added in Phase 12: one shot in every `shots` fires this other pattern. */
@@ -153,10 +142,11 @@ export const ArmPartSchema = z
       })
       .optional(),
     /**
-     * Added in Phase 12: as you dash it fires at once, trigger or none, or a
-     * charged arm has its full charge for as long as the dash lasts.
+     * Added in Phase 12: as you dash it fires at once, trigger or none, or its
+     * next shot is ready at once, and that one is `dashWide` times as wide.
      */
-    onDash: z.enum(['fire', 'charge']).optional(),
+    onDash: z.enum(['fire', 'ready']).optional(),
+    dashWide: z.number().min(1).optional(),
     /** Added in Phase 12: nothing hurts you for this long after each shot or sweep. */
     untouchedMs: z.number().positive().optional(),
     /**
@@ -173,9 +163,9 @@ export const ArmPartSchema = z
       })
       .optional(),
     /**
-     * Added in Phase 12: it does not fire while the trigger is held. Held, it
-     * marks the enemy under your aim, one every `markMs`, up to `max`. Let go,
-     * and a shot of its pattern flies at each.
+     * Added in Phase 12: held, it marks the enemy under your aim, one every
+     * `markMs`, and keeps the last `max` of them. Each time it fires, a shot of
+     * its pattern flies at every mark, or with none where you aim.
      */
     paint: z
       .strictObject({
@@ -188,7 +178,7 @@ export const ArmPartSchema = z
     /** Added in Phase 12: for a melee arm, how many plain hits each of its hits is worth to your guard. */
     guardWorth: z.number().positive().optional(),
     ...meleeUses,
-    /** Added in Phase 12: the shots circle you until the trigger is let go. */
+    /** Added in Phase 12: the shots circle you, and the oldest leaves for where you aim with each new one that finds the ring full. */
     orbit: orbitOf.optional(),
     /** Added in Phase 12, each in place of a pattern: it throws a point that draws things in... */
     sink: sinkOf.optional(),
@@ -210,16 +200,13 @@ export const ArmPartSchema = z
     if (arm.orbit && arm.patternId === undefined) {
       refuse('orbit', 'only a gun has shots that could circle you');
     }
-    const { spinUpMs, auto, echoMs, pile } = arm;
-    if (pile && !arm.charge) refuse('pile', 'a pile driver needs a charge, which is its blow');
-    // A pile driver's charge is its own.
-    const charge = pile ? undefined : arm.charge;
-    const twists = [charge, spinUpMs, auto, echoMs].filter((twist) => twist !== undefined);
+    const { spinUpMs, auto, echoMs } = arm;
+    const twists = [spinUpMs, auto, echoMs].filter((twist) => twist !== undefined);
     if (twists.length > 1) {
-      refuse('charge', 'an arm has at most one of charge, spinUpMs, auto and echoMs');
+      refuse('spinUpMs', 'an arm has at most one of spinUpMs, auto and echoMs');
     }
     if (twists.length > 0 && arm.patternId === undefined) {
-      refuse('patternId', 'only a gun may have a charge, a spinUpMs, an auto or an echoMs');
+      refuse('patternId', 'only a gun may have a spinUpMs, an auto or an echoMs');
     }
     if (arm.shield === undefined && arm.fireRate === 0) {
       refuse('fireRate', 'must be above 0, or the arm would never fire');
@@ -242,15 +229,16 @@ export const ArmPartSchema = z
       refuse('untouchedMs', 'needs an arm that fires or cuts');
     if (grind && spinUpMs === undefined) refuse('grind', 'needs a spinUpMs: it works at full spin');
     if (paint && (patternId === undefined || twists.length > 0 || every || ramp || onDash)) {
-      refuse(
-        'paint',
-        'is for a plain gun: no charge, spinUpMs, auto, echoMs, every, ramp or onDash',
-      );
+      refuse('paint', 'is for a plain gun: no spinUpMs, auto, echoMs, every, ramp or onDash');
     }
     if (arm.auto?.sent && arm.auto.count > 1) refuse('auto', 'a drone sent out is one, not a pair');
-    if (ramp && arm.charge)
-      refuse('ramp', 'a charged arm fires when you let go, so it has no ramp');
-    if (onDash && (onDash === 'charge') !== (arm.charge !== undefined)) {
-      refuse('onDash', "is 'charge' for an arm with a charge, and 'fire' for any other");
+    if ((onDash === 'ready') !== (arm.dashWide !== undefined)) {
+      refuse('dashWide', "goes with an onDash of 'ready', and the other way about");
+    }
+    if (arm.ready && (shield || arm.auto)) {
+      refuse(
+        'ready',
+        'is for an arm you fire: a shield is never ready, and one that fires by itself is never waited for',
+      );
     }
   });

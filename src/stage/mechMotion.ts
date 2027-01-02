@@ -7,7 +7,7 @@ import { mirrored } from '../sim/doubles';
 import type { Player } from '../sim/player';
 import type { GearSlot } from '../sim/slots';
 import { STEPS_PER_SECOND } from '../sim/time';
-import { chargeShares, type GunSettings } from '../sim/weapon';
+import { readyShares, type GunSettings } from '../sim/weapon';
 import type { World } from '../sim/world';
 import { createCauses } from './bodyCauses';
 import { Bodywork } from './bodywork';
@@ -89,7 +89,6 @@ export class MechMotion {
     (place) => new GunHold(place),
   );
   private readonly shots = places(() => -1);
-  private readonly charged = places(() => 0);
   private lastHit: number | null = null;
   private fresh = true;
   /** The simulation's step when a scripted scene last had the stage. */
@@ -169,7 +168,7 @@ export class MechMotion {
     const long = Math.hypot(last.dashX, dashZ) || 1;
     causes.dashX = last.dashX / long;
     causes.dashZ = dashZ / long;
-    const charges = chargeShares(player.weapon, stats.guns);
+    const ready = readyShares(player.weapon, stats.guns);
     causes.fires = false;
     for (const place of GUN_PLACES) {
       const slot = GUN_SLOT[place];
@@ -179,12 +178,11 @@ export class MechMotion {
       this.shots[place] = shots;
       const part = world.content.parts.get(player.build[slot] ?? '');
       const weight = part?.slot === 'arm' ? part.weight : 0;
-      // A charged one is as hard as it was charged, which it no longer is once it has gone.
-      const power = settings?.charge ? 0.3 + 0.7 * this.charged[place] : 1;
-      causes.shot[place] = shot ? hardnessOf(settings, weight, tuning.recoil) * power : 0;
-      this.charged[place] = charges[slot];
-      // What is drawn back for a blow has a pose of its own: see meleePose.ts.
-      causes.charge[place] = settings && hasLine(settings) ? charges[slot] : 0;
+      causes.shot[place] = shot ? hardnessOf(settings, weight, tuning.recoil) : 0;
+      // What is drawn back from a blow has a pose of its own: see meleePose.ts.
+      const share = settings && hasLine(settings) ? ready[slot] : null;
+      const over = Math.min(1, (share ?? 1) / Math.max(0.01, tuning.recoil.spentShare));
+      causes.spent[place] = (1 - over) ** 2;
       if (isSide(place)) causes.holds[place] = mech.holds(place);
       const gun = this.guns[place];
       if (dt > 0) gun.step(player.weapon.guns[slot], player.aim, shot, dt, tuning.turning);

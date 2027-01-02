@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { spawnBullet } from '../../src/sim/bullets';
-import { statsOf } from '../../src/sim/world';
+import { statsOf, type World } from '../../src/sim/world';
 import { distance, put } from './foes';
 import { dummy, hold, strangeRoom } from './strangeFit';
 
@@ -9,18 +9,22 @@ import { dummy, hold, strangeRoom } from './strangeFit';
 describe('Orrery', () => {
   const aimAt = { x: 1100, y: 450 };
 
-  it('keeps every shot round you, more and more of them, wherever you go', () => {
+  /** How far each shot that circles is from you. */
+  const rings = ({ player, playerBullets: shots }: World): number[] =>
+    Array.from({ length: shots.count }, (_, i) => i)
+      .filter((i) => shots.orbit[i]! > 0)
+      .map((i) => distance(player, { x: shots.x[i]!, y: shots.y[i]! }));
+
+  it('keeps its shots round you, more and more of them, wherever you go', () => {
     const world = strangeRoom({ leftArm: 'orrery' });
     const { player, playerBullets: shots } = world;
-    hold(world, { fire: true, aimAt }, 60);
-    const early = shots.count;
-    hold(world, { fire: true, aimAt, moveX: 1 }, 120);
-    expect(shots.count).toBeGreaterThan(early);
+    hold(world, { fire: true, aimAt }, 40);
+    const early = rings(world).length;
+    expect(early).toBe(shots.count);
+    hold(world, { fire: true, aimAt, moveX: 1 }, 60);
+    expect(rings(world).length).toBeGreaterThan(early);
     const { radius, ringGap } = statsOf(world).guns.leftArm!.orbit!;
-    for (let i = 0; i < shots.count; i++) {
-      const far = distance(player, { x: shots.x[i]!, y: shots.y[i]! });
-      expect(far).toBeLessThan(radius + 2 * ringGap + 1);
-    }
+    for (const far of rings(world)) expect(far).toBeLessThan(radius + 2 * ringGap + 1);
     // They go through cover on their rings, and are at them from all sides.
     const sides = new Set(
       Array.from({ length: shots.count }, (_, i) => (shots.x[i]! > player.x ? 1 : -1)),
@@ -30,37 +34,46 @@ describe('Orrery', () => {
 
   it('cuts what they touch, again and again, and eats the bullets that meet them', () => {
     const world = strangeRoom({ leftArm: 'orrery' });
-    const husk = dummy(world, 300, 512);
+    const husk = dummy(world, 300, 504);
     hold(world, { fire: true, aimAt }, 100);
     const once = husk.harm;
     expect(once).toBeGreaterThan(4);
     hold(world, { fire: true, aimAt }, 60);
     expect(husk.harm).toBeGreaterThan(once);
     for (let k = 0; k < 8; k++) {
-      spawnBullet(world.enemyBullets, world.player.x - 60, 450, 0, 0, 5);
+      spawnBullet(world.enemyBullets, world.player.x - 54, 450, 0, 0, 5);
     }
     hold(world, { fire: true, aimAt }, 60);
     expect(world.tally.eaten).toBeGreaterThan(0);
   });
 
-  it('lets them all fly where you point once the trigger is free', () => {
+  it('once the ring is full, sends the oldest where you point with each new one, and keeps the ring', () => {
+    const world = strangeRoom({ leftArm: 'orrery' });
+    const { most } = statsOf(world).guns.leftArm!.orbit!;
+    const target = dummy(world, 900, 450);
+    for (let k = 0; k < 60 * 6; k++) {
+      world.player.weapon.heat.value = 0;
+      hold(world, { fire: true, aimAt: target });
+    }
+    expect(rings(world)).toHaveLength(most);
+    // Five a second, from the moment there were ten.
+    expect(target.harm).toBeGreaterThan(2 * 14);
+  });
+
+  it('lets those left go one after another once the trigger is free', () => {
     const world = strangeRoom({ leftArm: 'orrery' });
     const target = dummy(world, 900, 450);
     hold(world, { fire: true, aimAt: target }, 100);
-    const kept = world.playerBullets.count;
+    const kept = rings(world).length;
+    expect(kept).toBe(world.playerBullets.count);
     expect(target.harm).toBe(0);
-    hold(world, { aimAt: target }, 80);
+    hold(world, { aimAt: target }, 4);
+    const now = rings(world).length;
+    expect(now).toBeLessThan(kept);
+    expect(now).toBeGreaterThan(kept - 3);
+    hold(world, { aimAt: target }, 120);
     expect(target.harm).toBe(kept * 2);
-    expect([world.tally.strange.orbitsLetGo, world.playerBullets.count]).toEqual([1, 0]);
-  });
-
-  it('has room for so many, and the oldest flies to make way', () => {
-    const world = strangeRoom({ leftArm: 'orrery' });
-    (world.content.parts.get('orrery') as { heatPerShot: number }).heatPerShot = 0;
-    const { most } = statsOf(world).guns.leftArm!.orbit!;
-    hold(world, { fire: true, aimAt }, 60 * 6);
-    const { orbit, count } = world.playerBullets;
-    expect([...orbit.subarray(0, count)].filter((ring) => ring > 0)).toHaveLength(most);
+    expect([world.tally.strange.orbitsLetGo, world.playerBullets.count]).toEqual([kept, 0]);
   });
 });
 

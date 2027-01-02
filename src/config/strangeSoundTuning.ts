@@ -12,8 +12,8 @@ export const strangeSoundSpec = {
   speedRamSound: sound(0.42, 90, 280, 0.45, 0.75),
   /** A dash that goes back to its mark: a sheet snapped shut. */
   foldSound: sound(0.32, 820, 150, 0.25, 0.7),
-  /** The shots that circled you, let go all at once. */
-  letFlySound: sound(0.3, 260, 340, 1.6, 0.35),
+  /** One of the shots that circled you going off, with the trigger free: several a second. */
+  letFlySound: sound(0.14, 420, 130, 1.7, 0.3),
   /** A blow of a hand of its own as it lands. */
   blowSound: sound(0.45, 70, 260, 0.45, 0.6),
   /** What a point has drawn in, let go of. */

@@ -194,7 +194,7 @@ export class Bodywork {
   private swing(causes: Causes, look: BodyLook): void {
     const { state } = this;
     const { body, recoil, dashPose } = look;
-    const { charge } = causes;
+    const { spent } = causes;
     const { pose } = state;
     const dashPull = pullOf(dashPose.intoMs);
     state.into.step(pose.on ? 1 : 0, pose.on ? dashPull * 1.6 : pullOf(dashPose.outMs) * 1.6, 1);
@@ -202,14 +202,15 @@ export class Bodywork {
     state.throwX *= keep;
     state.throwZ *= keep;
     state.press *= keptOver(recoil.pressMs);
-    const drawn = Math.max(charge.left, charge.right, charge.neck, charge.rack);
-    const braced = drawn * recoil.braceDeg * RADIANS;
+    // Thrown back on its heels by a slow gun, until it has come to rest from that.
+    const thrown = Math.max(spent.left, spent.right, spent.neck, spent.rack);
+    const back = thrown * recoil.spentDeg * RADIANS;
     const stands = causes.fires ? recoil.standDeg * RADIANS : 0;
     const pressed = state.press * recoil.pressDeg * RADIANS;
-    this.lean(causes, look, stands + braced - pressed, dashPull);
+    this.lean(causes, look, stands - back - pressed, dashPull);
     this.carry(causes, look, dashPull);
     this.turn(causes, look);
-    const down = pose.on ? -pose.rise : causes.treadUp * look.heavy.sinkPx + braced * 9;
+    const down = pose.on ? -pose.rise : causes.treadUp * look.heavy.sinkPx + back * 9;
     state.sink.step(
       down,
       pose.on ? dashPull : pullOf(body.sinkMs),
@@ -268,14 +269,14 @@ export class Bodywork {
   }
 
   /** How it comes round to its aim: the head first, then the chest. */
-  private turn({ fires, holds, charge }: Causes, { turning }: BodyLook): void {
+  private turn({ fires, holds, spent }: Causes, { turning }: BodyLook): void {
     const { state } = this;
     state.gaze.step(state.aim, pullOf(turning.headMs), turning.headSettle);
     const chestMs = fires ? turning.firingMs : turning.chestMs;
     const settle = fires ? turning.firingSettle : turning.chestSettle;
     state.facing.step(state.aim, pullOf(chestMs), settle);
     const one = Number(holds.left) - Number(holds.right);
-    const wound = (charge.right - charge.left) * 0.3;
+    const wound = (spent.right - spent.left) * 0.3;
     const lead = -one * turning.leadDeg * RADIANS;
     state.round.step(lead + wound, pullOf(turning.leadMs), turning.leadSettle);
   }
@@ -300,7 +301,7 @@ export class Bodywork {
       state.guns[side].step(state.aim, pullOf(turning.armMs) * own, turning.armSettle);
     }
     for (const place of GUN_PLACES) {
-      const drawn = causes.charge[place] * recoil.drawPx;
+      const drawn = causes.spent[place] * recoil.spentPx;
       state.slides[place].step(drawn, pullOf(recoil.slideMs), recoil.slideSettle);
     }
   }

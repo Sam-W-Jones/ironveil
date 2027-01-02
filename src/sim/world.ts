@@ -47,7 +47,6 @@ import { createTally } from './tally';
 import { rulesAt } from './threat';
 import { stepsIn } from './time';
 import { underDome } from './wards';
-import { dropCharges } from './weapon';
 import type { World, WorldOptions } from './worldState';
 
 export { rebuildArena } from './room';
@@ -174,13 +173,11 @@ export function step(world: World, input: PlayerInput): void {
   }
   const { player } = world;
   const stats = statsOf(world);
-  // A mech that is down stays where it is and holds its fire. A charge it
-  // was holding is lost, not fired.
+  // A mech that is down stays where it is and holds its fire.
   const down = isDown(player.armour);
   if (down) {
     player.prevX = player.x;
     player.prevY = player.y;
-    dropCharges(player.weapon);
   } else {
     moveMech(world, input, stats);
   }

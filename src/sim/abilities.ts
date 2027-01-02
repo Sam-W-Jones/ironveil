@@ -5,7 +5,7 @@ import type { MechStats } from './build';
 import { landDash } from './dashLand';
 import type { ExchangeSettings } from './exchange';
 import { ramThrough } from './dashRam';
-import { sweepNow } from './edge';
+import { sweepReach } from './edge';
 import { burn } from './fires';
 import { grindBullets } from './grind';
 import { ramWithShield } from './shieldRam';
@@ -59,13 +59,13 @@ export function strike(
     const { sweep } = player.weapon.guns[slot];
     if (!up || !settings || !isSweeping(sweep, settings)) continue;
     const { x, y } = player;
-    const { radius, damage } = sweepNow(sweep, settings, arm, stats.guns);
-    const arc = { x, y, reach: radius, heading: sweep.angle, half: settings.half };
+    const reach = sweepReach(sweep, settings, arm);
+    const arc = { x, y, reach, heading: sweep.angle, half: settings.half };
     const { cuts, turns } = settings;
     const { struck } = sweep;
     const lands = (enemy: Enemy): void =>
       landed(world, arm, enemy, stats, guardOnce(struck.length === 1));
-    const hard = damage * scale;
+    const hard = settings.damage * scale;
     tally.enemyHits += strikeArc(enemies, arc, hard, struck, arena, tuning.enemies, lands);
     const turn = turns ? (i: number): void => turnBack(world, i) : undefined;
     if (cuts) tally.cuts += cutBullets(world.enemyBullets, arc, turn);

@@ -10,11 +10,11 @@ import { hurtId } from '../sim/pair';
 import { GEAR_SLOTS, type GearSlot } from '../sim/slots';
 import { stepsIn } from '../sim/time';
 import type { World } from '../sim/world';
-import { ChargeMarks } from './chargeMarks';
 import { flashStrength } from './effects';
 import { lookMaker, ringOf } from './looks';
 import { markColour, type MarkLook } from './marks';
 import type { Moment } from './moment';
+import { ReadyMarks } from './readyMarks';
 import { ShotMarks } from './shotMarks';
 
 /** The bullets of yours that lie still are drawn this much wider on the floor than they are. */
@@ -25,13 +25,13 @@ const WAITING = 1.9;
  * bullets' colour so that none of it looks like something to keep away from:
  * barrels grinding, the mark of a painting gun, the streak of a lunge, the
  * blast that throws you back, the wedge a shield rams with, and your bullets
- * lying in wait. The bullets themselves are in shotMarks.ts, and what a charge
- * shows in chargeMarks.ts.
+ * lying in wait. The bullets themselves are in shotMarks.ts, beams in
+ * beamMarks.ts, and a slow arm coming ready in readyMarks.ts.
  */
 export class ArmMarks {
   private readonly looks = armLooks();
   private readonly shots = new ShotMarks();
-  private readonly charges = new ChargeMarks();
+  private readonly ready = new ReadyMarks();
 
   draw(moment: Moment, x: number, y: number): void {
     const { world, stats, marks, tuning, time, alpha } = moment;
@@ -64,14 +64,16 @@ export class ArmMarks {
         const left = 1 - (gun.sinceShot + alpha) / Math.max(1, stepsIn(gear.streakMs));
         if (left > 0) this.lunged(left, x, y, moment);
       }
-      if ((settings.kick ?? 0) > 0 && gun.sinceShot !== null) {
+      // A beam has a flash of its own.
+      const beams = world.content.patterns.get(settings.patternId ?? '')?.ray !== undefined;
+      if ((settings.kick ?? 0) > 0 && gun.sinceShot !== null && !beams) {
         this.kicked((gun.sinceShot + alpha) / stepsIn(gear.streakMs), gun.shotAngle, x, y, moment);
       }
       if (settings.paint) this.painted(slot, x, y, moment);
       if (settings.auto?.sent && gun.post) this.sentOut(gun.post, x, y, moment);
     }
     this.shots.draw(x, y, moment);
-    this.charges.draw(x, y, moment);
+    this.ready.draw(x, y, moment);
     this.waiting(moment);
   }
 

@@ -342,17 +342,17 @@
   },
   {
     "id": "charge-lance",
-    "name": "Charge lance",
+    "name": "Rail rifle",
     "slot": "arm",
     "family": "beam",
     "tier": "prototype",
-    "description": "Hold to charge, let go to fire one heavy bolt. A longer charge hits harder and runs hotter.",
+    "description": "A beam that is there at once, through everything in its line to the wall. Slow to fire again.",
     "powerDraw": 4,
     "weight": 6,
     "heatLoad": 6,
-    "patternId": "charge-lance",
-    "fireRate": 1.5,
-    "heatPerShot": 30,
+    "patternId": "rail-beam",
+    "fireRate": 1.08,
+    "heatPerShot": 17,
     "barrelLength": 34,
     "sound": {
       "wave": "sawtooth",
@@ -362,10 +362,17 @@
       "drop": 0.3,
       "noise": 0.35
     },
-    "charge": {
-      "fullMs": 1000,
-      "minMs": 150,
-      "fullDamage": 14
+    "kick": 9,
+    "ready": {
+      "aheadMs": 110,
+      "sound": {
+        "wave": "triangle",
+        "volume": 0.2,
+        "hz": 760,
+        "ms": 190,
+        "drop": 1.5,
+        "noise": 0.1
+      }
     },
     "model": {
       "form": "rail-rifle",
@@ -491,7 +498,7 @@
     "slot": "arm",
     "family": "melee",
     "tier": "civil",
-    "description": "Hold fire to swing a weight round you, wider and harder as it goes. Let go to throw it.",
+    "description": "Swings a weight round you, ever wider. At its widest it flies to where you aim on each turn.",
     "powerDraw": 2,
     "weight": 6,
     "heatLoad": 0,
@@ -503,8 +510,8 @@
       "upMs": 1100,
       "radius": 10,
       "damage": 2,
-      "fullDamage": 5,
-      "thrownDamage": 12,
+      "fullDamage": 4,
+      "thrownDamage": 8,
       "throwRange": 250,
       "throwSpeed": 780
     },
@@ -559,24 +566,30 @@
     "slot": "arm",
     "family": "melee",
     "tier": "military",
-    "description": "Hold to draw it back, let go to throw what it strikes. A wall behind hurts it again.",
+    "description": "Strikes at once, straight ahead, and throws what it hits. A wall behind hurts it again.",
     "powerDraw": 3,
     "weight": 7,
     "heatLoad": 4,
-    "fireRate": 0.8,
-    "heatPerShot": 24,
+    "fireRate": 0.88,
+    "heatPerShot": 13,
     "barrelLength": 18,
-    "charge": {
-      "fullMs": 850,
-      "minMs": 180,
-      "fullDamage": 22,
-      "holdMs": 450
+    "ready": {
+      "aheadMs": 480,
+      "sound": {
+        "wave": "square",
+        "volume": 0.14,
+        "hz": 90,
+        "ms": 480,
+        "drop": 1.9,
+        "noise": 0.55
+      }
     },
     "pile": {
       "reach": 80,
       "width": 26,
+      "damage": 12,
       "throws": 170,
-      "slamDamage": 10
+      "slamDamage": 6
     },
     "sound": {
       "wave": "square",
@@ -631,15 +644,26 @@
     "slot": "arm",
     "family": "melee",
     "tier": "prototype",
-    "description": "Comes down slowly where you point. Its ring clears bullets and staggers what it hits.",
+    "description": "Comes down where you point. Its ring clears bullets and staggers what it hits.",
     "powerDraw": 4,
     "weight": 8,
     "heatLoad": 5,
     "fireRate": 0.95,
     "heatPerShot": 24,
+    "ready": {
+      "aheadMs": 420,
+      "sound": {
+        "wave": "sine",
+        "volume": 0.16,
+        "hz": 110,
+        "ms": 420,
+        "drop": 1.8,
+        "noise": 0.3
+      }
+    },
     "maul": {
       "range": 84,
-      "fallMs": 520,
+      "fallMs": 110,
       "radius": 76,
       "damage": 11,
       "shove": 46,
@@ -1052,16 +1076,18 @@
     "name": "Capacitor bank",
     "slot": "back",
     "tier": "prototype",
-    "description": "Beam arms store their shots while you hold the trigger. Let go for one wide beam of them all.",
+    "description": "Takes a share of each shot of your beam arms. Full, it fires by itself: one wide beam.",
     "alone": "With no beam arm, your arms cool sooner and faster while you hold your fire.",
     "powerDraw": 3,
     "weight": 4,
     "heatLoad": 2,
     "serves": ["beam"],
     "behaviour": "bank",
-    "fullMs": 1800,
-    "gain": 1.5,
-    "heatShare": 0.55,
+    "fullMs": 2000,
+    "share": 0.6,
+    "gain": 2.4,
+    "heatShare": 0.6,
+    "keepMs": 4000,
     "halfWidth": 26,
     "beamMs": 260,
     "cooling": 1.8,
@@ -1301,7 +1327,7 @@
     "family": "gun",
     "tier": "veil",
     "strange": true,
-    "description": "Your shots circle you, cutting what they touch. Let go, and all of them fly where you point.",
+    "description": "Your shots circle you, cutting what they touch. Past ten, the oldest flies where you point.",
     "note": "Twelve shots were marked with paint and set going. There was paint on the thirteenth as well.",
     "exposure": 3,
     "powerDraw": 4,
@@ -1314,10 +1340,11 @@
     "orbit": {
       "radius": 54,
       "ringGap": 20,
-      "perRing": 7,
-      "most": 21,
-      "speed": 300,
-      "againMs": 450
+      "perRing": 5,
+      "most": 10,
+      "speed": 400,
+      "againMs": 450,
+      "goMs": 50
     },
     "sound": {
       "wave": "triangle",

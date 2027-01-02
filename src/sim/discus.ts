@@ -2,27 +2,21 @@ import type { Point } from '../data/schemas';
 import type { MechStats } from './build';
 import { makerOf, removeBullet, setMaker } from './bullets';
 import { flare } from './gear';
-import { isOverheated } from './heat';
 import { hitScale } from './hitScale';
 import { fireVolley } from './patterns';
-import { GEAR_SLOTS, type GearSlot } from './slots';
+import { GEAR_SLOTS } from './slots';
 import type { World } from './world';
 
 /** Discus: a strike with the shield raised throws the shield at what it hit, and the shield comes back to you. */
 
 const DISC = 'disc';
 
-/** `by` is the arm that struck, and `at` what it hit. */
-export function throwDisc(world: World, stats: MechStats, by: GearSlot, at: Point): void {
+/** `at` is what was struck. */
+export function throwDisc(world: World, stats: MechStats, at: Point): void {
   const { player, content, playerBullets, arena, rng } = world;
   if (player.gear.disc !== null) return;
-  const { guns, heat } = player.weapon;
-  // A pile driver strikes in the step you let go, which is when the shield comes down.
-  const arm = stats.guns[by];
-  const letGo = arm?.pile !== undefined && !arm.auto && !isOverheated(heat);
-  const slot = GEAR_SLOTS.find(
-    (each) => stats.guns[each]?.shield?.throws && (guns[each].up || letGo),
-  );
+  const { guns } = player.weapon;
+  const slot = GEAR_SLOTS.find((each) => stats.guns[each]?.shield?.throws && guns[each].up);
   if (slot === undefined) return;
   const pattern = content.patterns.get(stats.guns[slot]!.shield!.throws!.patternId);
   if (!pattern) return;

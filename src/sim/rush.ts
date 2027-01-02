@@ -137,10 +137,7 @@ export function strikeWithAll(world: World, enemy: Enemy, stats: MechStats): voi
       startSweep(gun.sweep, angle);
       tally.sweeps += 1;
     }
-    if (arm.pile) {
-      startPile(gun.pile, angle, 1);
-      gun.charge = 0;
-    }
+    if (arm.pile) startPile(gun.pile, angle);
     if (arm.maul) bringDown(world, slot, arm, arm.maul, enemy, stats);
     if (arm.ball) {
       meleeHit(world, arm, enemy, arm.ball.fullDamage, player, stats);

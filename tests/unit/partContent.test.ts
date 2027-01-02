@@ -84,16 +84,18 @@ describe('the checks on load refuse', () => {
   });
 
   const sweep = { radius: 50, arcDeg: 90, damage: 1, ms: 100 };
+  const sound = { wave: 'sine', volume: 0.1, hz: 200, ms: 100, drop: 1, noise: 0 };
+  const ready = { aheadMs: 100, sound };
   const pay = (changes: object) => ({ ...loot[0]!.enemy, ...changes });
   it.each<[string, string | null, Record<string, unknown>, RegExp]>([
     ['an arm that does nothing', 'autocannon', { patternId: undefined }, /patternId/],
     ['a gun with a blade', 'autocannon', { sweep }, /one of patternId, sweep, shield/],
     ['a blade that spins up', 'arc-blade', { spinUpMs: 100 }, /only a gun may have/],
     ['a gun that gives guard', 'autocannon', { guardWorth: 2 }, /only a melee arm gives guard/],
-    ['a gun with two twists', 'charge-lance', { spinUpMs: 100 }, /at most one of/],
+    ['a gun with two twists', 'rotary-cannon', { echoMs: 100 }, /at most one of/],
     ['a gun that never fires', 'autocannon', { fireRate: 0 }, /fireRate/],
     ['a missing pattern', 'missile-pod', { patternId: 'nope' }, /unknown pattern "nope"/],
-    ['a charged shell', 'charge-lance', { patternId: 'siege-mortar' }, /lobs shells/],
+    ['a drone that is heard coming ready', 'spotter-drone', { ready }, /never waited for/],
     ['an unknown behaviour', 'tracker', { behaviour: 'nope' }, /parts\.json/],
     ["another behaviour's number", 'tracker', { warnMs: 5 }, /warnMs/],
     ['legs with no dash at all', 'sprint-legs', { dash: { charges: 0 } }, /charges/],
@@ -204,7 +206,7 @@ describe("the bay's words", () => {
     expect(labels('biped-legs')).not.toContain('Dashes');
     expect(labels('siege-legs')).toContain('Recharge, s');
     expect(labels('rotary-cannon')).toContain('Spin-up, s');
-    expect(labels('charge-lance')).toContain('Charge, s');
+    expect(labels('charge-lance')).toContain('Every, s');
     expect(labels('echo-carbine')).toContain('Echo, s');
     expect(labels('missile-pod')).toContain('Homing, °/s');
     expect(labels('siege-mortar')).toContain('Blast, px');
@@ -320,11 +322,11 @@ describe('every weapon', () => {
     expect(seconds).toBeLessThan(12);
   });
 
-  it('takes a while for a big target, heat and all, and none far less than the rest', () => {
+  it('takes a while for small targets and for a big one, heat and all, and none far less than the rest', () => {
     for (const id of weapons) {
       const arm = content.parts.get(id) as Extract<PartDef, { slot: 'arm' }>;
       const at = isMelee(arm) ? 60 : 80;
-      const [small, big] = [timeToKill(id, 10, at), timeToKill(id, 100, at)];
+      const [small, big] = [timeToKill(id, 10, at, 3), timeToKill(id, 100, at)];
       expect(small, id).toBeGreaterThan(0.5);
       expect(small, id).toBeLessThan(4);
       expect(big, id).toBeGreaterThan(9);

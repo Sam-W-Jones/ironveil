@@ -17,8 +17,10 @@ export function checkEnemies({ patterns, enemies, builds }: Known): void {
     if ('mech' in enemy.model && !builds.has(enemy.model.mech)) {
       refuse(`is drawn as unknown build "${enemy.model.mech}"`);
     }
-    const patternOf = (id: string): PatternDef =>
-      patterns.get(id) ?? refuse(`uses unknown pattern "${id}"`);
+    const patternOf = (id: string): PatternDef => {
+      const pattern = patterns.get(id) ?? refuse(`uses unknown pattern "${id}"`);
+      return pattern.ray ? refuse(`fires "${id}", a beam, which only you may`) : pattern;
+    };
     for (const { trail } of everyRun(enemy)) {
       if (!trail) continue;
       const { speed, bulletsPerVolley, volleys, lob } = patternOf(trail.patternId);
@@ -62,7 +64,7 @@ export function checkTraits(
     if (burst === undefined) continue;
     const pattern = patterns.get(burst);
     if (!pattern) throw new ContentError(`elites.json: ${id} uses unknown pattern "${burst}"`);
-    if (pattern.volleys !== 1 || pattern.lob) {
+    if (pattern.volleys !== 1 || pattern.lob || pattern.ray) {
       throw new ContentError(
         `elites.json: ${id} dies in "${burst}", which must be a single volley of bullets`,
       );

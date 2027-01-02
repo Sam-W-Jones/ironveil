@@ -82,7 +82,7 @@ export function noteStrike(world: World, stats: MechStats, slot: GearSlot, enemy
     if (player.gear.follow?.id !== id) flare(world, 'follow', enemy);
     player.gear.follow = { id, left: Math.ceil(stepsIn(followMs)) };
   }
-  throwDisc(world, stats, slot, enemy);
+  throwDisc(world, stats, enemy);
 }
 
 /** Danger close: a missile or a shell that ends near you clears the enemy bullets round it. */

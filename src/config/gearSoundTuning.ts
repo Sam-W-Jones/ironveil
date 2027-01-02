@@ -39,7 +39,7 @@ export const gearSoundSpec = {
   bothSound: sound(0.26, 520, 150, 0.6, 0.35),
   throwSound: sound(0.26, 420, 240, 1.3, 0.65),
   catchSound: sound(0.26, 300, 120, 0.7, 0.45),
-  /** A charge going into a blade. */
+  /** A gun's shot going off the edge of a blade. */
   edgeSound: sound(0.32, 260, 300, 1.6, 0.5),
   hotStartSound: sound(0.24, 200, 260, 1.8, 0.3),
   /** Jets taking you off the floor, and setting you down. */

@@ -15,7 +15,7 @@ import { paintShots } from './paint';
 import { fireVolley, startPattern, stepEmitter, type Muzzle } from './patterns';
 import { fedMuzzle, launchFrom } from './rack';
 import type { Sky } from './shells';
-import { damageOf, fedShot, shotOf, traitsFor } from './shots';
+import { damageOf, fedShot, shotOf, traitsFor, wideOf } from './shots';
 import type { ArmSlot, GunSettings } from './weapon';
 import type { World } from './world';
 
@@ -30,8 +30,8 @@ const tripled = (pattern: PatternDef, gapMs: number): PatternDef => ({
 
 /** What a gun is asked to do in this step. */
 export interface Order {
-  /** The charge of the shot that is due, or 0 for none. */
-  readonly charge: number;
+  /** Whether a shot is due. */
+  readonly shot: boolean;
   /** Whether the trigger is held. */
   readonly trigger: boolean;
   readonly aimAt: Point | null;
@@ -70,8 +70,8 @@ export function fireGun(
   order: Order,
   stats: MechStats,
 ): number {
-  const { player, playerBullets, arena, rng, shells } = world;
-  const { charge, aimAt, target } = order;
+  const { player, playerBullets, arena, rng, shells, field } = world;
+  const { shot: due, aimAt, target } = order;
   const gun = player.weapon.guns[slot];
   const { triple } = player.frame;
   const mount = droneMount(world, slot, settings, 0);
@@ -80,26 +80,26 @@ export function fireGun(
     const shot = shotOf(world, gun, settings, stats, null);
     return paintShots(world, slot, settings.paint, order, held, shot, stats);
   }
-  if (settings.now?.banks !== undefined) {
-    // They go into the bank in place of the room, and come out as one beam.
-    gun.emitter.pattern = null;
-    if (charge === 0) return 0;
-    bankShot(world, settings, stats, order.hard * (triple[slot] ? 3 : 1));
-    triple[slot] = false;
-    return 0;
-  }
-  if (charge > 0) {
-    const own = shotOf(world, gun, settings, stats, target, charge);
+  if (due) {
+    const plain = shotOf(world, gun, settings, stats, target);
+    const wide = wideOf(gun, settings);
+    const own = wide === 1 ? plain : { ...plain, bulletRadius: plain.bulletRadius * wide };
+    gun.wide = false;
     const shot = triple[slot] ? tripled(own, stats.quirks.snap?.gapMs ?? 0) : own;
     triple[slot] = false;
-    const damage = damageOf(world, settings, stats, shot.damage, charge);
+    const whole = damageOf(world, settings, stats, shot.damage);
+    // What goes into a bank is missing from the shot.
+    const damage = whole * bankShot(world, settings, stats, shot, whole * order.hard);
     startPattern(gun.emitter, shot, damage, order.hard);
     gun.volleys += 1;
-    kickBack(world, held.facing, (settings.kick ?? 0) * charge);
+    kickBack(world, held.facing, settings.kick ?? 0);
   }
   const { pattern, fired: first, damage, hard } = gun.emitter;
   if (!pattern) return 0;
-  const sky: Sky = { shells, side: 'player', maker: slot };
+  // A drone is on no mech, so a beam of its own stays where it was fired.
+  const mech = settings.auto ? null : player;
+  const deck = { beams: field.beams, who: 0, mech };
+  const sky: Sky = { shells, side: 'player', maker: slot, deck };
   const traits = traitsFor(pattern, stats, target);
   const muzzle = { ...fedMuzzle(world, held, settings, gun.volleys), traits };
   const begins = playerBullets.count;

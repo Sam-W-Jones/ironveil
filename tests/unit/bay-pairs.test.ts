@@ -62,7 +62,7 @@ describe('the bay on parts that go together', () => {
 
   it('tells of one you have made before, while you hold its other half', () => {
     const world = openOn('arc-blade', { rightArm: 'charge-lance' });
-    expect(pairs(world, ['longedge']).works).toBe('Makes Long edge with your Charge lance.');
+    expect(pairs(world, ['longedge']).works).toBe('Makes Long edge with your Rail rifle.');
   });
 
   it('joins a head or a back part to every arm it works with, while both work', () => {
@@ -86,7 +86,7 @@ describe('the codex on couplings', () => {
   it('has those you have found on the pages of their parts, and says nothing of others', () => {
     expect(of('arc-blade', {})).toEqual([]);
     expect(of('arc-blade', { longedge: 2 })).toMatchObject([{ label: 'Long edge' }]);
-    expect(of('arc-blade', { longedge: 2 })[0]!.text).toMatch(/^With the Charge lance\. /);
+    expect(of('arc-blade', { longedge: 2 })[0]!.text).toMatch(/^With the Rail rifle\. /);
     // One for a whole kind of arm is on the page of each.
     expect(of('arc-blade', { discus: 1 })[0]!.text).toMatch(/^With the Bulwark shield\. /);
     expect(of('bulwark-shield', { discus: 1 })[0]!.text).toMatch(/^With any melee arm\. /);

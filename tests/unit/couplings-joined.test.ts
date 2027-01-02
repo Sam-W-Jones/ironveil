@@ -150,40 +150,52 @@ describe('Hard frost', () => {
 describe('Pendulum', () => {
   const PAIR = { legs: 'hover-legs', leftArm: 'wrecking-ball' };
 
-  /** Swings for a second and a half, walking or not, and then throws. How far you were thrown, and what it did. */
-  function swing(legs: string, moveY: number, dash = false) {
+  /** Swings until it first flies, standing or walking, and dashing at one step of that. When it flew, how far you were thrown, and what it did. */
+  function swing(legs: string, moveY: number, dashAt = -1) {
     const world = strangeRoom({ ...PAIR, legs });
-    const { player } = world;
-    hold(world, { aimAt, fire: true, moveY }, 80);
-    if (dash) hold(world, { aimAt, fire: true, moveY, dash: true }, 10);
+    const { player, tally } = world;
     const { ball } = player.weapon.guns.leftArm;
+    let flew = 0;
+    for (; flew < 600 && tally.ballThrows === 0; flew++) {
+      // There and back, so that the walk does not end at a wall.
+      const way = moveY * (flew % 60 < 30 ? 1 : -1);
+      hold(world, { aimAt, fire: true, moveY: way, dash: flew === dashAt });
+    }
+    expect(tally.ballThrows).toBe(1);
     const { carried } = ball;
-    const target = dummy(world, player.x + 170, player.y);
+    // In the way of it, and how far along that way you end.
     const from = { x: player.x, y: player.y };
-    const away = { aimAt: { x: from.x + 900, y: from.y } };
-    until(world, away, () => target.harm > 0);
+    const way = Math.atan2(aimAt.y - from.y, aimAt.x - from.x);
+    const [cos, sin] = [Math.cos(way), Math.sin(way)];
+    const target = dummy(world, from.x + 170 * cos, from.y + 170 * sin);
+    until(world, { aimAt, fire: true }, () => target.harm > 0);
     const { harm } = target;
-    hold(world, away, 40);
-    return { carried, harm, thrown: player.x - from.x, world };
+    hold(world, { aimAt }, 40);
+    const thrown = (player.x - from.x) * cos + (player.y - from.y) * sin;
+    return { flew, carried, harm, thrown, world };
   }
 
-  it('puts your speed into the weight, and the weight’s into you', () => {
+  it('puts your speed into the weight, and the weight’s into you each time it flies', () => {
     const still = swing('hover-legs', 0);
     const walked = swing('hover-legs', 1);
-    const dashed = swing('hover-legs', 1, true);
+    const dashed = swing('hover-legs', 1, walked.flew - 9);
     expect(held(still.world)).toEqual(['pendulum']);
     expect(still.carried).toBe(0);
     expect(walked.carried).toBeGreaterThan(0.2);
-    expect(dashed.carried).toBeGreaterThan(0.9);
-    expect(walked.harm).toBeGreaterThan(still.harm);
-    expect(dashed.harm).toBeGreaterThan(walked.harm);
-    expect(still.thrown).toBeGreaterThan(100);
-    expect(still.world.tally.moments.heave).toBe(1);
+    expect(dashed.carried).toBeGreaterThan(walked.carried);
+    expect(dashed.harm).toBeGreaterThan(still.harm);
+    // Standing still, you are not carried toward what you fight.
+    expect(still.thrown).toBeCloseTo(0, 6);
+    expect(walked.thrown).toBeGreaterThan(20);
+    expect(dashed.thrown).toBeGreaterThan(walked.thrown);
+    expect(still.world.tally.moments.heave).toBeUndefined();
+    expect(walked.world.tally.moments.heave).toBe(1);
   });
 
   it('is not there with other legs', () => {
     const { thrown, carried } = swing('siege-legs', 1);
-    expect([carried, thrown]).toEqual([0, 0]);
+    expect(carried).toBe(0);
+    expect(Math.abs(thrown)).toBeLessThan(5);
   });
 });
 
@@ -195,7 +207,7 @@ describe('Through-wall', () => {
     world.player.x = world.player.prevX = 300;
     const behind = dummy(world, 412, 450);
     const farther = dummy(world, 450, 450);
-    hold(world, { aimAt, fire: true }, 90);
+    hold(world, { aimAt, fire: true });
     hold(world, { aimAt }, 2);
     return { world, harm: [behind.harm, farther.harm] };
   }
@@ -203,8 +215,7 @@ describe('Through-wall', () => {
   it('strikes all that stands behind cover', () => {
     const { world, harm } = drive(PAIR);
     expect(held(world)).toEqual(['throughwall']);
-    expect(harm[0]).toBeGreaterThanOrEqual(20);
-    expect(harm[1]).toBeGreaterThanOrEqual(20);
+    expect(harm).toEqual([12, 12]);
     expect(world.tally.moments.breach).toBe(1);
     expect(drive({ leftArm: 'pile-driver' }).harm).toEqual([0, 0]);
   });
@@ -212,10 +223,9 @@ describe('Through-wall', () => {
   it('goes through a plate, and says nothing where there was no wall', () => {
     const world = strangeRoom(PAIR);
     const bulwark = put(world, 'bulwark', { x: 360, y: 450 });
-    hold(world, { aimAt, fire: true }, 90);
     Object.assign(bulwark, { x: 360, y: 450, prevX: 360, prevY: 450 });
     const before = world.tally.plateHits;
-    hold(world, { aimAt }, 2);
+    hold(world, { aimAt, fire: true });
     expect(bulwark.harm).toBeGreaterThan(0);
     expect(world.tally.plateHits).toBe(before);
     expect(world.tally.moments.breach).toBeUndefined();

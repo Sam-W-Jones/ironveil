@@ -23,10 +23,10 @@
     "id": "painted",
     "part": "missile-pod",
     "name": "Painted",
-    "line": "Hold fire to mark up to six targets. Let go, and each gets a missile.",
+    "line": "Marks up to six targets your aim passes. Every half second each gets a missile.",
     "set": {
-      "fireRate": 1.5,
-      "heatPerShot": 6,
+      "fireRate": 2,
+      "heatPerShot": 3.5,
       "paint": {
         "max": 6,
         "markMs": 170,
@@ -36,7 +36,7 @@
     "pattern": {
       "bulletsPerVolley": 1,
       "spreadDeg": 0,
-      "damage": 10,
+      "damage": 4,
       "speed": 360,
       "homing": 300
     }

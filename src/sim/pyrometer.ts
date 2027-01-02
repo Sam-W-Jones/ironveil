@@ -38,7 +38,7 @@ const STRIKE_GROWTH = 0.3;
 
 /** What the heat makes of an arm that fires no pattern: it reaches a little farther and hits harder. */
 export function hotArm(
-  { sweep, ball, saw, pile, charge, hook, maul, hand, sink }: GunSettings,
+  { sweep, ball, saw, pile, hook, maul, hand, sink }: GunSettings,
   { size, damage }: HeatStep,
 ): Partial<GunSettings> {
   const grow = 1 + (size - 1) * STRIKE_GROWTH;
@@ -59,8 +59,10 @@ export function hotArm(
     }),
     ...(saw && { saw: { ...saw, reach: saw.reach * grow, damage: saw.damage * damage } }),
     ...(pile && {
-      pile: { ...pile, reach: pile.reach * grow, slamDamage: pile.slamDamage * damage },
-      ...(charge && { charge: { ...charge, fullDamage: charge.fullDamage * damage } }),
+      pile: {
+        ...{ ...pile, reach: pile.reach * grow },
+        ...{ damage: pile.damage * damage, slamDamage: pile.slamDamage * damage },
+      },
     }),
     ...(hook && { hook: { ...hook, damage: hook.damage * damage } }),
     ...(maul && { maul: { ...more(maul), ...(maul.again && { again: more(maul.again) }) } }),

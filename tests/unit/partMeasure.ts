@@ -41,7 +41,7 @@ function strikeOf(part: Extract<PartDef, { slot: 'arm' }>): number | null {
   const { ball, saw, pile, hook, maul } = part;
   if (ball) return ball.fullDamage * ball.weights;
   if (saw) return saw.damage * saw.times;
-  if (pile) return part.charge!.fullDamage;
+  if (pile) return pile.damage;
   return hook?.damage ?? maul?.damage ?? null;
 }
 
@@ -50,7 +50,7 @@ function armTags(part: Extract<PartDef, { slot: 'arm' }>, content: Content): Set
   if (part.sweep) tags.add('sweep');
   if (part.shield) tags.add('shield');
   for (const use of MELEE_USES) if (part[use]) tags.add(use);
-  if (part.charge) tags.add('charge');
+  if (part.ready) tags.add('slow');
   if (part.spinUpMs !== undefined) tags.add('spin');
   if (part.auto) tags.add('auto');
   if (part.echoMs !== undefined) tags.add('echo');
@@ -106,7 +106,7 @@ export function measureParts(content: Content, tuning: Tuning): Measured[] {
       const pattern = part.patternId ? content.patterns.get(part.patternId) : undefined;
       const gun = mechStats(buildOf({ leftArm: part.id }), content, tuning).guns.leftArm!;
       // All of one shot, if it all hits, and how much of it each heat buys.
-      const shot = strikeOf(part) ?? damageOfShot(content, part.id, gun, 1);
+      const shot = strikeOf(part) ?? damageOfShot(content, part.id, gun);
       const struck = meleeDps(part);
       // What the starting core's cooling lets it keep up.
       const { coolRate } = mechStats(buildOf({}), content, tuning).heat;

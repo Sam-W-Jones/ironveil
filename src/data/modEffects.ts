@@ -34,8 +34,8 @@ function set(from: Loose | undefined, key: string, effect: ModEffect, whole = fa
 /**
  * Adds bullets to a volley, and sets the gun's rhythm to suit: its volleys
  * come less often so that its bullets a second rise by `pace`, and each
- * shot's heat so that its heat a second rises by `heat`. A charged arm has no
- * rhythm of its own, so its damage and heat take the same shares instead.
+ * shot's heat so that its heat a second rises by `heat`. An arm that fires a
+ * beam keeps its slow beat: its damage and heat take the same shares instead.
  */
 function addBullets({ part, pattern }: Target, effect: ModEffect): boolean {
   const was = pattern && num(pattern, 'bulletsPerVolley');
@@ -47,12 +47,10 @@ function addBullets({ part, pattern }: Target, effect: ModEffect): boolean {
   if (pattern.spreadDeg === 0 && pattern.wall === undefined && effect.row !== undefined) {
     pattern.wall = { width: effect.row, gap: 0 };
   }
-  const charge = part.charge as Loose | undefined;
   const rate = num(part, 'fireRate') ?? 0;
   const each = (pace * was) / now;
-  if (charge) {
-    const full = num(charge, 'fullDamage') ?? 1;
-    charge.fullDamage = Math.max(1, Math.round(full * each));
+  if (pattern.ray !== undefined) {
+    pattern.damage = Math.max(1, Math.round((num(pattern, 'damage') ?? 1) * each));
     part.heatPerShot = round((num(part, 'heatPerShot') ?? 0) * heat);
   } else {
     part.fireRate = round(rate * each);

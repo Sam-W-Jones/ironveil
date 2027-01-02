@@ -14,8 +14,8 @@ export interface Causes {
   aim: number;
   /** How hard the gun in each place has fired since the last moment, from 0 to 1. */
   readonly shot: Record<GunPlace, number>;
-  /** How far each is charged. */
-  readonly charge: Record<GunPlace, number>;
+  /** How far each slow gun still is from being itself again after a shot, from 1 as it fires to 0. */
+  readonly spent: Record<GunPlace, number>;
   /** Whether each arm has something in its hand, to be raised and pointed. */
   readonly holds: Record<Side, boolean>;
   /** Whether it is firing, so that its chest has to keep up with its aim. */
@@ -44,7 +44,7 @@ export const createCauses = (): Causes => ({
   wayZ: 0,
   aim: 0,
   shot: { left: 0, right: 0, neck: 0, rack: 0 },
-  charge: { left: 0, right: 0, neck: 0, rack: 0 },
+  spent: { left: 0, right: 0, neck: 0, rack: 0 },
   holds: { left: false, right: false },
   fires: false,
   hitX: 0,

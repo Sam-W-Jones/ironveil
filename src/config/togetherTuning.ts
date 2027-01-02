@@ -19,6 +19,8 @@ export const togetherSpec = {
     huntReach: num(240, 0, 1000, 10, 'px'),
     /** How many of the enemies in reach a split beam goes to at most. */
     mostBeams: num(6, 1, 16, 1, ''),
+    /** A bank is heard this long before it fires, since it does so by itself. */
+    bankWarnMs: num(260, 0, 1000, 10, 'ms'),
     /** A head that picks whoever is about to fire counts this long as about to. */
     soonMs: num(900, 0, 3000, 50, 'ms'),
     /** A thrown shield flies back at this many times the speed it went. */

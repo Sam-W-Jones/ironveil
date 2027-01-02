@@ -4,9 +4,7 @@ import { animateParts } from '../models/motion';
 import { placeOutlet } from '../models/part';
 import { isDown } from '../sim/armour';
 import { GEAR_SLOTS, perSlot, type GearSlot } from '../sim/slots';
-import { chargeShares } from '../sim/weapon';
 import { closed } from './footwork';
-import { markColour, type MarkLook } from './marks';
 import type { MechMotion } from './mechMotion';
 import { isBare, type Moment } from './moment';
 import { depthOf } from './space';
@@ -28,12 +26,10 @@ interface ArmShow {
   flash: number;
 }
 
-/** What each of your arms shows as it fires: its kick, the flash at its muzzle and the glow of its charge. */
+/** What each of your arms shows as it fires: its kick, and the flash at its muzzle. */
 export class ArmShows {
   private readonly shows = perSlot((): ArmShow => ({ shots: 0, kick: 0, flash: 0 }));
   private readonly looks = hotLooks();
-  /** The glow of a charging arm, in the colour it was made for. */
-  private charge: { colour: string; look: MarkLook } | null = null;
 
   /** Lets every kick die away for `dt` seconds. */
   settle(dt: number, kickMs: number): void {
@@ -52,12 +48,11 @@ export class ArmShows {
 
   /** Draws them for a moment, on a mech shown at (x, y) whose `body` holds its guns. */
   draw(mech: Mech, moment: Moment, x: number, y: number, body: MechMotion): void {
-    const { world, tuning, marks, dt, time, stats, space, staging } = moment;
+    const { world, tuning, marks, dt, time, stats, space } = moment;
     const { player } = world;
     const { sparks } = tuning;
     const looks = this.looks(tuning);
     const down = isDown(player.armour);
-    const charges = chargeShares(player.weapon, stats.guns);
     for (const slot of GEAR_SLOTS) {
       const show = this.shows[slot];
       const shots = world.tally.armShots[slot];
@@ -81,7 +76,9 @@ export class ArmShows {
       const { recoil } = part.moving;
       if (recoil) recoil.node.position.z = recoil.restPosition.z - show.kick * RECOIL;
       const muzzle = part.muzzles[shots % Math.max(1, part.muzzles.length)];
-      if (show.flash > 0 && muzzle && !down) {
+      // A beam has a flash of its own, in its own colour: see beamMarks.ts.
+      const ray = world.content.patterns.get(stats.guns[slot]?.patternId ?? '')?.ray;
+      if (show.flash > 0 && muzzle && !down && !ray) {
         placeOutlet(muzzle, from, way);
         // One that finds its own targets fires where they are, not where you aim.
         if (stats.guns[slot]?.auto) {
@@ -93,23 +90,7 @@ export class ArmShows {
         marks.inAir(from, size * 0.2, looks.core, share);
         marks.light(x, y, tuning.light.flashRadius, looks.pool, share);
       }
-      // A scene holds the charge as it is, and its glow would burn there all the while.
-      const charge = charges[slot] * (staging?.home ?? 1);
-      if (charge > 0 && muzzle && !down) {
-        placeOutlet(muzzle, from, way);
-        const flicker = 0.9 + 0.1 * Math.sin(time * 40);
-        const { chargeRadius, chargeColor } = tuning.mech;
-        marks.inAir(from, chargeRadius * charge * flicker, this.chargeLook(chargeColor), 0.9);
-      }
       show.flash = Math.max(0, show.flash - dt);
     }
-  }
-
-  private chargeLook(colour: string): MarkLook {
-    if (this.charge?.colour !== colour) {
-      const look = { colour: markColour(colour, 2.6), alpha: 1, soft: 1, light: 1 };
-      this.charge = { colour, look };
-    }
-    return this.charge.look;
   }
 }

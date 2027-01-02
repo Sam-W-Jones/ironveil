@@ -1,7 +1,7 @@
 import type { Point } from '../../src/data/schemas';
 import type { MechStats } from '../../src/sim/build';
 import { isShielded, isTarget, type Enemy } from '../../src/sim/enemies';
-import { chargeShare, ARM_SLOTS } from '../../src/sim/weapon';
+import { ARM_SLOTS } from '../../src/sim/weapon';
 import { isMelee } from '../../src/sim/meleeStats';
 import { heatShare, isOverheated } from '../../src/sim/heat';
 import type { World } from '../../src/sim/world';
@@ -21,7 +21,6 @@ export interface Profile {
   readonly hi: number;
   /** Whether a shot needs a clear line: a shell, or a bullet that passes through cover, does not. */
   readonly needsLine: boolean;
-  readonly charged: boolean;
   /** Whether it fights with melee arms alone: its range is then to the edge of an enemy, not its middle. */
   readonly melee?: boolean;
   /** For a mech with both, the reach of its melee arms, to the edge of an enemy: within it, they come first. */
@@ -33,7 +32,6 @@ export function profileOf(world: World, stats: MechStats): Profile {
   let n = 0;
   const sum = { speed: 0, lo: 0, hi: 0 };
   let line = true;
-  let charged = false;
   for (const slot of ARM_SLOTS) {
     const gun = stats.guns[slot];
     const pattern = gun?.patternId ? world.content.patterns.get(gun.patternId) : undefined;
@@ -45,20 +43,20 @@ export function profileOf(world: World, stats: MechStats): Profile {
       lo + 40,
       Math.min(pattern.range ?? 360, pattern.lob ? 420 : wide ? 240 : 320) - 15,
     );
-    sum.speed += pattern.lob ? 400 : pattern.speed;
+    // A beam is there at once, so there is nothing to lead by.
+    sum.speed += pattern.lob ? 400 : pattern.ray ? 24_000 : pattern.speed;
     sum.lo += lo;
     sum.hi += hi;
     n += 1;
     if (pattern.lob || pattern.hollow) line = false;
-    if (gun.charge) charged = true;
   }
   const close = meleeRange(stats);
   if (n === 0) {
     return close
-      ? { speed: 2400, ...close, needsLine: true, charged: false, melee: true }
-      : { speed: 600, lo: 150, hi: 260, needsLine: true, charged: false };
+      ? { speed: 2400, ...close, needsLine: true, melee: true }
+      : { speed: 600, lo: 150, hi: 260, needsLine: true };
   }
-  const guns = { speed: sum.speed / n, hi: sum.hi / n, needsLine: line, charged };
+  const guns = { speed: sum.speed / n, hi: sum.hi / n, needsLine: line };
   // With both, it is well placed anywhere from an arm's length to as far as its guns like.
   return close ? { ...guns, lo: close.lo, strikes: close.hi } : { ...guns, lo: sum.lo / n };
 }
@@ -112,17 +110,6 @@ export function easing(world: World, stats: MechStats, was: boolean, skill: Skil
   if (isOverheated(world.player.weapon.heat)) return false;
   if (share >= skill.heatEase) return true;
   return was && share > skill.heatResume;
-}
-
-/** How full the most charged gun is, from 0 to 1, or -1 when none charges. */
-export function mostCharged(world: World, stats: MechStats): number {
-  let most = -1;
-  for (const slot of ARM_SLOTS) {
-    const gun = stats.guns[slot];
-    if (gun?.charge && !isMelee(gun))
-      most = Math.max(most, chargeShare(world.player.weapon.guns[slot], gun));
-  }
-  return most;
 }
 
 export { offFront };

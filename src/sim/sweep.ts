@@ -32,17 +32,17 @@ export interface Sweep {
   angle: number;
   /** The ids of the enemies it has hurt, so it hurts each once. */
   readonly struck: number[];
-  /** The share of a charge that went into it: see edge.ts. */
-  charge: number;
+  /** Whether a wave went off its edge: see edge.ts. */
+  waved: boolean;
 }
 
-export const createSweep = (): Sweep => ({ age: null, angle: 0, struck: [], charge: 0 });
+export const createSweep = (): Sweep => ({ age: null, angle: 0, struck: [], waved: false });
 
 export function startSweep(sweep: Sweep, angle: number): void {
   sweep.age = 0;
   sweep.angle = angle;
   sweep.struck.length = 0;
-  sweep.charge = 0;
+  sweep.waved = false;
 }
 
 /** Whether the sweep is cutting in the current step. */

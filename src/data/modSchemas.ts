@@ -49,7 +49,7 @@ export const ModEffectSchema = z
     row: z.number().positive().optional(),
     /**
      * For `bullets` only: the bullets a second the gun fires come to this many
-     * times what they were. The fire rate (a charged arm's damage) is set to
+     * times what they were. The fire rate (the damage of an arm that fires beams) is set to
      * suit, so that a gun with more bullets a volley fires its volleys less often.
      */
     pace: z.number().positive().optional(),

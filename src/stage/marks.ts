@@ -31,7 +31,8 @@ export class Marks {
   /**
    * The hole's radius as a share of the mark's, or -1 for a band and -2 for a
    * flame, its softness, how much it adds light rather than covering, and the
-   * cosine of half the angle it fills.
+   * cosine of half the angle it fills, or -2 for all of it: a band has less than
+   * that by how much of its ends fades.
    */
   private readonly shape: InstancedBufferAttribute;
   private readonly most: number;
@@ -115,7 +116,7 @@ export class Marks {
     this.colour.setXYZW(i, r, g, b, alpha);
     const hole = look.flame ? -2 : look.band ? -1 : (look.hole ?? 0);
     // Past any cosine, so that a whole one has no seam behind.
-    const angle = half < Math.PI ? Math.cos(half) : -2;
+    const angle = half < Math.PI ? Math.cos(half) : -2 - (look.ends ?? 0);
     this.shape.setXYZW(i, hole, look.soft ?? 0.1, look.light ?? 0, angle);
   }
 
@@ -147,6 +148,8 @@ export interface MarkLook {
   readonly hole?: number;
   /** Fills the whole square instead of a round shape: `soft` then fades its two long sides. */
   readonly band?: boolean;
+  /** How much of a band's length fades out at each end, as a share of half of it: 0 unless given. */
+  readonly ends?: number;
   /** Fills it with a flame instead, from its root at the start of `along` to its tip: brightest at the root, and narrowing. */
   readonly flame?: boolean;
   /** How much of the shape is its fading edge, from 0 to 1: 0.1 unless given. */
@@ -194,7 +197,7 @@ void main() {
   } else if (vShape.x < 0.) {
     vec2 q = abs(vAt);
     vec2 thin = fwidth(vAt) * 1.5;
-    cover = (1. - smoothstep(1. - max(vShape.y, thin.x), 1., q.x)) * (1. - smoothstep(1. - thin.y, 1., q.y));
+    cover = (1. - smoothstep(1. - max(vShape.y, thin.x), 1., q.x)) * (1. - smoothstep(1. - max(-2. - vShape.w, thin.y), 1., q.y));
   } else if (vShape.x > 0.) {
     // A ring fades from its middle line to both edges, by the same amount.
     float inner = max(soft * (1. - vShape.x), edge * 1.5);

@@ -24,14 +24,24 @@ export const MOST_IMPACTS = 32;
  * phantom hits nothing, so neither leaves a mark.
  */
 export function noteImpact(
-  { impacts }: World,
+  world: World,
   side: Impact['side'],
   store: BulletStore,
   i: number,
 ): void {
-  if (impacts.length >= MOST_IMPACTS || store.hollow[i] === 1 || store.phantom[i] > 0) return;
-  const angle = Math.atan2(store.vy[i], store.vx[i]);
-  impacts.push({ x: store.x[i], y: store.y[i], angle, side, age: 0 });
+  if (store.hollow[i] === 1 || store.phantom[i] > 0) return;
+  noteStruck(world, side, store.x[i], store.y[i], Math.atan2(store.vy[i], store.vx[i]));
+}
+
+/** The same for a beam, which ends at what it strikes. */
+export function noteStruck(
+  { impacts }: World,
+  side: Impact['side'],
+  x: number,
+  y: number,
+  angle: number,
+): void {
+  if (impacts.length < MOST_IMPACTS) impacts.push({ x, y, angle, side, age: 0 });
 }
 
 /** The steps one is kept: a slow frame may take in several steps, and must not miss any. */

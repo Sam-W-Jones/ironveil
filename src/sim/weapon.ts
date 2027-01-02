@@ -7,7 +7,7 @@ import {
   type HeatSettings,
 } from './heat';
 import { createEmitter, isFiring, type Emitter } from './patterns';
-import type { ChargeSettings, GunSettings } from './gunSettings';
+import type { GunSettings } from './gunSettings';
 import { createMelee, isMeleeBusy, type MeleeState } from './melee';
 import { NO_DASH, type DashNow } from './onDash';
 import { climbed, rampRate } from './ramp';
@@ -17,7 +17,7 @@ import { stepsIn } from './time';
 
 /** The slots an arm may be in, its own two first, left before right. All fire from the left button. */
 export { GEAR_SLOTS as ARM_SLOTS, type GearSlot as ArmSlot, type PerSlot as PerArm };
-export type { ChargeSettings, GunNow, GunSettings, SpinSettings } from './gunSettings';
+export type { GunNow, GunSettings, SpinSettings } from './gunSettings';
 
 /** One arm's trigger: when it may fire next, and the emitter its shots fire through. */
 export interface Gun extends MeleeState {
@@ -27,8 +27,10 @@ export interface Gun extends MeleeState {
    * steps) come 8 and 7 steps apart in turn and average exactly 8.
    */
   reload: number;
-  /** A charged arm's charge: steps the trigger has been held for it. 0 while not charging. */
-  charge: number;
+  /** Steps a press that came before the arm was ready is still kept for. */
+  asked: number;
+  /** Whether a dash has made its next shot a wide one. */
+  wide: boolean;
   readonly emitter: Emitter;
   /** How fast an arm that spins up is turning, from 0 at rest to 1 at its full fire rate. */
   spin: number;
@@ -59,11 +61,14 @@ export interface Weapon {
   /** Shared by all of them: an overheat locks every one. */
   readonly heat: Heat;
   readonly guns: PerSlot<Gun>;
+  /** Whether the trigger was held in the last step, to tell a press by. */
+  held: boolean;
 }
 
 const createGun = (): Gun => ({
   reload: 0,
-  charge: 0,
+  asked: 0,
+  wide: false,
   emitter: createEmitter(),
   spin: 0,
   ramp: 0,
@@ -80,7 +85,7 @@ const createGun = (): Gun => ({
 });
 
 export function createWeapon(): Weapon {
-  return { heat: createHeat(), guns: perSlot(createGun) };
+  return { heat: createHeat(), guns: perSlot(createGun), held: false };
 }
 
 /** Has an arm just fitted in `slot` start afresh, or it would wait out the reload of the one it replaced. */
@@ -92,15 +97,14 @@ const NO_TARGETS = perSlot(() => false);
 
 /**
  * Runs every trigger and the shared heat for one step, and says which arms
- * fire a shot in it, as the shot's charge: 0 for none, 1 for a full one. The
- * caller then starts their patterns. Each arm fires while the trigger is
- * held, at its own fire rate, or a charged arm when the trigger is let go,
- * unless the heat has locked the arms or the arm is still firing its last
- * shot's pattern. An empty arm (null) never fires. A shot adds its charge's
- * share of the arm's heat per shot. An arm that aims itself goes by
- * `targets`, whether it has one, and not by the trigger. A shield is held up
- * rather than fired: it never gives a shot. `dash` is what a dash does to
- * those that go by it. `scale` is how many times as fast the core and legs
+ * fire a shot in it. The caller then starts their patterns. Each arm fires in
+ * the step the trigger is pressed, and again at its own fire rate while it is
+ * held, unless the heat has locked the arms or the arm is still firing its last
+ * shot's pattern. A press up to `pressMs` too soon is kept, and fires the
+ * moment the arm is ready. An empty arm (null) never fires. An arm that aims
+ * itself goes by `targets`, whether it has one, and not by the trigger. A shield
+ * is held up rather than fired: it never gives a shot. `dash` is what a dash does
+ * to those that go by it. `scale` is how many times as fast the core and legs
  * make every arm fire now.
  *
  * They all go by the heat as it was at the start of the step, so none comes
@@ -115,61 +119,56 @@ export function pullTriggers(
   targets: PerSlot<boolean> = NO_TARGETS,
   dash: DashNow = NO_DASH,
   scale = 1,
-): PerSlot<number> {
+  pressMs = 0,
+): Record<GearSlot, boolean> {
   stepHeat(weapon.heat, heat);
   const locked = isOverheated(weapon.heat);
-  const shots = perSlot(() => 0);
+  const press = held && !weapon.held ? Math.ceil(stepsIn(pressMs)) : 0;
+  weapon.held = held;
+  const shots = perSlot(() => false);
   for (const slot of GEAR_SLOTS) {
-    const wanted = wantsToFire(weapon.guns[slot], guns[slot], held, targets[slot]);
-    shots[slot] = pullTrigger(weapon.guns[slot], wanted, locked, guns[slot], dash, scale);
+    const settings = guns[slot];
+    const trigger = {
+      held: wantsToFire(settings, held, targets[slot]),
+      press: settings && goesByTrigger(settings) ? press : 0,
+      locked,
+    };
+    shots[slot] = pullTrigger(weapon.guns[slot], trigger, settings, dash, scale);
   }
   for (const slot of GEAR_SLOTS) {
     const settings = guns[slot];
-    if (shots[slot] === 0 || !settings) continue;
-    addShotHeat(weapon.heat, settings.heatPerShot * shots[slot], heat, !settings.auto);
+    if (shots[slot] && settings) {
+      addShotHeat(weapon.heat, settings.heatPerShot, heat, !settings.auto);
+    }
   }
   return shots;
 }
 
+/** Whether what an arm does is yours to ask for: it finds no target of its own, and nothing keeps it at rest. */
+const goesByTrigger = ({ auto, now }: GunSettings): boolean => !auto && !now?.rests;
+
 /** Whether an arm's trigger is held, by you or by itself. */
-function wantsToFire(
-  gun: Gun,
-  settings: GunSettings | null,
-  held: boolean,
-  sees: boolean,
-): boolean {
-  // A painting arm marks while the trigger is held and fires when it is let go: see paint.ts.
-  if (!settings || settings.now?.rests || settings.paint) return false;
-  const { now, auto, charge } = settings;
-  if (!now?.fires && !auto) return held;
-  // One that charges has to be let go to fire, so it is held until it is full.
-  return (now?.fires || sees) && (!charge || chargeShare(gun, settings) < 1);
-}
-
-/** Drops every arm's charge without firing it, as when the mech goes down. */
-export function dropCharges({ guns }: Weapon): void {
-  for (const slot of GEAR_SLOTS) guns[slot].charge = 0;
-}
-
-/** How charged each arm is, from 0 to 1. */
-export const chargeShares = (weapon: Weapon, guns: PerSlot<GunSettings | null>): PerSlot<number> =>
-  perSlot((slot) => chargeShare(weapon.guns[slot], guns[slot]));
-
-/** How charged an arm is, from 0 to 1. Always 0 for an arm that does not charge. */
-export function chargeShare(gun: Gun, settings: GunSettings | null): number {
-  const charge = settings?.charge;
-  return charge ? Math.min(1, gun.charge / stepsIn(charge.fullMs)) : 0;
+function wantsToFire(settings: GunSettings | null, held: boolean, sees: boolean): boolean {
+  if (!settings || settings.now?.rests) return false;
+  const { now, auto } = settings;
+  if (now?.fires) return true;
+  return auto ? sees : held;
 }
 
 /**
- * The damage of each bullet of a shot with this charge: a charged arm's
- * share of its full damage, at least 1, or the pattern's own otherwise.
+ * How far a slow arm is on its way back to ready, from 0 just after it has
+ * fired to 1. Null for an arm that never has you wait.
  */
-export function shotDamage(settings: GunSettings, patternDamage: number, share: number): number {
-  const { charge, now } = settings;
-  const plain = now?.damage ?? patternDamage;
-  return charge ? Math.max(1, Math.round(charge.fullDamage * share)) : plain;
-}
+export const readyShare = (gun: Gun, settings: GunSettings | null): number | null =>
+  settings?.ready === undefined
+    ? null
+    : 1 - Math.min(1, gun.reload / stepsIn(1000 / rateNow(settings, gun)));
+
+/** The same for each arm. */
+export const readyShares = (
+  weapon: Weapon,
+  guns: PerSlot<GunSettings | null>,
+): PerSlot<number | null> => perSlot((slot) => readyShare(weapon.guns[slot], guns[slot]));
 
 /** Whether the trigger is held to keep an arm at something, and not to fire it. */
 const isNeverFired = ({ shield, ball, saw }: GunSettings): boolean =>
@@ -178,16 +177,23 @@ const isNeverFired = ({ shield, ball, saw }: GunSettings): boolean =>
 /** The same, or it is fired and then held, as a hook is. */
 export const isHeldUp = (arm: GunSettings): boolean => isNeverFired(arm) || arm.hook !== undefined;
 
-/** One arm's trigger for one step. Returns the shot's charge: 0 if it does not fire. */
+/** The trigger as one arm has it in a step. */
+interface Trigger {
+  readonly held: boolean;
+  /** Steps a press that begins in this step is kept for, or 0 when none does. */
+  readonly press: number;
+  readonly locked: boolean;
+}
+
+/** One arm's trigger for one step. Returns whether it fires. */
 function pullTrigger(
   gun: Gun,
-  held: boolean,
-  locked: boolean,
+  { held, press, locked: shut }: Trigger,
   settings: GunSettings | null,
   dash: DashNow,
   scale: number,
-): number {
-  if (settings?.now?.runsOn) locked = false;
+): boolean {
+  const locked = shut && !settings?.now?.runsOn;
   if (gun.sinceShot !== null) gun.sinceShot += 1;
   if (gun.sweep.age !== null) gun.sweep.age += 1;
   gun.up = held && !locked && settings !== null && isHeldUp(settings);
@@ -195,23 +201,30 @@ function pullTrigger(
   gun.ramp = settings?.ramp ? climbed(gun.ramp, held && !locked, settings.ramp) : 0;
   const busy = isFiring(gun.emitter) || isMeleeBusy(gun);
   const free = settings !== null && !isNeverFired(settings) && !locked && !busy;
-  if (settings?.charge) {
-    const filled = settings.onDash === 'charge' && dash.lasts;
-    return pullCharged(gun, held, free, settings, settings.charge, filled, scale);
+  if (settings?.onDash !== 'ready') gun.wide = false;
+  else if (dash.begins) {
+    gun.reload = Math.min(0, gun.reload);
+    gun.wide = true;
   }
-  gun.charge = 0;
+  // A press a moment too soon is kept until the arm is ready for it.
+  gun.asked = press > 0 ? press : Math.max(0, gun.asked - 1);
+  const wanted = held || gun.asked > 0;
   const dashed = settings?.onDash === 'fire' && dash.begins;
-  const fires = free && (dashed || (held && gun.reload <= 0));
+  const fires = free && (dashed || (wanted && gun.reload <= 0));
   if (fires) {
-    const rate = settings.now?.beat ?? rateNow(settings, gun);
-    gun.reload += stepsIn(1000 / (rate * scale));
+    gun.asked = 0;
+    gun.reload += beatOf(settings, gun, scale);
   }
   gun.reload -= 1;
   // A shot due part way through a step fires late, and the next one comes
   // that much sooner. Once the arm stops firing it simply waits, ready.
-  if (!held || !free) gun.reload = Math.max(0, gun.reload);
-  return fires ? 1 : 0;
+  if (!wanted || !free) gun.reload = Math.max(0, gun.reload);
+  return fires;
 }
+
+/** Steps from one shot of an arm to the next. */
+export const beatOf = (settings: GunSettings, gun: Gun, scale: number): number =>
+  stepsIn(1000 / ((settings.now?.beat ?? rateNow(settings, gun)) * scale));
 
 /** How many shots a second an arm fires with its spin and its ramp as far up as they are. */
 export const rateNow = (
@@ -222,36 +235,4 @@ export const rateNow = (
 /** An arm's fire rate with this much spin, from 0 to 1. One that does not spin up always has its full rate. */
 export function fireRateNow({ fireRate, spin }: GunSettings, share: number): number {
   return spin ? fireRate * (spin.startShare + (1 - spin.startShare) * share) : fireRate;
-}
-
-/**
- * A charged arm's trigger for one step. Holding it charges the arm once it
- * is ready to fire; letting go fires, if it was held for at least minMs.
- * One that is `filled` has its full charge at once, and one that can only be
- * held for so long goes off by itself then. An overheat drops it.
- */
-function pullCharged(
-  gun: Gun,
-  held: boolean,
-  free: boolean,
-  settings: GunSettings,
-  charge: ChargeSettings,
-  filled: boolean,
-  scale: number,
-): number {
-  const ready = free && gun.reload <= 0;
-  let share = 0;
-  const { holdMs } = charge;
-  const spent = holdMs !== undefined && gun.charge >= stepsIn(charge.fullMs + holdMs);
-  if (held && ready && !spent) {
-    gun.charge = filled ? Math.max(gun.charge, Math.ceil(stepsIn(charge.fullMs))) : gun.charge + 1;
-  } else {
-    if ((!held || spent) && ready && gun.charge > 0 && gun.charge >= stepsIn(charge.minMs)) {
-      share = chargeShare(gun, settings);
-      gun.reload += stepsIn(1000 / (settings.fireRate * scale));
-    }
-    gun.charge = 0;
-  }
-  gun.reload = Math.max(0, gun.reload - 1);
-  return share;
 }

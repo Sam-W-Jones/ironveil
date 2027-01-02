@@ -24,8 +24,8 @@ describe('drops', () => {
     const counts = new Map<string, number>();
     for (const item of floor.items) counts.set(item.partId, (counts.get(item.partId) ?? 0) + 1);
     const usual = [...world.content.parts.values()].filter((part) => !isVeilTouched(part));
-    // 43 plain, and the 34 parts made from them with modifiers.
-    expect(usual).toHaveLength(77);
+    // 43 plain, and the 32 parts made from them with modifiers.
+    expect(usual).toHaveLength(75);
     expect([...counts.keys()].sort()).toEqual(usual.map(({ id }) => id).sort());
     // About 45 each.
     for (const [id, count] of counts) expect(count, id).toBeGreaterThan(25);

@@ -5,7 +5,7 @@ import type { BulletTraits } from './bullets';
 import { patternOf } from './everyNth';
 import { singleShot, type Muzzle } from './patterns';
 import { hotPattern, hotStep } from './pyrometer';
-import { shotDamage, type Gun, type GunSettings } from './weapon';
+import type { Gun, GunSettings } from './weapon';
 import { headAs, serves } from './worn';
 import type { World } from './world';
 
@@ -14,26 +14,24 @@ import type { World } from './world';
 /** Farther than any room is wide, for a shell that lands wherever it is called to. */
 const ANYWHERE = 4000;
 
-/**
- * The pattern an arm's next shot fires, with this much of its charge: cut down
- * for an offline arm, and changed by whatever changes it. A full charge may be a
- * shot of its own.
- */
+/** The pattern an arm's next shot fires: cut down for an offline arm, and changed by whatever changes it. */
 export function shotOf(
   world: World,
   gun: Gun,
   settings: GunSettings,
   stats: MechStats,
   target: Aimed | null,
-  charge = 0,
 ): PatternDef {
-  const full = charge >= 1 ? settings.charge?.full : undefined;
-  const id = full ?? patternOf(gun, settings);
+  const id = patternOf(gun, settings);
   const pattern = world.content.patterns.get(id ?? '');
   // parseContent refuses a gun whose pattern does not exist.
   if (!pattern) throw new Error(`no "${id}" pattern`);
   return changed(world, settings.single ? singleShot(pattern) : pattern, settings, stats, target);
 }
+
+/** How many times as wide as its pattern says an arm's next shot is, as one a dash has made ready. */
+export const wideOf = ({ wide }: Pick<Gun, 'wide'>, { dashWide = 1 }: GunSettings): number =>
+  wide ? dashWide : 1;
 
 /** A pattern with how far your head has it turn, how far a shell is called, and what the heat does to it. */
 function changed(
@@ -58,7 +56,7 @@ function homingOf(
   stats: MechStats,
   target: Aimed | null,
 ): number {
-  if (shot.lob) return shot.homing;
+  if (shot.lob || shot.ray) return shot.homing;
   const director = headAs(stats, 'director');
   const sent = director && target && !target.points && serves(director, settings);
   return Math.max(shot.homing + stats.homing, sent ? director.homing : 0);
@@ -84,9 +82,8 @@ export function damageOf(
   settings: GunSettings,
   stats: MechStats,
   plain: number,
-  share: number,
 ): number {
-  const damage = shotDamage(settings, plain, share);
+  const damage = settings.now?.damage ?? plain;
   const hot = hotStep(world, stats);
   return hot && serves(headAs(stats, 'pyrometer') ?? {}, settings) ? damage * hot.damage : damage;
 }
@@ -107,6 +104,6 @@ export function fedShot(world: World, settings: GunSettings, stats: MechStats): 
   const pattern = world.content.patterns.get(from?.patternId ?? '');
   if (!from || !pattern) return null;
   const shot = changed(world, feeds?.whole ? pattern : singleShot(pattern), from, stats, null);
-  const damage = damageOf(world, from, stats, shot.damage, 1);
+  const damage = damageOf(world, from, stats, shot.damage);
   return { pattern: shot, damage, traits: traitsFor(shot, stats, null), rear };
 }

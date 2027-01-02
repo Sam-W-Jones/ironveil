@@ -13,7 +13,7 @@ import type { Mech } from '../models/mech';
 import { LOOSE_HOOK, LOOSE_WEIGHT, WEIGHT_RADIUS } from '../models/forms/loose';
 import { Part, type PartModel } from '../models/part';
 import { isDown } from '../sim/armour';
-import { chargeShare } from '../sim/weapon';
+import { readyShare } from '../sim/weapon';
 import { GEAR_SLOTS, type GearSlot } from '../sim/slots';
 import { lookMaker } from './looks';
 import { markColour } from './marks';
@@ -23,8 +23,8 @@ import { MODEL_SLOT } from './wear';
 
 /** The most links that are drawn, for every chain together. */
 const MOST_LINKS = 110;
-/** How far a pile driver's ram draws back at full charge, and stands out after a blow, in model units. */
-const RAM = { back: 1.5, out: 0.9 };
+/** How far a pile driver's ram is drawn back, and stands out after a blow, in model units, for how many steps, and in how many clicks it comes back. */
+const RAM = { back: 1.5, out: 1.3, steps: 9, clicks: 6 };
 
 const tip = new Vector3();
 const end = new Vector3();
@@ -43,7 +43,7 @@ const LINK = 4.2;
 
 /**
  * The melee arms' own pieces: the weight and its chain while it swings or
- * flies, the hook while it is out, a ram drawn back. Each stands where the
+ * flies, the hook while it is out, a ram that strikes. Each stands where the
  * simulation has it. The one on the arm is hidden meanwhile.
  */
 export class MeleeActors {
@@ -90,9 +90,11 @@ export class MeleeActors {
     const { load, recoil } = part.moving;
     if (recoil && settings.pile) {
       const { age } = gun.pile;
-      const out = age === null ? 0 : Math.max(0, 1 - age / 9);
-      const back = chargeShare(gun, settings);
-      recoil.node.position.z = recoil.restPosition.z - back * RAM.back + out * RAM.out;
+      const ready = readyShare(gun, settings) ?? 1;
+      // Right out as it strikes, and then back click by click, to stand drawn until the next.
+      const back = Math.floor(ready * RAM.clicks) / RAM.clicks;
+      const z = age !== null && age < RAM.steps ? RAM.out : RAM.out - back * (RAM.out + RAM.back);
+      recoil.node.position.z = recoil.restPosition.z + z;
     }
     if (!load) return;
     const { ball, hook } = gun;

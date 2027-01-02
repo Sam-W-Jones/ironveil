@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ballShare } from '../../src/sim/ball';
+import { ballShare } from '../../src/sim/ballWeights';
 import { bodyFits } from '../../src/sim/body';
 import { spawnBullet } from '../../src/sim/bullets';
 import { stopsFrom } from '../../src/sim/enemyHits';
@@ -45,63 +45,93 @@ describe('the wrecking ball', () => {
     }
   });
 
-  it('strikes each enemy once a turn', () => {
+  it('starts beside your aim, and is across what is in front of you at once', () => {
     const world = ring({ leftArm: 'wrecking-ball' });
-    const enemy = addTarget(world, 80, 10_000);
-    until(world, () => isWound(world), FIRE);
-    // From one strike to half a turn after the third that follows it.
-    const before = world.tally.enemyHits;
-    until(world, () => world.tally.enemyHits > before, FIRE);
-    const { turned } = ball(world);
-    const hits = world.tally.enemyHits;
-    until(world, () => ball(world).turned >= turned + 7 * Math.PI, FIRE);
-    expect(world.tally.enemyHits - hits).toBe(3);
+    const enemy = addTarget(world, 60, 10_000);
+    act(world, FIRE);
+    // A press alone is good for most of a turn, and then it comes in.
+    expect(until(world, () => enemy.harm > 0)).toBeLessThan(8);
+    expect(until(world, () => ball(world).weights.length === 0)).toBeGreaterThan(20);
+    expect(ball(world).thrown).toBeNull();
+    expect(world.tally.ballThrows).toBe(0);
+  });
+
+  it('strikes each enemy once a turn, until it flies', () => {
+    const world = ring({ leftArm: 'wrecking-ball' });
+    const enemy = addTarget(world, 0, 10_000, -75);
+    until(world, () => world.tally.ballThrows > 0, FIRE, { x: 200, y: 0 });
+    let hits = world.tally.enemyHits;
+    for (let turn = 0; turn < 4; turn++) {
+      const { ballThrows } = world.tally;
+      until(world, () => world.tally.ballThrows > ballThrows, FIRE, { x: 200, y: 0 });
+      // Above you, and out of the way of the throw.
+      expect(world.tally.enemyHits - hits).toBe(1);
+      hits = world.tally.enemyHits;
+    }
     expect(enemy.harm).toBeGreaterThan(0);
   });
 
-  it('flies where you point when you let go, strikes on the way out and back, and comes home', () => {
+  it('at its widest flies to where you point each time it comes round, strikes out and back, and swings on', () => {
     const world = ring({ leftArm: 'wrecking-ball' });
     const enemy = addTarget(world, 180, 10_000);
-    until(world, () => isWound(world), FIRE, { x: 220, y: 0 });
+    const to = { x: 220, y: 0 };
+    until(world, () => world.tally.ballThrows > 0, FIRE, to);
+    expect(isWound(world)).toBe(true);
     expect(enemy.harm).toBe(0);
     let most = 0;
-    act(world, {}, { x: 220, y: 0 });
-    until(world, () => {
-      const [weight] = ball(world).weights;
-      if (weight) most = Math.max(most, weight.x - world.player.x);
-      return ball(world).weights.length === 0;
-    });
+    const back = until(
+      world,
+      () => {
+        most = Math.max(most, ball(world).weights[0]!.x - world.player.x);
+        return ball(world).thrown === null;
+      },
+      FIRE,
+      to,
+    );
+    expect(back).toBeLessThan(50);
     expect(most).toBeGreaterThan(200);
     expect(most).toBeLessThan(240);
     expect(world.tally.enemyHits).toBe(2);
+    expect(isWound(world)).toBe(true);
+    until(world, () => world.tally.ballThrows > 1, FIRE, to);
+  });
+
+  it('let go, only comes in: from its swing, or from wherever it has flown', () => {
+    const world = ring({ leftArm: 'wrecking-ball' });
+    until(world, () => isWound(world), FIRE);
+    acts(world, 3, FIRE);
+    const { ballThrows } = world.tally;
+    expect(until(world, () => ball(world).weights.length === 0)).toBeLessThan(40);
+    expect(world.tally.ballThrows).toBe(ballThrows);
+    until(world, () => world.tally.ballThrows > ballThrows, FIRE, { x: 240, y: 0 });
+    acts(world, 4, FIRE, { x: 240, y: 0 });
+    const out = far(ball(world).weights[0]!, world.player);
+    act(world);
+    act(world);
+    expect(far(ball(world).weights[0]!, world.player)).toBeLessThan(out);
+    expect(until(world, () => ball(world).weights.length === 0)).toBeLessThan(40);
   });
 
   it('never goes through cover, swung or thrown', () => {
     const world = ring({ leftArm: 'wrecking-ball' });
     block(world, 50, -200, 40, 400);
     const behind = addTarget(world, 130, 10_000);
+    const clear = (): void => {
+      for (const { x } of ball(world).weights) expect(x).toBeLessThan(world.player.x + 41);
+    };
     until(
       world,
       () => {
-        for (const { x } of ball(world).weights) expect(x).toBeLessThan(world.player.x + 41);
-        return ball(world).turned > 30;
+        clear();
+        return world.tally.ballThrows > 3;
       },
       FIRE,
     );
-    act(world);
     until(world, () => {
-      for (const { x } of ball(world).weights) expect(x).toBeLessThan(world.player.x + 41);
+      clear();
       return ball(world).weights.length === 0;
     });
     expect(behind.harm).toBe(0);
-  });
-
-  it('only falls if you let go at once', () => {
-    const world = ring({ leftArm: 'wrecking-ball' });
-    acts(world, 5, FIRE);
-    act(world);
-    expect(ball(world).thrown).toBeNull();
-    expect(ball(world).weights).toHaveLength(0);
   });
 });
 
@@ -166,22 +196,25 @@ describe('the rip saw', () => {
 });
 
 describe('the pile driver', () => {
-  const full = 51;
+  it('strikes the nearest enemy in front in the step you press, and is drawn back for most of a second', () => {
+    const world = ring({ leftArm: 'pile-driver' });
+    const enemy = addTarget(world, 60, 10_000);
+    const second = addTarget(world, 84, 10_000);
+    act(world, FIRE);
+    expect([enemy.harm, second.harm]).toEqual([blowOf('pile-driver'), 0]);
+    acts(world, 50);
+    act(world, FIRE);
+    // Too soon, and it does not go off late either.
+    acts(world, 30);
+    expect([world.tally.pileHits, world.tally.shots]).toEqual([1, 1]);
+    act(world, FIRE);
+    expect(world.tally.shots).toBe(2);
+  });
 
-  it('strikes the nearest enemy in front, harder the longer it was drawn back', () => {
-    const blow = (steps: number): number => {
-      const world = ring({ leftArm: 'pile-driver' });
-      const enemy = addTarget(world, 60, 10_000);
-      const second = addTarget(world, 84, 10_000);
-      acts(world, steps, FIRE);
-      expect(enemy.harm).toBe(0);
-      acts(world, 2);
-      expect(second.harm).toBe(0);
-      return enemy.harm;
-    };
-    expect(blow(full)).toBe(blowOf('pile-driver'));
-    expect(blow(25)).toBeLessThan(blowOf('pile-driver') / 2 + 1);
-    expect(blow(5)).toBe(0);
+  it('held, goes on by itself', () => {
+    const world = ring({ leftArm: 'pile-driver' });
+    acts(world, 180, FIRE);
+    expect(world.tally.shots).toBe(3);
   });
 
   it('throws what it hits, and a wall behind hurts it again', () => {
@@ -189,7 +222,7 @@ describe('the pile driver', () => {
       const world = ring({ leftArm: 'pile-driver' });
       if (wall) block(world, 130, -100, 40, 200);
       const enemy = addTarget(world, 60, 10_000);
-      acts(world, full, FIRE);
+      act(world, FIRE);
       acts(world, 40);
       return { harm: enemy.harm, gone: enemy.x - world.player.x - 60, world, enemy };
     };
@@ -197,18 +230,9 @@ describe('the pile driver', () => {
     expect(open.harm).toBe(blowOf('pile-driver'));
     expect(open.gone).toBeGreaterThan(120);
     const hard = struck(true);
-    expect(hard.harm).toBe(blowOf('pile-driver') + 10);
+    expect(hard.harm).toBe(blowOf('pile-driver') + 6);
     expect(hard.world.tally.slams).toBe(1);
     expect(bodyFits(hard.enemy, hard.enemy.def.radius, hard.world.arena)).toBe(true);
-  });
-
-  it('goes off by itself if you hold it too long', () => {
-    const world = ring({ leftArm: 'pile-driver' });
-    const enemy = addTarget(world, 60, 10_000);
-    acts(world, full + 20, FIRE);
-    expect(enemy.harm).toBe(0);
-    acts(world, 10, FIRE);
-    expect(enemy.harm).toBe(blowOf('pile-driver'));
   });
 });
 
@@ -282,16 +306,18 @@ describe('the grapple', () => {
 });
 
 describe('the shock maul', () => {
-  it('comes down where you point a moment later, and its ring clears bullets, hurts and staggers', () => {
+  it('comes down where you point within 120 ms, and its ring clears bullets, hurts and staggers', () => {
     const world = ring({ leftArm: 'shock-maul' });
     const { x, y } = world.player;
     const husk = add(world, 'husk', 70, 60, { health: 1000 });
     spawnBullet(world.enemyBullets, x + 70, y + 40, 0, 0, 3, traits);
     spawnBullet(world.enemyBullets, x - 60, y, 0, 0, 3, traits);
     act(world, FIRE, { x: 70, y: 0 });
-    acts(world, 10, {}, { x: 70, y: 0 });
+    acts(world, 4, {}, { x: 70, y: 0 });
     expect(world.enemyBullets.count).toBe(2);
-    until(world, () => world.tally.maulLandings > 0, {}, { x: 70, y: 0 });
+    expect(
+      until(world, () => world.tally.maulLandings > 0, {}, { x: 70, y: 0 }),
+    ).toBeLessThanOrEqual(2);
     expect(world.enemyBullets.count).toBe(1);
     expect(husk.harm).toBe(blowOf('shock-maul'));
     expect(isStaggered(husk)).toBe(true);

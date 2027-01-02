@@ -18,6 +18,7 @@ function checkBurst({ id, burst }: PatternDef, patterns: ReadonlyMap<string, Pat
       `patterns.json: ${id} bursts into "${burst}", which must be a single volley`,
     );
   }
+  if (def.ray) throw new ContentError(`patterns.json: ${id} bursts into "${burst}", a beam`);
   // A shell's burst may throw shells, if each lands a set distance from where it was fired.
   if (def.lob && def.lob.reach === undefined) {
     throw new ContentError(
@@ -32,21 +33,17 @@ function checkBurst({ id, burst }: PatternDef, patterns: ReadonlyMap<string, Pat
   }
 }
 
-/** Checks that the patterns an arm of `file` fires are there and hold, and that a shell is not charged. */
+/** Checks that the patterns an arm of `file` fires are there and hold. */
 export function checkGun(
   file: string,
-  { id, patternId, every, charge, auto }: ArmPart,
+  { id, patternId, every, auto }: ArmPart,
   patterns: ReadonlyMap<string, PatternDef>,
 ): void {
-  for (const used of [patternId, every?.patternId, charge?.full]) {
+  for (const used of [patternId, every?.patternId]) {
     if (used === undefined) continue;
     const pattern = patterns.get(used);
     if (!pattern) throw new ContentError(`${file}: ${id} uses unknown pattern "${used}"`);
     checkBurst(pattern, patterns);
-    // A shell does the harm its pattern says, so a charge would change only its heat.
-    if (charge && pattern.lob) {
-      throw new ContentError(`${file}: ${id} charges "${pattern.id}", which lobs shells`);
-    }
     if (auto && auto.count > 1 && pattern.volleys !== 1) {
       throw new ContentError(`${file}: ${id} is a pair, so "${pattern.id}" must be one volley`);
     }

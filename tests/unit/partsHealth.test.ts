@@ -160,14 +160,13 @@ describe('an offline part', () => {
     expect(stats.armour.pips).toBe(3);
   });
 
-  it('leaves an arm firing single, uncharged shots, no faster or hotter than allowed', () => {
+  it('leaves an arm firing single shots, no faster or hotter than allowed', () => {
     const stats = mechStats(HEAVY, content, tuning, offline('leftArm', 'rightArm'));
     expect(stats.guns.leftArm).toEqual({
-      patternId: 'charge-lance',
-      fireRate: 1.5,
+      patternId: 'rail-beam',
+      fireRate: 1.08,
       heatPerShot: 3,
       barrelLength: 34,
-      charge: null,
       single: true,
       family: 'beam',
     });

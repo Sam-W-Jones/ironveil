@@ -25,21 +25,20 @@ const guns = [
 const TURNTABLE = upgradedId('quad-legs', 'turntable');
 const SNAP = upgradedId('cold-core', 'coldsnap');
 
-/** How many shots and shells the arm's first volley put in the air. */
+/** How many shots, shells and beams the arm's first volley put in the air. */
 function firstVolley(id: string, parts: Partial<Build>): number {
   const world = strangeRoom({ leftArm: id, ...parts });
   dummy(world, 420, 450);
-  const { charge } = statsOf(world).guns.leftArm!;
   const aimAt = { x: 420, y: 450 };
-  // One that charges, and one that marks, fire as they are let go.
   for (let k = 0; k < 300; k++) {
-    hold(world, { fire: k < 60 || !(charge || statsOf(world).guns.leftArm!.paint), aimAt });
+    hold(world, { fire: true, aimAt });
     if (world.tally.armShots.leftArm > 0) return inTheAir(world);
   }
   throw new Error(`${id} never fired`);
 }
 
-const inTheAir = ({ playerBullets, shells }: World): number => playerBullets.count + shells.length;
+const inTheAir = ({ playerBullets, shells, field }: World): number =>
+  playerBullets.count + shells.length + field.beams.length;
 
 describe('a volley of every gun', () => {
   it.each(guns)('%s is fired behind you by legs that do, and from across the room', (id) => {

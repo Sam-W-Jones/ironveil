@@ -40,7 +40,9 @@ export function addEcho(
 }
 
 /** Ages every echo by one step, and fires those that are due. */
-export function stepEchoes({ echoes, playerBullets, arena, rng, shells, tally }: World): void {
+export function stepEchoes(world: World): void {
+  const { echoes, playerBullets, arena, rng, shells, field, tally } = world;
+  const deck = { beams: field.beams, who: 0, mech: null };
   let kept = 0;
   for (const echo of echoes) {
     echo.age += 1;
@@ -50,7 +52,7 @@ export function stepEchoes({ echoes, playerBullets, arena, rng, shells, tally }:
       continue;
     }
     const { pattern, volley, damage, muzzle } = echo;
-    const sky: Sky = { shells, side: 'player', maker: echo.slot };
+    const sky: Sky = { shells, side: 'player', maker: echo.slot, deck };
     setMaker(playerBullets, echo.slot);
     fireVolley(pattern, volley, damage, muzzle, playerBullets, arena, rng, sky);
     setMaker(playerBullets, null);

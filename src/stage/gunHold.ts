@@ -98,7 +98,7 @@ export class GunHold {
     }
     // Its line runs out to a hook, wherever you aim meanwhile.
     if (gun.hook.phase !== null) this.toe = turnBetween(aim, gun.hook.angle);
-    if (this.since * 1000 < look.holdMs || gun.charge > 0 || isAtWork(gun)) this.firm = 1;
+    if (this.since * 1000 < look.holdMs || isAtWork(gun)) this.firm = 1;
     else this.firm -= this.firm * closed(dt, look.easeMs / 1000);
   }
 

@@ -56,11 +56,11 @@ export interface BackGear {
   rounds: number | null;
   /** How many of them are still to go in the salvo Q has begun. */
   salvo: number;
-  /** Steps until a rack launches by itself again. */
+  /** Steps until a rack launches by itself again, or until a bank loses what it holds. */
   wait: number;
   /** Missiles launched, so that they go from each side in turn. */
   launched: number;
-  /** The damage of the shots a bank holds, and how many steps it has been filling. */
+  /** The damage a bank's next beam would do, and how many steps it has been filling. */
   store: number;
   filling: number;
   /** Steps since the drones were sent off, or null while they are here. */
@@ -89,26 +89,51 @@ export interface Ward extends Point {
   readonly steps: number;
 }
 
-/** One wide beam from a bank: see beams.ts. */
+/** Where on its mech a beam starts: ahead of its middle and to its right, as it aims. */
+export interface BeamHold {
+  readonly ahead: number;
+  readonly aside: number;
+  /** How far off the aim it points, in radians, and goes on doing as the mech turns. Null for one that keeps its own way. */
+  readonly toe: number | null;
+}
+
+/** Where a beam went into something, and how many steps old it was then. */
+interface BeamMark extends Point {
+  readonly age: number;
+}
+
+/** One beam of yours, of a bank or of a gun that fires them: see beams.ts. */
 export interface Beam {
   /** Whose it is: 0 for you, and 1 up for each mech of yours across the room. */
   readonly who: number;
-  /** Where it starts, moved with that mech, and the way it points. */
+  /** How that mech holds it. Null for one that stays where it was fired, as a drone's. */
+  readonly hold: BeamHold | null;
+  /** Where it starts, and the way it points. */
   x: number;
   y: number;
   angle: number;
+  /** The length of the barrel at its start: it strikes what is beside that, and is not seen there. */
+  readonly barrel: number;
   /** How far it turns in a step. */
   readonly turn: number;
   readonly halfWidth: number;
   readonly damage: number;
-  /** The arm whose shots it is made of. */
+  /** The arm whose shot it is, or whose shots it is made of. */
   readonly slot: GearSlot;
-  /** How far it reaches now. */
+  /** The farthest it goes, and how far it reaches now. */
+  readonly range: number;
   length: number;
   age: number;
+  /** How many steps it stands, and how many its trace takes to go after that. */
   readonly steps: number;
-  /** The enemies it has hurt, which it does once. */
+  readonly fade: number;
+  /** The enemies it has met, each of which it hurts once, and where it went into each. */
   readonly struck: number[];
+  readonly marks: BeamMark[];
+  /** What it bursts into at the first thing it meets, where it ends: an index among your bullets' bursts. Null for one that goes through. */
+  burst: { readonly id: string; readonly hard: number } | null;
+  /** Whether it is thin and hard, as one gun's shot, and no bank's. */
+  readonly thin: boolean;
 }
 
 /** The moments a player should see and hear, each for a part or a coupling. They change nothing. */

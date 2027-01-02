@@ -1,5 +1,6 @@
-import { removeBullet, type BulletStore } from './bulletStore';
+import { burstPlace, removeBullet, type BulletStore } from './bulletStore';
 import { HIT_MEMORY } from './limits';
+import { setMaker } from './makers';
 
 /** How a bullet comes to its end: what it hits, what it goes on through, and where it bursts. */
 
@@ -51,4 +52,30 @@ function noteBurst(store: BulletStore, i: number): void {
   ends.burst[k] = store.burst[i];
   ends.origin[k] = store.origin[i];
   ends.hard[k] = store.hard[i];
+}
+
+/** Notes a place for a burst to be fired in the next step, as where a beam ends. `maker` is whose it is: see setMaker. */
+export function noteEnd(
+  store: BulletStore,
+  end: {
+    readonly x: number;
+    readonly y: number;
+    readonly heading: number;
+    readonly burst: string;
+    readonly maker: string;
+    readonly hard: number;
+  },
+): void {
+  const { ends } = store;
+  if (ends.count >= store.capacity) return;
+  const k = ends.count;
+  ends.count += 1;
+  ends.x[k] = end.x;
+  ends.y[k] = end.y;
+  ends.heading[k] = end.heading;
+  ends.burst[k] = burstPlace(store, end.burst);
+  setMaker(store, end.maker);
+  ends.origin[k] = store.maker;
+  ends.hard[k] = end.hard;
+  setMaker(store, null);
 }

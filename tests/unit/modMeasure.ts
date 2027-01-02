@@ -1,5 +1,5 @@
 import { putPart } from '../../src/sim/build';
-import { stepsIn, STEPS_PER_SECOND } from '../../src/sim/time';
+import { STEPS_PER_SECOND } from '../../src/sim/time';
 import { statsOf, step, type World } from '../../src/sim/world';
 import { addTarget, fitted, right } from './shootingRange';
 
@@ -51,7 +51,7 @@ export function dealt(arm: string, scene: Scene, hand: Hand, seed = 1): Dealt {
   const stats = statsOf(world);
   const gun = stats.guns.leftArm!;
   const { heat } = world.player.weapon;
-  const shot = gun.heatPerShot * (gun.charge ? 1 : 1);
+  const shot = gun.heatPerShot;
   let resting = false;
   let locked = 0;
   const steps = SECONDS * STEPS_PER_SECOND;
@@ -63,9 +63,6 @@ export function dealt(arm: string, scene: Scene, hand: Hand, seed = 1): Dealt {
       else if (heat.value <= stats.heat.capacity * RESTART) resting = false;
       fire = !resting;
     }
-    // A charged arm held for good would never fire: let go the step it is full.
-    const charge = world.player.weapon.guns.leftArm.charge;
-    if (gun.charge && charge >= stepsIn(gun.charge.fullMs)) fire = false;
     // The mech aims at the first enemy, but in the `off` scene straight ahead.
     const target =
       scene === 'off' ? { x: world.player.x + NEAR, y: world.player.y } : world.enemies[0]!;

@@ -1,7 +1,7 @@
 import type { PatternDef, Point, Rect } from '../data/schemas';
 import { settleBody } from './body';
 import type { MechStats } from './build';
-import { sweepNow } from './edge';
+import { sweepReach } from './edge';
 import { hitScale } from './hitScale';
 import { landed } from './meleeHit';
 import { fireVolley, type Muzzle } from './patterns';
@@ -142,12 +142,13 @@ export function fireDoubles(
   muzzlesOf: (double: Double) => readonly Muzzle[],
   after: (who: number, from: number) => void = () => undefined,
 ): void {
-  const { playerBullets, arena, rng, shells } = world;
+  const { playerBullets, arena, rng, shells, field } = world;
   // As its bullets are, its shells are the arm's that fires with it.
   const maker = playerBullets.makerIds.at(playerBullets.maker) ?? null;
-  const sky = { shells, side: 'player', maker } as const;
   for (const [k, { double, does }] of doublesOf(world, stats).entries()) {
     const from = playerBullets.count;
+    const deck = { beams: field.beams, who: k + 1, mech: double };
+    const sky = { shells, side: 'player', maker, deck } as const;
     for (const own of muzzlesOf(double)) {
       const muzzle = { ...own, hard: shot.hard * does };
       fireVolley(shot.pattern, shot.volley, shot.damage, muzzle, playerBullets, arena, rng, sky);
@@ -168,10 +169,10 @@ export function sweepDoubles(world: World, stats: MechStats): number {
       const { sweep } = player.weapon.guns[slot];
       if (!settings || !isSweeping(sweep, settings)) continue;
       const { x, y, aim } = double;
-      const { radius, damage } = sweepNow(sweep, settings, arm, stats.guns);
-      const arc = { x, y, reach: radius, heading: aim, half: settings.half };
+      const reach = sweepReach(sweep, settings, arm);
+      const arc = { x, y, reach, heading: aim, half: settings.half };
       hits += strikeArc(
-        ...([enemies, arc, damage * does * scale] as const),
+        ...([enemies, arc, settings.damage * does * scale] as const),
         ...([sweep.struck, arena, tuning.enemies] as const),
         // It staggers as yours does, but the guard is for what you do yourself.
         (enemy) => landed(world, arm, enemy, stats, { guard: null }),

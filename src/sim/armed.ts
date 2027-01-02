@@ -1,7 +1,7 @@
 import type { Content } from '../data/content';
 import type { MechStats } from './build';
 import { dashShare } from './dash';
-import { chargedArm } from './edge';
+import { edgedArm, waitsForCut } from './edge';
 import { markedOne } from './gear';
 import { isOverheated } from './heat';
 import { strikesWithin } from './meleeStats';
@@ -9,7 +9,6 @@ import { hotArm, hotStep } from './pyrometer';
 import { isLifted } from './lift';
 import { isClear } from './sight';
 import { GEAR_SLOTS, type GearSlot, type PerSlot } from './slots';
-import { stepsIn } from './time';
 import { isHeldUp, rateNow, type GunNow, type GunSettings } from './weapon';
 import { backAs, firstBack, headAs, servedBy, serves } from './worn';
 import type { World } from './world';
@@ -53,7 +52,7 @@ export function armed(world: World, stats: MechStats): MechStats {
   copyDrones(world, stats, hands);
   aimThemselves(world, stats, hands);
   feedMissiles(world, stats, hands);
-  fillBanks(world, stats, hands);
+  fillBanks(stats, hands);
   crossFeed(world, stats, hands);
   strafe(world, stats, hands);
   const hot = hotStep(world, stats);
@@ -61,8 +60,10 @@ export function armed(world: World, stats: MechStats): MechStats {
     const gun = hands.guns[slot];
     if (!gun) continue;
     if (hot && serves(headAs(stats, 'pyrometer') ?? {}, gun)) hands.set(slot, hotArm(gun, hot));
-    // The blade waits for the charge: see edge.ts.
-    if (gun.edge && chargedArm(hands.guns)) hands.set(slot, {}, { rests: true });
+    // The gun holds its shot for the next cut: see edge.ts.
+    if (slot === edgedArm(hands.guns) && waitsForCut(hands.guns)) {
+      hands.set(slot, {}, { rests: true });
+    }
     if (gear.cold > 0) hands.set(slot, { heatPerShot: 0 });
     if (gun.greets && gear.greet) {
       // See greet.ts.
@@ -81,7 +82,7 @@ function copyDrones({ player }: World, stats: MechStats, hands: Hands): void {
   const { slot: home, part } = cradle;
   const { patternId, fireRate, heatPerShot, range } = part.drone;
   hands.guns[home] = {
-    ...{ patternId, fireRate, heatPerShot, barrelLength: 8, charge: null, single: false },
+    ...{ patternId, fireRate, heatPerShot, barrelLength: 8, single: false },
     ...{ family: 'drone', auto: { range, count: 1 } },
   };
   hands.changed = true;
@@ -93,12 +94,8 @@ function copyDrones({ player }: World, stats: MechStats, hands: Hands): void {
       if (rests) hands.set(slot, {}, { rests });
       continue;
     }
-    const { charge } = other;
-    const damage = charge
-      ? Math.max(1, Math.round(charge.fullDamage * part.share))
-      : other.now?.damage;
-    const rate = charge ? 1000 / charge.fullMs : other.fireRate;
-    const copy = { patternId: other.patternId, fireRate: rate * part.share };
+    const damage = other.now?.damage;
+    const copy = { patternId: other.patternId, fireRate: other.fireRate * part.share };
     hands.set(slot, copy, { ...(damage !== undefined && { damage }), rests });
   }
 }
@@ -143,28 +140,20 @@ function feedMissiles({ player }: World, stats: MechStats, hands: Hands): void {
   const { rounds, salvo } = player.backs[from].gear;
   if ((rounds ?? part.rounds) < 1 || salvo > 0) return;
   for (const slot of servedBy(part, hands)) {
-    const { fireRate, heatPerShot, paint } = hands.guns[slot]!;
+    const { fireRate, heatPerShot } = hands.guns[slot]!;
     const faster = { fireRate: fireRate * part.rate, heatPerShot: heatPerShot * part.heatShare };
-    // One that paints fires all it has marked at once, so it is the marking that goes faster.
-    const marks = paint && { paint: { ...paint, markMs: paint.markMs / part.rate } };
-    hands.set(slot, { ...faster, ...marks }, { fed: from });
+    hands.set(slot, faster, { fed: from });
   }
 }
 
-/** Beam arms put their shots in a bank. A charged one no longer charges: the bank does it for it. */
-function fillBanks({ player }: World, stats: MechStats, hands: Hands): void {
+/** Beam arms put a share of each shot in a bank, and run cooler for it. */
+function fillBanks(stats: MechStats, hands: Hands): void {
   const bank = firstBack(stats, 'bank');
   if (!bank) return;
   const { slot: into, part } = bank;
-  const full = player.backs[into].gear.filling >= stepsIn(part.fullMs);
   for (const slot of servedBy(part, hands)) {
-    const { charge, fireRate, heatPerShot } = hands.guns[slot]!;
-    const steady = charge
-      ? { charge: null, fireRate: Math.min(fireRate, 1000 / charge.fullMs) }
-      : {};
-    const damage = charge ? { damage: charge.fullDamage } : {};
-    const cooler = { heatPerShot: heatPerShot * part.heatShare };
-    hands.set(slot, { ...steady, ...cooler }, { ...damage, banks: into, rests: full });
+    const { heatPerShot } = hands.guns[slot]!;
+    hands.set(slot, { heatPerShot: heatPerShot * part.heatShare }, { banks: into });
   }
 }
 
@@ -204,17 +193,18 @@ function strafe({ player }: World, stats: MechStats, hands: Hands): void {
     for (const slot of GEAR_SLOTS) {
       const gun = hands.guns[slot];
       if (!gun || gun.auto) continue;
-      const faster = { fireRate: gun.fireRate * rate };
+      const { ball } = gun;
+      // A weight flies out and back at the same rate.
+      const faster = {
+        fireRate: gun.fireRate * rate,
+        ...(ball && { ball: { ...ball, throwSpeed: ball.throwSpeed * rate } }),
+      };
       // A saw and a weight go faster while you hold them at it.
       if (gun.saw || gun.ball) hands.set(slot, faster);
       // What is held up is not fired, and a hook would carry you out of the dash.
       if (isHeldUp(gun)) continue;
-      const charge = gun.charge && { ...gun.charge, minMs: 0, fullMs: FAST_CHARGE_MS };
       const beat = gun.now?.beat && { beat: gun.now.beat * rate };
-      hands.set(slot, { ...faster, charge }, { fires: true, ...beat });
+      hands.set(slot, faster, { fires: true, ...beat });
     }
   }
 }
-
-/** A charged arm fills this fast in a strafing dash, so that it fires in one at all. */
-const FAST_CHARGE_MS = 50;

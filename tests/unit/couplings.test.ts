@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Build } from '../../src/sim/build';
 import { spawnBullet } from '../../src/sim/bullets';
 import type { Enemy } from '../../src/sim/enemies';
+import { makerOf } from '../../src/sim/makers';
 import { NO_INPUT } from '../../src/sim/player';
 import { addEnemy } from '../../src/sim/spawning';
 import { enemyContext, statsOf, step, type World } from '../../src/sim/world';
@@ -41,32 +42,61 @@ describe('couplings', () => {
 });
 
 describe('Long edge', () => {
-  it('puts the lance’s charge into the blade, which lets it go as a wave when it was full', () => {
+  const waves = ({ playerBullets: store }: World): number =>
+    Array.from({ length: store.count }, (_, i) => makerOf(store, i)).filter((m) => m === 'wave')
+      .length;
+
+  it('throws the rifle’s shot off the blade as a wave, in the step you press', () => {
     const world = range({ leftArm: 'arc-blade', rightArm: 'charge-lance' });
     const near = addTarget(world, 60, 5000);
     const far = addTarget(world, 400, 5000);
-    hold(world, 100);
-    expect(world.tally.sweeps).toBe(0);
-    rest(world, 1);
-    expect(world.tally.sweeps).toBe(1);
-    // The lance's own shot has gone into the blade.
-    expect(world.tally.armShots.rightArm).toBe(0);
-    rest(world, 40);
-    const plain = range({ leftArm: 'arc-blade' });
-    const struck = addTarget(plain, 60, 5000);
-    hold(plain, 1);
-    rest(plain, 40);
-    expect(near.harm).toBeGreaterThan(struck.harm * 2);
-    expect(far.harm).toBeGreaterThan(0);
+    hold(world, 1);
+    expect([world.tally.sweeps, waves(world), world.field.beams.length]).toEqual([1, 1, 0]);
+    // The rifle has fired, for all that it shows, and waits for its coil.
+    expect(world.tally.armShots.rightArm).toBe(1);
+    expect(world.player.weapon.guns.rightArm.reload).toBeGreaterThan(50);
+    rest(world, 60);
+    expect(near.harm).toBe(6 + 12);
+    expect(far.harm).toBe(12);
   });
 
-  it('is only a harder blow from half a charge', () => {
+  it('held, throws one with each cut the rifle is ready for: every other', () => {
     const world = range({ leftArm: 'arc-blade', rightArm: 'charge-lance' });
-    const far = addTarget(world, 400, 5000);
-    hold(world, 30);
-    rest(world, 60);
-    expect(world.tally.sweeps).toBe(1);
-    expect(far.harm).toBe(0);
+    for (let k = 0; k < 300; k++) {
+      world.player.weapon.heat.value = 0;
+      hold(world, 1);
+    }
+    expect(world.tally.sweeps).toBe(8);
+    expect(world.tally.moments.edge).toBe(4);
+    expect(world.tally.armShots.rightArm).toBe(4);
+  });
+
+  it('bursts where the rifle’s beam would, and is wider after a dash that makes it ready', () => {
+    const thunder = range({ leftArm: 'arc-blade', rightArm: 'charge-lance^thunderhead' });
+    const first = addTarget(thunder, 200, 5000);
+    const behind = addTarget(thunder, 420, 5000);
+    hold(thunder, 1);
+    rest(thunder, 30);
+    expect(first.harm).toBeGreaterThan(6);
+    expect(behind.harm).toBeLessThan(6);
+    const quick = range({ leftArm: 'arc-blade', rightArm: 'charge-lance^quickdraw' });
+    hold(quick, 1);
+    const [plain] = quick.playerBullets.radius;
+    rest(quick, 38);
+    step(quick, { ...right(quick, false), dash: true, moveY: 1 });
+    hold(quick, 1);
+    expect(quick.playerBullets.radius[quick.playerBullets.count - 1]).toBeGreaterThan(plain * 1.3);
+  });
+
+  it('leaves the rifle its own trigger once the blade is gone, or strikes by itself', () => {
+    const world = range({ leftArm: 'arc-blade', rightArm: 'charge-lance' });
+    world.player.armour.offline.leftArm = true;
+    hold(world, 1);
+    expect(world.field.beams).toHaveLength(1);
+    const near = range({ leftArm: 'arc-blade', rightArm: 'charge-lance', head: 'near-sight' });
+    addTarget(near, 300, 5000);
+    hold(near, 1);
+    expect(near.field.beams).toHaveLength(1);
   });
 });
 

@@ -2,6 +2,7 @@ import type { PatternDef, Point } from '../data/schemas';
 import type { Arena } from './arena';
 import { startOf } from './begins';
 import { carryBullet, spawnBullet, type BulletStore, type BulletTraits } from './bullets';
+import { castVolley } from './rays';
 import type { Rng } from './rng';
 import { launchShell, type Sky } from './shells';
 import { STEPS_PER_SECOND, stepsIn } from './time';
@@ -22,7 +23,7 @@ export interface Emitter {
   age: number;
   /** How many of the pattern's volleys have been fired. */
   fired: number;
-  /** Each bullet's damage: the pattern's, unless a charged shot set its own. */
+  /** Each bullet's damage: the pattern's, unless the shot has its own. */
   damage: number;
   /** How many times that it does: see Muzzle. */
   hard: number;
@@ -170,7 +171,7 @@ const traitsOf = (
   burns: pattern.burns * hard,
 });
 
-/** Fires volley `volley` of a pattern: all its bullets or shells, at once. */
+/** Fires volley `volley` of a pattern: all its bullets, shells or beams, at once. */
 export function fireVolley(
   pattern: PatternDef,
   volley: number,
@@ -187,6 +188,10 @@ export function fireVolley(
   const centre = aimOf(pattern, muzzle, rng) + spin;
   if (pattern.lob) {
     if (sky) lobVolley(pattern, centre, muzzle, arena, sky);
+    return;
+  }
+  if (pattern.ray) {
+    if (sky) castVolley(pattern, centre, damage, muzzle, sky);
     return;
   }
   const traits = {

@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { tuning } from '../../src/config/tuning';
-import { fitPart } from '../../src/sim/build';
+import { fitPart, putPart } from '../../src/sim/build';
 import { createBulletStore, spawnBullet, stepBullets } from '../../src/sim/bullets';
 import { createEnemy, takePlayerFire, type Enemy } from '../../src/sim/enemies';
+import type { Beam } from '../../src/sim/gear';
 import { isOverheated, type HeatSettings } from '../../src/sim/heat';
 import { NO_INPUT, type PlayerInput } from '../../src/sim/player';
 import { Rng } from '../../src/sim/rng';
 import {
-  chargeShare,
   createWeapon,
-  dropCharges,
   pullTriggers,
-  shotDamage,
+  readyShare,
   type GunSettings,
   type Weapon,
 } from '../../src/sim/weapon';
@@ -19,6 +18,7 @@ import { statsOf, step, type World } from '../../src/sim/world';
 import { degrees, expectAngles, headings, room } from './patternRun';
 import { makeWorld } from './worlds';
 import { onArms } from './onArms';
+import { addTarget } from './shootingRange';
 
 /** A quiet room with this arm in the left slot. */
 function armed(id: string): World {
@@ -109,16 +109,15 @@ describe('the beam cutter', () => {
   });
 });
 
-describe('the charge lance', () => {
-  const lance: GunSettings = {
-    patternId: 'charge-lance',
-    fireRate: 1.5,
-    heatPerShot: 30,
+describe('a press', () => {
+  const rifle: GunSettings = {
+    patternId: 'rail-beam',
+    fireRate: 1,
+    heatPerShot: 20,
     barrelLength: 34,
-    charge: { fullMs: 1000, minMs: 150, fullDamage: 10 },
     single: false,
+    ready: { aheadMs: 100 },
   };
-  const cannon: GunSettings = { ...lance, patternId: 'autocannon', heatPerShot: 4, charge: null };
   const heat: HeatSettings = {
     capacity: 100,
     coolRate: 30,
@@ -126,90 +125,175 @@ describe('the charge lance', () => {
     lockoutMs: 1500,
     floor: 0,
   };
-  const alone = onArms(lance);
+  /** One step with the trigger held or not. Returns whether the left arm fired. */
+  const pull = (weapon: Weapon, held: boolean, pressMs = 0, gun = rifle): boolean =>
+    pullTriggers(weapon, held, onArms(gun), heat, undefined, undefined, 1, pressMs).leftArm;
 
-  /** Holds the trigger for n steps, checking nothing fires, then lets go. Returns that step's charge. */
-  function holdAndRelease(weapon: Weapon, n: number, guns = alone): number {
-    for (let k = 0; k < n; k++) expect(pullTriggers(weapon, true, guns, heat).leftArm).toBe(0);
-    return pullTriggers(weapon, false, guns, heat).leftArm;
-  }
-
-  it('fires nothing while held, and one shot when let go, with damage and heat by its charge', () => {
+  it('is the shot: it fires in that step, for all its heat, and letting go fires nothing', () => {
     const weapon = createWeapon();
-    for (let k = 0; k < 30; k++) pullTriggers(weapon, true, alone, heat);
-    expect(chargeShare(weapon.guns.leftArm, lance)).toBe(0.5);
-    const share = pullTriggers(weapon, false, alone, heat).leftArm;
-    expect(share).toBe(0.5);
-    expect(weapon.heat.value).toBe(15);
-    expect(shotDamage(lance, 1, share)).toBe(5);
-    expect(weapon.guns.leftArm.charge).toBe(0);
+    expect(pull(weapon, true)).toBe(true);
+    expect(weapon.heat.value).toBe(20);
+    for (let k = 0; k < 90; k++) expect(pull(weapon, false)).toBe(false);
   });
 
-  it('stops charging at full: full damage and full heat', () => {
-    const weapon = createWeapon();
-    const share = holdAndRelease(weapon, 120);
-    expect(share).toBe(1);
-    expect(weapon.heat.value).toBe(30);
-    expect(shotDamage(lance, 1, share)).toBe(10);
+  it('held, fires again and again at its own beat, and no faster tapped', () => {
+    for (const held of [() => true, (k: number) => k % 2 === 0, (k: number) => k % 7 < 3]) {
+      const weapon = createWeapon();
+      let shots = 0;
+      for (let k = 0; k < 300; k++) {
+        weapon.heat.value = 0;
+        if (pull(weapon, held(k))) shots += 1;
+      }
+      // One a second, in five seconds. A tap may find it ready a step or two late.
+      expect(shots).toBe(5);
+    }
   });
 
-  it('fires nothing when let go before minMs, and does least damage at minMs', () => {
+  it('a moment too soon is kept and fires once it is ready, but only the once', () => {
     const weapon = createWeapon();
-    // 150 ms is 9 steps.
-    expect(holdAndRelease(weapon, 8)).toBe(0);
-    expect(weapon.heat.value).toBe(0);
-    const share = holdAndRelease(weapon, 9);
-    expect(share).toBeCloseTo(0.15, 12);
-    expect(shotDamage(lance, 1, share)).toBe(2);
-    expect(weapon.heat.value).toBeCloseTo(4.5, 12);
+    pull(weapon, true);
+    for (let k = 0; k < 52; k++) pull(weapon, false);
+    // Eight steps before it is ready: 130 ms.
+    expect(pull(weapon, true, 160)).toBe(false);
+    const fired = Array.from({ length: 80 }, () => pull(weapon, false, 160));
+    expect(fired.filter(Boolean)).toHaveLength(1);
+    expect(fired.indexOf(true)).toBeLessThan(8);
   });
 
-  it('waits out the fire rate before charging again', () => {
+  it('far too soon is not kept, nor is one while an overheat locks the arms', () => {
     const weapon = createWeapon();
-    holdAndRelease(weapon, 60);
-    // 1.5 shots a second is 40 steps apart, counting the step it fired.
-    for (let k = 0; k < 39; k++) pullTriggers(weapon, true, alone, heat);
-    expect(weapon.guns.leftArm.charge).toBe(0);
-    pullTriggers(weapon, true, alone, heat);
-    expect(weapon.guns.leftArm.charge).toBe(1);
+    pull(weapon, true);
+    for (let k = 0; k < 20; k++) pull(weapon, false);
+    pull(weapon, true, 160);
+    for (let k = 0; k < 80; k++) expect(pull(weapon, false, 160)).toBe(false);
+    const hot = createWeapon();
+    hot.heat.value = 90;
+    expect(pull(hot, true)).toBe(true);
+    expect(isOverheated(hot.heat)).toBe(true);
+    pull(hot, false);
+    pull(hot, true, 160);
+    for (let k = 0; k < 200; k++) expect(pull(hot, false, 160)).toBe(false);
   });
 
-  it('loses its charge to an overheat', () => {
+  it('a held trigger let go just before an arm is ready does not fire it', () => {
     const weapon = createWeapon();
-    const both = onArms(lance, cannon);
-    // The autocannon's first shot overheats the arms.
-    weapon.heat.value = 98;
-    for (let k = 0; k < 10; k++) pullTriggers(weapon, true, both, heat);
-    expect(isOverheated(weapon.heat)).toBe(true);
-    expect(weapon.guns.leftArm.charge).toBe(0);
-    expect(pullTriggers(weapon, false, both, heat).leftArm).toBe(0);
+    for (let k = 0; k < 56; k++) pull(weapon, true, 160);
+    for (let k = 0; k < 30; k++) expect(pull(weapon, false, 160)).toBe(false);
   });
 
-  it('drops its charge without firing when the mech goes down', () => {
+  it('shows how far a slow arm is back to ready, and says nothing of any other', () => {
     const weapon = createWeapon();
-    for (let k = 0; k < 30; k++) pullTriggers(weapon, true, alone, heat);
-    dropCharges(weapon);
-    expect(pullTriggers(weapon, false, alone, heat).leftArm).toBe(0);
+    expect(readyShare(weapon.guns.leftArm, rifle)).toBe(1);
+    pull(weapon, true);
+    expect(readyShare(weapon.guns.leftArm, rifle)).toBeLessThan(0.05);
+    for (let k = 0; k < 30; k++) pull(weapon, false);
+    expect(readyShare(weapon.guns.leftArm, rifle)).toBeCloseTo(0.5, 1);
+    expect(readyShare(weapon.guns.leftArm, { ...rifle, ready: undefined })).toBeNull();
   });
+});
 
-  it('fires one bolt in the world when let go, with full damage after a full charge', () => {
+describe('the rail rifle', () => {
+  const rail = (): World => {
     const world = armed('charge-lance');
-    for (let k = 0; k < 60; k++) step(world, aimRight(world, true));
+    world.arena = { ...world.arena, cover: [] };
+    putPart(world.player.build, 'rightArm', null);
+    return world;
+  };
+  const beam = (world: World): Beam => {
+    expect(world.field.beams).toHaveLength(1);
+    return world.field.beams[0]!;
+  };
+
+  it('goes through everything in its line in the step you press, each for all of its damage', () => {
+    const world = rail();
+    const line = [120, 200, 280, 360].map((far) => addTarget(world, far, 1e6));
+    const aside = addTarget(world, 200, 1e6, 120);
+    step(world, aimRight(world, true));
+    expect(line.map(({ harm }) => harm)).toEqual([8, 8, 8, 8]);
+    expect(aside.harm).toBe(0);
     expect(world.playerBullets.count).toBe(0);
-    step(world, aimRight(world, false));
-    expect(world.playerBullets.count).toBe(1);
-    expect(world.playerBullets.damage[0]).toBe(14);
-    // The lance's heat load of 6 is the floor, and the shot adds 30.
+    for (let k = 0; k < 30; k++) step(world, aimRight(world, false));
+    expect(line.map(({ harm }) => harm)).toEqual([8, 8, 8, 8]);
+    // Its heat load of 6 is the floor, and the shot adds 17.
     expect(statsOf(world).heat.floor).toBe(6);
-    expect(world.player.weapon.heat.value).toBe(36);
   });
 
-  it('leaves plain arms with a charge of 1 and their pattern damage', () => {
-    const weapon = createWeapon();
-    const share = pullTriggers(weapon, true, onArms(cannon), heat).leftArm;
-    expect(share).toBe(1);
-    expect(shotDamage(cannon, 3, share)).toBe(3);
-    expect(chargeShare(weapon.guns.leftArm, cannon)).toBe(0);
+  it('reaches the first wall or cover, and hurts nothing behind that', () => {
+    const world = rail();
+    const { player } = world;
+    step(world, aimRight(world, true));
+    const { x, w } = world.arena.floor;
+    expect(beam(world).x + beam(world).length).toBeCloseTo(x + w, -1);
+    const shut = rail();
+    shut.arena = { ...shut.arena, cover: [{ x: player.x + 150, y: player.y - 60, w: 40, h: 120 }] };
+    const behind = addTarget(shut, 300, 1e6);
+    step(shut, aimRight(shut, true));
+    expect(beam(shut).x + beam(shut).length).toBeCloseTo(player.x + 150, -1);
+    expect(behind.harm).toBe(0);
+  });
+
+  it('stands for its time where the mech holds it, turns with the aim, and leaves a trace that does nothing', () => {
+    const world = rail();
+    const late = addTarget(world, 0, 1e6, -180);
+    step(world, aimRight(world, true));
+    const { steps, fade } = beam(world);
+    expect([steps, fade]).toEqual([12, 22]);
+    expect(late.harm).toBe(0);
+    // Turned up onto it while the beam stands.
+    const up = { ...NO_INPUT, aimAt: { x: world.player.x, y: world.player.y - 300 } };
+    for (let k = 0; k < 6; k++) step(world, up);
+    // As far off the aim as it was, which is what has the two arms meet at the pointer.
+    expect(Math.abs(degrees(beam(world).angle) + 90)).toBeLessThan(8);
+    expect(Math.hypot(beam(world).x - world.player.x, beam(world).y - world.player.y)).toBeCloseTo(
+      world.tuning.arms.spread,
+      6,
+    );
+    expect(late.harm).toBe(8);
+    for (let k = 0; k < 8; k++) step(world, up);
+    const through = addTarget(world, 0, 1e6, -120);
+    const at = beam(world).x;
+    for (let k = 0; k < 16; k++) step(world, { ...up, moveX: 1 });
+    expect(beam(world).x).toBe(at);
+    expect(through.harm).toBe(0);
+    for (let k = 0; k < 10; k++) step(world, up);
+    expect(world.field.beams).toHaveLength(0);
+  });
+
+  it('is stopped by a plate, for the one who bears it, and breaks a crate it ends at', () => {
+    const world = rail();
+    const plated = addTarget(world, 200, 1e6);
+    Object.assign(plated.def, { plate: { arcDeg: 120 } });
+    plated.facing = Math.PI;
+    const behind = addTarget(world, 300, 1e6);
+    step(world, aimRight(world, true));
+    expect([plated.harm, behind.harm]).toEqual([0, 8]);
+    expect(world.tally.plateHits).toBe(1);
+  });
+
+  it('strikes what stands against its barrel', () => {
+    const world = rail();
+    const close = addTarget(world, 22, 1e6);
+    step(world, aimRight(world, true));
+    expect(close.harm).toBe(8);
+  });
+
+  it('throws the mech back a little', () => {
+    const world = rail();
+    const from = world.player.x;
+    step(world, aimRight(world, true));
+    for (let k = 0; k < 40; k++) step(world, aimRight(world, false));
+    expect(from - world.player.x).toBeCloseTo(9, 0);
+  });
+
+  it('is heard coming ready, a moment before each shot after the first', () => {
+    const world = rail();
+    const ready = (): number => world.tally.armsReady.leftArm;
+    for (let k = 0; k < 40; k++) step(world, aimRight(world, true));
+    expect(ready()).toBe(0);
+    for (let k = 0; k < 12; k++) step(world, aimRight(world, true));
+    expect([ready(), world.tally.shots]).toEqual([1, 1]);
+    for (let k = 0; k < 10; k++) step(world, aimRight(world, true));
+    expect([ready(), world.tally.shots]).toEqual([1, 2]);
   });
 });
 

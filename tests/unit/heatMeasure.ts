@@ -3,14 +3,8 @@ import { loadBuiltInContent, type Content } from '../../src/data/content';
 import type { HeatSettings } from '../../src/sim/heat';
 import { mechStats, type Build } from '../../src/sim/build';
 import { perSlot } from '../../src/sim/slots';
-import {
-  ARM_SLOTS,
-  createWeapon,
-  pullTriggers,
-  shotDamage,
-  type GunSettings,
-} from '../../src/sim/weapon';
-import { STEPS_PER_SECOND, stepsIn } from '../../src/sim/time';
+import { ARM_SLOTS, createWeapon, pullTriggers, type GunSettings } from '../../src/sim/weapon';
+import { STEPS_PER_SECOND } from '../../src/sim/time';
 
 /**
  * Measures what a gun or two deal in a stretch of time against one enemy that
@@ -36,19 +30,14 @@ export function buildOf(parts: Partial<Build>): Build {
   };
 }
 
-/** What one shot of a gun deals to a single enemy, at this charge, if all of it hits. */
-export function damageOfShot(
-  content: Content,
-  arm: string,
-  gun: GunSettings,
-  share: number,
-): number {
+/** What one shot of a gun deals to a single enemy, if all of it hits. */
+export function damageOfShot(content: Content, arm: string, gun: GunSettings): number {
   const part = content.parts.get(arm);
   if (part?.slot === 'arm' && part.sweep) return part.sweep.damage;
   if (gun.patternId === undefined) return 0;
   const pattern = content.patterns.get(gun.patternId)!;
   const per = pattern.bulletsPerVolley * pattern.volleys;
-  const each = shotDamage(gun, pattern.damage, share);
+  const each = gun.now?.damage ?? pattern.damage;
   // A shell does its landing and all of its burst, as every bullet is taken to hit.
   const burst = pattern.burst ? content.patterns.get(pattern.burst) : undefined;
   const fragments = burst ? burst.bulletsPerVolley * burst.volleys * burst.damage : 0;
@@ -93,7 +82,7 @@ export function measure(
   for (let step = 0; step < steps; step++) {
     let held = true;
     if (hand.kind === 'eased') {
-      // The most one pull could add: a charged arm at full charge.
+      // The most one pull could add.
       let most = 0;
       for (const slot of ARM_SLOTS) {
         const gun = stats.guns[slot];
@@ -103,15 +92,10 @@ export function measure(
       else if (heat.value <= hand.restart) resting = false;
       held = !resting;
     }
-    // A charged arm held for good would never fire: let go the step it is full.
-    for (const slot of ARM_SLOTS) {
-      const gun = stats.guns[slot];
-      if (gun?.charge && weapon.guns[slot].charge >= stepsIn(gun.charge.fullMs)) held = false;
-    }
     const shots = pullTriggers(weapon, held, stats.guns, stats.heat, targets);
     for (const slot of ARM_SLOTS) {
       const gun = stats.guns[slot];
-      if (gun && shots[slot] > 0) damage += damageOfShot(content, build[slot]!, gun, shots[slot]);
+      if (gun && shots[slot]) damage += damageOfShot(content, build[slot]!, gun);
     }
     if (heat.lockAge !== null) lockedSteps += 1;
   }

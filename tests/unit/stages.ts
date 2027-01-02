@@ -67,16 +67,16 @@ export interface Laid {
   readonly colour: string;
 }
 
+/** The colour of a look at full strength, as rrggbb. */
+export const hex = ({ colour }: MarkLook): string =>
+  colour
+    .clone()
+    .multiplyScalar(1 / Math.max(colour.r, colour.g, colour.b))
+    .getHexString();
+
 /** Notes every such mark from now on. Empty the list before the frame to look at. */
 export function noteMarks(marks: FightMarks): Laid[] {
   const laid: Laid[] = [];
-  const hex = ({ colour }: MarkLook): string => {
-    const most = Math.max(colour.r, colour.g, colour.b);
-    return colour
-      .clone()
-      .multiplyScalar(1 / most)
-      .getHexString();
-  };
   const { onPlane, arc, band } = marks;
   marks.onPlane = (x, y, radius, look, share) => {
     laid.push({ kind: 'circle', x, y, reach: radius, spread: 0, angle: 0, colour: hex(look) });

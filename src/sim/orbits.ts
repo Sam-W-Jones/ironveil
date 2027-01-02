@@ -10,9 +10,9 @@ import type { World } from './world';
 /**
  * Shots that circle you (Phase 12: a gun's `orbit`). While the trigger is held
  * each joins the others in rings round the mech that fired it, goes round and
- * round through everything, and hurts what it touches again and again. Let go,
- * and all of them fly where you point, as the bullets their pattern makes. With
- * more than there is room for, the oldest flies.
+ * round through everything, and hurts what it touches again and again. Once the
+ * rings are full, each new one sends the oldest where you point, as the bullet
+ * its pattern makes. Let go, and the rest follow one after another.
  *
  * A bullet in a ring is kept among the others. `orbit` is how far out its ring
  * is, and 0 for one that flies; `centre` is whom it circles, 0 for you and 1 up
@@ -27,6 +27,8 @@ export interface OrbitSettings {
   /** How fast they go round, in pixels a second. */
   readonly speed: number;
   readonly againMs: number;
+  /** With the trigger free, one leaves each mech's rings this often. */
+  readonly goMs: number;
 }
 
 /** How many steps one takes from the barrel out to its ring, and how much of the way the barrel is. */
@@ -53,15 +55,23 @@ export function joinOrbit(
   const centre = centreOf(world, who);
   if (!centre) return;
   for (let i = from; i < store.count; i++) {
-    const already = circling(store, who);
-    const { pierce } = store;
-    if (already >= settings.most) letOldestGo(world, who, aimAt, pierce[i]);
-    const ring = Math.floor(Math.min(already, settings.most - 1) / settings.perRing);
-    store.orbit[i] = settings.radius + ring * settings.ringGap;
+    if (circling(store, who) >= settings.most) letOldestGo(world, who, aimAt, store.pierce[i]);
+    store.orbit[i] = roomIn(store, settings, who);
     store.centre[i] = who;
     store.round[i] = 0;
     store.phase[i] = Math.atan2(store.y[i] - centre.y, store.x[i] - centre.x);
     store.pierce[i] = HIT_MEMORY - 1;
+  }
+}
+
+/** How far out the innermost ring with a place to spare is. */
+function roomIn(store: BulletStore, { radius, ringGap, perRing }: OrbitSettings, who: number) {
+  for (let out = radius; ; out += ringGap) {
+    let there = 0;
+    for (let i = 0; i < store.count; i++) {
+      if (store.orbit[i] === out && store.centre[i] === who) there += 1;
+    }
+    if (there < perRing) return out;
   }
 }
 
@@ -77,7 +87,8 @@ function circling(store: BulletStore, who: number): number {
 const centreOf = ({ player }: World, who: number): Mover | undefined =>
   who === 0 ? player : player.strange.doubles[who - 1];
 
-function letOldestGo(world: World, who: number, aimAt: Point | null, pierce: number): void {
+/** Returns whether there was one to go. */
+function letOldestGo(world: World, who: number, aimAt: Point | null, pierce: number): boolean {
   const { playerBullets: store } = world;
   let oldest = -1;
   for (let i = 0; i < store.count; i++) {
@@ -85,6 +96,7 @@ function letOldestGo(world: World, who: number, aimAt: Point | null, pierce: num
     if (oldest < 0 || store.round[i] > store.round[oldest]) oldest = i;
   }
   if (oldest >= 0) letGo(world, oldest, aimAt, pierce);
+  return oldest >= 0;
 }
 
 /** Sends one off to the aim point from where it is, at its own speed. What it hit on its ring it can hit again, and it pierces `pierce`. */
@@ -100,24 +112,28 @@ function letGo(world: World, i: number, aimAt: Point | null, pierce: number): vo
   store.hits[i] = 0;
 }
 
-/** Carries them round for one step, before the bullets fly, or lets them all go once the trigger is free. */
+/** Carries them round for one step, before the bullets fly, and lets them go one by one once the trigger is free. */
 export function stepOrbits(
   world: World,
   stats: MechStats,
   held: boolean,
   aimAt: Point | null,
 ): void {
-  const { playerBullets: store, tally, content } = world;
+  const { playerBullets: store, player, tally, content } = world;
   const gun = GEAR_SLOTS.map((slot) => stats.guns[slot]).find((each) => each?.orbit);
   const settings = gun?.orbit;
   const pierce = content.patterns.get(gun?.patternId ?? '')?.pierce ?? 0;
-  let gone = 0;
+  if (settings && !held && world.tick % Math.max(1, Math.round(stepsIn(settings.goMs))) === 0) {
+    for (let who = 0; who <= player.strange.doubles.length; who++) {
+      if (letOldestGo(world, who, aimAt, pierce)) tally.strange.orbitsLetGo += 1;
+    }
+  }
   for (let i = 0; i < store.count; i++) {
     if (store.orbit[i] === 0) continue;
     const centre = centreOf(world, store.centre[i]);
-    if (!held || !settings || !centre) {
+    // Without the gun, or the mech they circle, nothing holds them.
+    if (!settings || !centre) {
       letGo(world, i, aimAt, pierce);
-      gone += 1;
       continue;
     }
     store.prevX[i] = store.x[i];
@@ -129,5 +145,4 @@ export function stepOrbits(
     store.pierce[i] = HIT_MEMORY - 1;
     placeOn(store, i, centre);
   }
-  if (gone > 0) tally.strange.orbitsLetGo += 1;
 }

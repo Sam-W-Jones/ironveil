@@ -13,17 +13,6 @@ import type { SinkSettings } from './sinks';
 import type { GearSlot } from './slots';
 import type { SweepSettings } from './sweep';
 
-/** How a charged arm charges: see ArmPartSchema in armSchemas.ts. */
-export interface ChargeSettings {
-  readonly fullMs: number;
-  readonly minMs: number;
-  readonly fullDamage: number;
-  /** The pattern a full charge fires instead of the arm's own. */
-  readonly full?: string;
-  /** Held this much longer once it is full, it goes off by itself. Left out, it waits for ever. */
-  readonly holdMs?: number;
-}
-
 /** How a gun that spins up does it: its fire rate climbs from a share of the full one. */
 export interface SpinSettings {
   /** How long the trigger must be held for the full rate. */
@@ -38,14 +27,14 @@ export interface SpinSettings {
 export interface GunSettings extends MeleeDefs {
   /** The pattern each shot fires, from patterns.json. Left out for a blade and a shield. */
   readonly patternId?: string;
-  /** Shots, or sweeps, a second while the trigger is held: a charged arm's most. */
+  /** Shots, sweeps or blows a second while the trigger is held. */
   readonly fireRate: number;
-  /** Heat each shot or sweep adds: a charged arm's at full charge. */
+  /** Heat each shot, sweep or blow adds. */
   readonly heatPerShot: number;
   /** How far out from the arm's mount its shots start. */
   readonly barrelLength: number;
-  /** Null for an arm that fires while the trigger is held. */
-  readonly charge: ChargeSettings | null;
+  /** For a slow arm that is seen and heard coming ready: how long before it is. */
+  readonly ready?: { readonly aheadMs: number };
   /** Whether each shot is a single bullet of the pattern, as an offline arm's are. */
   readonly single: boolean;
   /** Left out for an arm that has its full fire rate at once. */
@@ -72,11 +61,13 @@ export interface GunSettings extends MeleeDefs {
   readonly ramp?: RampSettings;
   /** For an arm that does something as you dash: see onDash.ts. */
   readonly onDash?: OnDash;
+  /** How many times as wide a shot is that a dash made ready. */
+  readonly dashWide?: number;
   /** For an arm that leaves you untouchable for this long after each shot or sweep: see untouched.ts. */
   readonly untouchedMs?: number;
   /** For a gun whose barrels cut bullets at full spin: see grind.ts. */
   readonly grind?: GrindSettings;
-  /** For a gun that marks what you aim at, and fires at every mark when you let go: see paint.ts. */
+  /** For a gun that marks what you aim at, and fires at every mark: see paint.ts. */
   readonly paint?: PaintSettings;
   /** For a melee arm that works, whose hits stagger: how many plain hits each is worth to the guard. See meleeHit.ts. */
   readonly guards?: number;
@@ -89,7 +80,8 @@ export interface GunSettings extends MeleeDefs {
   /** The kind of arm it is, for what works with a kind. */
   readonly family?: Family;
   /** What a coupling has set on it: see pairSchemas.ts. */
-  readonly edge?: { readonly patternId: string; readonly reach: number };
+  readonly edge?: { readonly patternId: string; readonly reach: number; readonly times: number };
+  readonly edged?: boolean;
   readonly calledIn?: boolean;
   readonly crosses?: { readonly times: number; readonly radius: number };
   readonly spinsOnVent?: boolean;
@@ -118,7 +110,7 @@ export interface GunNow {
   readonly runsOn?: boolean;
   /** Its bullets' damage, in place of its pattern's own. */
   readonly damage?: number;
-  /** Its shots go into the bank in this slot. */
+  /** A share of its shots goes into the bank in this slot. */
   readonly banks?: GearSlot;
   /** Its missiles come from the rack in this slot. */
   readonly fed?: GearSlot;

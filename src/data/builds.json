@@ -35,7 +35,7 @@
     "id": "heavy",
     "start": {
       "name": "Breaker",
-      "description": "A charged lance and a scattergun on six legs, with a core that runs hot. The scanner shows shots before they come.",
+      "description": "A rail rifle and a scattergun on six legs, with a core that runs hot. The scanner shows shots before they come.",
       "opensAfter": "middle-halls"
     },
     "slots": {

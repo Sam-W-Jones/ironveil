@@ -46,15 +46,12 @@ function about(world: World, steps: number, each: (mech: Mech, i: number) => voi
   world.invulnerable = true;
   const stage = show(world);
   const { player } = world;
-  const charges = Object.values(player.build).includes('charge-lance');
   for (let i = 0; i < steps; i++) {
     const aim = Math.sin(i / 40) * 3;
-    // A lance goes off as it is let go.
-    const fire = !charges || i % 50 < 40;
     const aimAt = { x: player.x + Math.cos(aim) * 260, y: player.y + Math.sin(aim) * 260 };
     const moveX = [1, 0, -1, 0][Math.floor(i / 25) % 4]!;
     const moveY = [0, 1, 0, -1][Math.floor(i / 25) % 4]!;
-    stage.play(1, { moveX, moveY, aimAt, fire, dash: i % 90 === 60 });
+    stage.play(1, { moveX, moveY, aimAt, fire: true, dash: i % 90 === 60 });
     each(stage.mech.shown!, i);
   }
   return stage;

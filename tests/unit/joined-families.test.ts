@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadBuiltInContent } from '../../src/data/content';
 import type { Build } from '../../src/sim/build';
 import { isMelee } from '../../src/sim/meleeStats';
-import { statsOf } from '../../src/sim/world';
+import { statsOf, type World } from '../../src/sim/world';
 import { checkSound } from './oddPlay';
 import { dummy, hold, strangeRoom } from './strangeFit';
 
@@ -78,23 +78,20 @@ describe('a near sight', () => {
 });
 
 describe('a missile rack', () => {
-  it('feeds a painting arm: it marks faster, and its missiles come off the rack', () => {
-    const steps = (back: string | null): number => {
-      const world = strangeRoom({ leftArm: 'missile-pod^painted', back });
-      const foes = [430, 470, 510, 550].map((x) => dummy(world, x, 450));
-      let k = 0;
-      while (world.player.weapon.guns.leftArm.marks.length < foes.length && k < 400) {
-        hold(world, { fire: true, aimAt: foes[k % foes.length] });
-        k += 1;
+  it('feeds a painting arm: its missiles go more often, and come off the rack one for each mark', () => {
+    const world = (back: string | null): World => {
+      const made = strangeRoom({ leftArm: 'missile-pod^painted', back });
+      const foes = [430, 470, 510, 550].map((x) => dummy(made, x, 450));
+      for (let k = 0; k < 60; k++) {
+        made.player.weapon.heat.value = 0;
+        hold(made, { fire: true, aimAt: foes[Math.floor(k / 13) % foes.length] });
       }
-      if (back) {
-        hold(world, {}, 2);
-        // It has begun to reload.
-        expect(Math.floor(world.player.backs.back.gear.rounds!)).toBe(24 - foes.length);
-      }
-      return k;
+      return made;
     };
-    expect(steps('missile-rack')).toBeLessThan(steps(null));
+    const [fed, plain] = [world('missile-rack'), world(null)];
+    expect(fed.tally.shots).toBeGreaterThan(plain.tally.shots * 2);
+    const { rounds } = fed.player.backs.back.gear;
+    expect(rounds).toBe(24 - fed.tally.shots);
   });
 });
 
@@ -124,8 +121,7 @@ describe('a coupling', () => {
       const world = strangeRoom({ leftArm: 'bulwark-shield', rightArm: id });
       const foe = dummy(world, 350, 450);
       for (let k = 0; k < 200 && !world.tally.moments.throw; k++) {
-        // Held for as long as each needs, and let go for a moment for one that charges.
-        hold(world, { fire: k % 90 < 75, aimAt: foe });
+        hold(world, { fire: true, aimAt: foe });
         world.player.weapon.heat.value = 0;
       }
       expect(world.tally.moments.throw ?? 0, id).toBeGreaterThan(0);

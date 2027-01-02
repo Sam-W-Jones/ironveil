@@ -64,7 +64,6 @@ describe('what the bay says of a heat load at the limit', () => {
     fireRate: 8,
     heatPerShot: 4,
     barrelLength: 24,
-    charge: null,
     single: false,
   };
 

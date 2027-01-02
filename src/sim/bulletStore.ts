@@ -262,7 +262,7 @@ function dropPhantom(store: BulletStore): boolean {
 }
 
 /** A burst's place in burstIds, which grows by one entry the first time each is used. */
-function burstPlace({ burstIds }: BulletStore, id: string): number {
+export function burstPlace({ burstIds }: BulletStore, id: string): number {
   const place = burstIds.indexOf(id);
   return place >= 0 ? place : burstIds.push(id) - 1;
 }

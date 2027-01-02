@@ -1,12 +1,11 @@
 import type { MechStats } from '../../src/sim/build';
-import { ballShare } from '../../src/sim/ball';
 import { isMelee } from '../../src/sim/meleeStats';
 import { isRushGrace } from '../../src/sim/rush';
 import { GEAR_SLOTS } from '../../src/sim/slots';
-import { chargeShare, type GunSettings } from '../../src/sim/weapon';
+import type { GunSettings } from '../../src/sim/weapon';
 import type { World } from '../../src/sim/world';
 
-/** How the pilot fights up close: how near it goes, when it lets go of what it has drawn back, and when it rushes. */
+/** How the pilot fights up close: how near it goes, when it holds the trigger, and when it rushes. */
 
 /** How far from its centre an arm strikes, to the edge of what it hits. */
 function reachOf({ sweep, ball, saw, pile, hook, maul }: GunSettings): number {
@@ -31,24 +30,13 @@ export function meleeRange(stats: MechStats): { lo: number; hi: number } | null 
 
 /**
  * Whether to hold the trigger with `gap` pixels between the mech's centre and
- * the edge of what it goes for. What is drawn back is let go at full, once the
- * enemy is in reach.
+ * the edge of what it goes for. A weight is swung from farther off, as it flies.
  */
-export function meleeTrigger(world: World, stats: MechStats, gap: number): boolean {
-  const { guns } = world.player.weapon;
-  for (const slot of GEAR_SLOTS) {
-    const arm = stats.guns[slot];
-    if (!arm) continue;
-    if (arm.pile && gap <= arm.pile.reach - 4 && chargeShare(guns[slot], arm) >= 0.95) return false;
-    if (arm.ball && !guns[slot].ball.thrown) {
-      // Wound up and out of reach of the swing: it throws.
-      const far = gap > arm.ball.far + 10 && gap < arm.ball.throwRange - 20;
-      if (far && ballShare(guns[slot].ball, arm.ball) >= 0.9) return false;
-    }
-  }
-  const long = Math.max(...meleeArms(stats).map(reachOf));
-  const slow = meleeArms(stats).some(({ ball, pile, hook }) => ball ?? pile ?? hook);
-  return gap < long + (slow ? 120 : 14);
+export function meleeTrigger(stats: MechStats, gap: number): boolean {
+  return meleeArms(stats).some((arm) => {
+    if (arm.ball) return gap < arm.ball.throwRange - 20;
+    return gap < reachOf(arm) + (arm.hook ? 120 : 14);
+  });
 }
 
 /** Whether to press Q for a rush: at anything out of reach, or into its safety as a hit comes. */

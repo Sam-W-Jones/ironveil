@@ -51,8 +51,12 @@ describe('the sound cues', () => {
     world.player.build.rightArm = 'scattergun';
     // As with a core that takes arms there.
     Object.assign(world.player.build, { head: 'scattergun', back: 'autocannon' });
+    // Only a slow arm is heard coming ready.
+    const slow = makeWorld(1, 0);
+    const rifle = 'charge-lance';
+    Object.assign(slow.player.build, { leftArm: rifle, rightArm: rifle, head: rifle, back: rifle });
     for (const cue of CUE_NAMES) {
-      const made = CUES[cue].sound(tuning, world);
+      const made = CUES[cue].sound(tuning, cue.endsWith('Ready') ? slow : world);
       expect(made, cue).not.toBeNull();
       expect(
         Object.keys(made!.look)
@@ -74,7 +78,7 @@ describe('the sound cues', () => {
     expect(CUES.rightShot.sound(tuning, world)).toBeNull();
     world.player.build.rightArm = 'charge-lance';
     const lance = world.content.parts.get('charge-lance');
-    if (lance?.slot !== 'arm') throw new Error('the charge lance is not an arm');
+    if (lance?.slot !== 'arm') throw new Error('the rail rifle is not an arm');
     expect(CUES.rightShot.sound(tuning, world)?.look).toBe(lance.sound);
   });
 

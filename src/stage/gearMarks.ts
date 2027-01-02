@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import type { Tuning } from '../config/tuning';
 import { isDown } from '../sim/armour';
-import { sweepNow } from '../sim/edge';
+import { sweepReach } from '../sim/edge';
 import { stepsIn } from '../sim/time';
 import { hasOwnLook } from '../sim/gear';
 import { GEAR_SLOTS, type GearSlot } from '../sim/slots';
@@ -76,9 +76,9 @@ export class GearMarks {
     if (!settings?.sweep || sweep.age === null) return;
     const { edge, light, blade } = this.looks(tuning);
     const { half, ms } = settings.sweep;
-    // A charge in it reaches farther, and shows as a wider edge.
-    const { radius } = sweepNow(sweep, settings.sweep, settings, stats.guns);
-    const edgeWidth = 2 + 7 * sweep.charge;
+    // One that throws a wave reaches farther, and shows as a wider edge.
+    const radius = sweepReach(sweep, settings.sweep, settings);
+    const edgeWidth = sweep.waved ? 9 : 2;
     const cut = Math.max(1, stepsIn(ms));
     const share = (sweep.age + alpha) / cut;
     const fade = 1 - Math.max(0, share - 1) / (Math.max(1, gear.sweepFadeMs) / Math.max(1, ms));

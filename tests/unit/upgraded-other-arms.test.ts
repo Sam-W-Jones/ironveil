@@ -3,7 +3,7 @@ import { mechStats } from '../../src/sim/build';
 import { spawnBullet } from '../../src/sim/bullets';
 import { looseDrones } from '../../src/sim/drones';
 import { NO_INPUT } from '../../src/sim/player';
-import { isPlayerInvulnerable, step, type World } from '../../src/sim/world';
+import { isPlayerInvulnerable, statsOf, step, type World } from '../../src/sim/world';
 import { hurtId } from '../../src/sim/pair';
 import { addTarget, fitted, rest, right } from './shootingRange';
 
@@ -53,59 +53,77 @@ describe('the missile pod’s swarm', () => {
 });
 
 describe('the missile pod’s painted', () => {
-  /** Eight enemies in a column to the right, 60 px apart. */
+  /** Eight enemies in a column to the right, 52 px apart. */
   function crowd(): { world: World; spots: { x: number; y: number }[] } {
     const world = range('missile-pod^painted');
     const spots = Array.from({ length: 8 }, (_, i) => {
-      const enemy = addTarget(world, 300, 1e6, (i - 3.5) * 60);
+      const enemy = addTarget(world, 300, 1e6, (i - 4.5) * 52);
       return { x: enemy.x, y: enemy.y };
     });
     return { world, spots };
   }
 
-  it('marks what you aim at while held, a missile’s worth each, and fires nothing yet', () => {
+  const marks = (world: World): number[] => world.player.weapon.guns.leftArm.marks;
+  /** Passes the aim over these, 14 steps on each. */
+  const pass = (world: World, over: { x: number; y: number }[]): void => {
+    for (const spot of over) for (let k = 0; k < 14; k++) aim(world, spot, true);
+  };
+
+  it('sends a missile in the step you press: at what you aim at, or with nothing there, that way', () => {
     const { world, spots } = crowd();
-    for (const spot of spots.slice(0, 3)) for (let k = 0; k < 14; k++) aim(world, spot, true);
-    const { marks } = world.player.weapon.guns.leftArm;
-    expect(marks).toHaveLength(3);
-    expect(world.playerBullets.count).toBe(0);
-    expect(world.tally.shots).toBe(0);
+    aim(world, spots[3]!, true);
+    expect([world.playerBullets.count, marks(world).length]).toEqual([1, 1]);
+    const open = range('missile-pod^painted');
+    aim(open, { x: open.player.x, y: open.player.y + 200 }, true);
+    expect([open.playerBullets.count, marks(open).length]).toEqual([1, 0]);
+    expect(way(open, 0)).toBeGreaterThan(70);
   });
 
-  it('marks no more than six, and the same enemy once', () => {
+  it('marks what your aim passes, no more than six, and the newest in place of the oldest', () => {
     const { world, spots } = crowd();
-    for (const spot of spots) for (let k = 0; k < 14; k++) aim(world, spot, true);
-    for (let k = 0; k < 30; k++) aim(world, spots[0]!, true);
-    expect(world.player.weapon.guns.leftArm.marks).toHaveLength(6);
-    expect(new Set(world.player.weapon.guns.leftArm.marks).size).toBe(6);
+    pass(world, spots.slice(0, 3));
+    expect(marks(world)).toHaveLength(3);
+    pass(world, spots.slice(3));
+    const last = world.enemies.slice(2).map(hurtId);
+    expect(marks(world)).toEqual(last);
   });
 
-  it('lets one missile go to each mark when you let go, and then holds none', () => {
+  it('sends one to each of its marks every half second, by itself', () => {
     const { world, spots } = crowd();
-    for (const spot of spots.slice(0, 4)) for (let k = 0; k < 14; k++) aim(world, spot, true);
-    const ids = [...world.player.weapon.guns.leftArm.marks];
-    aim(world, spots[0]!, false);
-    expect(world.playerBullets.count).toBe(4);
-    expect(world.player.weapon.guns.leftArm.marks).toHaveLength(0);
-    for (let k = 0; k < 120; k++) aim(world, spots[0]!, false);
+    pass(world, spots.slice(0, 4));
+    const ids = [...marks(world)];
+    const { shots } = world.tally;
+    for (let k = 0; k < 60; k++) aim(world, spots[3]!, true);
+    expect(world.tally.shots - shots).toBe(8);
+    for (let k = 0; k < 120; k++) aim(world, spots[3]!, true);
     const hurt = world.enemies.filter((enemy) => enemy.harm > 0).map(hurtId);
-    expect(hurt.sort()).toEqual(ids.sort());
+    expect(hurt).toEqual(expect.arrayContaining(ids));
+    // For each missile the heat of one.
+    const { floor } = statsOf(world).heat;
+    world.player.weapon.heat.value = floor;
+    world.player.weapon.guns.leftArm.reload = 0;
+    step(world, { ...NO_INPUT, aimAt: spots[3]!, fire: true });
+    expect(world.player.weapon.heat.value).toBeCloseTo(floor + 4 * 3.5, 6);
   });
 
-  it('forgets a mark whose enemy is gone, and does not mark through cover', () => {
+  it('forgets its marks as you let go, and one whose enemy is gone, and marks nothing through cover', () => {
     const { world, spots } = crowd();
-    for (let k = 0; k < 14; k++) aim(world, spots[2]!, true);
+    pass(world, spots.slice(2, 4));
     world.enemies.splice(
       world.enemies.findIndex((enemy) => enemy.y === spots[2]!.y),
       1,
     );
-    aim(world, spots[0]!, false);
-    expect(world.playerBullets.count).toBe(0);
+    aim(world, spots[3]!, true);
+    expect(marks(world)).toHaveLength(1);
+    const inAir = world.playerBullets.count;
+    aim(world, spots[3]!, false);
+    expect(marks(world)).toHaveLength(0);
+    expect(world.playerBullets.count).toBeLessThanOrEqual(inAir);
     const covered = crowd().world;
     const { x, y } = covered.player;
     covered.arena = { ...covered.arena, cover: [{ x: x + 100, y: y - 400, w: 40, h: 800 }] };
     for (let k = 0; k < 30; k++) aim(covered, spots[3]!, true);
-    expect(covered.player.weapon.guns.leftArm.marks).toHaveLength(0);
+    expect(marks(covered)).toHaveLength(0);
   });
 });
 

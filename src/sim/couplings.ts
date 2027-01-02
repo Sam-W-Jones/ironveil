@@ -35,10 +35,8 @@ export function doesBurst(part: PartDef, patterns: Content['patterns']): boolean
     id !== undefined && patterns.get(id)?.burst !== undefined;
   if (part.slot === 'back') return part.behaviour === 'cradle' && does(part.expend?.patternId);
   if (part.slot !== 'arm') return false;
-  const { patternId, every, charge, ball } = part;
-  return (
-    ball?.burst !== undefined || does(patternId) || does(every?.patternId) || does(charge?.full)
-  );
+  const { patternId, every, ball } = part;
+  return ball?.burst !== undefined || does(patternId) || does(every?.patternId);
 }
 
 /** A part with what its side of a coupling sets on it. */

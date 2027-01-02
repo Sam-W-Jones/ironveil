@@ -44,7 +44,10 @@ export function weakMelee({ ball, saw, pile, hook, maul }: MeleeDefs): MeleeDefs
       saw: { ...saw, damage: saw.damage / 2, times: 1, keepMs: undefined, wards: undefined },
     }),
     ...(pile && {
-      pile: { ...pile, throws: 0, slamDamage: 0, through: false, perHit: undefined },
+      pile: {
+        ...{ ...pile, damage: 1, throws: 0, slamDamage: 0 },
+        ...{ through: false, perHit: undefined },
+      },
     }),
     ...(hook && { hook: { ...hook, damage: 1, sling: undefined, tether: undefined } }),
     ...(maul && {

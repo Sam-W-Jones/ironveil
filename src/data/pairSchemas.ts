@@ -11,11 +11,19 @@ const px = z.number().positive();
 /** On any arm that has what each needs. */
 export const pairedArm = {
   /**
-   * For a sweep: a charged arm's charge goes into it, in place of that arm's
-   * shot. It does the shot's damage as well as its own, over `reach` times its
-   * reach, and a full charge leaves it as this pattern.
+   * For a sweep: a shot of the `edged` arm goes off it as this pattern, each time
+   * one is ready as it begins. The wave does `times` what that shot would, and
+   * the sweep that throws it reaches `reach` times as far.
    */
-  edge: z.strictObject({ patternId: z.string().min(1), reach: z.number().min(1) }).optional(),
+  edge: z
+    .strictObject({
+      patternId: z.string().min(1),
+      reach: z.number().min(1),
+      times: z.number().positive(),
+    })
+    .optional(),
+  /** For a gun: its shots go off the edge of your blade. */
+  edged: z.boolean().optional(),
   /** For an arm that lobs: its shells land on what your drone shoots at. */
   calledIn: z.boolean().optional(),
   /** Where its beam crosses another like it, they do this many times their damage. */

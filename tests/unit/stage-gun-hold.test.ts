@@ -38,7 +38,6 @@ function fight(build: Partial<Build>, steps: number, seen: (frame: Frame) => voi
   const { player } = world;
   Object.assign(player.build, build);
   const stage = show(world);
-  const charges = Object.values(build).some((id) => id?.endsWith('lance'));
   const was = { left: 0, right: 0 };
   let dice = 7;
   const chance = (): number => (dice = (dice * 16807) % 2147483647) / 2147483647;
@@ -53,8 +52,7 @@ function fight(build: Partial<Build>, steps: number, seen: (frame: Frame) => voi
     }
     aim += spin;
     const aimAt = { x: player.x + Math.cos(aim) * far, y: player.y + Math.sin(aim) * far };
-    const fire = !charges || i % 50 < 40;
-    stage.play(1, { moveX, moveY, aimAt, fire, dash: chance() < 0.02 });
+    stage.play(1, { moveX, moveY, aimAt, fire: true, dash: chance() < 0.02 });
     const { armShots } = world.tally;
     const fired = { left: armShots.leftArm > was.left, right: armShots.rightArm > was.right };
     Object.assign(was, { left: armShots.leftArm, right: armShots.rightArm });

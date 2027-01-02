@@ -45,6 +45,10 @@
       {
         "part": "siege-mortar",
         "why": "A shell hits nothing on its way, so it has nothing to go through."
+      },
+      {
+        "part": "charge-lance",
+        "why": "Its beam goes through everything in its line already."
       }
     ]
   },
@@ -72,6 +76,10 @@
       {
         "part": "missile-pod",
         "why": "Its missiles already turn toward enemies."
+      },
+      {
+        "part": "charge-lance",
+        "why": "Its beam is there at once, so it has no time to turn."
       }
     ]
   },

@@ -2,6 +2,7 @@ import type { PatternDef, Point } from '../data/schemas';
 import type { Arena } from './arena';
 import { keepCircleInRect, pushCircleOutOfRect } from './collision';
 import { MAX_SHELLS } from './limits';
+import type { Deck } from './rays';
 import { stepsIn } from './time';
 
 /**
@@ -47,6 +48,8 @@ export interface Sky {
   readonly side: Team;
   /** Whose shells these are, as they are fired: see the shell's own. */
   readonly maker?: string | null;
+  /** Where its beams go: without one, a pattern that is a beam fires nothing. */
+  readonly deck?: Deck;
 }
 
 /** How clear of walls and cover a shell lands, so that what bursts from it has room to start. */

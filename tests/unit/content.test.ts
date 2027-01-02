@@ -215,12 +215,10 @@ describe('parseContent rejects', () => {
   it('three bursts one after another, and accepts two', () => {
     const chain = files();
     Object.assign(pattern(chain, 'autocannon'), { burst: 'beam-cutter' });
-    Object.assign(pattern(chain, 'beam-cutter'), { burst: 'charge-lance' });
+    Object.assign(pattern(chain, 'beam-cutter'), { burst: 'missile-pod' });
     expect(() => parseContent(chain)).not.toThrow();
-    Object.assign(pattern(chain, 'charge-lance'), { burst: 'husk-ring' });
-    expect(() => parseContent(chain)).toThrow(
-      /autocannon > beam-cutter > charge-lance > husk-ring/,
-    );
+    Object.assign(pattern(chain, 'missile-pod'), { burst: 'husk-ring' });
+    expect(() => parseContent(chain)).toThrow(/autocannon > beam-cutter > missile-pod > husk-ring/);
   });
 
   it('a range of 0', () => {
@@ -229,11 +227,31 @@ describe('parseContent rejects', () => {
     expect(() => parseContent(bad)).toThrow(/patterns.json/);
   });
 
-  it('a charge with an unknown field', () => {
+  it('an arm that charges while the trigger is held: nothing waits for it to be let go', () => {
     const bad = files();
-    const lance = byId(bad.parts, 'charge-lance') as { charge: object };
-    Object.assign(lance.charge, { fullHeat: 40 });
+    const charge = { fullMs: 1000, minMs: 150, fullDamage: 14 };
+    Object.assign(byId(bad.parts, 'charge-lance'), { charge });
     expect(() => parseContent(bad)).toThrow(/parts.json/);
+  });
+
+  it('a beam that a bullet or an enemy bursts into, or that does what only a bullet can', () => {
+    const ray = { ms: 100, fadeMs: 100 };
+    const burst = files();
+    Object.assign(pattern(burst, 'autocannon'), { burst: 'rail-beam' });
+    expect(() => parseContent(burst)).toThrow(/a beam/);
+    for (const fields of [
+      { pierce: 2 },
+      { homing: 90 },
+      { hollow: true },
+      { burst: 'thunder-ring' },
+    ]) {
+      const bad = files();
+      Object.assign(byId(bad.patterns, 'rail-beam'), fields);
+      expect(() => parseContent(bad), JSON.stringify(fields)).toThrow(/patterns.json/);
+    }
+    const theirs = files();
+    Object.assign(byId(theirs.patterns, 'husk-ring'), { ray });
+    expect(() => parseContent(theirs)).toThrow(/husk-ring/);
   });
 
   it('a negative heat load', () => {

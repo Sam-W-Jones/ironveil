@@ -93,24 +93,22 @@
     "id": "thunderhead",
     "part": "charge-lance",
     "name": "Thunderhead",
-    "line": "A full charge bursts into a ring where it first strikes. A part charge is weaker.",
-    "set": {
-      "charge": {
-        "fullDamage": 12,
-        "full": "lance-thunderhead"
-      }
+    "line": "Each beam ends at the first thing it strikes, and bursts there into a ring.",
+    "pattern": {
+      "damage": 5,
+      "burst": "thunder-ring",
+      "burstOnHit": true
     }
   },
   {
     "id": "quickdraw",
     "part": "charge-lance",
     "name": "Quickdraw",
-    "line": "A dash fills the charge at once. Without one, it charges slowly.",
+    "line": "A dash makes the next beam ready at once, and twice as wide. Without one, it is slow.",
     "set": {
-      "onDash": "charge",
-      "charge": {
-        "fullMs": 1600
-      }
+      "fireRate": 0.82,
+      "onDash": "ready",
+      "dashWide": 2
     }
   },
   {
